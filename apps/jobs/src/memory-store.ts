@@ -137,6 +137,12 @@ export class MemoryStore implements PipelineStore {
   async saveReport(siteId: string, status: string, report: unknown) {
     this.reports.push({ siteId, status, report });
   }
+  /** E51: the active main domain of a site, as site_domains would give it. */
+  readonly domains = new Map<string, string>();
+  async primaryDomain(siteId: string) {
+    return this.domains.get(siteId) ?? null;
+  }
+
   async hasPaidPublish(siteId: string) {
     return this.paid.has(siteId);
   }

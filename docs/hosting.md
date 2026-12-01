@@ -57,6 +57,32 @@ The same daily Vercel Cron that keeps Supabase awake (`/api/cron/keep-alive`) al
 - **The client's own domain** maps to the same `site:` record, so an offline site answers 410 there too.
 - **Scheduled deletions:** the same daily cron runs the due ones (`runScheduledDeletions`, at most 25 per run, before the domain routine); a failure is recorded on the site (`deletion_attempts`, `deletion_error`, up to 10 tries) for the team to see.
 
+## Managed domains (E51)
+
+The Completo and Premium plans include a domain that BrotaSites registers (as the holder) and runs: one Cloudflare zone per domain in the BrotaSites account, the registry's nameservers pointed at it, the sites Worker attached to the bare domain and the www as Workers Custom Domains, then KV `domain:<host>`. The bare domain is the main address by default (`config/domains.ts`, `primary`), the www redirects to it, and the BrotaSites address redirects to it too. Code: `apps/platform/src/lib/domains/zone-hosting.ts` (simulated and Cloudflare), `apps/platform/src/lib/server/managed-domain.ts` (one step per call: create_zone, set_nameservers, await_zone, attach, await_certificate, serve, active). A failure anywhere leaves `<subdomain>.<BASE_DOMAIN>` as it was. When a domain starts or stops being the main address, the live site is built again for it (`lib/server/republish.ts`, a `publish` job with `republish: true`; `apps/jobs` reads the active main domain from `site_domains`), so the canonical, Open Graph and structured data name it.
+
+**Facts checked on 2026-12-01** (Cloudflare's docs repository, `cloudflare/cloudflare-docs`, read through raw.githubusercontent.com because developers.cloudflare.com did not resolve from the build machine; and the official API schema, `cloudflare/api-schemas` `openapi.json`):
+
+| Fact | Source | Status |
+| --- | --- | --- |
+| Registrar API is beta; "Only a subset of supported Cloudflare Registrar extensions are available through the API beta"; `.com` appears in examples; `.com.br`/`.br` not mentioned | `registrar/registrar-api.mdx` | confirmed |
+| "Renewals are not yet available through the API." "Transfers are not yet available through the API." `auto_renew` defaults to `false`; `privacy_mode` defaults to `redaction` when supported; the account's default payment method is charged; a default registrant contact is required | `registrar/registrar-api.mdx` | confirmed |
+| "At most 100 domains per account" (Registrar API) | — | **not found** in the docs read |
+| Zone creation: `POST /zones {name, account: {id}, type: "full"}`; result `status` in `initializing, pending, active, moved`, `name_servers` | `api-schemas` openapi.json | confirmed |
+| A zone created by API starts **Pending**; on the Free plan it is deleted if not active within 28 days | `dns/zone-setups/reference/domain-status.mdx` | confirmed |
+| Zone creation rate limit (25 per 10 minutes) and the **limit of zones per account** | — | **not found**: to verify on the account; `config/domains.ts` caps new domains at `maxZones` (100) meanwhile |
+| Workers Custom Domains: "Cloudflare will create DNS records and issue necessary certificates on your behalf"; exact hostname match only (the apex and the www are attached separately); cannot be created on a hostname with a CNAME record; 100 custom domains per zone | `workers/configuration/routing/custom-domains.mdx`, `workers/platform/limits.mdx` | confirmed |
+| `PUT /accounts/{account_id}/workers/domains {hostname, service, zone_id}` | `api-schemas` openapi.json | confirmed |
+| Universal SSL is issued after the zone is active and covers the apex and first-level subdomains; `GET /zones/{zone_id}/ssl/verification` gives `certificate_status` | `ssl/edge-certificates/universal-ssl`, openapi.json | confirmed |
+| "If you change your routes in the dashboard, Wrangler will override them in the next deploy with the routes you have set in your Wrangler configuration file" | `workers/wrangler/configuration.mdx` | confirmed; **whether `wrangler deploy` also removes Custom Domains created by API is not stated: to verify on the first real deploy** (E51 part 2 re-attaches them in the daily routine, an idempotent PUT) |
+| Token permissions: Zone Edit, DNS Write, Workers Scripts Edit (Workers Routes Edit for routes); the Registrar permission was not found | `fundamentals/api/reference/permissions.mdx` | partly confirmed |
+
+### "Já tenho um domínio" (Cloudflare for SaaS, E25 made real)
+
+- **Validation:** `ssl.method: "http"` (automatic HTTP validation): "all your customers have to do is add a CNAME to your $CNAME_TARGET and Cloudflare will take care of the rest"; ownership validates in real time through the same CNAME (`cloudflare-for-saas/security/certificate-management/issue-and-validate/validate-certificates/http.mdx`, `domain-support/hostname-validation/index.mdx`, 2026-12-01). The client adds one record; the TXT records are no longer shown.
+- **Routing:** custom hostname traffic enters the SaaS zone and "the `*/*` route pattern matches all traffic entering your zone, including traffic from custom hostnames" (`cloudflare-for-saas/start/advanced-settings/worker-as-origin.mdx`). `apps/sites-worker/wrangler.jsonc` has the `*/*` route on `brotasites.com`; the fallback origin needs an originless record (`clientes.brotasites.com AAAA 100::`).
+- **Only the www:** using an A record (the apex) "is not a supported setup" by default; apex proxying is an Enterprise add-on (`cloudflare-for-saas/plans.mdx`). 100 hostnames included, then $0.10 each per month (Free, Pro, Business).
+
 ## Client domains (E25)
 
 Included in the price and optional (owner's decision of 2026-11-04). Built against a simulated hosting; the real calls to Cloudflare for SaaS are written (`apps/platform/src/lib/domains/provider.ts`) and not run until the owner sets up the account (`docs/owner-steps.md`, "Client domains").

@@ -85,6 +85,7 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
     },
   };
   const deployed: string[] = [];
+  const deployedHtml: string[] = [];
   const deps: PipelineDeps = {
     store,
     ai: new AiDirector({
@@ -94,7 +95,12 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
     }),
     agent: new SimulatedReviewerAgent(),
     previews,
-    publisher: { deploy: async (subdomain) => void deployed.push(subdomain) },
+    publisher: {
+      deploy: async (subdomain, outDir) => {
+        deployed.push(subdomain);
+        deployedHtml.push(readFileSync(join(outDir, "index.html"), "utf8"));
+      },
+    },
     screenshot: async () => [
       { width: 390, png: Buffer.from("phone") },
       { width: 1280, png: Buffer.from("desktop") },
@@ -103,7 +109,7 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
     // A job that fails shows why in the test output.
     log: (message) => console.error(message),
   };
-  return { store, siteId, deps, uploads, deployed };
+  return { store, siteId, deps, uploads, deployed, deployedHtml };
 }
 
 export async function runNext(deps: PipelineDeps, store: MemoryStore) {

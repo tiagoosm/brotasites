@@ -62,11 +62,19 @@ Until step 5 is done, the platform keeps site creation closed on purpose (E34): 
 - [ ] Vercel Pro (the Hobby plan is for non-commercial use only).
 - [ ] Asaas (out of scope for now). Until then leave `PAYMENTS_MODE` empty in production; `stub` shows a test payment screen that confirms without charging, for testing only.
 
+## Managed domains (E51, the plans' own domain)
+
+Nothing real runs until these steps; the code uses simulated hosting and registration (`DOMAINS_HOSTING` and `DOMAINS_REGISTRAR_MODE` empty). Part 1 of E51 (hosting):
+
+1. **Confirm in the Cloudflare account** the limit of zones per account and the rate of zone creation (not found in the docs on 2026-12-01). Then set `maxZones` in `apps/platform/src/config/domains.ts`.
+2. **API token** for the account with Zone Edit, DNS Write and Workers Scripts Edit (names from Cloudflare's permissions page, to verify when creating it). Put `CLOUDFLARE_ZONES_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `DOMAINS_HOSTING=cloudflare` in Vercel (server only, Sensitive) only when the registrar (E51 part 2) is set up too.
+3. **After the first real managed domain is active, run "Deploy Worker" once and check the domain still opens.** The docs do not say whether `wrangler deploy` removes Workers Custom Domains created by the platform; if it does, the daily routine attaches them again (E51 part 2) and the deploy workflow needs a step for it.
+
 ## Client domains (E25, optional, after launch)
 
 Included in the price and optional. The code runs against a simulated hosting (`DOMAINS_MODE=simulated`, development only); the calls to Cloudflare for SaaS are written and have never been run. To turn it on:
 
-1. **Cloudflare for SaaS** on the `BASE_DOMAIN` zone (after the Worker is published, "To make site creation work" above): in the zone, SSL/TLS > Custom Hostnames, enable it; create the fallback origin (for example `fallback.brotasites.com`, a proxied record the Worker answers on); create the CNAME target `clientes.brotasites.com` (proxied, pointing to the fallback origin).
+1. **Cloudflare for SaaS** on the `BASE_DOMAIN` zone (after the Worker is published, "To make site creation work" above): in the zone, SSL/TLS > Custom Hostnames, enable it; create the fallback origin `clientes.brotasites.com` with an originless record (`AAAA 100::`, proxied) and set it as the fallback origin (Cloudflare's "Workers as your fallback origin", checked 2026-12-01). The Worker's `*/*` route (E51, in `apps/sites-worker/wrangler.jsonc`) catches the clients' domains; it is set by the next "Deploy Worker". Clients add one CNAME (automatic HTTP validation, E51).
 2. **API token** with the least permission for custom hostnames on that zone only (Cloudflare's docs name "SSL and Certificates: Edit"; **to verify** when creating it). Put `CLOUDFLARE_SAAS_ZONE_ID`, `CLOUDFLARE_SAAS_API_TOKEN`, `CUSTOM_DOMAIN_TARGET=clientes.brotasites.com` and `DOMAINS_MODE=cloudflare` in Vercel (server only), plus the KV variables if not there yet. Never `simulated` in production.
 3. **Apply the migration** `supabase/migrations/20261105000000_site_domains.sql` (after the E24 one) and run the database tests locally first.
 4. **Confirm in the account** that 100 custom hostnames are included and the price of each extra one (official docs, 2026-11-05: 100 included on Free, Pro and Business, then $0.10 a month each, up to 50,000; **to verify**). The team panel (`/admin/limites`) shows "Domínios de clientes: N de 100 incluídos" and warns from 80. Past 100, each new domain costs at Cloudflare; the yearly renewal covers it. If the account answers "quota" (error 1405), Cloudflare's sales team allocates more.

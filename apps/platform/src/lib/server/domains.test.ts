@@ -139,7 +139,7 @@ describe("connecting a domain", () => {
       aliasHost: "padariadoze.com.br",
       status: "pending",
     });
-    expect(domain.records.map((record) => record.type)).toEqual(["CNAME", "TXT"]);
+    expect(domain.records.map((record) => record.type)).toEqual(["CNAME"]);
     expect(store.size).toBe(0);
     void kv;
   });

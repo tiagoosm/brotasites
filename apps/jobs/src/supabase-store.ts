@@ -354,6 +354,19 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
         "review report",
       );
     },
+    async primaryDomain(siteId) {
+      // Without the site_domains table (migration not applied yet), no own domain: the site keeps
+      // its BrotaSites address.
+      const { data, error } = await db
+        .from("site_domains")
+        .select("host")
+        .eq("site_id", siteId)
+        .eq("status", "active")
+        .eq("is_primary", true)
+        .maybeSingle();
+      if (error) return null;
+      return (data?.host as string | undefined) ?? null;
+    },
     async hasPaidPublish(siteId) {
       const rows = check(
         await db

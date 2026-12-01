@@ -385,7 +385,10 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
 export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
   const { store } = deps;
   const site = await store.loadSite(job.siteId);
-  if (site.status !== "publishing") return;
+  // E51: a live site is built again, without changing its status, when its main address changes
+  // (the client's own domain became active, or the main address switched).
+  const republish = job.payload.republish === true && ["live", "grace"].includes(site.status);
+  if (site.status !== "publishing" && !republish) return;
   if (!(await store.hasPaidPublish(site.id))) {
     throw new JobError("Publicação sem pagamento confirmado.");
   }
@@ -399,12 +402,19 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
   }
   const workspace = await prepareWorkspace(store, site.id);
   try {
+    // E51: the main address in the pages (canonical, Open Graph, structured data) is the
+    // client's own domain when it is active and chosen as main; otherwise the BrotaSites one.
+    const primary = await store.primaryDomain(site.id);
     const config: SiteConfig = {
       ...site.config,
-      site: { ...site.config.site, subdomain: site.subdomain },
+      site: { ...site.config.site, subdomain: site.subdomain, customDomain: primary },
     };
     const outDir = await build(deps, workspace, config, "live");
     await deps.publisher.deploy(site.subdomain, outDir);
+    if (republish) {
+      await store.updateSite(site.id, { config });
+      return;
+    }
     await store.updateSite(site.id, {
       status: "live",
       statusMessage: null,

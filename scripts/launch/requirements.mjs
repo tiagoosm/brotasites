@@ -256,6 +256,35 @@ export const VARIABLES = [
     step: "client-domains",
   },
   {
+    name: "DOMAINS_HOSTING",
+    target: "vercel",
+    need: "optional",
+    secret: false,
+    expected: "empty (simulated) until the managed domains are set up (E51), then cloudflare",
+    without:
+      "Managed domains (the plans' own domain) use the simulated hosting: nothing real is created.",
+    step: "client-domains",
+  },
+  {
+    name: "CLOUDFLARE_ZONES_API_TOKEN",
+    target: "vercel",
+    need: "optional",
+    secret: true,
+    expected:
+      "a token for zones, DNS and Workers custom domains on the account (permissions to verify, E51)",
+    without: "Only with DOMAINS_HOSTING=cloudflare.",
+    step: "client-domains",
+  },
+  {
+    name: "SITES_WORKER_NAME",
+    target: "vercel",
+    need: "optional",
+    secret: false,
+    expected: "brotasites-sites (default): the Worker managed domains are attached to (E51)",
+    without: "Default brotasites-sites.",
+    step: "client-domains",
+  },
+  {
     name: "CLOUDFLARE_SAAS_ZONE_ID",
     target: "vercel",
     need: "optional",
