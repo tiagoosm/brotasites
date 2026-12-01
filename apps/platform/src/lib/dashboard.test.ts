@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pricing } from "@/config/pricing";
+import { adjustmentsDaysOf, pricing } from "@/config/pricing";
 import {
   accountNotices,
   addMonths,
@@ -40,7 +40,7 @@ describe("what publishing includes", () => {
     expect(window).toEqual({
       hostingUntil: "29/10/2027",
       hostingEnded: false,
-      adjustmentDaysLeft: pricing.adjustmentsDays - 10,
+      adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 10,
     });
   });
 
@@ -49,14 +49,14 @@ describe("what publishing includes", () => {
     expect(brazilDay(new Date("2026-11-01T01:30:00Z"))).toEqual([2026, 10, 31]);
     const window = includedWindow("2026-11-01T01:30:00Z", new Date("2026-11-01T02:00:00Z"));
     expect(window?.hostingUntil).toBe("31/10/2027");
-    expect(window?.adjustmentDaysLeft).toBe(pricing.adjustmentsDays);
+    expect(window?.adjustmentDaysLeft).toBe(adjustmentsDaysOf(pricing.defaultPlan));
   });
 
   it("turns the year and keeps short months right", () => {
     expect(includedWindow("2026-12-20T15:00:00Z", new Date("2027-01-04T15:00:00Z"))).toEqual({
       hostingUntil: "20/12/2027",
       hostingEnded: false,
-      adjustmentDaysLeft: pricing.adjustmentsDays - 15,
+      adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 15,
     });
     expect(addMonths([2028, 2, 29], 12)).toEqual([2029, 2, 28]);
     expect(addMonths([2026, 1, 31], 1)).toEqual([2026, 2, 28]);

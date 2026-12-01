@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, expect, test } from "@playwright/test";
-import { pricing } from "../src/config/pricing";
+import { adjustmentsDaysOf, pricing, singlePlan } from "../src/config/pricing";
 import { BASE } from "./support/accounts";
 import { SUPABASE, signIn } from "./support/supabase";
 import { findSmallTargetsWhileScrolling } from "./support/targets";
@@ -185,10 +185,10 @@ test("a published site shows its address, hosting and days of changes left", asy
     .format(new Date(publishedAt))
     .split("-")
     .map(Number) as [number, number, number];
-  const until = new Date(Date.UTC(year, month - 1 + pricing.hostingMonths, day));
+  const until = new Date(Date.UTC(year, month - 1 + singlePlan.hostingMonths, day));
   const untilText = `${String(until.getUTCDate()).padStart(2, "0")}/${String(until.getUTCMonth() + 1).padStart(2, "0")}/${until.getUTCFullYear()}`;
   await expect(card).toContainText(`Hospedagem incluída até${untilText}`);
-  await expect(card).toContainText(`${pricing.adjustmentsDays - 5} dias restantes`);
+  await expect(card).toContainText(`${adjustmentsDaysOf(pricing.defaultPlan) - 5} dias restantes`);
   await expect(card.getByRole("list", { name: "Linha do tempo" }).getByRole("listitem")).toHaveText(
     [/^Criado/, /^Aprovado/, /^Publicado/],
   );

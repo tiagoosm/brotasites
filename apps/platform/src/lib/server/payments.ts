@@ -1,4 +1,4 @@
-import { publishPrice } from "@/config/pricing";
+import { type PlanId, planAmountCents } from "@/config/pricing";
 
 // Payments behind one interface (CLAUDE.md: Asaas later, a stub for now). The stub has no
 // checkout page of its own: the platform shows a test screen and confirms it by hand, and only
@@ -20,7 +20,10 @@ export function paymentProvider(): PaymentProvider | null {
   return process.env.PAYMENTS_MODE === "stub" ? stubPayments : null;
 }
 
-/** Publishing price in cents, from config/pricing.ts. */
-export function publishAmountCents(): number {
-  return Math.round(publishPrice() * 100);
+/**
+ * What publishing a site with this plan costs, in cents, from config/pricing.ts. The server
+ * computes it from the plan: an amount sent by the browser is never charged (E50).
+ */
+export function publishAmountCents(plan: PlanId): number {
+  return planAmountCents(plan);
 }

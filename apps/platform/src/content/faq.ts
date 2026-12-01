@@ -1,5 +1,11 @@
 import { limits } from "@/config/limits";
-import { formatBRL, LEGAL_REVIEW_PENDING, pricing } from "@/config/pricing";
+import {
+  adjustmentsDaysOf,
+  formatBRL,
+  LEGAL_REVIEW_PENDING,
+  pricing,
+  singlePlan,
+} from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 
 // Questions and answers for /ajuda; the ones marked `main` also appear on the home page.
@@ -7,9 +13,9 @@ import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 
 // Prices and conditions come from src/config/pricing.ts.
 const launchNote =
-  pricing.launchPrice === null
-    ? formatBRL(pricing.publish)
-    : `${formatBRL(pricing.launchPrice)} (preço de lançamento; o normal é ${formatBRL(pricing.publish)})`;
+  singlePlan.launchPrice === null
+    ? formatBRL(singlePlan.price)
+    : `${formatBRL(singlePlan.launchPrice)} (preço de lançamento; o normal é ${formatBRL(singlePlan.price)})`;
 const legalNote = pricing.legalReviewed ? "" : ` (texto ${LEGAL_REVIEW_PENDING})`;
 
 export interface Faq {
@@ -103,7 +109,7 @@ export const faqGroups: FaqGroup[] = [
       {
         slug: "quanto-custa",
         question: "Quanto custa?",
-        answer: `Criar é grátis. Publicar custa ${launchNote}, uma vez só, com ${pricing.hostingMonths} meses de hospedagem e ${pricing.adjustmentsDays} dias de ajustes. Depois, ${formatBRL(pricing.renewalPerYear)} por ano, se quiser renovar.`,
+        answer: `Criar é grátis. Publicar custa ${launchNote}, uma vez só, com ${singlePlan.hostingMonths} meses de hospedagem e ${adjustmentsDaysOf(pricing.defaultPlan)} dias de ajustes. Depois, ${formatBRL(singlePlan.renewalPerYear)} por ano, se quiser renovar.`,
         main: true,
       },
       {
@@ -114,12 +120,12 @@ export const faqGroups: FaqGroup[] = [
       {
         slug: "mudar-depois",
         question: "Posso mudar o site depois de publicar?",
-        answer: `Pode. Ajustes incluídos por ${pricing.adjustmentsDays} dias. Depois, à parte, com o valor informado antes.`,
+        answer: `Pode. Ajustes incluídos por ${adjustmentsDaysOf(pricing.defaultPlan)} dias. Depois, à parte, com o valor informado antes.`,
       },
       {
         slug: "nao-quiser-mais",
         question: "E se eu não quiser mais?",
-        answer: `O site é seu: baixe quando quiser. Sem renovar, ele sai do ar depois de ${pricing.hostingMonths} meses. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
+        answer: `O site é seu: baixe quando quiser. Sem renovar, ele sai do ar depois de ${singlePlan.hostingMonths} meses. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
       },
     ],
   },

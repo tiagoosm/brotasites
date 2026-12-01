@@ -1,5 +1,6 @@
 import type { FormDraft, RedoFeedback } from "@brotasites/schema/v1.2";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { type PlanId, pricing } from "@/config/pricing";
 import type { JobState } from "@/lib/stuck-job";
 import { hosts } from "./domains/hosts";
 
@@ -413,13 +414,19 @@ export function previewUrl(site: Pick<SiteRow, "id" | "preview_token">): string 
 }
 
 /**
- * Approves the finished site. Publishing needs the one-time payment (docs/product.md): the
- * answer is the payment to complete, or `published` when it was already paid.
+ * Approves the finished site with a plan (E50). Publishing needs the one-time payment
+ * (docs/product.md): the answer is the payment to complete, or `published` when it was already
+ * paid. The server computes the amount from the plan.
  */
 export async function approveSite(
   siteId: string,
+  plan: PlanId = pricing.defaultPlan,
 ): Promise<{ paymentId?: string; published?: boolean }> {
-  const response = await fetch(`/api/sites/${siteId}/approve`, { method: "POST" });
+  const response = await fetch(`/api/sites/${siteId}/approve`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ plan }),
+  });
   const body = (await response.json().catch(() => ({}))) as {
     paymentId?: string;
     published?: boolean;

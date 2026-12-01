@@ -2,18 +2,22 @@
 
 ## Pricing
 
-Every value lives in `apps/platform/src/config/pricing.ts`:
+Every value lives in `apps/platform/src/config/pricing.ts`. Three plans (owner's decision of 2026-11-30, E50), shown in this order; Completo is highlighted ("Mais popular") and is the default:
 
-| Field | Value | Meaning |
-| --- | --- | --- |
-| `publish` | 297 | One-time payment to publish a site, in BRL |
-| `launchPrice` | `null` | Optional launch price (undecided between 197 and 297) |
-| `hostingMonths` | 12 | Hosting included |
-| `adjustmentsDays` | 30 | Changes through the dashboard included after publishing |
-| `renewalPerYear` | 99 | Optional yearly renewal |
-| `customDomainIncluded` | `true` | Connecting the client's own domain: included and optional, no price (decision of 2026-11-04) |
-| `guaranteeDays` | 7 | Money-back guarantee (legal text PENDING REVIEW) |
-| `legalReviewed` | `false` | Until true, guarantee and refund texts carry a "pendente de revisão jurídica" mark |
+| | Essencial | Completo | Premium |
+| --- | --- | --- | --- |
+| One-time payment (`price`, BRL) | 197 | 297 | 497 |
+| `launchPrice` | `null` | `null` | `null` |
+| Address | `seunegocio.<BASE_DOMAIN>` | own domain (connection, E25) | own domain (connection, E25) |
+| `hostingMonths` | 12 | 12 | 12 |
+| `adjustments` | 7 days | 30 days | 12 months (`perMonth: 2`, not enforced yet) |
+| `support` | Central de ajuda | Central de ajuda e e-mail | Resposta prioritária |
+| `renewalPerYear` (BRL) | 79 | 149 | 249 |
+| `downloadIncluded` (.zip) | no | yes | yes |
+
+Shared: `guaranteeDays` 7 (legal text PENDING REVIEW), `legalReviewed` `false` (until true, guarantee and refund texts carry a "pendente de revisão jurídica" mark), `defaultPlan` `completo`. `domainRegistrationAutomated` `false`: BrotaSites does not register domains yet, so the plans with a domain offer connecting the client's own (E25); with `true` (another card) the pages say "Domínio .com.br incluído". `adjustmentsPerMonthEnforced` `false`: until the server counts changes per month, no page says "até 2 alterações por mês".
+
+The plan is recorded on the publishing payment (`payments.plan`, with `amount_cents`). The server computes the amount from the plan (`planAmountCents`); a value sent by the browser is never charged, and `server_approve` refuses an unknown plan. Payments from before the plans count as Completo (the single price then).
 
 Every value shown on a page, in the FAQ or at checkout comes from this file. Never write price comparisons with competitors.
 
