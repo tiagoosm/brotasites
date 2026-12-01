@@ -43,4 +43,24 @@ export const domainsConfig = {
   backoffMinutes: { first: 5, max: 12 * 60 },
   /** Attempts with an error before an order counts as stuck and the team is told. */
   maxAttemptsBeforeAlert: 6,
+  /** A domain's life after the order (E51 part 4). */
+  lifecycle: {
+    /**
+     * When the domain is registered: at the payment (the default: the site gets its address at
+     * once; a withdrawal within the guarantee loses the domain's cost) or after the guarantee
+     * days (nothing spent on a withdrawal; the address waits 7 days).
+     */
+    registerWhen: "payment" as "payment" | "afterGuarantee",
+    /** Renewed this many days before it lapses, when the site's hosting is paid past that date. */
+    renewDaysBefore: 45,
+    /** Notices to the client when the hosting is not paid past the domain's expiry (days before). */
+    unpaidNoticeDays: [60, 30, 7],
+    /** Days after the expiry the domain still waits for the payment before it is let go. */
+    unpaidGraceDays: 30,
+    /**
+     * Taking the domain to another registrar: on request, handled by the team in the
+     * registrar's panel (neither API gives the transfer code; docs/hosting.md).
+     */
+    transferOut: "on_request" as const,
+  },
 };

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { domainsConfig, type RegistrarName } from "@/config/domains";
-import { planIds, planOf } from "@/config/pricing";
+import { isPlanId, planIds, planOf, pricing } from "@/config/pricing";
 import type { RegistrantResult } from "@/lib/domains/registrant";
 import {
   type DomainRegistrar,
@@ -17,6 +17,7 @@ import {
   type ManagedDomain,
   managedHosts,
   newManagedDomain,
+  retireManaged,
 } from "./managed-domain";
 
 // A managed domain's order (E51 part 2), from the client's confirmation to the site on the air.
@@ -73,6 +74,9 @@ export interface DomainOrder {
   lastError: string | null;
   alert: string | null;
   activeAt: string | null;
+  /** E51 part 4: a renewal asked of a registrar that renews later (Cloudflare). */
+  renewalRequestedAt: string | null;
+  renewedAt: string | null;
   createdAt: string;
 }
 
@@ -91,6 +95,8 @@ export type OrderPatch = Partial<
     | "lastError"
     | "alert"
     | "activeAt"
+    | "renewalRequestedAt"
+    | "renewedAt"
   >
 >;
 
@@ -112,6 +118,24 @@ export interface OrderStore {
   zonesInUse(): Promise<number>;
   /** Active orders, the ones checked longest ago first (the Worker re-attached to them). */
   activeForReattach(limit: number): Promise<DomainOrder[]>;
+  /** E51 part 4: the site behind an order; null when the site is gone. */
+  siteTerms(siteId: string): Promise<SiteTerms | null>;
+  /** A notice to the site's owner, once per kind, days and deadline (deduplicated there). */
+  notice(
+    siteId: string,
+    kind: "domain_renewal_due" | "domain_expired",
+    daysLeft: number,
+    deadline: string,
+  ): Promise<void>;
+}
+
+export interface SiteTerms {
+  /** When the publishing was paid (the guarantee days count from here). */
+  paidAt: string | null;
+  /** Until when the site's hosting is paid (publishing plus paid renewals). */
+  coveredUntil: string | null;
+  /** The client withdrew within the guarantee days (a refund was asked). */
+  withdrawn: boolean;
 }
 
 export interface OrderDeps {
@@ -498,6 +522,160 @@ async function checkVerification(order: DomainOrder, deps: OrderDeps): Promise<O
   };
 }
 
+// A domain's life (E51 part 4) ---------------------------------------------------------------
+
+const daysBetween = (from: Date, to: string) =>
+  Math.ceil((new Date(to).getTime() - from.getTime()) / DAY);
+
+/** States in which the domain is registered (it costs money until it lapses). */
+const REGISTERED: OrderState[] = ["registered", "dns_pending", "activating", "active", "expiring"];
+
+/**
+ * What the site behind an order asks of it: the end (the site deleted, the client withdrew),
+ * the wait for the guarantee days (registerWhen "afterGuarantee"), the renewal while the
+ * hosting is paid, the notices when it is not, and letting the domain go after the grace
+ * days. Returns the patch to save, or null when nothing changes here.
+ */
+export async function lifecycleStep(
+  order: DomainOrder,
+  deps: OrderDeps,
+): Promise<OrderPatch | null> {
+  const now = deps.now?.() ?? new Date();
+  const life = domainsConfig.lifecycle;
+  const terms = order.siteId ? await deps.store.siteTerms(order.siteId) : null;
+  const event = (
+    action: string,
+    outcome: OrderEvent["outcome"] = "ok",
+    detail?: OrderEvent["detail"],
+  ) => deps.store.event(order.id, { kind: "call", action, outcome, detail });
+  const retire = async (republishAfter: boolean) => {
+    if (!order.managed) return;
+    await retireManaged(
+      { domain: order.domain, subdomain: order.subdomain, zoneId: order.managed.zoneId },
+      {
+        hosting: deps.hosting,
+        kv: deps.kv,
+        republish: async () => {
+          if (order.siteId) await deps.republish(order.siteId);
+        },
+      },
+      republishAfter,
+    );
+    await event("retire");
+  };
+
+  // The end: the site is gone or the client withdrew. Nothing more is spent: an order not yet
+  // registered is cancelled; a registered domain goes off the air and is not renewed.
+  if (!terms || terms.withdrawn) {
+    const reason = terms ? "withdrawn" : "site_deleted";
+    if (order.state === "requested" || (order.state === "registering" && !order.registerCalledAt)) {
+      return { state: "cancelled", lastError: reason };
+    }
+    if (REGISTERED.includes(order.state)) {
+      await retire(Boolean(terms));
+      return { state: "cancelled", lastError: reason };
+    }
+    // A registration already asked for: let it settle, then this runs again.
+    return null;
+  }
+
+  // Registering only after the guarantee days (owner's choice in config/domains.ts).
+  if (order.state === "requested" && life.registerWhen === "afterGuarantee" && terms.paidAt) {
+    const from = new Date(terms.paidAt).getTime() + pricing.guaranteeDays * DAY;
+    if (from > now.getTime()) return { nextAttemptAt: new Date(from).toISOString() };
+  }
+
+  if ((order.state !== "active" && order.state !== "expiring") || !order.expiresAt) return null;
+  const registrar = deps.registrarFor(order.domain);
+  const daysLeft = daysBetween(now, order.expiresAt);
+  const covered =
+    terms.coveredUntil !== null &&
+    new Date(terms.coveredUntil).getTime() > new Date(order.expiresAt).getTime();
+  const tomorrow = new Date(now.getTime() + DAY).toISOString();
+
+  // A renewal asked of a registrar that renews on its own (Cloudflare): read it back.
+  if (order.renewalRequestedAt && registrar) {
+    const found = await registrar.status(order.domain, order.registrarRef);
+    await event("status", "ok", { status: found.status });
+    if (
+      found.expiresAt &&
+      new Date(found.expiresAt).getTime() > new Date(order.expiresAt).getTime()
+    ) {
+      await registrar.afterRenewal?.(order.domain);
+      await event("auto_renew_off");
+      return {
+        state: "active",
+        expiresAt: found.expiresAt,
+        renewedAt: now.toISOString(),
+        renewalRequestedAt: null,
+        nextAttemptAt: tomorrow,
+      };
+    }
+    return {
+      nextAttemptAt: tomorrow,
+      ...(daysLeft < 0 && order.alert !== "renewal_failed" ? { alert: "renewal_failed" } : {}),
+    };
+  }
+
+  if (covered && daysLeft <= life.renewDaysBefore) {
+    if (!registrar) return { alert: "registrar_missing", nextAttemptAt: tomorrow };
+    try {
+      const renewal = await registrar.renew(order.domain, order.registrarRef, order.expiresAt);
+      await event("renew", renewal.status === "failed" ? "error" : "ok", {
+        status: renewal.status,
+        error: renewal.error ?? null,
+      });
+      if (renewal.status === "registered" && renewal.expiresAt) {
+        return {
+          state: "active",
+          expiresAt: renewal.expiresAt,
+          renewedAt: now.toISOString(),
+          lastError: null,
+          nextAttemptAt: tomorrow,
+        };
+      }
+      if (renewal.status === "pending")
+        return { renewalRequestedAt: now.toISOString(), nextAttemptAt: tomorrow };
+      return {
+        lastError: renewal.error ?? "renew_failed",
+        alert: "renewal_failed",
+        nextAttemptAt: tomorrow,
+      };
+    } catch (error) {
+      if (!(error instanceof RegistrarError)) throw error;
+      await event("renew", error.unknownOutcome ? "unknown" : "error", { error: error.code });
+      // A lost answer: the next run reads the expiry back before renewing again.
+      if (error.unknownOutcome)
+        return {
+          renewalRequestedAt: now.toISOString(),
+          lastError: error.code,
+          nextAttemptAt: tomorrow,
+        };
+      return { lastError: error.code, alert: "renewal_failed", nextAttemptAt: tomorrow };
+    }
+  }
+  if (covered) {
+    // Paid again after the notices: back to normal.
+    return order.state === "expiring" ? { state: "active", nextAttemptAt: tomorrow } : null;
+  }
+
+  // Not paid past the expiry: the client has to act. Notices, then the grace days, then the end.
+  if (daysLeft <= -life.unpaidGraceDays) {
+    await retire(true);
+    if (order.siteId) await deps.store.notice(order.siteId, "domain_expired", 0, order.expiresAt);
+    return { state: "expired", lastError: "not_renewed" };
+  }
+  const due = [...life.unpaidNoticeDays].sort((a, b) => a - b).find((days) => daysLeft <= days);
+  if (due !== undefined && order.siteId) {
+    await deps.store.notice(order.siteId, "domain_renewal_due", due, order.expiresAt);
+  }
+  const noticeFrom = Math.max(...life.unpaidNoticeDays);
+  return {
+    ...(daysLeft <= noticeFrom && order.state !== "expiring" ? { state: "expiring" as const } : {}),
+    nextAttemptAt: tomorrow,
+  };
+}
+
 export interface OrderRoutineResult {
   moved: number;
   active: number;
@@ -530,11 +708,23 @@ export async function runDomainOrderRoutine(
   for (const claimed of orders) {
     let order = claimed;
     try {
-      if (order.state === "active") {
-        const patch = await checkVerification(order, deps);
-        await save(order, patch);
+      // E51 part 4: the site behind the order (gone, withdrawn, paid until when) comes first.
+      const life = await lifecycleStep(order, deps);
+      if (life) {
+        order = await save(order, life);
+        if (life.state && life.state !== claimed.state) result.moved += 1;
+        if (order.state === "cancelled" || order.state === "expired") continue;
+      }
+      if (order.state === "active" || order.state === "expiring") {
+        const patch = order.verification === "pending" ? await checkVerification(order, deps) : {};
+        if (!life && Object.keys(patch).length === 0) {
+          await save(order, { nextAttemptAt: new Date(now().getTime() + DAY).toISOString() });
+        } else if (Object.keys(patch).length > 0) {
+          await save(order, patch);
+        }
         continue;
       }
+      if (life?.nextAttemptAt && order.state === "requested") continue;
       for (let steps = 0; steps < 4; steps += 1) {
         const step = await advanceOrder(order, deps);
         const patch: OrderPatch = step.progressed
@@ -641,6 +831,8 @@ const COLUMNS: Record<keyof OrderPatch, string> = {
   lastError: "last_error",
   alert: "alert",
   activeAt: "active_at",
+  renewalRequestedAt: "renewal_requested_at",
+  renewedAt: "renewed_at",
 };
 
 function orderFromRow(row: Record<string, unknown>): DomainOrder {
@@ -667,6 +859,8 @@ function orderFromRow(row: Record<string, unknown>): DomainOrder {
     lastError: (row.last_error as string | null) ?? null,
     alert: (row.alert as string | null) ?? null,
     activeAt: (row.active_at as string | null) ?? null,
+    renewalRequestedAt: (row.renewal_requested_at as string | null) ?? null,
+    renewedAt: (row.renewed_at as string | null) ?? null,
     createdAt: row.created_at as string,
   };
 }
@@ -729,5 +923,51 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
       );
       return ((rows as Record<string, unknown>[] | null) ?? []).map(orderFromRow);
     },
+    async siteTerms(siteId) {
+      const site = check(await db.from("sites").select("id").eq("id", siteId).maybeSingle());
+      if (!site) return null;
+      const payments = (check(
+        await db
+          .from("payments")
+          .select("purpose, plan, paid_at")
+          .eq("site_id", siteId)
+          .eq("status", "paid")
+          .in("purpose", ["publish", "renewal"]),
+      ) ?? []) as { purpose: string; plan: unknown; paid_at: string | null }[];
+      const refunds = await db
+        .from("refund_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("site_id", siteId);
+      if (refunds.error) throw new Error("database");
+      return siteTermsOf(payments, (refunds.count ?? 0) > 0);
+    },
+    async notice(siteId, kind, daysLeft, deadline) {
+      check(
+        await db.rpc("server_domain_notice", {
+          p_site_id: siteId,
+          p_kind: kind,
+          p_days_left: daysLeft,
+          p_deadline: deadline.slice(0, 10),
+        }),
+      );
+    },
   };
+}
+
+/**
+ * The terms of a site from its paid charges: the publishing (its plan's hosting months) plus a
+ * year per paid renewal, counted from the publishing's payment.
+ */
+export function siteTermsOf(
+  payments: { purpose: string; plan: unknown; paid_at: string | null }[],
+  withdrawn: boolean,
+): SiteTerms {
+  const publish = payments.find((payment) => payment.purpose === "publish" && payment.paid_at);
+  if (!publish?.paid_at) return { paidAt: null, coveredUntil: null, withdrawn };
+  const months =
+    (isPlanId(publish.plan) ? planOf(publish.plan) : planOf(pricing.defaultPlan)).hostingMonths +
+    12 * payments.filter((payment) => payment.purpose === "renewal" && payment.paid_at).length;
+  const until = new Date(publish.paid_at);
+  until.setUTCMonth(until.getUTCMonth() + months);
+  return { paidAt: publish.paid_at, coveredUntil: until.toISOString(), withdrawn };
 }
