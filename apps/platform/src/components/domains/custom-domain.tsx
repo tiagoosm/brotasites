@@ -3,7 +3,7 @@
 import { Check, Copy, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { pricing } from "@/config/pricing";
+import { singlePlan } from "@/config/pricing";
 import {
   type DomainFailure,
   type DomainStatus,
@@ -105,8 +105,8 @@ export function CustomDomain({
         Usar o seu próprio domínio
       </h2>
       <p className="text-[0.9375rem] text-ink-soft">
-        Opcional{pricing.customDomainIncluded ? " e incluído no preço" : ""}: o site também abre em
-        seunegocio.com.br. O registro do domínio é por sua conta, no registrador.
+        Opcional{singlePlan.ownDomainConnection ? " e incluído no preço" : ""}: o site também abre
+        em seunegocio.com.br. O registro do domínio é por sua conta, no registrador.
       </p>
     </div>
   );

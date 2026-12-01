@@ -1,28 +1,98 @@
-// Every price and condition shown on the site, in one place: the home page price section,
-// the help answers and the terms read from here (and so will the checkout, once it exists).
-// Model (decision of 2026-10-25): a one-time payment per site, no monthly plan.
+// Every price and condition shown on the site, in one place: the home page plans, the help
+// answers, the terms, the checkout and the client's dashboard read from here, and the server
+// computes the amount charged from the plan (never from a value sent by the browser).
+// Model: a one-time payment per site, no monthly plan. Three plans (owner's decision of
+// 2026-11-30, E50): Essencial, Completo (highlighted) and Premium.
+
+export const planIds = ["essencial", "completo", "premium"] as const;
+export type PlanId = (typeof planIds)[number];
+
+export interface Plan {
+  name: string;
+  /** One line under the name. */
+  tagline: string;
+  /** One-time payment, in BRL. */
+  price: number;
+  /**
+   * Launch price, in BRL. When set, the page shows `price` crossed out next to it and this is
+   * what the client pays.
+   */
+  launchPrice: number | null;
+  /** Hosting included with the payment. */
+  hostingMonths: number;
+  /**
+   * Changes through the dashboard included after publishing: for `days` or `months`, and at
+   * most `perMonth` changes a month when set (only shown when enforced, see
+   * `adjustmentsPerMonthEnforced`).
+   */
+  adjustments: { days?: number; months?: number; perMonth?: number };
+  /** How the team answers (a service commitment of the owner). */
+  support: string;
+  /** Connecting the client's own domain is included (E25). */
+  ownDomainConnection: boolean;
+  /** A copy of the site to download (.zip), after the guarantee days (E50 4/4). */
+  downloadIncluded: boolean;
+  /** Optional yearly renewal after the included hosting, in BRL. */
+  renewalPerYear: number;
+  /** The highlighted plan ("Mais popular"): only one. */
+  popular: boolean;
+}
 
 export const pricing = {
-  /** Publishing a site, one-time payment, in BRL. */
-  publish: 297,
+  plans: {
+    essencial: {
+      name: "Essencial",
+      tagline: "Para colocar o negócio na internet sem complicação.",
+      price: 197,
+      launchPrice: null,
+      hostingMonths: 12,
+      adjustments: { days: 7 },
+      support: "Central de ajuda",
+      ownDomainConnection: false,
+      downloadIncluded: false,
+      renewalPerYear: 79,
+      popular: false,
+    },
+    completo: {
+      name: "Completo",
+      tagline: "Seu endereço próprio e um mês para deixar tudo do seu jeito.",
+      price: 297,
+      launchPrice: null,
+      hostingMonths: 12,
+      adjustments: { days: 30 },
+      support: "Central de ajuda e e-mail",
+      ownDomainConnection: true,
+      downloadIncluded: true,
+      renewalPerYear: 149,
+      popular: true,
+    },
+    premium: {
+      name: "Premium",
+      tagline: "Para quem quer o site sempre atualizado, o ano todo.",
+      price: 497,
+      launchPrice: null,
+      hostingMonths: 12,
+      adjustments: { months: 12, perMonth: 2 },
+      support: "Resposta prioritária",
+      ownDomainConnection: true,
+      downloadIncluded: true,
+      renewalPerYear: 249,
+      popular: false,
+    },
+  } satisfies Record<PlanId, Plan> as Record<PlanId, Plan>,
+  /** The plan picked when the client did not choose one. */
+  defaultPlan: "completo" as PlanId,
   /**
-   * Launch price for the first clients, in BRL. When set, the page shows `publish` crossed
-   * out next to it. Still undecided between 197 and 297, so it starts empty.
+   * Whether the per-month limit on changes (`adjustments.perMonth`) is enforced by the server.
+   * Until it is, the pages never promise "até N alterações por mês".
    */
-  launchPrice: null as number | null,
-  /** Hosting included with the payment. */
-  hostingMonths: 12,
-  /** Changes through the dashboard included after publishing. */
-  adjustmentsDays: 30,
-  /** Optional yearly renewal to keep the site online after the included hosting, in BRL. */
-  renewalPerYear: 99,
+  adjustmentsPerMonthEnforced: false,
   /**
-   * Connecting the client's own domain is included and optional (owner's decision of
-   * 2026-11-04): no price of its own. The client registers, pays and renews the domain at the
-   * registrar; BrotaSites never sells nor registers domains.
+   * Whether BrotaSites registers a domain for the client (another card). Until then, the plans
+   * with a domain offer connecting the domain the client already has (E25).
    */
-  customDomainIncluded: true,
-  /** Money-back guarantee, in days. */
+  domainRegistrationAutomated: false,
+  /** Days to withdraw with a full refund; the site belongs to the client after them (E50). */
   guaranteeDays: 7,
   /**
    * False until the guarantee and refund texts are reviewed by a lawyer. While false, those
@@ -30,7 +100,27 @@ export const pricing = {
    * production without the owner's confirmation.
    */
   legalReviewed: false,
-} as const;
+};
+
+export function isPlanId(value: unknown): value is PlanId {
+  return typeof value === "string" && (planIds as readonly string[]).includes(value);
+}
+
+/** The plan's terms. */
+export function planOf(id: PlanId): Plan {
+  return pricing.plans[id];
+}
+
+/** What the client pays for a plan today: the launch price when there is one, in BRL. */
+export function planPrice(id: PlanId): number {
+  const plan = planOf(id);
+  return plan.launchPrice ?? plan.price;
+}
+
+/** What the server charges for a plan, in cents. */
+export function planAmountCents(id: PlanId): number {
+  return Math.round(planPrice(id) * 100);
+}
 
 const brl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -43,13 +133,77 @@ export function formatBRL(value: number): string {
   return brl.format(value);
 }
 
-/** The price a client pays to publish today: the launch price when there is one. */
-export function publishPrice(): number {
-  return pricing.launchPrice ?? pricing.publish;
-}
-
 export const LEGAL_REVIEW_PENDING = "pendente de revisão jurídica";
 
-/** The one sentence about the client's own domain, wherever the price is listed. */
-export const customDomainNote =
-  "Domínio próprio, se você quiser (o registro do domínio é por sua conta)";
+/** "30 dias", "12 meses": how long changes are included. */
+export function adjustmentsPeriod(id: PlanId): string {
+  const { days, months } = planOf(id).adjustments;
+  if (months) return `${months} ${months === 1 ? "mês" : "meses"}`;
+  return `${days ?? 0} ${days === 1 ? "dia" : "dias"}`;
+}
+
+/** Days of changes included, for the dashboard countdown (a month counted as 30 days). */
+export function adjustmentsDaysOf(id: PlanId): number {
+  const { days, months } = planOf(id).adjustments;
+  return months ? months * 30 : (days ?? 0);
+}
+
+export interface PlanFeature {
+  /** The same keys, in the same order, for every plan, so the cards compare line by line. */
+  key: "address" | "hosting" | "adjustments" | "support" | "download" | "guarantee";
+  text: string;
+  /** False for what the plan does not include: shown as a neutral line, never as an error. */
+  included: boolean;
+}
+
+/** The address line of a plan; `sitesDomain` comes from the environment (lib/site-url). */
+function addressLine(id: PlanId, sitesDomain: string): PlanFeature {
+  const plan = planOf(id);
+  if (!plan.ownDomainConnection) {
+    return { key: "address", text: `Endereço seunegocio.${sitesDomain}`, included: true };
+  }
+  return {
+    key: "address",
+    text: pricing.domainRegistrationAutomated
+      ? "Domínio .com.br incluído"
+      : "Use o seu próprio domínio (conexão incluída)",
+    included: true,
+  };
+}
+
+/** Everything a plan includes, as the cards, the checkout and the comparison table list it. */
+export function featuresOf(id: PlanId, sitesDomain: string): PlanFeature[] {
+  const plan = planOf(id);
+  const perMonth =
+    pricing.adjustmentsPerMonthEnforced && plan.adjustments.perMonth
+      ? `, até ${plan.adjustments.perMonth} alterações por mês`
+      : "";
+  return [
+    addressLine(id, sitesDomain),
+    { key: "hosting", text: `${plan.hostingMonths} meses de hospedagem`, included: true },
+    {
+      key: "adjustments",
+      text: `Ajustes pelo painel por ${adjustmentsPeriod(id)}${perMonth}`,
+      included: true,
+    },
+    { key: "support", text: plan.support, included: true },
+    plan.downloadIncluded
+      ? {
+          key: "download",
+          text: `Cópia do site para baixar, depois dos ${pricing.guaranteeDays} dias de garantia`,
+          included: true,
+        }
+      : { key: "download", text: "Sem cópia para baixar", included: false },
+    {
+      key: "guarantee",
+      text: `${pricing.guaranteeDays} dias para desistir com devolução`,
+      included: true,
+    },
+  ];
+}
+
+/**
+ * @deprecated E50 1/4: the single price the pages showed before the plans. The pages move to
+ * the plans in E50 3/4, which removes this.
+ */
+export const singlePlan = planOf(pricing.defaultPlan);

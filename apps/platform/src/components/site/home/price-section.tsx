@@ -1,25 +1,31 @@
 import { Check } from "lucide-react";
 import { GlowCard } from "@/components/site/home/glow-card";
 import { SplitWords } from "@/components/site/split-words";
-import { customDomainNote, formatBRL, LEGAL_REVIEW_PENDING, pricing } from "@/config/pricing";
+import {
+  adjustmentsDaysOf,
+  formatBRL,
+  LEGAL_REVIEW_PENDING,
+  pricing,
+  singlePlan,
+} from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 
 // "Quanto custa": creating is free, publishing is a one-time payment. Every value comes from
 // src/config/pricing.ts.
 
 function Price() {
-  const launch = pricing.launchPrice;
+  const launch = singlePlan.launchPrice;
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       {launch !== null && (
         <span className="text-[1.25rem] text-ink-soft line-through">
           <span className="sr-only">De </span>
-          {formatBRL(pricing.publish)}
+          {formatBRL(singlePlan.price)}
         </span>
       )}
       <span className="font-display text-[3rem] leading-none">
         {launch !== null && <span className="sr-only">por </span>}
-        {formatBRL(launch ?? pricing.publish)}
+        {formatBRL(launch ?? singlePlan.price)}
       </span>
       <span className="text-[0.9375rem] text-ink-soft">
         pagamento único{launch !== null && ", preço de lançamento"}
@@ -30,10 +36,12 @@ function Price() {
 
 export function PriceSection() {
   const included = [
-    `${pricing.hostingMonths} meses de hospedagem`,
-    `Ajustes em Meus sites nos primeiros ${pricing.adjustmentsDays} dias`,
+    `${singlePlan.hostingMonths} meses de hospedagem`,
+    `Ajustes em Meus sites nos primeiros ${adjustmentsDaysOf(pricing.defaultPlan)} dias`,
     "O site é seu: baixe quando quiser",
-    ...(pricing.customDomainIncluded ? [customDomainNote] : []),
+    ...(singlePlan.ownDomainConnection
+      ? ["Domínio próprio, se você quiser (o registro do domínio é por sua conta)"]
+      : []),
   ];
   return (
     <section id="preco" aria-labelledby="preco-titulo" className="scroll-mt-16 bg-table">
@@ -82,9 +90,9 @@ export function PriceSection() {
 
           <dl className="grid gap-5 sm:grid-cols-2 sm:gap-6">
             <div data-reveal="" className="grid content-start gap-1.5">
-              <dt className="font-semibold">Depois de {pricing.hostingMonths} meses</dt>
+              <dt className="font-semibold">Depois de {singlePlan.hostingMonths} meses</dt>
               <dd className="text-[0.9375rem] text-ink-soft">
-                {formatBRL(pricing.renewalPerYear)} por ano, se quiser renovar. Sem renovar, você
+                {formatBRL(singlePlan.renewalPerYear)} por ano, se quiser renovar. Sem renovar, você
                 baixa o site antes.
               </dd>
             </div>

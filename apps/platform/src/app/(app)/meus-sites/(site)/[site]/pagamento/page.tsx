@@ -4,7 +4,14 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
-import { formatBRL, LEGAL_REVIEW_PENDING, pricing, publishPrice } from "@/config/pricing";
+import {
+  adjustmentsDaysOf,
+  formatBRL,
+  LEGAL_REVIEW_PENDING,
+  planPrice,
+  pricing,
+  singlePlan,
+} from "@/config/pricing";
 
 // The checkout. Payments are a stub for now (CLAUDE.md): this screen confirms a test payment,
 // and the server accepts it only with PAYMENTS_MODE=stub. Asaas (Pix and card) comes later.
@@ -58,10 +65,15 @@ function Payment() {
         <p className="text-[1.0625rem] text-ink-soft">Pagamento único. Sem mensalidade.</p>
       </div>
       <div className="grid gap-4 rounded-xl border border-input bg-card p-6">
-        <p className="font-display text-[2.25rem] leading-none">{formatBRL(publishPrice())}</p>
+        <p className="font-display text-[2.25rem] leading-none">
+          {formatBRL(planPrice(pricing.defaultPlan))}
+        </p>
         <ul className="grid list-disc gap-1.5 pl-5 text-[0.9375rem]">
-          <li>{pricing.hostingMonths} meses de hospedagem</li>
-          <li>Ajustes em Meus sites por {pricing.adjustmentsDays} dias depois de publicar</li>
+          <li>{singlePlan.hostingMonths} meses de hospedagem</li>
+          <li>
+            Ajustes em Meus sites por {adjustmentsDaysOf(pricing.defaultPlan)} dias depois de
+            publicar
+          </li>
           <li>Uma cópia do site para baixar: o site é seu</li>
         </ul>
         <p className="text-sm text-ink-soft">

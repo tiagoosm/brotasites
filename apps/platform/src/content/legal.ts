@@ -1,5 +1,11 @@
 import { limits } from "@/config/limits";
-import { formatBRL, LEGAL_REVIEW_PENDING, pricing } from "@/config/pricing";
+import {
+  adjustmentsDaysOf,
+  formatBRL,
+  LEGAL_REVIEW_PENDING,
+  pricing,
+  singlePlan,
+} from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 import { ABUSE_EMAIL, CONTACT_EMAIL, PENDING, PRIVACY_EMAIL } from "./contact";
 
@@ -13,9 +19,9 @@ const warnDays = limits.deletionWarningDays
   .join(" e de novo ");
 const freeRedos = limits.freeDirectionRounds - 1;
 const publishPriceText =
-  pricing.launchPrice === null
-    ? formatBRL(pricing.publish)
-    : `${formatBRL(pricing.launchPrice)} (preço de lançamento; o valor normal é ${formatBRL(pricing.publish)})`;
+  singlePlan.launchPrice === null
+    ? formatBRL(singlePlan.price)
+    : `${formatBRL(singlePlan.launchPrice)} (preço de lançamento; o valor normal é ${formatBRL(singlePlan.price)})`;
 
 // Terms of use and privacy policy, in plain pt-BR. First drafts describing what the platform
 // does today; they must be reviewed by a lawyer before BrotaSites accepts clients.
@@ -193,9 +199,9 @@ export const termsSections: LegalSection[] = [
       `Texto ${LEGAL_REVIEW_PENDING}.`,
       {
         list: [
-          `O pagamento para publicar inclui ${pricing.hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites nos primeiros ${pricing.adjustmentsDays} dias. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes.`,
+          `O pagamento para publicar inclui ${singlePlan.hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites nos primeiros ${adjustmentsDaysOf(pricing.defaultPlan)} dias. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes.`,
           `O site é seu: você pode baixar o site pronto a qualquer momento e hospedá-lo onde quiser.`,
-          `Depois dos ${pricing.hostingMonths} meses, manter o site no ar custa ${formatBRL(pricing.renewalPerYear)} por ano, de forma opcional. Se não houver renovação, o site sai do ar, e você pode baixá-lo antes.`,
+          `Depois dos ${singlePlan.hostingMonths} meses, manter o site no ar custa ${formatBRL(singlePlan.renewalPerYear)} por ano, de forma opcional. Se não houver renovação, o site sai do ar, e você pode baixá-lo antes.`,
           `Conectar um domínio próprio está incluído e é opcional. O registro e a renovação do domínio são feitos e pagos por você, direto ao registrador. A BrotaSites não vende nem registra domínios e não responde por domínio vencido nem por falha do registrador; o site continua no endereço seunegocio.${EXAMPLE_SITES_DOMAIN}.`,
           `Direito de arrependimento: em até ${pricing.guaranteeDays} dias depois da confirmação do pagamento, você pode desistir da compra, sem precisar dizer o motivo, e recebe de volta o valor integral pago, pelo mesmo meio de pagamento (Código de Defesa do Consumidor, art. 49).`,
           `Como desistir: em Meus sites, na página do site, use “Desistir da compra” (o mesmo lugar onde você comprou), ou escreva para ${CONTACT_EMAIL ?? PENDING}. Confirmamos o recebimento na hora, na própria página, e pedimos a devolução ao banco ou à administradora do cartão logo em seguida. O prazo para o valor aparecer depende do banco ou do cartão.`,

@@ -1,6 +1,6 @@
 import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
-import { pricing } from "@/config/pricing";
+import { adjustmentsDaysOf, pricing, singlePlan } from "@/config/pricing";
 import { infoFor } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
 
@@ -64,10 +64,10 @@ export function addMonths(
 }
 
 export interface Included {
-  /** Hosting included until this day (pricing.hostingMonths after publishing), "dd/mm/aaaa". */
+  /** Hosting included until this day (singlePlan.hostingMonths after publishing), "dd/mm/aaaa". */
   hostingUntil: string;
   hostingEnded: boolean;
-  /** Days left of the changes included after publishing (pricing.adjustmentsDays). */
+  /** Days left of the changes included after publishing (adjustmentsDaysOf(pricing.defaultPlan)). */
   adjustmentDaysLeft: number;
 }
 
@@ -81,12 +81,12 @@ export function includedWindow(
   if (Number.isNaN(published.getTime())) return null;
   const start = brazilDay(published);
   const today = dayNumber(brazilDay(now));
-  const until = addMonths(start, pricing.hostingMonths);
+  const until = addMonths(start, singlePlan.hostingMonths);
   const elapsed = today - dayNumber(start);
   return {
     hostingUntil: formatDay(until),
     hostingEnded: today > dayNumber(until),
-    adjustmentDaysLeft: Math.max(0, pricing.adjustmentsDays - Math.max(0, elapsed)),
+    adjustmentDaysLeft: Math.max(0, adjustmentsDaysOf(pricing.defaultPlan) - Math.max(0, elapsed)),
   };
 }
 
