@@ -124,9 +124,10 @@ begin
   update public.domain_orders set state = 'active', verification = 'pending', next_attempt_at = now() where id = new_order;
   select count(*) into n from public.server_claim_domain_orders(10);
   if n <> 1 then raise exception 'FAIL: an active order waiting for its ICANN email was not claimed'; end if;
-  update public.domain_orders set verification = 'verified', next_attempt_at = now() where id = new_order;
+  -- (Since E51 part 4 every active order is claimed daily, for renewal: domain_lifecycle.sql.)
+  update public.domain_orders set state = 'cancelled', next_attempt_at = now() where id = new_order;
   select count(*) into n from public.server_claim_domain_orders(10);
-  if n <> 0 then raise exception 'FAIL: an active, verified order was claimed'; end if;
+  if n <> 0 then raise exception 'FAIL: a cancelled order was claimed'; end if;
 
   -- 4. Who reads what --------------------------------------------------------------------------
   perform public.server_create_domain_order(site_b, b, 'oficinanova.com.br', 'oficinanova.com.br', '.com.br', 'simulated', 8, 8, plans, 5, 20);
