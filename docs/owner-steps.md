@@ -70,6 +70,16 @@ Nothing real runs until these steps; the code uses simulated hosting and registr
 2. **API token** for the account with Zone Edit, DNS Write and Workers Scripts Edit (names from Cloudflare's permissions page, to verify when creating it). Put `CLOUDFLARE_ZONES_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `DOMAINS_HOSTING=cloudflare` in Vercel (server only, Sensitive) only when the registrar (E51 part 2) is set up too.
 3. **After the first real managed domain is active, run "Deploy Worker" once and check the domain still opens.** The docs do not say whether `wrangler deploy` removes Workers Custom Domains created by the platform; if it does, the daily routine attaches them again (E51 part 2) and the deploy workflow needs a step for it.
 
+Part 2 of E51 (registering), in this order; **`DOMAINS_REGISTRAR_MODE=live` is the very last step**, it is what spends money:
+
+4. **Apply the migration** `supabase/migrations/20261202000000_domain_orders.sql` (after `20261201000000_plans.sql`) and run `supabase/tests/domain_orders.sql` first: it must end with "ALL CHECKS PASSED". Until then the routine does nothing (the route answers 503) and nothing breaks.
+5. **The holder's data** in Vercel (server only, Sensitive): `DOMAIN_REGISTRANT_CNPJ`, `_ORGANIZATION` (razão social), `_FIRST_NAME`, `_LAST_NAME` (the person who answers for the domains), `_ADDRESS`, `_CITY`, `_STATE` (UF), `_POSTAL_CODE` (CEP), `_PHONE` (+55…), `_EMAIL` (an inbox the team reads: ICANN verification emails arrive there). Checked at start: the logs name any wrong variable.
+6. **Cloudflare Registrar:** in the account, a billing profile with a default payment method and the Registrar agreement accepted (dash > Domains > Registrations); a token with Registrar permissions (name not found in the docs: to verify) as `CLOUDFLARE_REGISTRAR_API_TOKEN`. Confirm the price of `.com` there.
+7. **OpenSRS** (reseller account, for `.com.br`): create it, fund the balance, and get the API key; first in the **test environment** (`OPENSRS_HOST=horizon.opensrs.net`) to check the fields marked "to verify" in `docs/hosting.md` (price, order status, `.com.br` contacts). Ask OpenSRS whether `.com.br` needs anything beyond the CNPJ. Then `OPENSRS_USERNAME`, `OPENSRS_API_KEY`, `OPENSRS_HOST=rr-n1-tor.opensrs.net`.
+8. **Set the locks:** `DOMAINS_MAX_PER_DAY` (default 5) and `DOMAINS_MAX_PRICE_USD` (default 20).
+9. **How often the routine runs:** Vercel Hobby runs the daily cron only. For domains to go through in hours, not days, a scheduler calls `GET /api/cron/domain-orders` with `Authorization: Bearer <CRON_SECRET>` every 15 to 30 minutes (Vercel Pro crons or another scheduler; owner's choice).
+10. **Only then** `DOMAINS_REGISTRAR_MODE=live` and `DOMAINS_HOSTING=cloudflare`, with one real domain first, watched to the end.
+
 ## Client domains (E25, optional, after launch)
 
 Included in the price and optional. The code runs against a simulated hosting (`DOMAINS_MODE=simulated`, development only); the calls to Cloudflare for SaaS are written and have never been run. To turn it on:
