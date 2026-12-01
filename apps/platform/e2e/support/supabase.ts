@@ -199,6 +199,8 @@ export interface FakeState {
   takenDomains?: string[];
   /** E51: the domain BrotaSites registers (off unless `automated`). */
   managed?: FakeManaged;
+  /** E51 part 4: the team's list of domain orders (a copy per test). */
+  domainOrders?: Record<string, unknown>[];
 }
 
 export interface FakeManaged {
@@ -676,6 +678,15 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   if (request.method() === "POST") {
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     state.adminPosts.push({ path: url.pathname, body });
+    if (url.pathname === "/api/admin/domains") {
+      // E51 part 4: the team's actions on a domain order.
+      state.domainOrders ??= structuredClone(fakeDomainOrders);
+      const order = state.domainOrders.find((row) => row.id === body.id);
+      if (!order) return route.fulfill(json({ error: "Não encontrado." }, 404));
+      if (body.action === "resolve") order.alert = null;
+      if (body.action === "verified") order.verification = "verified";
+      return route.fulfill(json({ order }));
+    }
     if (url.pathname === "/api/admin/limits") {
       const note = String(body.note ?? "").trim();
       if (note.length < 3) return route.fulfill(json({ error: "Escreva o motivo." }, 400));
@@ -904,6 +915,29 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   }
   if (url.pathname === "/api/admin/overview") return route.fulfill(json(overviewFor(state)));
   if (url.pathname === "/api/admin/costs") return route.fulfill(json(costsFor(state)));
+  if (url.pathname === "/api/admin/domains") {
+    state.domainOrders ??= structuredClone(fakeDomainOrders);
+    const orders = state.domainOrders;
+    return route.fulfill(
+      json({
+        orders,
+        costs: {
+          registeredLast30: 2,
+          costLast30Usd: 18.5,
+          renewedLast30: 0,
+          active: 1,
+          yearlyRenewalUsd: 8.5,
+          alerts: orders.filter((row) => row.alert).length,
+        },
+        lifecycle: {
+          registerWhen: "payment",
+          renewDaysBefore: 45,
+          unpaidNoticeDays: [60, 30, 7],
+          unpaidGraceDays: 30,
+        },
+      }),
+    );
+  }
   if (url.pathname === "/api/admin/accounts") return route.fulfill(json(accountsFor(url)));
   if (url.pathname.startsWith("/api/admin/accounts/")) {
     const account = fakeAccounts.find((row) => url.pathname.endsWith(row.userId));
@@ -1225,3 +1259,41 @@ function answerManaged(route: Route, url: URL, state: FakeState, json: Json) {
   }
   return route.fulfill(json({ error: "not found" }, 404));
 }
+
+/** E51 part 4: the team's list of managed domains (one waiting for its ICANN email). */
+const fakeDomainOrders: Record<string, unknown>[] = [
+  {
+    id: "e5100000-0000-4000-8000-000000000001",
+    siteId: SITE,
+    subdomain: "padaria-do-ze",
+    domain: "padariadoze.com",
+    registrar: "cloudflare",
+    state: "active",
+    verification: "pending",
+    priceUsd: 10.44,
+    renewalUsd: 10.44,
+    expiresAt: "2027-12-01T12:00:00Z",
+    attempts: 0,
+    lastError: null,
+    alert: "verification",
+    alertedAt: "2026-12-04T12:00:00Z",
+    updatedAt: "2026-12-04T12:00:00Z",
+  },
+  {
+    id: "e5100000-0000-4000-8000-000000000002",
+    siteId: null,
+    subdomain: "oficina-nova",
+    domain: "oficinanova.com.br",
+    registrar: "opensrs",
+    state: "cancelled",
+    verification: "not_required",
+    priceUsd: 8.06,
+    renewalUsd: 8.06,
+    expiresAt: null,
+    attempts: 0,
+    lastError: "site_deleted",
+    alert: null,
+    alertedAt: null,
+    updatedAt: "2026-12-02T12:00:00Z",
+  },
+];
