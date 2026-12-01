@@ -194,7 +194,8 @@ test("a published site shows its address, hosting and days of changes left", asy
   await expect(card.getByRole("list", { name: "Linha do tempo" }).getByRole("listitem")).toHaveText(
     [/^Criado/, /^Aprovado/, /^Publicado/],
   );
-  await expect(card.getByRole("link", { name: /^Baixar o site/ })).toBeVisible();
+  // E50: no paid payment on this board, so the site is not the client's yet: no copy offered.
+  await expect(card.getByRole("link", { name: /^Abrir/ })).toBeVisible();
   await expect(card).toHaveAccessibleDescription("No ar");
 });
 

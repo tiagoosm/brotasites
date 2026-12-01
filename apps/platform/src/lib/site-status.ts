@@ -92,7 +92,7 @@ export const statusInfo: Record<SiteStatus, StatusInfo> = {
   },
   grace: {
     label: "Renovação pendente",
-    text: "A hospedagem venceu. Renove ou baixe o site antes que ele saia do ar.",
+    text: "A hospedagem venceu. Renove antes que o site saia do ar.",
     busy: false,
     yourTurn: true,
   },

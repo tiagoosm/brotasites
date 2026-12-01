@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { limits } from "@/config/limits";
 import { formatBRL, pricing } from "@/config/pricing";
 import { CONTACT_EMAIL } from "@/content/contact";
+import { ownership } from "@/lib/ownership";
 import {
   manageSite,
   SiteActionError,
@@ -148,6 +149,10 @@ export function ManageSite({
 
   const withdrawable = canWithdraw(withdrawal);
   const amount = withdrawal?.amountCents ? money(withdrawal.amountCents) : null;
+  // E50: the copy only once the site is the client's (after the guarantee days, in a plan with
+  // a copy), and never after a withdrawal.
+  const copyReady =
+    !withdrawal?.request && ownership(withdrawal?.plan, withdrawal?.paidAt).kind === "ready";
 
   // E43: the withdrawal already made (what was received and when), or the offer to withdraw.
   const withdrawalBlock =
@@ -189,10 +194,10 @@ export function ManageSite({
       <div className="grid gap-3">
         <p className="text-[0.9375rem]">
           Desistir da compra e receber de volta <strong>{amount}</strong>? O site sai do ar agora e
-          é excluído em {pricing.guaranteeDays} dias; até lá, baixe a cópia se quiser. A devolução é
-          feita pelo mesmo meio de pagamento.
+          é excluído em {pricing.guaranteeDays} dias. Como você desiste dentro da garantia, o site
+          não passa a ser seu e não há cópia para baixar. A devolução é feita pelo mesmo meio de
+          pagamento.
         </p>
-        <DownloadLine onDownload={onDownload} disabled={disabled} />
         <div className="flex flex-wrap gap-3">
           <Button
             size="lg"
@@ -251,7 +256,7 @@ export function ManageSite({
             {CONTACT_EMAIL ? ` Para conversar sobre isso, escreva para ${CONTACT_EMAIL}.` : ""}
           </p>
         )}
-        <DownloadLine onDownload={onDownload} disabled={disabled} />
+        {copyReady && <DownloadLine onDownload={onDownload} disabled={disabled} />}
       </div>
     );
   } else if (step === "offline") {
@@ -303,7 +308,7 @@ export function ManageSite({
           O endereço fica reservado para você por {limits.subdomainHoldDays} dias.{" "}
           {paymentNote(withdrawal)}
         </p>
-        <DownloadLine onDownload={onDownload} disabled={disabled} />
+        {copyReady && <DownloadLine onDownload={onDownload} disabled={disabled} />}
         <div className="flex flex-wrap gap-3">
           <Button
             variant="outline"

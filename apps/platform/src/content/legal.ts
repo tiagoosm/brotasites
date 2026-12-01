@@ -198,12 +198,12 @@ export const termsSections: LegalSection[] = [
       {
         list: [
           `O pagamento para publicar inclui ${hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites por um tempo que depende do plano: ${adjustmentsList()}. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes. O que cada plano inclui aparece na página inicial e na tela de pagamento.`,
-          `O site é seu: você pode baixar o site pronto a qualquer momento e hospedá-lo onde quiser.`,
-          `Depois dos ${hostingMonths} meses, manter o site no ar é opcional e custa, por ano, conforme o plano: ${renewalList()}. Se não houver renovação, o site sai do ar, e você pode baixá-lo antes.`,
+          `O site passa a ser seu depois de ${pricing.guaranteeDays} dias da confirmação do pagamento, quando termina o prazo para desistir com devolução. Nos planos Completo e Premium, a partir dessa data você pode baixar uma cópia do site pronto e hospedá-la onde quiser; antes dela, a cópia não fica disponível. O plano Essencial não inclui a cópia para baixar.`,
+          `Depois dos ${hostingMonths} meses, manter o site no ar é opcional e custa, por ano, conforme o plano: ${renewalList()}. Se não houver renovação, o site sai do ar; nos planos com cópia, você pode baixá-la antes.`,
           `Nos planos Completo e Premium, conectar um domínio próprio está incluído e é opcional; o plano Essencial usa o endereço seunegocio.${EXAMPLE_SITES_DOMAIN}. O registro e a renovação do domínio são feitos e pagos por você, direto ao registrador. A BrotaSites não vende nem registra domínios e não responde por domínio vencido nem por falha do registrador; o site continua no endereço seunegocio.${EXAMPLE_SITES_DOMAIN}.`,
           `Direito de arrependimento: em até ${pricing.guaranteeDays} dias depois da confirmação do pagamento, você pode desistir da compra, sem precisar dizer o motivo, e recebe de volta o valor integral pago, pelo mesmo meio de pagamento (Código de Defesa do Consumidor, art. 49).`,
           `Como desistir: em Meus sites, na página do site, use “Desistir da compra” (o mesmo lugar onde você comprou), ou escreva para ${CONTACT_EMAIL ?? PENDING}. Confirmamos o recebimento na hora, na própria página, e pedimos a devolução ao banco ou à administradora do cartão logo em seguida. O prazo para o valor aparecer depende do banco ou do cartão.`,
-          `Ao desistir, o site sai do ar e é excluído em ${pricing.guaranteeDays} dias; até lá você pode baixar a cópia dele.`,
+          `Ao desistir, o site sai do ar e é excluído em ${pricing.guaranteeDays} dias. Como a desistência desfaz a compra dentro da garantia, o site não passa a ser seu e não há cópia para baixar.`,
           `Depois desse prazo, excluir o site ou parar de usá-lo não gera devolução do valor pago, porque o site já foi criado, publicado e entregue. Isso é informado antes de você confirmar a exclusão.`,
         ],
       },
@@ -216,7 +216,7 @@ export const termsSections: LegalSection[] = [
       {
         list: [
           "Tirar do ar: em Meus sites, você pode tirar o seu site do ar e recolocá-lo quando quiser. Nada é apagado; quem visitar vê a página “Site fora do ar”.",
-          `Excluir: você pede a exclusão na página do site, digitando o endereço para confirmar. O site sai do ar na hora e é excluído depois de ${limits.deletionWaitDays} dias; até lá, dá para cancelar e baixar a cópia.`,
+          `Excluir: você pede a exclusão na página do site, digitando o endereço para confirmar. O site sai do ar na hora e é excluído depois de ${limits.deletionWaitDays} dias; até lá, dá para cancelar e, se o site já for seu e o plano incluir a cópia, baixá-la.`,
           `Ao excluir, apagamos o site, os textos, as fotos, as direções e o histórico dele. Ficam guardados os registros de pagamento e um registro da exclusão (quem pediu e quando), pelos prazos da seção “Por quanto tempo guardamos” da Política de Privacidade.`,
           `O endereço do site excluído fica reservado para você por ${limits.subdomainHoldDays} dias, para que ninguém se passe pelo seu negócio. Depois disso, outra pessoa pode usá-lo.`,
           "A nossa equipe pode tirar do ar, suspender ou excluir um site que desrespeite estes termos ou a lei, ou por ordem de autoridade. Quando for possível, avisamos o motivo na página do site.",

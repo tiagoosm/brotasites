@@ -1,6 +1,7 @@
 import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
 import { type PlanId, planOf, pricing } from "@/config/pricing";
+import { ownership } from "@/lib/ownership";
 import { infoFor } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
 
@@ -29,6 +30,8 @@ export interface DashboardSite {
   keepUntil?: string | null;
   /** E50: the plan of the paid publication (null before paying). */
   plan?: PlanId | null;
+  /** E50: when the publication was paid (the site is the client's 7 days later). */
+  paidAt?: string | null;
 }
 
 const ZONE = "America/Sao_Paulo";
@@ -142,7 +145,10 @@ export function siteAction(site: DashboardSite): { label: string; href: string }
       return { label: "Publicar", href: `${siteHref(site.id)}/publicar` };
     case "live":
     case "grace":
-      return { label: "Baixar o site", href: `${siteHref(site.id)}#baixar` };
+      // E50: the copy only once the site is the client's, in a plan with a copy.
+      return ownership(site.plan, site.paidAt).kind === "ready"
+        ? { label: "Baixar o site", href: `${siteHref(site.id)}#baixar` }
+        : { label: "Abrir", href: siteHref(site.id) };
     default:
       // One label for "the site's page" (E29), when there is nothing more specific to do.
       return { label: "Abrir", href: siteHref(site.id) };

@@ -134,7 +134,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `CLOUDFLARE_KV_NAMESPACE_ID` | platform (`apps/platform`) | Vercel, Production | generation | Same as above. | the KV namespace id (32 hex) |
 | `CLOUDFLARE_KV_API_TOKEN` | platform (`apps/platform`) | Vercel, Production, Sensitive | generation | Same as above. | secret (never in the repo) |
 | `NEXT_PUBLIC_PREVIEW_ORIGIN` | platform (`apps/platform`) | Vercel, Production | generation | Previews point to the local runner (127.0.0.1); creating sites stays closed. | https://previa.brotasites.com |
-| `EXPORT_SECRET` | platform (`apps/platform`) | Vercel, Production, Sensitive | generation | No "Baixar o site" link. | secret (never in the repo) |
+| `EXPORT_SECRET` | platform (`apps/platform`) | Vercel, Production, Sensitive | generation | No "Baixar o site" link (E50: the link only opens 7 days after the payment, in Completo and Premium). | secret (never in the repo) |
 | `PAYMENTS_MODE` | platform (`apps/platform`) | Vercel, Production | optional | Approval and publishing are off. | stub until Asaas (E-later); never stub with real clients |
 | `SUPABASE_FORWARD_IP` | platform (`apps/platform`) | Vercel, Production | optional | Supabase's per-IP limits see Vercel's IPs. | true once IP forwarding is on in Supabase |
 | `AI_DAILY_BUDGET_USD` | platform (`apps/platform`) | Vercel, Production | optional | Default 20. | 20 (default) |

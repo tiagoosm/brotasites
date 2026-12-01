@@ -14,6 +14,10 @@ What the platform does to follow Brazilian consumer, internet and data law, wher
 | Period to claim for damages: 5 years | CDC art. 27 | The takedown audit (`site_takedowns`) and refund requests are kept 5 years; the daily routine removes audit rows older than that (`server_purge_expired_records`) |
 | Tax records: 5 years | CTN art. 195, parágrafo único (with art. 173) | Charges and refunds are kept 5 years with the payer's data (already the rule since E15) |
 
+## Ownership after the guarantee (E50, owner's decision of 2026-11-30)
+
+The site belongs to the client, and the copy to download (.zip) opens, only after the 7 days of the withdrawal period, counted from the payment confirmation; a withdrawal within them undoes the purchase and gives no copy. The Essencial plan has no copy. Texts changed (all marked "pendente de revisão jurídica" while `legalReviewed` is false): Terms, "Preço, renovação e reembolso" (ownership after 7 days, the copy only in Completo and Premium, no copy after a withdrawal) and "Tirar o site do ar e excluir" (the copy before a deletion only once the site is the client's); FAQ "E se eu não quiser mais?". **To review with a lawyer:** whether tying ownership and the copy to the end of the withdrawal period is valid for a digital service delivered before it ends (CDC art. 49), and how it reads with the client's own content (texts and photos they sent), which this rule does not address.
+
 ## Decisions (owner, 2026-11-14)
 
 - Refund policy: full refund within the 7-day withdrawal period, counted from the payment confirmation; after it, deleting a site or stopping using it gives no refund, because the site was created, published and delivered. Said before paying and before deleting. A proportional refund for a service already used is debated in doctrine; the platform chose the full refund, the safer option for the consumer.

@@ -33,7 +33,7 @@ interface SiteRow {
   keep_until?: string | null;
   site_configs: { name: string | null; completed: string[] | null }[] | null;
   site_events: { kind: string; created_at: string }[] | null;
-  payments?: { purpose: string; status: string; plan: string }[] | null;
+  payments?: { purpose: string; status: string; plan: string; paid_at?: string | null }[] | null;
 }
 
 function paidPlan(payments: SiteRow["payments"]): PlanId | null {
@@ -67,6 +67,10 @@ function toSite(row: SiteRow): DashboardSite {
     keepUntil: row.keep_until ?? null,
     // E50: the plan the client paid for (kept after a refund, for the record).
     plan: paidPlan(row.payments),
+    paidAt:
+      (row.payments ?? []).find(
+        (payment) => payment.purpose === "publish" && payment.status === "paid",
+      )?.paid_at ?? null,
   };
 }
 
@@ -83,7 +87,7 @@ export async function loadDashboard(): Promise<DashboardData | null> {
     supabase
       .from("sites")
       .select(
-        "id, status, subdomain, status_message, created_at, updated_at, approved_at, published_at, last_activity_at, keep_until, site_configs(name:draft->business->>name, completed), site_events(kind, created_at), payments(purpose, status, plan)",
+        "id, status, subdomain, status_message, created_at, updated_at, approved_at, published_at, last_activity_at, keep_until, site_configs(name:draft->business->>name, completed), site_events(kind, created_at), payments(purpose, status, plan, paid_at)",
       )
       .eq("schema_version", "1.2")
       .in("site_events.kind", MILESTONE_EVENTS)

@@ -156,7 +156,18 @@ describe("site cards", () => {
       label: "Publicar",
       href: "/meus-sites/7d1c1a52-2f0e-4c39-9a35-6b1f4a8e2c10/publicar",
     });
-    expect(siteAction(site({ status: "live" })).label).toBe("Baixar o site");
+    // E50: the copy only after the 7 guarantee days, in a plan with a copy.
+    const longAgo = "2026-01-01T12:00:00Z";
+    expect(siteAction(site({ status: "live", plan: "completo", paidAt: longAgo })).label).toBe(
+      "Baixar o site",
+    );
+    expect(
+      siteAction(site({ status: "live", plan: "completo", paidAt: new Date().toISOString() }))
+        .label,
+    ).toBe("Abrir");
+    expect(siteAction(site({ status: "live", plan: "essencial", paidAt: longAgo })).label).toBe(
+      "Abrir",
+    );
     expect(siteAction(site({ status: "building" })).label).toBe("Abrir");
     // A draft saved by the former 7-step form: the old slugs are ignored, nothing breaks.
     expect(
