@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { padaria, SITE, siteRow, withSite } from "./support/supabase";
+import { findSmallTargetsWhileScrolling } from "./support/targets";
 
 // E51 part 3: the domain BrotaSites registers, on the page of a published site: names that can
 // be registered now, the chosen one typed again to confirm, honest progress, other names after
@@ -158,4 +159,25 @@ test("the Essencial plan keeps the BrotaSites address, and nothing changes while
   await page.reload();
   await expect(page.getByRole("region", { name: "Usar o seu próprio domínio" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Seu domínio" })).toHaveCount(0);
+});
+
+test("names and confirmation pass axe, with 44px targets and no sideways scroll at 360px", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await withSite(context, { site: live(), draft: padaria, managed: { automated: true } });
+  await page.goto(page_);
+  const section = page.getByRole("region", { name: "Seu domínio" });
+  await expect(section.getByRole("button", { name: /padariadoze\.com\.br/ })).toBeVisible();
+  for (const step of ["names", "confirm"]) {
+    if (step === "confirm")
+      await section.getByRole("button", { name: /padariadoze\.com\.br/ }).click();
+    const axe = await new AxeBuilder({ page }).include("#dominio").analyze();
+    expect(axe.violations, step).toEqual([]);
+    expect(await findSmallTargetsWhileScrolling(page), step).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  }
 });
