@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DiscardSite } from "@/components/dashboard/discard-site";
 import { canWithdraw, ManageSite } from "@/components/dashboard/manage-site";
 import { RedoPanel } from "@/components/dashboard/redo-panel";
-import { CustomDomain } from "@/components/domains/custom-domain";
+import { DomainSection } from "@/components/domains/managed-domain";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
@@ -521,7 +521,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       )}
 
       {["publishing", "live", "grace", "suspended", "offline"].includes(site.status) && (
-        <CustomDomain
+        <DomainSection
           siteId={site.id}
           siteAddress={liveUrl ? liveUrl.replace("https://", "") : null}
           wish={site.draft.site?.customDomain}

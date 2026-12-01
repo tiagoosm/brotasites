@@ -60,10 +60,14 @@ describe("pricing", () => {
   });
 
   it("promises only what exists: connecting a domain, and no per-month limit", () => {
-    expect(pricing.domainRegistrationAutomated).toBe(false);
     expect(featuresOf("completo", "x")[0]?.text).toBe(
       "Use o seu próprio domínio (conexão incluída)",
     );
+    // E51: once BrotaSites registers domains (computed at runtime), the line says so.
+    expect(featuresOf("completo", "x", true)[0]?.text).toBe(
+      "Domínio próprio incluído (.com.br ou .com)",
+    );
+    expect(featuresOf("essencial", "x", true)[0]?.text).toBe("Endereço seunegocio.x");
     expect(pricing.adjustmentsPerMonthEnforced).toBe(false);
     const premium = featuresOf("premium", "x")
       .map((item) => item.text)

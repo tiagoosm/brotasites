@@ -50,6 +50,15 @@ function Payment() {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const legendId = useId();
+  // E51: whether the plans' domain is registered by BrotaSites now (the address line says so).
+  const [domainAutomated, setDomainAutomated] = useState(false);
+
+  useEffect(() => {
+    void fetch("/api/domains/offer", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { automated?: boolean } | null) => setDomainAutomated(body?.automated === true))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!valid) return;
@@ -198,7 +207,7 @@ function Payment() {
           {formatBRL(payment.amountCents / 100)}
         </p>
         <ul className="grid gap-2 text-[0.9375rem]">
-          {featuresOf(payment.plan, EXAMPLE_SITES_DOMAIN).map((feature) => (
+          {featuresOf(payment.plan, EXAMPLE_SITES_DOMAIN, domainAutomated).map((feature) => (
             <li
               key={feature.key}
               className={cn("flex gap-3", !feature.included && "text-ink-soft")}

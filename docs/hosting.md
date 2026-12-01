@@ -108,6 +108,12 @@ BrotaSites registers the domain as the holder, with the registrar the domain's e
 | Whether `.com.br` at OpenSRS needs more than the CNPJ (Registro.br's contact IDs) | — | **to verify** with OpenSRS |
 | OpenSRS documentation site | — | did not answer from the build machine (DNS) |
 
+### What the client sees (E51 part 3)
+
+- **On or off at runtime:** `lib/domains/automated.ts` says whether BrotaSites registers domains now (live registrars, real hosting and a valid holder; or the simulated registrar, never on the production deployment). Off, nothing changes: the plans offer connecting the client's own domain (E25). On, the cards, the checkout (`/api/domains/offer`) and the help say "Domínio próprio incluído (.com.br ou .com)"; the home and help pages read it when built, so a redeploy follows a change.
+- **"Seu domínio"** on the page of a published site on Completo or Premium (`components/domains/managed-domain.tsx`): 3 to 6 names checked with the registrars (`lib/domains/suggestions.ts`: the business name joined, without small words, with hyphens and with the city, in `.com.br` then `.com`; a premium or taken name is never offered), a search for other words, then the chosen name typed again to confirm (it cannot change later). The order (`/api/sites/[id]/managed-domain`) shows four steps: Pedido confirmado, Registro do domínio (a `.com.br` says it can take days), Endereço e HTTPS, No ar. After a failure: "nada muda para você" and other names. "Conectar o meu domínio" leads to the E25 flow and back. The Essencial plan keeps the BrotaSites address. The holding text (BrotaSites is the holder; transfer on request) carries "pendente de revisão jurídica".
+- **Emails:** one template only (`lib/domains/emails.ts`, a registration that failed: the client picks another name), **not sent**. Owner's rule (2026-12-01): an email only when the client must act; "no ar" and "em andamento" stay on "Meus sites".
+
 ### "Já tenho um domínio" (Cloudflare for SaaS, E25 made real)
 
 - **Validation:** `ssl.method: "http"` (automatic HTTP validation): "all your customers have to do is add a CNAME to your $CNAME_TARGET and Cloudflare will take care of the rest"; ownership validates in real time through the same CNAME (`cloudflare-for-saas/security/certificate-management/issue-and-validate/validate-certificates/http.mdx`, `domain-support/hostname-validation/index.mdx`, 2026-12-01). The client adds one record; the TXT records are no longer shown.

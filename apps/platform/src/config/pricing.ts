@@ -87,11 +87,6 @@ export const pricing = {
    * Until it is, the pages never promise "até N alterações por mês".
    */
   adjustmentsPerMonthEnforced: false,
-  /**
-   * Whether BrotaSites registers a domain for the client (another card). Until then, the plans
-   * with a domain offer connecting the domain the client already has (E25).
-   */
-  domainRegistrationAutomated: false,
   /** Days to withdraw with a full refund; the site belongs to the client after them (E50). */
   guaranteeDays: 7,
   /**
@@ -182,30 +177,39 @@ export interface PlanFeature {
   included: boolean;
 }
 
-/** The address line of a plan; `sitesDomain` comes from the environment (lib/site-url). */
-function addressLine(id: PlanId, sitesDomain: string): PlanFeature {
+/**
+ * The address line of a plan; `sitesDomain` comes from the environment (lib/site-url).
+ * `domainAutomated`: whether BrotaSites registers the domain itself now (E51; computed at
+ * runtime by lib/domains/automated.ts). Until then, the plans with a domain offer connecting the
+ * domain the client already has (E25).
+ */
+function addressLine(id: PlanId, sitesDomain: string, domainAutomated: boolean): PlanFeature {
   const plan = planOf(id);
   if (!plan.ownDomainConnection) {
     return { key: "address", text: `Endereço seunegocio.${sitesDomain}`, included: true };
   }
   return {
     key: "address",
-    text: pricing.domainRegistrationAutomated
-      ? "Domínio .com.br incluído"
+    text: domainAutomated
+      ? "Domínio próprio incluído (.com.br ou .com)"
       : "Use o seu próprio domínio (conexão incluída)",
     included: true,
   };
 }
 
 /** Everything a plan includes, as the cards, the checkout and the comparison table list it. */
-export function featuresOf(id: PlanId, sitesDomain: string): PlanFeature[] {
+export function featuresOf(
+  id: PlanId,
+  sitesDomain: string,
+  domainAutomated = false,
+): PlanFeature[] {
   const plan = planOf(id);
   const perMonth =
     pricing.adjustmentsPerMonthEnforced && plan.adjustments.perMonth
       ? `, até ${plan.adjustments.perMonth} alterações por mês`
       : "";
   return [
-    addressLine(id, sitesDomain),
+    addressLine(id, sitesDomain, domainAutomated),
     { key: "hosting", text: `${plan.hostingMonths} meses de hospedagem`, included: true },
     {
       key: "adjustments",

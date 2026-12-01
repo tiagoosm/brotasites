@@ -16,8 +16,9 @@ allowBuilds:
 overrides:
   # GHSA-xjj6-f33q-929c (high): wrangler 4.151 pulls miniflare with undici 7.29.
   "miniflare>undici": "7.30.1"
-  # ws memory-exhaustion DoS (high, fixed in 8.21.0): @trigger.dev/sdk > socket.io-client.
-  "engine.io-client>ws": "8.21.3"
+  # ws memory-exhaustion DoS advisories (high): unbounded pong responses, fixed in 8.23.0, via
+  # wrangler > miniflare and @trigger.dev/sdk > socket.io-client (the earlier one, 8.21.0, too).
+  "ws@>=8.0.0 <8.23.0": "8.23.1"
   # trigger.dev CLI and @trigger.dev/build (apps/jobs dev tools), until they ship the fixes:
   # zod memory exhaustion (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6);
   "zod@<4.6.6": "4.6.7"

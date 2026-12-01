@@ -3,7 +3,6 @@
 import { Check, Copy, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { pricing } from "@/config/pricing";
 
 /** E50: shown on a site whose plan does not include a domain (the same text as the server). */
 const domainNotIncluded =
@@ -59,7 +58,10 @@ export function CustomDomain({
   siteId,
   siteAddress,
   wish,
+  alternative,
 }: {
+  /** E51: a way back to the domain BrotaSites registers, when it is on. */
+  alternative?: React.ReactNode;
   siteId: string;
   /** The BrotaSites address, for the choice of the main one. */
   siteAddress: string | null;
@@ -117,10 +119,10 @@ export function CustomDomain({
         Usar o seu próprio domínio
       </h2>
       <p className="text-[0.9375rem] text-ink-soft">
-        {pricing.domainRegistrationAutomated
-          ? "Domínio .com.br incluído nos planos Completo e Premium."
-          : "Opcional e incluído nos planos Completo e Premium: o site também abre em seunegocio.com.br. O registro do domínio é por sua conta, no registrador."}
+        Opcional e incluído nos planos Completo e Premium: o site também abre em seunegocio.com.br.
+        O registro do domínio é por sua conta, no registrador.
       </p>
+      {alternative}
     </div>
   );
 
