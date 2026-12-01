@@ -197,6 +197,18 @@ export interface FakeState {
   domain?: FakeDomain | null;
   /** Domains another site already uses (E25). */
   takenDomains?: string[];
+  /** E51: the domain BrotaSites registers (off unless `automated`). */
+  managed?: FakeManaged;
+}
+
+export interface FakeManaged {
+  automated: boolean;
+  included?: boolean;
+  order?: { domain: string; step: string; slowRegistry: boolean } | null;
+  /** The names offered first (the default: three from "Padaria do Zé"). */
+  available?: string[];
+  /** What the client sent when confirming. */
+  confirmed?: Record<string, unknown>;
 }
 
 export interface FakeDomain {
@@ -480,6 +492,8 @@ export async function fakeSupabase(
       event("directions_requested", "Respostas recebidas. Estamos criando as 3 direções.");
       return route.fulfill(json({ used: state.quota.used, free: state.quota.free }));
     }
+    if (/\/api\/sites\/[^/]+\/managed-domain/.test(url.pathname))
+      return answerManaged(route, url, state, json);
     if (/\/api\/sites\/[^/]+\/domain/.test(url.pathname))
       return answerDomain(route, url, state, json);
     // E43: the withdrawal, as the route handler answers after server_withdraw.
@@ -1160,6 +1174,54 @@ function answerDomain(route: Route, url: URL, state: FakeState, json: Json) {
     if (body.confirm !== true) return route.fulfill(json({ error: "Confirme." }, 400));
     state.domain = null;
     return route.fulfill(json({ removed: true }));
+  }
+  return route.fulfill(json({ error: "not found" }, 404));
+}
+
+/**
+ * The domain BrotaSites registers (E51), as the route handlers answer with the simulated
+ * registrar: names offered, the exact-name confirmation, and the order's step.
+ */
+function answerManaged(route: Route, url: URL, state: FakeState, json: Json) {
+  const request = route.request();
+  const action = url.pathname.split("/managed-domain")[1] ?? "";
+  const managed = state.managed ?? { automated: false };
+  if (request.method() === "GET") {
+    return route.fulfill(
+      json({
+        automated: managed.automated,
+        included: managed.included ?? true,
+        ownDomain: Boolean(state.domain),
+        order: managed.order ?? null,
+      }),
+    );
+  }
+  const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
+  if (action === "/suggestions") {
+    const q = typeof body.q === "string" ? body.q.toLowerCase().replace(/[^a-z0-9-]/g, "") : "";
+    const names = q
+      ? [`${q}.com.br`, `${q}.com`].filter((name) => !name.startsWith("ocupado"))
+      : (managed.available ?? [
+          "padariadoze.com.br",
+          "padariadoze.com",
+          "padariaze.com.br",
+          "padaria-do-ze.com.br",
+        ]);
+    return route.fulfill(json({ suggestions: names.map((domain) => ({ domain })) }));
+  }
+  if (action === "") {
+    managed.confirmed = body;
+    if (body.confirmedName !== body.domain) {
+      return route.fulfill(
+        json(
+          { error: "O nome digitado não é igual ao domínio escolhido. Confira letra por letra." },
+          400,
+        ),
+      );
+    }
+    managed.order = { domain: String(body.domain), step: "confirmed", slowRegistry: false };
+    state.managed = managed;
+    return route.fulfill(json({ order: managed.order }, 201));
   }
   return route.fulfill(json({ error: "not found" }, 404));
 }
