@@ -356,15 +356,62 @@ test("the address: suggestion, availability and keeping it before approving", as
   await expect(page).toHaveURL(new RegExp(`${dashboard}/pagamento`));
 });
 
-test("a published site can be downloaded as a .zip", async ({ page, context }) => {
+const paid = (daysAgo: number, plan = "completo") => [
+  {
+    amount_cents: 29700,
+    paid_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+    status: "paid",
+    plan,
+  },
+];
+
+test("a published site can be downloaded as a .zip, once it is the client's (E50)", async ({
+  page,
+  context,
+}) => {
   await withSite(context, {
     ...finished,
     site: { ...finished.site, status: "live" },
+    payments: paid(10),
   });
   await page.goto(dashboard);
+  await expect(page.getByText("O site é seu.")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar o site (.zip)" }).click();
   expect((await download).suggestedFilename()).toBe("site.zip");
+});
+
+test("during the 7 guarantee days the copy is off, with the day it opens (E50)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    ...finished,
+    site: { ...finished.site, status: "live" },
+    payments: paid(2),
+  });
+  await page.goto(dashboard);
+  await expect(page.getByText(/^O site passa a ser seu em \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar o site (.zip)" })).toBeDisabled();
+  await expect(
+    page.getByText(/A cópia fica disponível a partir de \d{2}\/\d{2}\/\d{4}/),
+  ).toBeVisible();
+});
+
+test("the Essencial plan has no copy, and says so without asking for anything (E50)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    ...finished,
+    site: { ...finished.site, status: "live" },
+    payments: paid(10, "essencial"),
+  });
+  await page.goto(dashboard);
+  await expect(
+    page.getByText("O plano Essencial não inclui a cópia do site para baixar."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar o site (.zip)" })).toHaveCount(0);
 });
 
 test("old addresses of steps 6 and 7 lead to the site's pages", async ({ page, context }) => {

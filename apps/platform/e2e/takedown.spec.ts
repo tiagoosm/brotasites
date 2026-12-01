@@ -15,11 +15,24 @@ const live = (extra: Parameters<typeof siteRow>[1] = {}) =>
     ...extra,
   });
 
+const paidDaysAgo = (days: number) => [
+  {
+    amount_cents: 29700,
+    paid_at: new Date(Date.now() - days * 86_400_000).toISOString(),
+    status: "paid",
+  },
+];
+
 test("taking the site offline asks once, says nothing is deleted, and it comes back", async ({
   page,
   context,
 }) => {
-  const state = await withSite(context, { site: live(), draft: padaria });
+  // E50: paid 30 days ago, the site is the client's: the copy is there.
+  const state = await withSite(context, {
+    site: live(),
+    draft: padaria,
+    payments: paidDaysAgo(30),
+  });
   await page.goto(page_);
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await section.getByRole("button", { name: "Tirar do ar" }).click();
@@ -39,7 +52,11 @@ test("deleting goes in steps, needs the exact address, and can be cancelled", as
   page,
   context,
 }) => {
-  const state = await withSite(context, { site: live(), draft: padaria });
+  const state = await withSite(context, {
+    site: live(),
+    draft: padaria,
+    payments: paidDaysAgo(30),
+  });
   await page.goto(page_);
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await section.getByRole("button", { name: "Excluir o site" }).click();
@@ -49,8 +66,9 @@ test("deleting goes in steps, needs the exact address, and can be cancelled", as
   await expect(steps.getByRole("heading", { name: "O que fica" })).toBeVisible();
   await expect(steps).toContainText("Os registros de pagamento");
   await expect(steps).toContainText("reservado para você por 30 dias");
-  // No promise of a refund: only where to ask.
-  await expect(steps).not.toContainText(/reembols|devolv/i);
+  // No promise of a refund: past the 7 days, it says deleting gives nothing back.
+  await expect(steps).toContainText("Excluir não devolve o valor pago");
+  await expect(steps).not.toContainText(/reembolsamos|devolvemos/i);
   await expect(steps.getByRole("button", { name: "Baixar o site (.zip)" })).toBeVisible();
   await steps.getByRole("button", { name: "Continuar" }).click();
 
@@ -135,13 +153,6 @@ for (const width of [375, 1280]) {
 }
 
 // E43: the withdrawal (direito de arrependimento) within 7 days of the payment.
-const paidDaysAgo = (days: number) => [
-  {
-    amount_cents: 29700,
-    paid_at: new Date(Date.now() - days * 86_400_000).toISOString(),
-    status: "paid",
-  },
-];
 
 test("within 7 days of paying, the client withdraws and gets the receipt at once", async ({
   page,
@@ -156,7 +167,9 @@ test("within 7 days of paying, the client withdraws and gets the receipt at once
 
   const step = page.getByRole("region", { name: "Desistir da compra" });
   await expect(step).toContainText("O site sai do ar agora");
-  await expect(step.getByRole("button", { name: "Baixar o site (.zip)" })).toBeVisible();
+  // E50: a withdrawal undoes the purchase within the guarantee: no copy.
+  await expect(step).toContainText("não há cópia para baixar");
+  await expect(step.getByRole("button", { name: "Baixar o site (.zip)" })).toHaveCount(0);
   await step.getByRole("button", { name: "Sim, desistir e receber R$ 297" }).click();
 
   await expect(page.getByRole("status").filter({ hasText: "Desistência recebida" })).toBeVisible();

@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { isPlanId } from "@/config/pricing";
+import { exportRefusal, ownership, withdrawnRefusal } from "@/lib/ownership";
 import { exportLink } from "@/lib/server/hosting";
 import { errors, fail, ownSite } from "@/lib/server/session";
 
-// The client's copy of the published site (docs/product.md: the site belongs to the client):
-// a short-lived link to the .zip of the live version, for the owner of a paid, published site.
-// Also while the site is offline (E42): the client keeps their copy before a deletion.
+// The client's copy of the published site: a short-lived link to the .zip of the live version,
+// for the owner of a paid, published site. Also while the site is offline (E42): the client
+// keeps their copy before a deletion. E50: only in the plans that include the copy, and only
+// after the guarantee days from the confirmed payment, when the site becomes the client's
+// (lib/ownership.ts); before that, 409 with the day it opens.
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owned = await ownSite(id);
@@ -13,14 +17,24 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!["live", "grace", "offline"].includes(site.status as string) || !site.subdomain) {
     return fail(409, "O download fica disponível depois que o site entra no ar.");
   }
-  const { data: paid } = await supabase
-    .from("payments")
-    .select("id")
-    .eq("site_id", id)
-    .eq("purpose", "publish")
-    .eq("status", "paid")
-    .limit(1);
-  if (!paid?.length) return fail(409, "O download fica disponível depois do pagamento.");
+  const [{ data: paid }, { data: withdrawn }] = await Promise.all([
+    supabase
+      .from("payments")
+      .select("plan, paid_at")
+      .eq("site_id", id)
+      .eq("purpose", "publish")
+      .eq("status", "paid")
+      .order("paid_at", { ascending: false })
+      .limit(1),
+    supabase.from("refund_requests").select("id").eq("site_id", id).limit(1),
+  ]);
+  // A withdrawal undoes the purchase within the guarantee: the site never becomes the client's.
+  if (withdrawn?.length) return fail(409, withdrawnRefusal);
+  const payment = paid?.[0] as { plan?: unknown; paid_at?: string | null } | undefined;
+  const refusal = exportRefusal(
+    ownership(isPlanId(payment?.plan) ? payment.plan : null, payment?.paid_at ?? null),
+  );
+  if (refusal) return fail(409, refusal);
   const url = exportLink(site.subdomain as string);
   if (!url) return fail(503, errors.unavailable);
   return NextResponse.json({ url }, { headers: { "cache-control": "private, no-store" } });
