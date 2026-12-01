@@ -1,10 +1,11 @@
 import { limits } from "@/config/limits";
 import {
-  adjustmentsDaysOf,
-  formatBRL,
+  adjustmentsList,
   LEGAL_REVIEW_PENDING,
+  planOf,
+  planPriceList,
   pricing,
-  singlePlan,
+  renewalList,
 } from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 
@@ -12,10 +13,7 @@ import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 // Answers state only what the product does today (see docs/platform-copy.md).
 
 // Prices and conditions come from src/config/pricing.ts.
-const launchNote =
-  singlePlan.launchPrice === null
-    ? formatBRL(singlePlan.price)
-    : `${formatBRL(singlePlan.launchPrice)} (preço de lançamento; o normal é ${formatBRL(singlePlan.price)})`;
+const hostingMonths = planOf(pricing.defaultPlan).hostingMonths;
 const legalNote = pricing.legalReviewed ? "" : ` (texto ${LEGAL_REVIEW_PENDING})`;
 
 export interface Faq {
@@ -109,23 +107,27 @@ export const faqGroups: FaqGroup[] = [
       {
         slug: "quanto-custa",
         question: "Quanto custa?",
-        answer: `Criar é grátis. Publicar custa ${launchNote}, uma vez só, com ${singlePlan.hostingMonths} meses de hospedagem e ${adjustmentsDaysOf(pricing.defaultPlan)} dias de ajustes. Depois, ${formatBRL(singlePlan.renewalPerYear)} por ano, se quiser renovar.`,
+        answer: `Criar é grátis. Publicar é um pagamento único, no plano que você escolher: ${planPriceList()}. Todos incluem ${hostingMonths} meses de hospedagem. Depois, se quiser renovar, por ano: ${renewalList()}.`,
         main: true,
       },
       {
         slug: "endereco-do-site",
         question: "Qual vai ser o endereço do meu site?",
-        answer: `seu-negocio.${EXAMPLE_SITES_DOMAIN}, escolhido na hora de publicar. Domínio próprio (seunegocio.com.br): incluído, se você quiser. O registro e a renovação do domínio são por sua conta, no registrador.`,
+        answer: `seu-negocio.${EXAMPLE_SITES_DOMAIN}, escolhido na hora de publicar. ${
+          pricing.domainRegistrationAutomated
+            ? "Nos planos Completo e Premium, um domínio .com.br está incluído."
+            : "Nos planos Completo e Premium, você pode usar o seu próprio domínio (seunegocio.com.br): a conexão está incluída, e o registro e a renovação do domínio são por sua conta, no registrador."
+        }`,
       },
       {
         slug: "mudar-depois",
         question: "Posso mudar o site depois de publicar?",
-        answer: `Pode. Ajustes incluídos por ${adjustmentsDaysOf(pricing.defaultPlan)} dias. Depois, à parte, com o valor informado antes.`,
+        answer: `Pode. Os ajustes pelo painel estão incluídos por um tempo, conforme o plano: ${adjustmentsList()}. Depois, à parte, com o valor informado antes.`,
       },
       {
         slug: "nao-quiser-mais",
         question: "E se eu não quiser mais?",
-        answer: `O site é seu: baixe quando quiser. Sem renovar, ele sai do ar depois de ${singlePlan.hostingMonths} meses. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
+        answer: `O site é seu: baixe quando quiser. Sem renovar, ele sai do ar depois de ${hostingMonths} meses. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
       },
     ],
   },

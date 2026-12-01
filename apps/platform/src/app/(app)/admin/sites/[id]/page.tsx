@@ -15,7 +15,7 @@ import {
 import { TeamAction } from "@/components/admin/team-action";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
-import { formatBRL } from "@/config/pricing";
+import { formatBRL, isPlanId, planOf } from "@/config/pricing";
 import { adminGet, adminPost } from "@/lib/admin/client";
 import { type AdminJob, failureNoteFor } from "@/lib/job-failures";
 import { type ReleasePlan, releaseRefusals } from "@/lib/release-review";
@@ -79,7 +79,7 @@ interface Detail {
     to_status: string;
     created_at: string;
   }[];
-  payments: { purpose: string; status: string; amount_cents: number }[];
+  payments: { purpose: string; status: string; amount_cents: number; plan?: string }[];
   /** E39: the recent jobs, newest first, errors masked. */
   jobs?: AdminJob[];
   /** E39: "Tentar de novo" for a site in needs_attention. */
@@ -363,7 +363,11 @@ export default function AdminSitePage() {
               </Row>
               <Row label="Pagamentos">
                 {detail.payments
-                  .map((p) => `${p.purpose} ${formatBRL(p.amount_cents / 100)} ${p.status}`)
+                  // E50: the plan and the amount actually recorded, never today's price.
+                  .map(
+                    (p) =>
+                      `${p.purpose}${p.plan && isPlanId(p.plan) ? ` (${planOf(p.plan).name})` : ""} ${formatBRL(p.amount_cents / 100)} ${p.status}`,
+                  )
                   .join(" · ") || "nenhum"}
               </Row>
             </dl>

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Route } from "@playwright/test";
+import { isPlanId, type PlanId, planAmountCents, planIds } from "../../src/config/pricing";
 import { checkDomain } from "../../src/lib/domains/validate";
 
 // A fake Supabase for e2e: the platform points at http://localhost:54390 (see
@@ -14,6 +15,9 @@ export const SESSION_COOKIE = "sb-localhost-auth-token";
 export const USER = { id: "1c0a7b5e-9d2f-4f61-8b3a-5e7d9c2a4f10", email: "ze@padariadoze.com.br" };
 export const SITE = "7d1c1a52-2f0e-4c39-9a35-6b1f4a8e2c10";
 export const PAYMENT = "9e2b4c6d-8f0a-4b1c-a3d5-e7f9a1b3c5d7";
+/** E50: the pending payment of each plan (PAYMENT for the default, Completo). */
+export const paymentIdOf = (plan: PlanId) =>
+  plan === "completo" ? PAYMENT : `${PAYMENT.slice(0, -2)}${plan === "essencial" ? "e1" : "f1"}`;
 
 export const photoBytes = readFileSync(
   new URL("../../../../packages/templates/e2e/fixture/assets/hero.jpg", import.meta.url),
@@ -168,8 +172,10 @@ export interface FakeState {
     production: boolean;
     warning: string | null;
   };
-  /** E43: the site's publication payment, as the owner reads it. */
-  payments?: { amount_cents: number; paid_at: string | null; status: string }[];
+  /** E43: the site's publication payment, as the owner reads it (E50: with its plan). */
+  payments?: { amount_cents: number; paid_at: string | null; status: string; plan?: string }[];
+  /** E50: the plans sent to /approve, in order. */
+  approvedPlans?: string[];
   /** E43: the withdrawal (refund request), as the owner and the team read it. */
   refunds?: {
     id?: string;
@@ -377,7 +383,16 @@ export async function fakeSupabase(
       }
     }
     // E43: the publication payment and the withdrawal, read with the owner's session.
-    if (table === "payments" && method === "GET") return answer(state.payments ?? []);
+    if (table === "payments" && method === "GET") {
+      // E50: the checkout reads its pending payment by id: the plan and the amount.
+      const pending = planIds.find((plan) => idFilter === `eq.${paymentIdOf(plan)}`);
+      if (pending) {
+        return answer([
+          { plan: pending, amount_cents: planAmountCents(pending), status: "pending" },
+        ]);
+      }
+      return answer(state.payments ?? []);
+    }
     if (table === "refund_requests" && method === "GET") return answer(state.refunds ?? []);
     if (table === "site_events" && method === "GET") return answer(state.events);
     if (table === "jobs" && method === "GET") return answer(state.job ? [state.job] : []);
@@ -577,7 +592,13 @@ export async function fakeSupabase(
       }
       return route.fulfill(json(urls));
     }
-    if (url.pathname.endsWith("/approve")) return route.fulfill(json({ paymentId: PAYMENT }));
+    if (url.pathname.endsWith("/approve")) {
+      // E50: one pending payment per plan, its amount computed from the plan (as the server).
+      const plan = ((route.request().postDataJSON() ?? {}) as { plan?: string }).plan;
+      if (!isPlanId(plan)) return route.fulfill(json({ error: "Escolha um plano." }, 400));
+      state.approvedPlans = [...(state.approvedPlans ?? []), plan];
+      return route.fulfill(json({ paymentId: paymentIdOf(plan) }));
+    }
     if (url.pathname.endsWith("/export")) {
       return route.fulfill(
         json({

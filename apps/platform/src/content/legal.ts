@@ -1,10 +1,11 @@
 import { limits } from "@/config/limits";
 import {
-  adjustmentsDaysOf,
-  formatBRL,
+  adjustmentsList,
   LEGAL_REVIEW_PENDING,
+  planOf,
+  planPriceList,
   pricing,
-  singlePlan,
+  renewalList,
 } from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 import { ABUSE_EMAIL, CONTACT_EMAIL, PENDING, PRIVACY_EMAIL } from "./contact";
@@ -18,10 +19,7 @@ const warnDays = limits.deletionWarningDays
   .map((days) => (days === 1 ? "na véspera" : `${days} dias antes`))
   .join(" e de novo ");
 const freeRedos = limits.freeDirectionRounds - 1;
-const publishPriceText =
-  singlePlan.launchPrice === null
-    ? formatBRL(singlePlan.price)
-    : `${formatBRL(singlePlan.launchPrice)} (preço de lançamento; o valor normal é ${formatBRL(singlePlan.price)})`;
+const hostingMonths = planOf(pricing.defaultPlan).hostingMonths;
 
 // Terms of use and privacy policy, in plain pt-BR. First drafts describing what the platform
 // does today; they must be reviewed by a lawyer before BrotaSites accepts clients.
@@ -185,7 +183,7 @@ export const termsSections: LegalSection[] = [
     title: "O serviço",
     blocks: [
       "O BrotaSites ajuda você a criar o site do seu negócio em 5 passos. Com as respostas, criamos 3 direções para o visual; você escolhe uma e confere o site pronto antes de publicar.",
-      `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site custa ${publishPriceText}, em pagamento único, e você só paga se decidir publicar.`,
+      `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento.`,
       `Cada site tem ${limits.freeDirectionRounds} rodadas de direções grátis: a primeira e mais ${freeRedos} refazeres. Depois, você pode pedir mais 1 rodada a cada ${limits.extraRoundWaitMinutes} minutos.`,
       `Cada conta tem ${limits.openSitesPerAccount} site não pago em andamento por vez. Para criar outro, publique o que está em andamento ou descarte-o.`,
       `Um site não pago, sem nenhuma ação sua por ${idleDays} dias, é apagado. Avisamos em Meus sites ${warnDays}.`,
@@ -199,10 +197,10 @@ export const termsSections: LegalSection[] = [
       `Texto ${LEGAL_REVIEW_PENDING}.`,
       {
         list: [
-          `O pagamento para publicar inclui ${singlePlan.hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites nos primeiros ${adjustmentsDaysOf(pricing.defaultPlan)} dias. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes.`,
+          `O pagamento para publicar inclui ${hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites por um tempo que depende do plano: ${adjustmentsList()}. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes. O que cada plano inclui aparece na página inicial e na tela de pagamento.`,
           `O site é seu: você pode baixar o site pronto a qualquer momento e hospedá-lo onde quiser.`,
-          `Depois dos ${singlePlan.hostingMonths} meses, manter o site no ar custa ${formatBRL(singlePlan.renewalPerYear)} por ano, de forma opcional. Se não houver renovação, o site sai do ar, e você pode baixá-lo antes.`,
-          `Conectar um domínio próprio está incluído e é opcional. O registro e a renovação do domínio são feitos e pagos por você, direto ao registrador. A BrotaSites não vende nem registra domínios e não responde por domínio vencido nem por falha do registrador; o site continua no endereço seunegocio.${EXAMPLE_SITES_DOMAIN}.`,
+          `Depois dos ${hostingMonths} meses, manter o site no ar é opcional e custa, por ano, conforme o plano: ${renewalList()}. Se não houver renovação, o site sai do ar, e você pode baixá-lo antes.`,
+          `Nos planos Completo e Premium, conectar um domínio próprio está incluído e é opcional; o plano Essencial usa o endereço seunegocio.${EXAMPLE_SITES_DOMAIN}. O registro e a renovação do domínio são feitos e pagos por você, direto ao registrador. A BrotaSites não vende nem registra domínios e não responde por domínio vencido nem por falha do registrador; o site continua no endereço seunegocio.${EXAMPLE_SITES_DOMAIN}.`,
           `Direito de arrependimento: em até ${pricing.guaranteeDays} dias depois da confirmação do pagamento, você pode desistir da compra, sem precisar dizer o motivo, e recebe de volta o valor integral pago, pelo mesmo meio de pagamento (Código de Defesa do Consumidor, art. 49).`,
           `Como desistir: em Meus sites, na página do site, use “Desistir da compra” (o mesmo lugar onde você comprou), ou escreva para ${CONTACT_EMAIL ?? PENDING}. Confirmamos o recebimento na hora, na própria página, e pedimos a devolução ao banco ou à administradora do cartão logo em seguida. O prazo para o valor aparecer depende do banco ou do cartão.`,
           `Ao desistir, o site sai do ar e é excluído em ${pricing.guaranteeDays} dias; até lá você pode baixar a cópia dele.`,

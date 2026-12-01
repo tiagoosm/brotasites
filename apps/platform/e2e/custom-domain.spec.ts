@@ -20,7 +20,7 @@ test("a published site connects its domain, sees the steps, verifies it and pick
   const state = await withSite(context, { site: live(), draft: padaria });
   await page.goto(page_);
   const section = page.getByRole("region", { name: "Usar o seu próprio domínio" });
-  await expect(section).toContainText("Opcional e incluído no preço");
+  await expect(section).toContainText("Opcional e incluído nos planos Completo e Premium");
   await section.getByLabel("Seu domínio").fill("PadariaDoZe.com.br");
   await section.getByRole("button", { name: "Conectar domínio" }).click();
 

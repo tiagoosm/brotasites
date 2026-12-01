@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AnchorScroll } from "@/components/site/anchor-scroll";
 import { type HeaderSession, isAccountScreen } from "@/components/site/nav";
 import { NavigationProgress } from "@/components/site/navigation-progress";
+import { RememberPlan } from "@/components/site/remember-plan";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteSparks } from "@/components/site/site-sparks";
@@ -38,6 +39,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <NavigationProgress />
+      {/* E50: "?plano=" from the home page's plan cards, kept for the payment on any page here
+          (the proxy carries it from /criar to Meus sites). */}
+      <Suspense>
+        <RememberPlan />
+      </Suspense>
       <SkipLink />
       <Suspense fallback={<SiteHeader session={{ signedIn: false }} pending />}>
         <SessionHeader session={session} />

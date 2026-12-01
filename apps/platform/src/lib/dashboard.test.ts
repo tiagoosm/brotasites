@@ -36,7 +36,11 @@ const site = (patch: Partial<DashboardSite> = {}): DashboardSite => ({
 
 describe("what publishing includes", () => {
   it("counts hosting and changes from the publishing day, in Brazil's calendar", () => {
-    const window = includedWindow("2026-10-29T15:00:00Z", new Date("2026-11-08T15:00:00Z"));
+    const window = includedWindow(
+      "2026-10-29T15:00:00Z",
+      "completo",
+      new Date("2026-11-08T15:00:00Z"),
+    );
     expect(window).toEqual({
       hostingUntil: "29/10/2027",
       hostingEnded: false,
@@ -44,16 +48,31 @@ describe("what publishing includes", () => {
     });
   });
 
+  it("counts the changes of each plan: 7 days, 30 days or 12 months (E50)", () => {
+    const now = new Date("2026-11-08T15:00:00Z");
+    expect(includedWindow("2026-10-29T15:00:00Z", "essencial", now)?.adjustmentDaysLeft).toBe(0);
+    expect(includedWindow("2026-11-05T15:00:00Z", "essencial", now)?.adjustmentDaysLeft).toBe(4);
+    expect(includedWindow("2026-10-29T15:00:00Z", "completo", now)?.adjustmentDaysLeft).toBe(20);
+    // Premium: until the same day 12 months later (29/10/2027), 355 days from 08/11/2026.
+    expect(includedWindow("2026-10-29T15:00:00Z", "premium", now)?.adjustmentDaysLeft).toBe(355);
+  });
+
   it("uses São Paulo's day, not UTC's", () => {
     // 01:30 UTC on Nov 1st is still Oct 31st at 22:30 in São Paulo.
     expect(brazilDay(new Date("2026-11-01T01:30:00Z"))).toEqual([2026, 10, 31]);
-    const window = includedWindow("2026-11-01T01:30:00Z", new Date("2026-11-01T02:00:00Z"));
+    const window = includedWindow(
+      "2026-11-01T01:30:00Z",
+      "completo",
+      new Date("2026-11-01T02:00:00Z"),
+    );
     expect(window?.hostingUntil).toBe("31/10/2027");
     expect(window?.adjustmentDaysLeft).toBe(adjustmentsDaysOf(pricing.defaultPlan));
   });
 
   it("turns the year and keeps short months right", () => {
-    expect(includedWindow("2026-12-20T15:00:00Z", new Date("2027-01-04T15:00:00Z"))).toEqual({
+    expect(
+      includedWindow("2026-12-20T15:00:00Z", "completo", new Date("2027-01-04T15:00:00Z")),
+    ).toEqual({
       hostingUntil: "20/12/2027",
       hostingEnded: false,
       adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 15,
@@ -63,7 +82,11 @@ describe("what publishing includes", () => {
   });
 
   it("ends the changes window and the hosting", () => {
-    const later = includedWindow("2026-01-10T15:00:00Z", new Date("2027-01-11T15:00:00Z"));
+    const later = includedWindow(
+      "2026-01-10T15:00:00Z",
+      "completo",
+      new Date("2027-01-11T15:00:00Z"),
+    );
     expect(later?.adjustmentDaysLeft).toBe(0);
     expect(later?.hostingEnded).toBe(true);
   });

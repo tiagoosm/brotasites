@@ -12,7 +12,8 @@ import { CustomDomain } from "@/components/domains/custom-domain";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
-import { adjustmentsDaysOf, pricing } from "@/config/pricing";
+import { adjustmentsPeriod, pricing } from "@/config/pricing";
+import { chosenPlan } from "@/lib/chosen-plan";
 import { extraRoundRule, nextRoundAt, redoUsage } from "@/lib/limits-copy";
 import { canDiscard, infoFor } from "@/lib/site-status";
 import { SITES_DOMAIN } from "@/lib/site-url";
@@ -386,7 +387,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
                   disabled={acting !== null}
                   onClick={() =>
                     act("approve", async () => {
-                      const result = await approveSite(site.id);
+                      const result = await approveSite(site.id, chosenPlan());
                       if (result.paymentId)
                         router.push(`/meus-sites/${site.id}/pagamento?p=${result.paymentId}`);
                     })
@@ -475,7 +476,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
               ? "Se quiser mudar alguma resposta, mude antes de tentar de novo. O visual escolhido continua."
               : "Mude as respostas e peça uma nova versão. O visual aprovado continua."}
             {site.status === "live" &&
-              ` Ajustes incluídos por ${adjustmentsDaysOf(pricing.defaultPlan)} dias depois de publicar.`}
+              ` Ajustes incluídos por ${adjustmentsPeriod(withdrawal?.plan ?? pricing.defaultPlan)} depois de publicar, no seu plano.`}
           </p>
           <div className="flex flex-wrap gap-x-6 gap-y-6 text-[0.9375rem]">
             {[

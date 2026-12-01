@@ -52,7 +52,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         .order("created_at", { ascending: false }),
       db
         .from("payments")
-        .select("purpose, status, amount_cents, created_at, paid_at")
+        .select("purpose, status, plan, amount_cents, created_at, paid_at")
         .eq("site_id", id),
       db.auth.admin.getUserById(site.owner_id as string).catch(() => ({ data: { user: null } })),
       db

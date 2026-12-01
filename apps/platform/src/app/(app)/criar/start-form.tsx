@@ -10,7 +10,8 @@ import { createSite, listSites, loadSite, SiteInProgressError } from "@/lib/site
 import { getBrowserSupabase } from "@/lib/supabase/client";
 
 // "/criar": signing in comes first (docs/form-flow.md). Then the latest draft opens where the
-// person stopped, or a new, empty site starts ("?novo=1" always starts a new one).
+// person stopped, or a new, empty site starts ("?novo=1" always starts a new one). The plan in
+// "?plano=" is kept by RememberPlan (E50).
 
 export function StartForm() {
   const router = useRouter();
