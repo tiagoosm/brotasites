@@ -80,6 +80,13 @@ Part 2 of E51 (registering), in this order; **`DOMAINS_REGISTRAR_MODE=live` is t
 9. **How often the routine runs:** Vercel Hobby runs the daily cron only. For domains to go through in hours, not days, a scheduler calls `GET /api/cron/domain-orders` with `Authorization: Bearer <CRON_SECRET>` every 15 to 30 minutes (Vercel Pro crons or another scheduler; owner's choice).
 10. **Only then** `DOMAINS_REGISTRAR_MODE=live` and `DOMAINS_HOSTING=cloudflare`, with one real domain first, watched to the end.
 
+Part 4 of E51 (the domain's life):
+
+11. **Apply the migration** `supabase/migrations/20261203000000_domain_lifecycle.sql` (after the domain orders one) and run `supabase/tests/domain_lifecycle.sql` first.
+12. **Decide** `registerWhen` in `apps/platform/src/config/domains.ts`: `payment` (default; a withdrawal loses the domain's cost, the registrar's price, not checked yet) or `afterGuarantee` (the address waits 7 days).
+13. **Confirm with each registrar** whether a domain can still be renewed in the 30 days after it expires, and at what price (`unpaidGraceDays`), and how to get a transfer code for a client who asks (done by hand in the registrar's panel).
+14. **Before the first renewal notices** (about 10 months after the first managed domain): the client needs a way to pay the hosting renewal (the notices say "renove a hospedagem do site"); today there is no renewal payment flow.
+
 ## Client domains (E25, optional, after launch)
 
 Included in the price and optional. The code runs against a simulated hosting (`DOMAINS_MODE=simulated`, development only); the calls to Cloudflare for SaaS are written and have never been run. To turn it on:
