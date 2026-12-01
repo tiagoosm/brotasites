@@ -10,9 +10,16 @@
 // cloudflare-for-platforms/cloudflare-for-saas): POST/GET/PATCH/DELETE
 // /zones/{zone_id}/custom_hostnames[/{id}]; a hostname serves traffic once `status` is "active"
 // (ownership: the customer's CNAME to our target, or the TXT `ownership_verification` record)
-// and `ssl.status` is "active" (the certificate: `ssl.method` "txt" gives
-// `ssl.validation_records` with txt_name and txt_value). A no-change PATCH asks Cloudflare to
-// validate again sooner.
+// and `ssl.status` is "active". A no-change PATCH asks Cloudflare to validate again sooner.
+//
+// E51, checked on 2026-12-01 (cloudflare-for-saas/security/certificate-management/
+// issue-and-validate/validate-certificates/http): `ssl.method` "http" (automatic HTTP
+// validation): "all your customers have to do is add a CNAME to your $CNAME_TARGET and Cloudflare
+// will take care of the rest"; the hostname's ownership validates in real time through the same
+// CNAME (domain-support/hostname-validation). So the client adds one record, the CNAME; the TXT
+// records are no longer shown. The custom hostname is the www only: an apex needs Enterprise's
+// "apex proxying" (cloudflare-for-saas/plans). Traffic reaches the Worker through its "*/*" route
+// on the SaaS zone (apps/sites-worker/wrangler.jsonc).
 
 export type DnsRecord = { type: "CNAME" | "TXT"; name: string; value: string; purpose: string };
 
@@ -48,15 +55,8 @@ export class SimulatedDomainProvider implements DomainProvider {
   constructor(private readonly target: string) {}
 
   private records(host: string): DnsRecord[] {
-    return [
-      cnameRecord(host, this.target),
-      {
-        type: "TXT",
-        name: `_cf-custom-hostname.${host}`,
-        value: `simulado-${host.replace(/[^a-z0-9]/g, "")}`.slice(0, 60),
-        purpose: "ownership",
-      },
-    ];
+    // Automatic HTTP validation (E51): the CNAME is the only record the client adds.
+    return [cnameRecord(host, this.target)];
   }
 
   async create(host: string) {
@@ -138,16 +138,8 @@ export class CloudflareDomainProvider implements DomainProvider {
   }
 
   private stateOf(result: CloudflareHostname): ProviderState {
+    // Automatic HTTP validation (E51): ownership and the certificate validate through the CNAME.
     const records: DnsRecord[] = [cnameRecord(result.hostname, this.options.target)];
-    const ownership = result.ownership_verification;
-    if (ownership?.type === "txt" && ownership.name && ownership.value) {
-      records.push({
-        type: "TXT",
-        name: ownership.name,
-        value: ownership.value,
-        purpose: "ownership",
-      });
-    }
     for (const record of result.ssl?.validation_records ?? []) {
       if (record.txt_name && record.txt_value) {
         records.push({
@@ -169,7 +161,7 @@ export class CloudflareDomainProvider implements DomainProvider {
     try {
       const result = await this.call("POST", "", {
         hostname: host,
-        ssl: { method: "txt", type: "dv" },
+        ssl: { method: "http", type: "dv" },
       });
       if (!result) throw new CloudflareError(500, []);
       return { providerId: result.id, ...this.stateOf(result) };

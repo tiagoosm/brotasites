@@ -50,6 +50,20 @@ const values: Record<string, string> = {
     redirectTo: "www.casaverde.com.br",
   }),
   "domain:www.lojasuspensa.com.br": "loja-suspensa",
+  // E51: a managed domain, the bare domain as main address and its www redirecting to it.
+  "site:forno-bom": JSON.stringify({
+    version: "v1",
+    state: "active",
+    canonicalHost: "fornobom.com.br",
+  }),
+  "domain:fornobom.com.br": "forno-bom",
+  "domain:www.fornobom.com.br": JSON.stringify({
+    subdomain: "forno-bom",
+    redirectTo: "fornobom.com.br",
+  }),
+  "domain:lojaantiga.com.br": "loja-antiga",
+  // A broken record (never written by the platform): that domain fails, nothing else.
+  "domain:quebrado.com.br": "{não é json",
 };
 
 const env: Env = {
@@ -78,6 +92,11 @@ const env: Env = {
     "sites/loja-suspensa/v1/index.html": { body: "<h1>Loja</h1>", type: "text/html" },
     "sites/loja-antiga/v1/index.html": { body: "<h1>Loja</h1>", type: "text/html" },
     "sites/loja-carencia/v1/index.html": { body: "<h1>Ainda no ar</h1>", type: "text/html" },
+    "sites/forno-bom/v1/index.html": {
+      body: "<h1>Forno Bom</h1>",
+      type: "text/html",
+      customMetadata: { csp: "strict" },
+    },
     "sites/oficina-nova/v1/index.html": {
       body: "<h1>Oficina</h1>",
       type: "text/html",
@@ -297,6 +316,32 @@ describe("hosting records in KV (E12)", () => {
     expect(await (await get("https://oficina-nova.brotasites.com/")).text()).toBe(
       "<h1>Oficina</h1>",
     );
+  });
+
+  it("serves a managed domain on its bare name, the www and the BrotaSites address redirecting (E51)", async () => {
+    const apex = await get("https://fornobom.com.br/");
+    expect(apex.status).toBe(200);
+    expect(await apex.text()).toBe("<h1>Forno Bom</h1>");
+    const www = await get("https://www.fornobom.com.br/cardapio?x=1");
+    expect(www.status).toBe(308);
+    expect(www.headers.get("location")).toBe("https://fornobom.com.br/cardapio?x=1");
+    const base = await get("https://forno-bom.brotasites.com/contato");
+    expect(base.status).toBe(308);
+    expect(base.headers.get("location")).toBe("https://fornobom.com.br/contato");
+    // HSTS without includeSubDomains on the client's domain (their other subdomains).
+    expect(apex.headers.get("strict-transport-security")).toBe("max-age=31536000");
+  });
+
+  it("a site that left says so on its own domain too (410), never redirecting (E51)", async () => {
+    const response = await get("https://lojaantiga.com.br/");
+    expect(response.status).toBe(410);
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("a broken domain record fails only that domain; the BrotaSites address keeps working (E51)", async () => {
+    expect((await get("https://quebrado.com.br/")).status).toBe(404);
+    expect((await get("https://oficina-nova.brotasites.com/")).status).toBe(200);
+    expect((await get("https://padaria-do-ze.brotasites.com/")).status).toBe(200);
   });
 
   it("a suspended site shows its page on its own domain too, without redirecting", async () => {

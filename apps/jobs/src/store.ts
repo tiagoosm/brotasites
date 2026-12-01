@@ -113,6 +113,11 @@ export interface PipelineStore {
   getDirection(directionId: string): Promise<DirectionRecord | null>;
   /** E41: every direction of a site, all rounds (a redo keeps away from the earlier ones). */
   listDirections(siteId: string): Promise<DirectionRecord[]>;
+  /**
+   * E51: the client's own domain when it is active and the site's main address (site_domains),
+   * or null. The live site is built for it (canonical, Open Graph, structured data).
+   */
+  primaryDomain(siteId: string): Promise<string | null>;
 
   listAssets(siteId: string): Promise<AssetRecord[]>;
   downloadAsset(asset: AssetRecord): Promise<Uint8Array>;

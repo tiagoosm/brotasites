@@ -224,6 +224,39 @@ describe("pipeline", { timeout: 240_000 }, () => {
     ]);
   });
 
+  it("builds the live site again for its own domain, without changing its status (E51)", async () => {
+    const { store, siteId, deps, deployed, deployedHtml } = setup();
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const [chosen] = store.directions.filter((d) => d.siteId === siteId);
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = chosen?.id ?? null;
+    store.enqueue(siteId, "build");
+    await runNext(deps, store);
+    await store.updateSite(siteId, { status: "publishing" });
+    store.paid.add(siteId);
+    store.enqueue(siteId, "publish");
+    expect(await runNext(deps, store)).toBe("done");
+    expect(deployedHtml[0]).toContain('rel="canonical" href="https://padaria-do-ze.');
+
+    // The domain became active and is the main address: the same site, built for it.
+    store.domains.set(siteId, "padariadoze.com.br");
+    store.enqueue(siteId, "publish", { republish: true });
+    expect(await runNext(deps, store)).toBe("done");
+    expect(deployed).toEqual(["padaria-do-ze", "padaria-do-ze"]);
+    expect(deployedHtml[1]).toContain('rel="canonical" href="https://padariadoze.com.br/"');
+    expect(deployedHtml[1]).toContain('property="og:url" content="https://padariadoze.com.br/"');
+    const site = await store.loadSite(siteId);
+    expect(site.status).toBe("live");
+    expect(site.config?.site.customDomain).toBe("padariadoze.com.br");
+    // A republish of a site that is not live does nothing.
+    await store.updateSite(siteId, { status: "suspended" });
+    store.enqueue(siteId, "publish", { republish: true });
+    expect(await runNext(deps, store)).toBe("done");
+    expect(deployed).toHaveLength(2);
+  });
+
   it("retries a failed job once, then sends the site to needs attention", async () => {
     const { store, siteId, deps } = setup();
     await store.updateSite(siteId, { status: "publishing" });

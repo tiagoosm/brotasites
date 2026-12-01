@@ -4,6 +4,7 @@ import type { DomainFailure, DomainStatus } from "@/lib/domains/copy";
 import type { DnsRecord, DomainProvider, ProviderState } from "@/lib/domains/provider";
 import { checkDomain, platformHosts } from "@/lib/domains/validate";
 import { deleteHostingKey, putHostingKey, setCanonicalHost } from "./hosting";
+import { republishSite } from "./republish";
 
 // The client's own domain (E25), on the server: the database decides and records every state
 // (supabase/migrations/20261105000000_site_domains.sql), the hosting proves the domain and
@@ -257,6 +258,8 @@ export async function checkDomainNow(
     );
     // KV last: a failure here leaves the domain marked active, and the next check writes again.
     await syncKv(kv, saved, subdomain, true);
+    // E51: when it is the main address, the live site is built again for it (canonical).
+    if (domain.status !== "active" && saved.primary) await republishSite(db, saved.siteId);
     return saved;
   }
   if (result.state === "failed" || domain.status === "active") {
@@ -270,7 +273,10 @@ export async function checkDomainNow(
         p_records: result.records,
       }),
     );
-    if (domain.status === "active") await syncKv(kv, saved, subdomain, false);
+    if (domain.status === "active") {
+      await syncKv(kv, saved, subdomain, false);
+      if (saved.primary) await republishSite(db, saved.siteId);
+    }
     return saved;
   }
   return fromJson(
@@ -306,6 +312,7 @@ export async function setPrimary(
   );
   if (saved.status === "active" && input.subdomain) {
     await kv.canonical(input.subdomain, saved.primary ? saved.host : null);
+    await republishSite(db, input.siteId);
   }
   return saved;
 }
@@ -323,6 +330,7 @@ export async function removeDomain(
   });
   const domain = fromJson(removed);
   await syncKv(kv, domain, input.subdomain, false).catch(() => {});
+  if (domain.status === "active" && domain.primary) await republishSite(db, input.siteId);
   const providerId = removed.providerId as string | null;
   if (providerId && provider) await provider.remove(providerId).catch(() => {});
 }

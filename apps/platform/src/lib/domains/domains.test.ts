@@ -119,7 +119,7 @@ describe("refused domains", () => {
 describe("simulated provider", () => {
   const provider = new SimulatedDomainProvider("clientes.brotasites.com.br");
 
-  it("shows the CNAME and the ownership TXT, then validates on the first check", async () => {
+  it("shows only the CNAME (automatic HTTP validation, E51), then validates on the first check", async () => {
     const created = await provider.create("www.padariadoze.com.br");
     expect(created.state).toBe("pending");
     expect(created.records[0]).toEqual({
@@ -128,7 +128,7 @@ describe("simulated provider", () => {
       value: "clientes.brotasites.com.br",
       purpose: "route",
     });
-    expect(created.records[1]).toMatchObject({ type: "TXT", purpose: "ownership" });
+    expect(created.records).toHaveLength(1);
     expect((await provider.check(created.providerId, "www.padariadoze.com.br")).state).toBe(
       "active",
     );
@@ -171,15 +171,21 @@ describe("Cloudflare provider (against a stand-in of its API)", () => {
       name: "_cf-custom-hostname.www.padariadoze.com.br",
       value: "abc",
     },
+    // E51: automatic HTTP validation, in the shape of Cloudflare's API schema (ssl.method http,
+    // validation_records with http_url and http_body, served by Cloudflare once the CNAME exists).
     ssl: {
+      method: "http",
       status: "pending_validation",
       validation_records: [
-        { txt_name: "_acme-challenge.www.padariadoze.com.br", txt_value: "def" },
+        {
+          http_url: "http://www.padariadoze.com.br/.well-known/acme-challenge/abc",
+          http_body: "def",
+        },
       ],
     },
   };
 
-  it("creates the hostname with TXT validation and returns the 3 records to show", async () => {
+  it("creates the hostname with HTTP validation: the client adds one CNAME (E51)", async () => {
     const { calls, fetcher } = api({ "POST ": [201, { success: true, result: hostname }] });
     const provider = new CloudflareDomainProvider({
       zoneId: "zona",
@@ -191,15 +197,11 @@ describe("Cloudflare provider (against a stand-in of its API)", () => {
     expect(calls[0]).toMatchObject({
       method: "POST",
       url: "https://api.cloudflare.com/client/v4/zones/zona/custom_hostnames",
-      body: { hostname: "www.padariadoze.com.br", ssl: { method: "txt", type: "dv" } },
+      body: { hostname: "www.padariadoze.com.br", ssl: { method: "http", type: "dv" } },
       auth: "Bearer token",
     });
     expect(created).toMatchObject({ providerId: "ch-1", state: "pending" });
-    expect(created.records.map((record) => record.purpose)).toEqual([
-      "route",
-      "ownership",
-      "certificate",
-    ]);
+    expect(created.records.map((record) => record.purpose)).toEqual(["route"]);
   });
 
   it("is active only when the hostname and its certificate are both active", async () => {
