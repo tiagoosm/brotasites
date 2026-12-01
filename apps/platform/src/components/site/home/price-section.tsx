@@ -13,6 +13,7 @@ import {
   planOf,
   pricing,
 } from "@/config/pricing";
+import { domainRegistrationAutomated } from "@/lib/domains/automated";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +77,7 @@ function PlanCard({ id }: { id: PlanId }) {
       <div className="grid content-start gap-3 border-t border-line pt-5">
         <p className="tag text-[0.75rem] text-stem">Incluído</p>
         <ul className="grid gap-2.5 text-[0.9375rem]">
-          {featuresOf(id, EXAMPLE_SITES_DOMAIN).map((feature) => (
+          {featuresOf(id, EXAMPLE_SITES_DOMAIN, domainRegistrationAutomated()).map((feature) => (
             <li
               key={feature.key}
               data-feature={feature.key}

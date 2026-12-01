@@ -1,0 +1,27 @@
+import { registrantFromEnv } from "./registrant";
+import { registrarFor } from "./registrar";
+
+/**
+ * Whether BrotaSites registers the domain itself for the plans with one (E51), read from the
+ * environment at runtime instead of a constant: on only when everything it needs is there.
+ * - live: DOMAINS_REGISTRAR_MODE=live, the real hosting (DOMAINS_HOSTING=cloudflare), both
+ *   registrars' credentials and a valid holder (DOMAIN_REGISTRANT_*);
+ * - simulated: DOMAINS_REGISTRAR_MODE=simulated, for development and tests only, never on the
+ *   production deployment (VERCEL_ENV=production), so a client never orders a pretend domain.
+ * Off, the plans offer connecting the client's own domain (E25), as before. Pages rendered at
+ * build time (home, help) read it when built: a redeploy after a change updates them.
+ */
+export function domainRegistrationAutomated(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const mode = env.DOMAINS_REGISTRAR_MODE;
+  if (mode === "live") {
+    return (
+      env.DOMAINS_HOSTING === "cloudflare" &&
+      registrarFor("exemplo.com.br", env) !== null &&
+      registrarFor("exemplo.com", env) !== null &&
+      registrantFromEnv(env).ok
+    );
+  }
+  return mode === "simulated" && env.VERCEL_ENV !== "production";
+}

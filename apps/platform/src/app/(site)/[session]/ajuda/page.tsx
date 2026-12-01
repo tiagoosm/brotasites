@@ -4,7 +4,11 @@ import { FaqAccordion } from "@/components/site/faq-accordion";
 import { CREATE_HREF } from "@/components/site/nav";
 import { ReadingPage, ReadingSection } from "@/components/site/reading-page";
 import { CONTACT_EMAIL, PENDING } from "@/content/contact";
-import { faqGroups } from "@/content/faq";
+import { faqGroupsFor } from "@/content/faq";
+import { domainRegistrationAutomated } from "@/lib/domains/automated";
+
+// E51: the address answer follows whether BrotaSites registers domains now (read when built).
+const faqGroups = faqGroupsFor(domainRegistrationAutomated());
 
 export const metadata: Metadata = {
   title: "Ajuda",
