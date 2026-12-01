@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isPlanId, planOf } from "@/config/pricing";
 import type { DomainFailure, DomainStatus } from "@/lib/domains/copy";
 import type { DnsRecord, DomainProvider, ProviderState } from "@/lib/domains/provider";
 import { checkDomain, platformHosts } from "@/lib/domains/validate";
@@ -52,6 +53,10 @@ export class DomainRefusal extends Error {
   }
 }
 
+/** E50: the Essencial plan keeps the BrotaSites address. */
+export const notIncluded =
+  "O plano deste site usa o endereço do BrotaSites. Conectar um domínio próprio faz parte dos planos Completo e Premium.";
+
 const refusals: Record<string, [number, string]> = {
   not_paid: [409, "O domínio próprio fica disponível depois que o site for publicado."],
   domain_exists: [409, "Este site já tem um domínio. Remova o atual para conectar outro."],
@@ -75,22 +80,45 @@ async function rpc<T>(db: SupabaseClient, name: string, args: Record<string, unk
   return data as T;
 }
 
+/** E50: the plan of the site's paid publication, if any. */
+async function paidPlanOf(db: SupabaseClient, siteId: string) {
+  const { data } = await db
+    .from("payments")
+    .select("plan")
+    .eq("site_id", siteId)
+    .eq("purpose", "publish")
+    .eq("status", "paid")
+    .limit(1);
+  const plan = (data?.[0] as { plan?: unknown } | undefined)?.plan;
+  return isPlanId(plan) ? plan : null;
+}
+
 /** The site's domain in use (not removed), when the site is the person's. */
 export async function currentDomain(
   db: SupabaseClient,
   siteId: string,
   userId: string,
-): Promise<{ domain: SiteDomain | null; subdomain: string | null; paid: boolean }> {
+): Promise<{
+  domain: SiteDomain | null;
+  subdomain: string | null;
+  paid: boolean;
+  /** E50: whether the paid plan includes connecting a domain (Completo and Premium). */
+  included: boolean;
+}> {
   const { data: site, error } = await db
     .from("sites")
-    .select("id, owner_id, subdomain, status, payments(purpose, status)")
+    .select("id, owner_id, subdomain, status, payments(purpose, status, plan)")
     .eq("id", siteId)
     .maybeSingle();
   if (error) throw refusalOf(error.message);
   if (!site || site.owner_id !== userId) throw refusalOf("site_not_found");
-  const payments = (site.payments ?? []) as { purpose: string; status: string }[];
-  const paid = payments.some(
+  const payments = (site.payments ?? []) as { purpose: string; status: string; plan?: string }[];
+  const paidPayment = payments.find(
     (payment) => payment.purpose === "publish" && payment.status === "paid",
+  );
+  const paid = Boolean(paidPayment);
+  const included = Boolean(
+    paidPayment && isPlanId(paidPayment.plan) && planOf(paidPayment.plan).ownDomainConnection,
   );
   const { data: row } = await db
     .from("site_domains")
@@ -98,7 +126,7 @@ export async function currentDomain(
     .eq("site_id", siteId)
     .neq("status", "removed")
     .maybeSingle();
-  return { domain: row ? fromRow(row) : null, subdomain: site.subdomain, paid };
+  return { domain: row ? fromRow(row) : null, subdomain: site.subdomain, paid, included };
 }
 
 function fromRow(row: Record<string, unknown>): SiteDomain {
@@ -147,6 +175,10 @@ export async function requestDomain(
     platformHosts: platformHosts(),
   });
   if (!checked.ok) throw new DomainRefusal(400, checked.message);
+  // E50: only the plans with a domain connect one (the plan recorded on the paid payment; the
+  // database still refuses an unpaid site).
+  const plan = await paidPlanOf(db, input.siteId);
+  if (plan && !planOf(plan).ownDomainConnection) throw new DomainRefusal(409, notIncluded);
   const created = await rpc<Record<string, unknown>>(db, "server_domain_request", {
     p_site_id: input.siteId,
     p_user_id: input.userId,

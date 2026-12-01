@@ -12,8 +12,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const context = await domainContext(request, id, false);
   if ("error" in context) return context.error;
   try {
-    const { domain, paid } = await currentDomain(context.db, id, context.owned.user.id);
-    return json({ domain, paid, available: context.provider !== null });
+    const { domain, paid, included } = await currentDomain(context.db, id, context.owned.user.id);
+    return json({ domain, paid, included, available: context.provider !== null });
   } catch (error) {
     return domainError(error);
   }

@@ -3,7 +3,12 @@
 import { Check, Copy, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { singlePlan } from "@/config/pricing";
+import { pricing } from "@/config/pricing";
+
+/** E50: shown on a site whose plan does not include a domain (the same text as the server). */
+const domainNotIncluded =
+  "O plano deste site usa o endereço do BrotaSites. Conectar um domínio próprio faz parte dos planos Completo e Premium.";
+
 import {
   type DomainFailure,
   type DomainStatus,
@@ -65,6 +70,8 @@ export function CustomDomain({
   const inputId = useId();
   const [loaded, setLoaded] = useState(false);
   const [available, setAvailable] = useState(true);
+  // E50: the Essencial plan keeps the BrotaSites address.
+  const [included, setIncluded] = useState(true);
   const [domain, setDomain] = useState<SiteDomain | null>(null);
   const [typed, setTyped] = useState(wish ?? "");
   const [busy, setBusy] = useState<null | "connect" | "check" | "primary" | "remove">(null);
@@ -74,9 +81,14 @@ export function CustomDomain({
 
   const load = useCallback(async () => {
     try {
-      const result = await call<{ domain: SiteDomain | null; available: boolean }>(base);
+      const result = await call<{
+        domain: SiteDomain | null;
+        available: boolean;
+        included?: boolean;
+      }>(base);
       setDomain(result.domain);
       setAvailable(result.available);
+      setIncluded(result.included !== false);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : null);
     }
@@ -105,8 +117,9 @@ export function CustomDomain({
         Usar o seu próprio domínio
       </h2>
       <p className="text-[0.9375rem] text-ink-soft">
-        Opcional{singlePlan.ownDomainConnection ? " e incluído no preço" : ""}: o site também abre
-        em seunegocio.com.br. O registro do domínio é por sua conta, no registrador.
+        {pricing.domainRegistrationAutomated
+          ? "Domínio .com.br incluído nos planos Completo e Premium."
+          : "Opcional e incluído nos planos Completo e Premium: o site também abre em seunegocio.com.br. O registro do domínio é por sua conta, no registrador."}
       </p>
     </div>
   );
@@ -133,6 +146,10 @@ export function CustomDomain({
         <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-soft">
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Carregando…
+        </p>
+      ) : !domain && !included ? (
+        <p className="rounded-lg border border-border bg-paper p-4 text-[0.9375rem] text-ink-soft">
+          {domainNotIncluded}
         </p>
       ) : !domain ? (
         !available ? (

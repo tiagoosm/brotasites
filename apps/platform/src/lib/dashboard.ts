@@ -1,6 +1,6 @@
 import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
-import { adjustmentsDaysOf, pricing, singlePlan } from "@/config/pricing";
+import { type PlanId, planOf, pricing } from "@/config/pricing";
 import { infoFor } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
 
@@ -27,6 +27,8 @@ export interface DashboardSite {
   /** The person's last action on the site and a later date the team set (E24 cleanup). */
   lastActivityAt?: string | null;
   keepUntil?: string | null;
+  /** E50: the plan of the paid publication (null before paying). */
+  plan?: PlanId | null;
 }
 
 const ZONE = "America/Sao_Paulo";
@@ -64,29 +66,38 @@ export function addMonths(
 }
 
 export interface Included {
-  /** Hosting included until this day (singlePlan.hostingMonths after publishing), "dd/mm/aaaa". */
+  /** Hosting included until this day (the plan's hostingMonths after publishing), "dd/mm/aaaa". */
   hostingUntil: string;
   hostingEnded: boolean;
-  /** Days left of the changes included after publishing (adjustmentsDaysOf(pricing.defaultPlan)). */
+  /** Days left of the changes included after publishing (the plan's adjustments). */
   adjustmentDaysLeft: number;
 }
 
-/** What publishing included, counted in Brazil's calendar days; null before publishing. */
+/**
+ * What publishing included with the site's plan (E50), counted in Brazil's calendar days; null
+ * before publishing. Changes run for the plan's days (Essencial 7, Completo 30) or months
+ * (Premium 12), from the publishing day.
+ */
 export function includedWindow(
   publishedAt: string | null,
+  plan: PlanId = pricing.defaultPlan,
   now: Date = new Date(),
 ): Included | null {
   if (!publishedAt) return null;
   const published = new Date(publishedAt);
   if (Number.isNaN(published.getTime())) return null;
+  const terms = planOf(plan);
   const start = brazilDay(published);
   const today = dayNumber(brazilDay(now));
-  const until = addMonths(start, singlePlan.hostingMonths);
-  const elapsed = today - dayNumber(start);
+  const until = addMonths(start, terms.hostingMonths);
+  const { days, months } = terms.adjustments;
+  const changesUntil = months
+    ? dayNumber(addMonths(start, months))
+    : dayNumber(start) + (days ?? 0);
   return {
     hostingUntil: formatDay(until),
     hostingEnded: today > dayNumber(until),
-    adjustmentDaysLeft: Math.max(0, adjustmentsDaysOf(pricing.defaultPlan) - Math.max(0, elapsed)),
+    adjustmentDaysLeft: Math.max(0, changesUntil - Math.max(today, dayNumber(start))),
   };
 }
 

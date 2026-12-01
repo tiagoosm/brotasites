@@ -133,6 +133,32 @@ export function formatBRL(value: number): string {
   return brl.format(value);
 }
 
+/**
+ * "Essencial R$ 197, Completo R$ 297 ou Premium R$ 497", with "(preço de lançamento; o normal
+ * é …)" after a plan that has a launch price. For help answers and terms.
+ */
+export function planPriceList(): string {
+  const items = planIds.map((id) => {
+    const plan = planOf(id);
+    return plan.launchPrice === null
+      ? `${plan.name} ${formatBRL(plan.price)}`
+      : `${plan.name} ${formatBRL(plan.launchPrice)} (preço de lançamento; o normal é ${formatBRL(plan.price)})`;
+  });
+  return `${items.slice(0, -1).join(", ")} ou ${items.at(-1)}`;
+}
+
+/** "Essencial R$ 79, Completo R$ 149 ou Premium R$ 249": the yearly renewals. */
+export function renewalList(): string {
+  const items = planIds.map((id) => `${planOf(id).name} ${formatBRL(planOf(id).renewalPerYear)}`);
+  return `${items.slice(0, -1).join(", ")} ou ${items.at(-1)}`;
+}
+
+/** "Essencial 7 dias, Completo 30 dias e Premium 12 meses": how long changes are included. */
+export function adjustmentsList(): string {
+  const items = planIds.map((id) => `${planOf(id).name} ${adjustmentsPeriod(id)}`);
+  return `${items.slice(0, -1).join(", ")} e ${items.at(-1)}`;
+}
+
 export const LEGAL_REVIEW_PENDING = "pendente de revisão jurídica";
 
 /** "30 dias", "12 meses": how long changes are included. */
@@ -201,9 +227,3 @@ export function featuresOf(id: PlanId, sitesDomain: string): PlanFeature[] {
     },
   ];
 }
-
-/**
- * @deprecated E50 1/4: the single price the pages showed before the plans. The pages move to
- * the plans in E50 3/4, which removes this.
- */
-export const singlePlan = planOf(pricing.defaultPlan);

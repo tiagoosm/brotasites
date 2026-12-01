@@ -4,6 +4,7 @@ import {
   allSteps,
   PAYMENT,
   padaria,
+  paymentIdOf,
   SITE,
   siteRow,
   threeDirections,
@@ -160,14 +161,51 @@ test("the finished site: private address, approval and the test payment", async 
   );
   await page.getByRole("button", { name: "Aprovar e publicar" }).click();
   await expect(page).toHaveURL(new RegExp(`${dashboard}/pagamento\\?p=${PAYMENT}$`));
-  await expect(page.getByText("R$ 297")).toBeVisible();
+  // E50: the default plan, Completo, preselected; the amount is the one the server recorded.
+  await expect(page.getByRole("radio", { name: /Completo/ })).toBeChecked();
+  await expect(page.getByText("Plano Completo")).toBeVisible();
+  await expect(page.locator("[data-summary]").getByText("R$ 297", { exact: true })).toBeVisible();
   await expect(page.getByText("Pagamento único. Sem mensalidade.")).toBeVisible();
+  // Switching plan: a new pending payment, with that plan's amount.
+  await page.getByRole("radio", { name: /Premium/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${dashboard}/pagamento\\?p=${paymentIdOf("premium")}$`));
+  await expect(page.getByText("Plano Premium")).toBeVisible();
+  await expect(page.locator("[data-summary]").getByText("R$ 497", { exact: true })).toBeVisible();
+  expect(state.approvedPlans).toEqual(["completo", "premium"]);
   await page.getByRole("button", { name: "Simular pagamento aprovado" }).click();
   await expect(page).toHaveURL(new RegExp(`${dashboard}$`));
   await expect(page.getByRole("status").first()).toContainText("Colocando no ar");
   expect(state.api).toEqual(
-    expect.arrayContaining([`/api/sites/${SITE}/approve`, `/api/payments/${PAYMENT}/confirm-stub`]),
+    expect.arrayContaining([
+      `/api/sites/${SITE}/approve`,
+      `/api/payments/${paymentIdOf("premium")}/confirm-stub`,
+    ]),
   );
+});
+
+test("the plan chosen on the home page is the one preselected at the payment (E50)", async ({
+  page,
+  context,
+}) => {
+  const state = await withSite(context, finished);
+  // An unknown plan in the address is ignored; a known one is kept.
+  const kept = () => page.evaluate(() => window.localStorage.getItem("brotasites:plano"));
+  await page.goto("/criar?plano=gratis");
+  await page.waitForLoadState("networkidle");
+  expect(await kept()).toBeNull();
+  // Signed in, /criar leads to Meus sites, with the plan.
+  await page.goto("/criar?plano=essencial");
+  await expect(page).toHaveURL(/\/meus-sites\?plano=essencial$/);
+  await expect.poll(kept).toBe("essencial");
+  await page.goto(dashboard);
+  await page.getByRole("button", { name: "Aprovar e publicar" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`${dashboard}/pagamento\\?p=${paymentIdOf("essencial")}$`),
+  );
+  await expect(page.getByRole("radio", { name: /Essencial/ })).toBeChecked();
+  await expect(page.locator("[data-summary]").getByText("R$ 197", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sem cópia para baixar")).toBeVisible();
+  expect(state.approvedPlans).toEqual(["essencial"]);
 });
 
 test("asking for changes rebuilds with the approved identity", async ({ page, context }) => {

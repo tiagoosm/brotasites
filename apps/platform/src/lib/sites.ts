@@ -1,6 +1,6 @@
 import type { FormDraft, RedoFeedback } from "@brotasites/schema/v1.2";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { type PlanId, pricing } from "@/config/pricing";
+import { isPlanId, type PlanId, pricing } from "@/config/pricing";
 import type { JobState } from "@/lib/stuck-job";
 import { hosts } from "./domains/hosts";
 
@@ -326,6 +326,8 @@ export interface WithdrawalInfo {
   /** When the publication was paid, and how much, if it was. */
   paidAt: string | null;
   amountCents: number | null;
+  /** E50: the plan paid for (Completo for payments from before the plans). */
+  plan: PlanId | null;
   /** The last moment to withdraw with a full refund (paidAt + the window), if paid. */
   deadline: string | null;
   /** The withdrawal already made, if any. */
@@ -345,7 +347,7 @@ export async function loadWithdrawal(
   const [{ data: payments }, { data: requests }] = await Promise.all([
     supabase
       .from("payments")
-      .select("amount_cents, paid_at, status")
+      .select("amount_cents, paid_at, status, plan")
       .eq("site_id", siteId)
       .eq("purpose", "publish")
       .in("status", ["paid", "refunded"])
@@ -361,6 +363,7 @@ export async function loadWithdrawal(
   const payment = (payments?.[0] ?? null) as {
     amount_cents: number;
     paid_at: string | null;
+    plan: string | null;
   } | null;
   const request = (requests?.[0] ?? null) as {
     amount_cents: number;
@@ -372,6 +375,7 @@ export async function loadWithdrawal(
   return {
     paidAt,
     amountCents: payment?.amount_cents ?? null,
+    plan: isPlanId(payment?.plan) ? payment.plan : null,
     deadline: paidAt
       ? new Date(new Date(paidAt).getTime() + windowDays * 86_400_000).toISOString()
       : null,

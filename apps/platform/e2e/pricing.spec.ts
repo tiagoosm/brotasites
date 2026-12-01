@@ -88,10 +88,12 @@ test("help answers about price, changes and leaving agree with the price section
   );
   await expect(
     page.getByRole("region", { name: "Qual vai ser o endereço do meu site?" }),
-  ).toContainText("Domínio próprio (seunegocio.com.br): incluído, se você quiser.");
+  ).toContainText(
+    "Nos planos Completo e Premium, você pode usar o seu próprio domínio (seunegocio.com.br): a conexão está incluída",
+  );
   await page.goto("/termos#preco");
   const terms = page.getByRole("region", { name: "Preço, renovação e reembolso" });
   await expect(terms).toContainText("pendente de revisão jurídica");
-  await expect(terms).toContainText("Conectar um domínio próprio está incluído e é opcional.");
+  await expect(terms).toContainText("conectar um domínio próprio está incluído e é opcional");
   await expect(terms).not.toContainText(/R\$\s97/);
 });

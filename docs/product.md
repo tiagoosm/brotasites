@@ -17,6 +17,8 @@ Every value lives in `apps/platform/src/config/pricing.ts`. Three plans (owner's
 
 Shared: `guaranteeDays` 7 (legal text PENDING REVIEW), `legalReviewed` `false` (until true, guarantee and refund texts carry a "pendente de revisão jurídica" mark), `defaultPlan` `completo`. `domainRegistrationAutomated` `false`: BrotaSites does not register domains yet, so the plans with a domain offer connecting the client's own (E25); with `true` (another card) the pages say "Domínio .com.br incluído". `adjustmentsPerMonthEnforced` `false`: until the server counts changes per month, no page says "até 2 alterações por mês".
 
+Choosing (E50): the plan cards on the home page link to `/criar?plano=<id>`; the plan is kept in the browser (`lib/chosen-plan.ts`, also when the proxy sends a signed-in person from /criar to Meus sites) and preselected when the client approves. On the payment page the client sees the plan, what it includes and the amount the server recorded, and can switch plan (a new pending payment). The dashboard, the help answers, the terms, the domain section and the admin read the plan of the site's paid payment; refunds and amounts shown for a paid site use `payments.amount_cents`, never today's price.
+
 The plan is recorded on the publishing payment (`payments.plan`, with `amount_cents`). The server computes the amount from the plan (`planAmountCents`); a value sent by the browser is never charged, and `server_approve` refuses an unknown plan. Payments from before the plans count as Completo (the single price then).
 
 Every value shown on a page, in the FAQ or at checkout comes from this file. Never write price comparisons with competitors.
@@ -35,7 +37,7 @@ All values live in `apps/platform/src/config/limits.ts`; the database enforces t
 
 ## Client's own domain (E25)
 
-Included and optional. On the page of a published site: *Usar o seu próprio domínio*. States the client sees: *Aguardando configuração*, *Verificando*, *Ativo*, *Com problema* (with what to do), and *Removido*. Only a paid site can connect one; before that, Publicar only notes the domain the client means to use. The BrotaSites address keeps working; the client chooses the main address and the other redirects to it. Details in `docs/hosting.md`, "Client domains (E25)".
+Included and optional in the Completo and Premium plans (E50); the Essencial plan keeps `seunegocio.<BASE_DOMAIN>` and the server refuses a domain on it (`requestDomain`, by the plan of the paid payment). On the page of a published site: *Usar o seu próprio domínio*. States the client sees: *Aguardando configuração*, *Verificando*, *Ativo*, *Com problema* (with what to do), and *Removido*. Only a paid site can connect one; before that, Publicar only notes the domain the client means to use. The BrotaSites address keeps working; the client chooses the main address and the other redirects to it. Details in `docs/hosting.md`, "Client domains (E25)".
 
 ## Site status
 

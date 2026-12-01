@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { chosenPlan } from "@/lib/chosen-plan";
 import { useForm12 } from "@/lib/form-store";
 import {
   AddressError,
@@ -75,7 +76,7 @@ export function PublishPhase() {
     setApproving(true);
     setError(null);
     try {
-      const result = await approveSite(siteId);
+      const result = await approveSite(siteId, chosenPlan());
       router.push(
         result.paymentId
           ? `/meus-sites/${siteId}/pagamento?p=${result.paymentId}`

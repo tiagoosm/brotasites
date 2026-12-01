@@ -7,7 +7,7 @@ import { checkDomainNow, type Kv, removeDomain, requestDomain, runDomainRoutine 
 // for Workers KV: a domain serves the site only once the hosting says it is active, the KV keys
 // follow the state, and removing takes everything away.
 
-function fakeDb() {
+function fakeDb(paidPlan = "completo") {
   const rows = new Map<string, Record<string, unknown>>();
   const calls: string[] = [];
   const json = (row: Record<string, unknown>) => ({
@@ -75,11 +75,22 @@ function fakeDb() {
     if (name === "server_claim_domain_purges") return { data: [], error: null };
     return { data: null, error: { message: "unknown" } };
   };
-  const from = () => ({
-    select: () => ({
-      eq: () => ({ maybeSingle: async () => ({ data: rows.get("d1") ?? null }) }),
-    }),
-  });
+  const from = (table: string) =>
+    table === "payments"
+      ? {
+          select: () => {
+            const chain = {
+              eq: () => chain,
+              limit: async () => ({ data: [{ plan: paidPlan }] }),
+            };
+            return chain;
+          },
+        }
+      : {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: rows.get("d1") ?? null }) }),
+          }),
+        };
   return { db: { rpc, from } as unknown as SupabaseClient, rows, calls };
 }
 
@@ -111,6 +122,14 @@ const input = {
 };
 
 describe("connecting a domain", () => {
+  it("is refused on the Essencial plan, before anything is recorded (E50)", async () => {
+    const { db, calls } = fakeDb("essencial");
+    await expect(
+      requestDomain(db, new SimulatedDomainProvider("clientes.b.com"), input),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls).toEqual([]);
+  });
+
   it("records it, registers it with the hosting and shows the records, serving nothing yet", async () => {
     const { db } = fakeDb();
     const { kv, store } = fakeKv();

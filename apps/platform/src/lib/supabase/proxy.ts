@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { isPlanId } from "@/config/pricing";
 import {
   allowedDuringRecovery,
   RECOVERY_COOKIE,
@@ -140,7 +141,11 @@ export async function updateSession(request: NextRequest) {
     // Signed in, every "Criar meu site" leads to Meus sites (E32, owner's request): creating
     // starts there ("Criar outro site", or the first site's button, open /criar?novo=1), next to
     // the sites already started.
-    response = keep(NextResponse.redirect(new URL(DEFAULT_NEXT, request.url), { status: 307 }));
+    // E50: the plan chosen on the home page goes along, for the payment.
+    const target = new URL(DEFAULT_NEXT, request.url);
+    const plan = request.nextUrl.searchParams.get("plano");
+    if (isPlanId(plan)) target.searchParams.set("plano", plan);
+    response = keep(NextResponse.redirect(target, { status: 307 }));
   } else if (isProtectedPath(path) && !signedIn) {
     const back = `${path}${request.nextUrl.search}`;
     // "Criar meu site" leads new people to create the account; the rest to sign in.
