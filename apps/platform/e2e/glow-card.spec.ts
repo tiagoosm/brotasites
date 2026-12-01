@@ -145,14 +145,15 @@ test("the price card arrives sharp: never a blur, opacity and a short rise only 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   // Off screen, the card waits for its entrance (motion-reveal.tsx).
-  const card = page.locator("#preco [data-reveal]").filter({ hasText: "R$" }).first();
+  // E50: the highlighted plan's card, the one with the glow.
+  const card = page.locator("#preco .glow-card[data-reveal]");
   await expect(card).toHaveAttribute("data-entry", "waiting");
   await page.evaluate(() => {
     const store = window as unknown as { filters: string[]; entries: string[] };
     store.filters = [];
     store.entries = [];
-    const card = [...document.querySelectorAll<HTMLElement>("#preco [data-reveal]")].find((el) =>
-      /R\$/.test(el.textContent ?? ""),
+    const card = document.querySelector<HTMLElement>(
+      "#preco .glow-card[data-reveal]",
     ) as HTMLElement;
     const started = performance.now();
     const sample = () => {
