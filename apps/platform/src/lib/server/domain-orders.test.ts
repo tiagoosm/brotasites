@@ -14,6 +14,8 @@ import {
   OrderRefused,
   type OrderStore,
   runDomainOrderRoutine,
+  type SiteTerms,
+  siteTermsOf,
 } from "./domain-orders";
 
 // E51 part 2: a managed domain's order, from "requested" to the site on the air, with every
@@ -45,8 +47,8 @@ class MemoryStore implements OrderStore {
     const now = this.clock().getTime();
     const due = [...this.orders.values()].filter(
       (order) =>
-        (WORKING.includes(order.state) ||
-          (order.state === "active" && order.verification === "pending")) &&
+        // As server_claim_domain_orders (E51 part 4): the domains on the air too.
+        [...WORKING, "active", "expiring"].includes(order.state) &&
         new Date(order.nextAttemptAt).getTime() <= now,
     );
     return due.slice(0, limit).map((order) => {
@@ -67,6 +69,24 @@ class MemoryStore implements OrderStore {
   }
   async zonesInUse() {
     return 0;
+  }
+  terms: SiteTerms | null = {
+    paidAt: "2026-11-30T12:00:00Z",
+    coveredUntil: "2030-01-01T00:00:00Z",
+    withdrawn: false,
+  };
+  notices: { siteId: string; kind: string; daysLeft: number; deadline: string }[] = [];
+  async siteTerms() {
+    return this.terms;
+  }
+  async notice(siteId: string, kind: string, daysLeft: number, deadline: string) {
+    if (
+      !this.notices.some(
+        (n) => n.kind === kind && n.daysLeft === daysLeft && n.deadline === deadline,
+      )
+    ) {
+      this.notices.push({ siteId, kind, daysLeft, deadline });
+    }
   }
   async activeForReattach(limit: number) {
     return [...this.orders.values()].filter((order) => order.state === "active").slice(0, limit);
@@ -121,6 +141,8 @@ function setup(
       lastError: null,
       alert: null,
       activeAt: null,
+      renewalRequestedAt: null,
+      renewedAt: null,
       createdAt: now.toISOString(),
       ...patch,
     };
@@ -406,5 +428,184 @@ describe("creating an order", () => {
         registrant: () => ({ ok: false as const, invalid: ["DOMAIN_REGISTRANT_CNPJ"] }),
       }),
     ).rejects.toMatchObject({ code: "registrar_unavailable" });
+  });
+});
+
+describe("a domain's life (E51 part 4)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  async function activeDomain(t: ReturnType<typeof setup>, name = "padariadoze.com.br") {
+    const order = t.add(name);
+    for (let i = 0; i < 6 && order().state !== "active"; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order().state).toBe("active");
+    return order;
+  }
+  const expiresIn = (t: ReturnType<typeof setup>, order: () => DomainOrder, days: number) => {
+    const now = t.deps.now?.() ?? new Date();
+    order().expiresAt = new Date(now.getTime() + days * DAY).toISOString();
+    order().nextAttemptAt = now.toISOString();
+  };
+
+  it("renews 45 days before when the site's hosting is paid past the expiry", async () => {
+    const t = setup();
+    const order = await activeDomain(t);
+    expiresIn(t, order, 50);
+    await t.run();
+    expect(t.calls("renew")).toBe(0);
+    t.later(5 * 24 * 60 + 1);
+    order().nextAttemptAt = new Date(0).toISOString();
+    const before = order().expiresAt as string;
+    await t.run();
+    expect(t.calls("renew")).toBe(1);
+    expect(new Date(order().expiresAt as string).getTime()).toBeGreaterThan(
+      new Date(before).getTime(),
+    );
+    expect(order().renewedAt).not.toBeNull();
+    expect(t.store.notices).toEqual([]);
+  });
+
+  it("unpaid: notices at 60, 30 and 7 days, grace for 30 days, then lets the domain go", async () => {
+    const t = setup();
+    const order = await activeDomain(t);
+    t.store.terms = {
+      paidAt: "2026-11-30T12:00:00Z",
+      coveredUntil: "2026-12-02T00:00:00Z",
+      withdrawn: false,
+    };
+    expiresIn(t, order, 59);
+    for (const step of [0, 30, 23, 8, 31]) {
+      t.later(step * 24 * 60);
+      order().nextAttemptAt = new Date(0).toISOString();
+      await t.run();
+    }
+    expect(t.calls("renew")).toBe(0);
+    expect(t.store.notices.map((n) => `${n.kind}:${n.daysLeft}`)).toEqual([
+      "domain_renewal_due:60",
+      "domain_renewal_due:30",
+      "domain_renewal_due:7",
+      "domain_expired:0",
+    ]);
+    expect(order().state).toBe("expired");
+    // Off the air on the domain; the BrotaSites address keeps working.
+    expect(t.kv.has("domain:padariadoze.com.br")).toBe(false);
+    expect(t.hosting.zones.get("zone-padariadoze.com.br")?.removed).toBe(true);
+  });
+
+  it("paid during the notices: back to normal, and renewed", async () => {
+    const t = setup();
+    const order = await activeDomain(t);
+    t.store.terms = {
+      paidAt: "2026-11-30T12:00:00Z",
+      coveredUntil: "2026-12-02T00:00:00Z",
+      withdrawn: false,
+    };
+    expiresIn(t, order, 40);
+    await t.run();
+    expect(order().state).toBe("expiring");
+    t.store.terms = { ...t.store.terms, coveredUntil: "2030-01-01T00:00:00Z" };
+    order().nextAttemptAt = new Date(0).toISOString();
+    await t.run();
+    expect(order().state).toBe("active");
+    expect(t.calls("renew")).toBe(1);
+  });
+
+  it("a withdrawal cancels an order not registered yet, with no call", async () => {
+    const t = setup();
+    t.store.terms = { paidAt: "2026-11-30T12:00:00Z", coveredUntil: null, withdrawn: true };
+    const order = t.add("padariadoze.com.br");
+    await t.run();
+    expect(order()).toMatchObject({ state: "cancelled", lastError: "withdrawn" });
+    expect(t.calls("check") + t.calls("register")).toBe(0);
+  });
+
+  it("a withdrawal or a deleted site takes a registered domain off the air, never renewed", async () => {
+    const withdrawn = setup();
+    const a = await activeDomain(withdrawn);
+    withdrawn.store.terms = {
+      paidAt: "2026-11-30T12:00:00Z",
+      coveredUntil: "2030-01-01T00:00:00Z",
+      withdrawn: true,
+    };
+    a().nextAttemptAt = new Date(0).toISOString();
+    await withdrawn.run();
+    expect(a()).toMatchObject({ state: "cancelled", lastError: "withdrawn" });
+    expect(withdrawn.kv.has("domain:padariadoze.com.br")).toBe(false);
+
+    const deleted = setup();
+    const b = await activeDomain(deleted);
+    deleted.store.terms = null;
+    b().nextAttemptAt = new Date(0).toISOString();
+    const republished = deleted.republished.length;
+    await deleted.run();
+    expect(b()).toMatchObject({ state: "cancelled", lastError: "site_deleted" });
+    // The site is gone: nothing to build again.
+    expect(deleted.republished.length).toBe(republished);
+    expect(deleted.calls("renew")).toBe(0);
+  });
+
+  it("with registerWhen afterGuarantee, waits the guarantee days before spending", async () => {
+    const { domainsConfig } = await import("@/config/domains");
+    const was = domainsConfig.lifecycle.registerWhen;
+    domainsConfig.lifecycle.registerWhen = "afterGuarantee";
+    try {
+      const t = setup();
+      t.store.terms = {
+        paidAt: "2026-12-01T12:00:00Z",
+        coveredUntil: "2027-12-01T12:00:00Z",
+        withdrawn: false,
+      };
+      const order = t.add("padariadoze.com.br");
+      await t.run();
+      expect(order().state).toBe("requested");
+      expect(t.calls("check")).toBe(0);
+      expect(order().nextAttemptAt).toBe("2026-12-08T12:00:00.000Z");
+    } finally {
+      domainsConfig.lifecycle.registerWhen = was;
+    }
+  });
+
+  it("a registrar that renews on its own is read back, then its renewal turned off", async () => {
+    const registrar = new SimulatedRegistrar("cloudflare");
+    let off = 0;
+    const t = setup({ registrar });
+    const order = await activeDomain(t, "padariadoze.com");
+    registrar.renew = async () => ({ status: "pending", ref: "padariadoze.com", expiresAt: null });
+    Object.assign(registrar, {
+      afterRenewal: async () => {
+        off += 1;
+      },
+    });
+    expiresIn(t, order, 30);
+    await t.run();
+    expect(order().renewalRequestedAt).not.toBeNull();
+    const entry = registrar.registered.get("padariadoze.com");
+    if (entry) entry.expiresAt = "2028-01-01T00:00:00.000Z";
+    order().nextAttemptAt = new Date(0).toISOString();
+    await t.run();
+    expect(order()).toMatchObject({
+      expiresAt: "2028-01-01T00:00:00.000Z",
+      renewalRequestedAt: null,
+    });
+    expect(off).toBe(1);
+  });
+});
+
+describe("siteTermsOf", () => {
+  it("counts the plan's hosting from the payment, plus a year per paid renewal", () => {
+    const publish = { purpose: "publish", plan: "completo", paid_at: "2026-01-10T12:00:00.000Z" };
+    expect(siteTermsOf([publish], false)).toEqual({
+      paidAt: "2026-01-10T12:00:00.000Z",
+      coveredUntil: "2027-01-10T12:00:00.000Z",
+      withdrawn: false,
+    });
+    expect(
+      siteTermsOf(
+        [publish, { purpose: "renewal", plan: "completo", paid_at: "2027-01-01T00:00:00Z" }],
+        true,
+      ).coveredUntil,
+    ).toBe("2028-01-10T12:00:00.000Z");
+    expect(siteTermsOf([], false).coveredUntil).toBeNull();
   });
 });

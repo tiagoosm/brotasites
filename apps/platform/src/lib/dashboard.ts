@@ -339,7 +339,10 @@ export type NoticeKind =
   | "site_deletion_cancelled"
   | "site_deleted"
   | "team_owner_took_offline"
-  | "team_owner_requested_deletion";
+  | "team_owner_requested_deletion"
+  // E51 part 4
+  | "domain_renewal_due"
+  | "domain_expired";
 
 export interface Notice {
   id: string;
@@ -375,6 +378,11 @@ const noticeTexts: Record<NoticeKind, (site: string, daysLeft?: number | null) =
   site_deleted: () => "Um site seu foi excluído, como pedido. As cobranças ficam guardadas.",
   team_owner_took_offline: (site) => `Equipe: o cliente tirou ${site} do ar.`,
   team_owner_requested_deletion: (site) => `Equipe: o cliente pediu para excluir ${site}.`,
+  // E51 part 4: the client has to act (renew the hosting) or the domain goes.
+  domain_renewal_due: (site, daysLeft) =>
+    `O domínio de ${site} vence em ${daysLeft ?? 0} dias. Renove a hospedagem do site para mantê-lo.`,
+  domain_expired: (site) =>
+    `O domínio de ${site} não foi renovado e foi liberado. O site segue no endereço do BrotaSites.`,
 };
 
 /** The pt-BR sentence of a notice; the site's name is plain text (rendered escaped). */
@@ -388,7 +396,10 @@ export function noticeText(
 
 /** Where a notice leads. */
 export function noticeHref(notice: Pick<Notice, "kind" | "siteId">): string {
-  if (notice.siteId && (notice.kind === "domain_active" || notice.kind === "domain_failed")) {
+  if (
+    notice.siteId &&
+    ["domain_active", "domain_failed", "domain_renewal_due", "domain_expired"].includes(notice.kind)
+  ) {
     return `${siteHref(notice.siteId)}#dominio`;
   }
   return notice.siteId ? siteHref(notice.siteId) : "/meus-sites";

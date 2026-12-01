@@ -67,6 +67,8 @@ export async function managedDomainView(
     .from("domain_orders")
     .select("domain, state, tld, created_at")
     .eq("site_id", siteId)
+    // A domain withdrawn or let go is history: the client may pick another (E51 part 4).
+    .not("state", "in", "(cancelled,expired)")
     .order("created_at", { ascending: false })
     .limit(1);
   // Without the domain_orders table (migration not applied): no order, nothing breaks.

@@ -71,7 +71,19 @@ export interface DomainRegistrar {
   status(domain: string, ref: string | null): Promise<Registration>;
   /** ICANN registrant email verification (gTLDs such as .com). */
   verification(domain: string): Promise<Verification>;
+  /**
+   * Billable: one more year (E51 part 4). "registered" with the new expiry, or "pending" when
+   * the registrar renews later (Cloudflare: auto-renew turned on; read back with `status`).
+   */
+  renew(domain: string, ref: string | null, currentExpiry: string): Promise<Registration>;
+  /** After a renewal the registrar did on its own: turn its own renewal off again. */
+  afterRenewal?(domain: string): Promise<void>;
 }
+
+const YEAR = 365 * 24 * 60 * 60 * 1000;
+/** One year after an expiry (when a registrar does not say the new one). */
+export const oneYearAfter = (expiry: string) =>
+  new Date(new Date(expiry).getTime() + YEAR).toISOString();
 
 export class RegistrarError extends Error {
   constructor(
@@ -103,7 +115,10 @@ export function tldOf(domain: string): string | null {
  * Records every call, for the tests.
  */
 export class SimulatedRegistrar implements DomainRegistrar {
-  readonly registered = new Map<string, { ref: string; reads: number; key: string }>();
+  readonly registered = new Map<
+    string,
+    { ref: string; reads: number; key: string; expiresAt?: string }
+  >();
   readonly calls: { action: string; domain: string }[] = [];
   private lost = new Set<string>();
 
@@ -152,8 +167,19 @@ export class SimulatedRegistrar implements DomainRegistrar {
     if (domain.startsWith("lentoreg") && entry.reads <= 2) {
       return { status: "pending", ref: entry.ref, expiresAt: null };
     }
-    const expires = new Date(Date.UTC(2027, 11, 1)).toISOString();
+    const expires = entry.expiresAt ?? new Date(Date.UTC(2027, 11, 1)).toISOString();
     return { status: "registered", ref: entry.ref, expiresAt: expires };
+  }
+
+  /** "renovafalha..." is refused; anything else gets one more year at once. */
+  async renew(domain: string, _ref: string | null, currentExpiry: string): Promise<Registration> {
+    this.calls.push({ action: "renew", domain });
+    const entry = this.registered.get(domain);
+    if (!entry || domain.startsWith("renovafalha")) {
+      return { status: "failed", ref: entry?.ref ?? null, expiresAt: null, error: "renew_refused" };
+    }
+    entry.expiresAt = oneYearAfter(currentExpiry);
+    return { status: "registered", ref: entry.ref, expiresAt: entry.expiresAt };
   }
 
   async status(domain: string): Promise<Registration> {
@@ -365,6 +391,27 @@ export class CloudflareRegistrar implements DomainRegistrar {
     };
   }
 
+  /**
+   * The API has no renew call (schema, 2026-12-01): only PATCH {auto_renew}. Turning it on
+   * authorizes Cloudflare to charge "up to 30 days before domain expiry"; the order reads the
+   * registration back until `expires_at` moves, then turns it off again (afterRenewal).
+   */
+  async renew(domain: string): Promise<Registration> {
+    const { status } = await this.call("PATCH", `/registrations/${encodeURIComponent(domain)}`, {
+      auto_renew: true,
+    });
+    if (status >= 500) throw new RegistrarError(`http_${status}`, true);
+    if (status >= 400) throw new RegistrarError(`http_${status}`, false);
+    return { status: "pending", ref: domain, expiresAt: null };
+  }
+
+  async afterRenewal(domain: string): Promise<void> {
+    const { status } = await this.call("PATCH", `/registrations/${encodeURIComponent(domain)}`, {
+      auto_renew: false,
+    });
+    if (status >= 400) throw new RegistrarError(`http_${status}`, status >= 500);
+  }
+
   async verification(): Promise<Verification> {
     // The schema has no registrant-verification read: the team checks the holder's inbox, and
     // the order alerts after domainsConfig.verificationAlertDays (to verify with Cloudflare).
@@ -526,6 +573,35 @@ export class OpenSrsRegistrar implements DomainRegistrar {
       return { status: "failed", ref: orderId, expiresAt: null, error: `order_${state}` };
     }
     return { status: "pending", ref: orderId, expiresAt: null };
+  }
+
+  /** RENEW (toolkit ProvisioningRenew: auto_renew, currentexpirationyear, domain, handle, period). */
+  async renew(domain: string, _ref: string | null, currentExpiry: string): Promise<Registration> {
+    const answer = await this.call(
+      "renew",
+      {
+        domain,
+        period: "1",
+        currentexpirationyear: String(new Date(currentExpiry).getUTCFullYear()),
+        auto_renew: "0",
+        handle: "process",
+      },
+      true,
+    );
+    if (str(answer.is_success) !== "1") {
+      return {
+        status: "failed",
+        ref: null,
+        expiresAt: null,
+        error: `renew_refused_${str(answer.response_code) || "x"}`,
+      };
+    }
+    // The answer's new expiry field is not described by the toolkit (to verify): one year more.
+    return {
+      status: "registered",
+      ref: str(map(answer.attributes).order_id) || null,
+      expiresAt: oneYearAfter(currentExpiry),
+    };
   }
 
   async verification(domain: string): Promise<Verification> {

@@ -49,6 +49,12 @@ const teamTabs = [
     label: "Contas",
     match: (path: string) => path.startsWith("/admin/contas"),
   },
+  // E51: managed domains, their alerts and costs.
+  {
+    href: "/admin/dominios",
+    label: "Domínios",
+    match: (path: string) => path.startsWith("/admin/dominios"),
+  },
   {
     href: "/admin/limites",
     label: "Limites",
