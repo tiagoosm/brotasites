@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { domainProvider } from "@/lib/domains/provider";
 import { runIdleCleanup } from "@/lib/server/cleanup";
+import { runManagedDomainOrders } from "@/lib/server/domain-order-routine";
 import { runDomainRoutine } from "@/lib/server/domains";
 import { runScheduledDeletions } from "@/lib/server/takedown";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -12,7 +13,8 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 // bearer token; anyone else gets 401. It counts rows, then (E24) runs the daily cleanup of
 // unpaid sites left idle (lib/server/cleanup.ts) and (E25) the checks of client domains still
 // waiting, for up to 7 days (lib/server/domains.ts), and (E42) the scheduled deletions that are
-// due (lib/server/takedown.ts): one schedule for all, the one the project has.
+// due (lib/server/takedown.ts), and (E51) the managed domains' orders
+// (lib/server/domain-orders.ts, also at /api/cron/domain-orders): one schedule for all.
 
 const TABLES = ["sites", "profiles", "notifications"] as const;
 
@@ -67,6 +69,8 @@ export async function GET(request: Request) {
     console.warn(`domain checks failed: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   });
+  // E51: managed domains (without the domain_orders table yet, it reports null).
+  const orders = await runManagedDomainOrders(supabase).catch(() => null);
   return NextResponse.json(
     {
       ok,
@@ -76,6 +80,7 @@ export async function GET(request: Request) {
       deletions,
       records,
       domains,
+      orders,
     },
     { status: ok ? 200 : 502, headers: noStore },
   );

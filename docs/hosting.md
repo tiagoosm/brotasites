@@ -67,7 +67,7 @@ The Completo and Premium plans include a domain that BrotaSites registers (as th
 | --- | --- | --- |
 | Registrar API is beta; "Only a subset of supported Cloudflare Registrar extensions are available through the API beta"; `.com` appears in examples; `.com.br`/`.br` not mentioned | `registrar/registrar-api.mdx` | confirmed |
 | "Renewals are not yet available through the API." "Transfers are not yet available through the API." `auto_renew` defaults to `false`; `privacy_mode` defaults to `redaction` when supported; the account's default payment method is charged; a default registrant contact is required | `registrar/registrar-api.mdx` | confirmed |
-| "At most 100 domains per account" (Registrar API) | — | **not found** in the docs read |
+| "At most 100 domains per account" (Registrar API) | — | **not found** in the docs read; the API schema says instead "A single account may own up to 500 domains in total across registrations created through either the dashboard or this API" (`POST .../registrations`, read 2026-12-01) |
 | Zone creation: `POST /zones {name, account: {id}, type: "full"}`; result `status` in `initializing, pending, active, moved`, `name_servers` | `api-schemas` openapi.json | confirmed |
 | A zone created by API starts **Pending**; on the Free plan it is deleted if not active within 28 days | `dns/zone-setups/reference/domain-status.mdx` | confirmed |
 | Zone creation rate limit (25 per 10 minutes) and the **limit of zones per account** | — | **not found**: to verify on the account; `config/domains.ts` caps new domains at `maxZones` (100) meanwhile |
@@ -76,6 +76,37 @@ The Completo and Premium plans include a domain that BrotaSites registers (as th
 | Universal SSL is issued after the zone is active and covers the apex and first-level subdomains; `GET /zones/{zone_id}/ssl/verification` gives `certificate_status` | `ssl/edge-certificates/universal-ssl`, openapi.json | confirmed |
 | "If you change your routes in the dashboard, Wrangler will override them in the next deploy with the routes you have set in your Wrangler configuration file" | `workers/wrangler/configuration.mdx` | confirmed; **whether `wrangler deploy` also removes Custom Domains created by API is not stated: to verify on the first real deploy** (E51 part 2 re-attaches them in the daily routine, an idempotent PUT) |
 | Token permissions: Zone Edit, DNS Write, Workers Scripts Edit (Workers Routes Edit for routes); the Registrar permission was not found | `fundamentals/api/reference/permissions.mdx` | partly confirmed |
+
+### Registering (E51 part 2)
+
+BrotaSites registers the domain as the holder, with the registrar the domain's ending picks (`config/domains.ts`, `registrarByTld`): `.com.br` at OpenSRS, `.com` at the Cloudflare Registrar. Code: `apps/platform/src/lib/domains/registrar.ts` (the `DomainRegistrar` interface; `SimulatedRegistrar`, `CloudflareRegistrar`, `OpenSrsRegistrar`), `lib/domains/xcp.ts` (OpenSRS messages), `lib/domains/registrant.ts` (the holder, from `DOMAIN_REGISTRANT_*`), `lib/server/domain-orders.ts` (the order, its locks and the routine) and the migration `20261202000000_domain_orders.sql` (**not applied**).
+
+- **The order:** `requested` (the client typed the exact name again and confirmed) → `registering` → `registry_pending` (`.com.br`, the registry answers later) → `registered` → `dns_pending` → `activating` → `active`; or `failed` / `cancelled`; `expiring` / `expired` are for the renewal (E51 part 4). The zone is created before the registration, so its nameservers go with it (OpenSRS `nameserver_list`); then `managed-domain.ts` takes it to the air.
+- **Money locks, all before any billable call:** `DOMAINS_REGISTRAR_MODE=live` exactly (anything else is the simulated registrar, which never calls anyone; live without the registrar's credentials waits and alerts, never falls back); only a paid site on a plan with a domain, one order per site and per domain, never alongside a connected domain (database); the exact name confirmed (database); a fresh availability and price check at the order and again before registering, refused above `DOMAINS_MAX_PRICE_USD` (default 20), premium names never; at most `DOMAINS_MAX_PER_DAY` (default 5) orders and registrations in 24 hours; the holder's data valid.
+- **Never twice:** `register_called_at` is saved before the billable call. A lost answer (timeout, network, 5xx, a broken answer) leaves the order in `registering`; the next attempt reads the registration back first (`status`: Cloudflare `GET .../registrations/{domain}`, then its workflow; OpenSRS `GET_ORDER_INFO`, or `GET_ORDERS_BY_DOMAIN` without an order id) and registers again only when the registrar has nothing after 15 minutes. Neither registrar offers an idempotency key: Cloudflare allows one registration per domain; OpenSRS gets the same storefront profile for the same order.
+- **Audit:** every real call (check, create_zone, register, status, verification, reattach) and every state change is a row in `domain_order_events` (codes and references only, never the holder's data).
+- **The routine:** `/api/cron/domain-orders` (CRON_SECRET) and the daily keep-alive run it: at most `routineBatch` (20) orders a run, up to 4 steps each, backoff 5 min doubling up to 12 h on errors, one alert per reason (`stuck`, `registry_slow` after 3 days, `verification` after 3 days, `failed`, `price_limit`, `daily_limit`, `registrar_missing`, `registrant_invalid`, `zone_limit`). It also re-attaches the Worker to active domains (an idempotent PUT), in case a deploy removed them. On Vercel Hobby the cron runs once a day, so a domain takes days to go through; a scheduler calling the route more often is up to the owner (`docs/owner-steps.md`).
+- **`.com` (ICANN):** the holder confirms an email after registering; the order goes on the air meanwhile and the team is told if it is not confirmed in 3 days. The Cloudflare API has no read of that verification: the team checks the holder's inbox.
+- **`.com.br`:** the four contacts (owner, admin, billing, tech) are the holder's; the CNPJ goes as `tld_data.br_register_number` (the toolkit's `specialrequirements/BR.php`); the registration is asynchronous.
+
+**Facts checked on 2026-12-01:**
+
+| Fact | Source | Status |
+| --- | --- | --- |
+| `POST /accounts/{id}/registrar/domain-check {domains}`: at most 20 domains; `registrable`, `tier`, `reason` (`extension_not_supported_via_api`, `extension_not_supported`, `extension_disallows_registration`, `domain_premium`, `domain_unavailable`), `pricing` only when registrable | `api-schemas` openapi.json | confirmed |
+| `POST .../registrations`: billable, non-refundable; `years` 1 to 10; `auto_renew` default false (true authorizes a card charge up to 30 days before expiry); `privacy_mode` default `redaction`; premium not supported; `Prefer: respond-async` answers 202 with a workflow (`pending`, `in_progress`, `action_required`, `blocked`, `succeeded`, `failed`); contacts `{registrant, administrator, technical, billing}` with `email`, `phone` (`+CC.NUMBER`), `postal_info {name, organization, address {street, city, state, postal_code, country_code}}` | openapi.json | confirmed |
+| Up to 500 domains per account | openapi.json | confirmed (replaces the "100" above) |
+| Extensions not available by API: `giving, mom, inc, lol, sh, link, cc, new`; `.com.br` support by the Cloudflare Registrar | openapi.json | first part confirmed; **`.com.br` not stated** (OpenSRS handles it) |
+| Renewal by API | openapi.json | only `PATCH .../registrations/{domain} {auto_renew}`; no renew call (E51 part 4) |
+| **Transfers:** the docs page (`registrar-api.mdx`) says "Transfers are not yet available through the API"; the schema has `POST .../registrations/{domain}/transfer-in` | docs vs openapi.json | **do not match**; not used by this code (transfer out is "on request", E51 part 4) |
+| Registrant (ICANN) verification read | openapi.json | **not found** |
+| Token permission for the Registrar | — | **not found** |
+| OpenSRS transport: `POST /` on port 55443, `X-Username`, `X-Signature = md5(md5(xml + key) + key)`, the `OPS_envelope` with `dt_assoc`, `dt_array`, `item` | toolkit `opensrs/Base.php`, `opensrs/Ops.php` | confirmed |
+| `SW_REGISTER` required: `domain, custom_nameservers, custom_tech_contact, period, reg_username, reg_password, reg_type`; `contact_set {owner, admin, billing, tech}`; `nameserver_list [{name, sortorder}]`; `.br`: `tld_data.br_register_number`; `forced_pending` = short balance | toolkit `SWRegister.php`, `dataconversion/.../SWRegister.php`, `specialrequirements/BR.php` | confirmed |
+| `LOOKUP` answers `status: available` | toolkit demo | confirmed |
+| `GET_PRICE` answer field `price` and its currency; `GET_ORDER_INFO` `field_hash.status` values (`completed`, `declined`, `cancelled`); `GET_ORDERS_BY_DOMAIN` `orders[].id`; `GET_REGISTRANT_VERIFICATION_STATUS` `registrant_verification_status`; phone format `+55.<number>` | toolkit (names of the calls only) | **to verify** in the OpenSRS test environment before live |
+| Whether `.com.br` at OpenSRS needs more than the CNPJ (Registro.br's contact IDs) | — | **to verify** with OpenSRS |
+| OpenSRS documentation site | — | did not answer from the build machine (DNS) |
 
 ### "Já tenho um domínio" (Cloudflare for SaaS, E25 made real)
 

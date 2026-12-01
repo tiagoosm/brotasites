@@ -45,6 +45,8 @@ describe("what production needs (E34)", () => {
       "SITES",
       "HOSTING",
       "E2E_RUN",
+      // Set by Next.js itself (instrumentation.ts runs only on the Node.js runtime).
+      "NEXT_RUNTIME",
     ]);
     const read = new Set();
     const walk = (dir) => {

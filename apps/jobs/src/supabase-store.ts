@@ -364,8 +364,17 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
         .eq("status", "active")
         .eq("is_primary", true)
         .maybeSingle();
-      if (error) return null;
-      return (data?.host as string | undefined) ?? null;
+      if (!error && data?.host) return data.host as string;
+      // E51: a managed domain on the air (the bare domain is the main address, the platform's
+      // domainsConfig.primary default). Without the domain_orders table yet: none.
+      const managed = await db
+        .from("domain_orders")
+        .select("domain")
+        .eq("site_id", siteId)
+        .eq("state", "active")
+        .maybeSingle();
+      if (managed.error) return null;
+      return (managed.data?.domain as string | undefined) ?? null;
     },
     async hasPaidPublish(siteId) {
       const rows = check(
