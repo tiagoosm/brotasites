@@ -130,7 +130,12 @@ test("on touch screens the light stays still", async ({ browser }) => {
 
 test("every create-site button has the same finish, 44px tall", async ({ page }) => {
   await page.goto("/");
-  const inMain = page.getByRole("main").locator("a[data-create-site]");
+  const all = page.getByRole("main").locator("a[data-create-site]");
+  // E50: the Completo plan's button is a main action too, with the same finish.
+  const plan = all.filter({ hasText: "Começar com o Completo" });
+  await expect(plan).toHaveCount(1);
+  await expect(plan).toHaveClass(/specular/);
+  const inMain = all.filter({ hasText: "Criar meu site" });
   // The hero, after the questions and the closing call.
   await expect(inMain).toHaveCount(3);
   for (const link of await inMain.all()) {
