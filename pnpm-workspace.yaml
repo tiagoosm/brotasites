@@ -25,8 +25,10 @@ overrides:
   # effect ReDoS in Schema.TemplateLiteral (GHSA-7589-6fvf-x4pw, high, fixed in 3.22.1), via
   # @trigger.dev/build > @prisma/config.
   "effect@<3.22.1": "3.22.4"
-  # node-tar advisories up to GHSA-r292-9mhp-454m (fixed in 7.5.21), via c12 > giget;
-  "giget>tar": "7.5.22"
+  # node-tar advisories (symlink containment, UnpackSync), fixed only in 8.0.0, via c12 > giget
+  # and the trigger.dev CLI (apps/jobs dev tool; both use tar's extract/create, still in 8);
+  "giget>tar": "8.0.5"
+  "trigger.dev>tar": "8.0.5"
   # DeepmergeTS stack exhaustion (GHSA-ggr8-5vv4-36mx, fixed in 8.0.0), via @prisma/config.
   "@prisma/config>deepmerge-ts": "8.0.2"
   # cross-spawn command injection on Windows (GHSA-ghv9-86vm-4v8m, critical, fixed in 7.1.0),
@@ -39,6 +41,7 @@ minimumReleaseAgeExclude:
   - "@trigger.dev/schema-to-json@4.8.5"
   - "@trigger.dev/sdk@4.8.5"
   - trigger.dev@4.8.5
+  - tar@8.0.5
 
 patchedDependencies:
   picomatch@2.3.2: patches/picomatch@2.3.2.patch
