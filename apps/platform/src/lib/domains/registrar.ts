@@ -217,6 +217,8 @@ async function send(
 export interface CloudflareRegistrarOptions {
   accountId: string;
   apiToken: string;
+  /** The test mirror (/registrar-sandbox/): same calls, nothing really registered. */
+  sandbox?: boolean;
   fetch?: Fetch;
   timeoutMs?: number;
 }
@@ -246,8 +248,10 @@ const usd = (pricing: CfCheck["pricing"], key: "registration_cost" | "renewal_co
 };
 
 export class CloudflareRegistrar implements DomainRegistrar {
-  readonly name = "cloudflare" as const;
-  constructor(private readonly options: CloudflareRegistrarOptions) {}
+  readonly name: "cloudflare" | "cloudflare_sandbox";
+  constructor(private readonly options: CloudflareRegistrarOptions) {
+    this.name = options.sandbox ? "cloudflare_sandbox" : "cloudflare";
+  }
 
   private async call<T>(
     method: string,
@@ -257,7 +261,7 @@ export class CloudflareRegistrar implements DomainRegistrar {
   ): Promise<{ status: number; result: T | null; codes: (number | string)[] }> {
     const response = await send(
       this.options.fetch ?? fetch,
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(this.options.accountId)}/registrar${path}`,
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(this.options.accountId)}/${this.options.sandbox ? "registrar-sandbox" : "registrar"}${path}`,
       {
         method,
         headers: {
@@ -615,19 +619,26 @@ export class OpenSrsRegistrar implements DomainRegistrar {
 
 // Choice ---------------------------------------------------------------------------------------
 
-export type RegistrarMode = "simulated" | "live";
+export type RegistrarMode = "simulated" | "sandbox" | "live";
 
-/** DOMAINS_REGISTRAR_MODE: "live" only when written exactly so; anything else is simulated. */
+/**
+ * DOMAINS_REGISTRAR_MODE: "live" or "sandbox" only when written exactly so; anything else is
+ * simulated. "sandbox" calls the Cloudflare Registrar's test mirror (/registrar-sandbox/, the
+ * same API, no domain is really registered: to confirm on the account's billing on the first
+ * call, docs/owner-steps.md) with the real credentials and holder.
+ */
 export function registrarMode(
   env: Record<string, string | undefined> = process.env,
 ): RegistrarMode {
-  return env.DOMAINS_REGISTRAR_MODE === "live" ? "live" : "simulated";
+  const mode = env.DOMAINS_REGISTRAR_MODE;
+  return mode === "live" || mode === "sandbox" ? mode : "simulated";
 }
 
 /**
- * The registrar for a domain. Simulated unless DOMAINS_REGISTRAR_MODE=live; in live mode, null
- * when the registrar's credentials are missing (the order waits and the team is alerted, never a
- * silent fallback to the simulated one).
+ * The registrar for a domain. Simulated unless DOMAINS_REGISTRAR_MODE is live or sandbox; then,
+ * null when the registrar's credentials are missing (the order waits and the team is alerted,
+ * never a silent fallback to the simulated one). The sandbox has only Cloudflare's mirror: other
+ * registrars are null there.
  */
 export function registrarFor(
   domain: string,
@@ -637,14 +648,17 @@ export function registrarFor(
   if (!tld) return null;
   const name = domainsConfig.registrarByTld[tld];
   if (!name) return null;
-  if (registrarMode(env) !== "live") return new SimulatedRegistrar(name);
+  const mode = registrarMode(env);
+  if (mode === "simulated") return new SimulatedRegistrar(name);
   if (name === "cloudflare") {
     if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_REGISTRAR_API_TOKEN) return null;
     return new CloudflareRegistrar({
       accountId: env.CLOUDFLARE_ACCOUNT_ID,
       apiToken: env.CLOUDFLARE_REGISTRAR_API_TOKEN,
+      sandbox: mode === "sandbox",
     });
   }
+  if (mode === "sandbox") return null;
   if (!env.OPENSRS_USERNAME || !env.OPENSRS_API_KEY || !env.OPENSRS_HOST) return null;
   return new OpenSrsRegistrar({
     username: env.OPENSRS_USERNAME,

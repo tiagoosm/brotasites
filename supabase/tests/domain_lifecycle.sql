@@ -100,6 +100,21 @@ begin
   select count(*) into n from public.domain_order_events where order_id = o and action in ('team_retry', 'team_cancel');
   if n <> 2 then raise exception 'FAIL: the team actions left % events', n; end if;
 
+  -- 5. A test order (sandbox): cancelled by the team even once registered, out of the costs ---
+  perform set_config('role', 'service_role', true);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  result := public.server_create_domain_order(site_a, a, 'padariateste.com', 'padariateste.com', '.com', 'cloudflare_sandbox', 10.46, 10.46, array['completo', 'premium'], 5, 20);
+  o := (result ->> 'id')::uuid;
+  update public.domain_orders set state = 'registered', register_called_at = now(), registered_at = now() where id = o;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  result := public.admin_domain_orders();
+  if (result -> 'costs' ->> 'registeredLast30')::int <> 0 then
+    raise exception 'FAIL: a test registration counted in the costs: %', result -> 'costs';
+  end if;
+  result := public.admin_domain_order_act(o, 'cancel');
+  if result ->> 'state' <> 'cancelled' then raise exception 'FAIL: test order cancel: %', result; end if;
+
   raise exception 'ALL CHECKS PASSED';
 end;
 $$;

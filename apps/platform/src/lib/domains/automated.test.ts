@@ -34,6 +34,23 @@ describe("domainRegistrationAutomated", () => {
     ).toBe(false);
   });
 
+  it("is on in sandbox with the registrar and a valid holder, on any deployment", () => {
+    const sandbox = {
+      ...REGISTRANT_ENV,
+      DOMAINS_REGISTRAR_MODE: "sandbox",
+      CLOUDFLARE_ACCOUNT_ID: "acc",
+      CLOUDFLARE_REGISTRAR_API_TOKEN: "t",
+      VERCEL_ENV: "production",
+    };
+    expect(domainRegistrationAutomated(sandbox)).toBe(true);
+    expect(domainRegistrationAutomated({ ...sandbox, CLOUDFLARE_REGISTRAR_API_TOKEN: "" })).toBe(
+      false,
+    );
+    expect(
+      domainRegistrationAutomated({ ...sandbox, DOMAIN_REGISTRANT_CNPJ: "11.222.333/0001-82" }),
+    ).toBe(false);
+  });
+
   it("is on simulated for development, never on the production deployment", () => {
     expect(domainRegistrationAutomated({ DOMAINS_REGISTRAR_MODE: "simulated" })).toBe(true);
     expect(

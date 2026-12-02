@@ -4,7 +4,11 @@
 // environment (live mode, daily cap, top price) are environment variables, read in
 // lib/server/domain-orders.ts.
 
-export type RegistrarName = "simulated" | "opensrs" | "cloudflare";
+/**
+ * "cloudflare_sandbox": the Cloudflare Registrar's test mirror (DOMAINS_REGISTRAR_MODE=sandbox).
+ * An order keeps the registrar it was made with, so a test order is never sent to the real one.
+ */
+export type RegistrarName = "simulated" | "opensrs" | "cloudflare" | "cloudflare_sandbox";
 
 export const domainsConfig = {
   /**
