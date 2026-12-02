@@ -137,4 +137,4 @@ brotasites/
 - Launch price: 197 or 297 (`launchPrice` in `pricing.ts`).
 - Asaas fees for Pix and card.
 - Repository visibility: the master plan assumes a private repository; it is currently public.
-- Registering `brotasites.com` (the sites' domain; `brotasites.com.br` is registered) and the INPI check.
+- The INPI check of the name (`brotasites.com.br` is registered at Registro.br and `brotasites.com`, the sites' domain, at Cloudflare).
