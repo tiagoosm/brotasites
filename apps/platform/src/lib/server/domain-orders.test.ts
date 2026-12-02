@@ -126,7 +126,7 @@ function setup(
       subdomain: "padaria-do-ze",
       domain,
       tld: domain.endsWith(".com.br") ? ".com.br" : ".com",
-      registrar: "opensrs",
+      registrar: registrar?.name ?? "opensrs",
       state: "requested",
       idempotencyKey: "0b7c3c1e-1111-4111-8111-111111111111",
       priceUsd: 8,
@@ -290,6 +290,27 @@ describe("the order routine", () => {
     t.later(3 * 24 * 60);
     await t.run();
     expect(order().alert).toBe("verification");
+  });
+
+  it("never sends an order to a registrar other than the one it was made with", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    const order = t.add("padariadoze.com", { tld: ".com", registrar: "cloudflare_sandbox" });
+    await t.run();
+    expect(order()).toMatchObject({ state: "requested", alert: "registrar_missing" });
+    expect(t.calls("check")).toBe(0);
+  });
+
+  it("a test (sandbox) order stops once registered: no zone, address or site", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare_sandbox") });
+    const order = t.add("padariadoze.com", { tld: ".com" });
+    for (let i = 0; i < 6; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order()).toMatchObject({ state: "registered", lastError: "sandbox_registered" });
+    expect(t.calls("register")).toBe(1);
+    expect(t.kv.size).toBe(0);
+    expect(t.republished).toEqual([]);
   });
 
   it("an error with the hosting waits longer each time, then tells the team", async () => {

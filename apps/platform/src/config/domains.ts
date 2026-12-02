@@ -4,7 +4,11 @@
 // environment (live mode, daily cap, top price) are environment variables, read in
 // lib/server/domain-orders.ts.
 
-export type RegistrarName = "simulated" | "opensrs" | "cloudflare";
+/**
+ * "cloudflare_sandbox": the Cloudflare Registrar's test mirror (DOMAINS_REGISTRAR_MODE=sandbox).
+ * An order keeps the registrar it was made with, so a test order is never sent to the real one.
+ */
+export type RegistrarName = "simulated" | "opensrs" | "cloudflare" | "cloudflare_sandbox";
 
 export const domainsConfig = {
   /**
@@ -19,7 +23,9 @@ export const domainsConfig = {
   /**
    * Zones the BrotaSites Cloudflare account may hold for client domains. Cloudflare's limit of
    * zones per account was NOT found in its documentation (2026-12-01): to verify on the account
-   * before going live. New domains stop at this number (the site keeps its BrotaSites address).
+   * before going live. The Registrar API caps one account at 500 registered domains in all
+   * (official API schema, "Create Registration", read on 2026-12-02). New domains stop at this
+   * number (the site keeps its BrotaSites address).
    */
   maxZones: 100,
   /**

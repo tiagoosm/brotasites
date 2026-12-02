@@ -232,7 +232,7 @@ export async function createDomainOrder(
   const locks = moneyLocks(deps.env);
   const registrar = deps.registrarFor(domain);
   if (!registrar) throw new OrderRefused("registrar_unavailable");
-  if (locks.mode === "live" && !deps.registrant().ok) {
+  if (locks.mode !== "simulated" && !deps.registrant().ok) {
     throw new OrderRefused("registrar_unavailable");
   }
   const [answer] = await registrar.check([domain]).catch(() => {
@@ -273,6 +273,16 @@ const DAY = 24 * HOUR;
 export function backoffMinutes(attempts: number): number {
   const { first, max } = domainsConfig.backoffMinutes;
   return Math.min(max, first * 2 ** Math.max(0, attempts - 1));
+}
+
+/**
+ * The registrar an order was made with, as the environment has it now; null when it is not
+ * (the order waits and the team is told). A test order (cloudflare_sandbox) never reaches the
+ * real registrar, and a real one never reaches the test mirror, whatever the mode is switched to.
+ */
+function registrarOf(order: DomainOrder, deps: Pick<OrderDeps, "registrarFor">) {
+  const registrar = deps.registrarFor(order.domain);
+  return registrar && registrar.name === order.registrar ? registrar : null;
 }
 
 /** gTLDs ask the holder to confirm the email (ICANN); .br does not. */
@@ -343,9 +353,9 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
 
   switch (order.state) {
     case "requested": {
-      const registrar = deps.registrarFor(order.domain);
+      const registrar = registrarOf(order, deps);
       if (!registrar) return wait(60, { alert: "registrar_missing" });
-      if (locks.mode === "live" && !deps.registrant().ok) {
+      if (locks.mode !== "simulated" && !deps.registrant().ok) {
         return wait(60, { alert: "registrant_invalid" });
       }
       const [answer] = await registrar.check([order.domain]);
@@ -384,7 +394,7 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
     }
 
     case "registering": {
-      const registrar = deps.registrarFor(order.domain);
+      const registrar = registrarOf(order, deps);
       if (!registrar) return wait(60, { alert: "registrar_missing" });
       if (order.registerCalledAt) {
         // Reconciliation: the last answer was lost; read the registration back first.
@@ -433,7 +443,7 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
     }
 
     case "registry_pending": {
-      const registrar = deps.registrarFor(order.domain);
+      const registrar = registrarOf(order, deps);
       if (!registrar) return wait(60, { alert: "registrar_missing" });
       const found = await registrar.status(order.domain, order.registrarRef);
       await call("status", "ok", { status: found.status, ref: found.ref });
@@ -446,6 +456,11 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
     }
 
     case "registered": {
+      // A test registration (the sandbox's domains do not exist outside it): it stops here, so
+      // no zone, address or site is ever set up for it. The team removes it (owner-steps.md).
+      if (order.registrar === "cloudflare_sandbox") {
+        return wait(24 * 60, { lastError: "sandbox_registered" });
+      }
       let verification = order.verification;
       if (needsVerification(order.tld) && verification === "not_required") verification = "pending";
       // The nameservers went with the registration (OpenSRS) or are Cloudflare's own (the
@@ -503,7 +518,7 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
 
 /** The ICANN verification of an active order, checked until confirmed. */
 async function checkVerification(order: DomainOrder, deps: OrderDeps): Promise<OrderPatch> {
-  const registrar = deps.registrarFor(order.domain);
+  const registrar = registrarOf(order, deps);
   if (!registrar) return {};
   const now = deps.now?.() ?? new Date();
   const state = await registrar.verification(order.domain);
@@ -586,7 +601,7 @@ export async function lifecycleStep(
   }
 
   if ((order.state !== "active" && order.state !== "expiring") || !order.expiresAt) return null;
-  const registrar = deps.registrarFor(order.domain);
+  const registrar = registrarOf(order, deps);
   const daysLeft = daysBetween(now, order.expiresAt);
   const covered =
     terms.coveredUntil !== null &&

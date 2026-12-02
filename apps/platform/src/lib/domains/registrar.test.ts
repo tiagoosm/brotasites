@@ -8,6 +8,7 @@ import {
   OpenSrsRegistrar,
   RegistrarError,
   registrarFor,
+  registrarMode,
   SimulatedRegistrar,
   tldOf,
 } from "./registrar";
@@ -77,6 +78,18 @@ describe("choosing the registrar", () => {
     ).toBeInstanceOf(CloudflareRegistrar);
   });
 
+  it("sandbox calls Cloudflare's test mirror, and nothing else", () => {
+    const creds = { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_REGISTRAR_API_TOKEN: "t" };
+    const registrar = registrarFor("padariadoze.com", {
+      ...creds,
+      DOMAINS_REGISTRAR_MODE: "sandbox",
+    });
+    expect(registrar).toBeInstanceOf(CloudflareRegistrar);
+    expect(registrar?.name).toBe("cloudflare_sandbox");
+    expect(registrarFor("padariadoze.com", { DOMAINS_REGISTRAR_MODE: "sandbox" })).toBeNull();
+    expect(registrarMode({ DOMAINS_REGISTRAR_MODE: "SANDBOX" })).toBe("simulated");
+  });
+
   it("never falls back to the simulated one in live mode without credentials", () => {
     expect(registrarFor("padariadoze.com", { DOMAINS_REGISTRAR_MODE: "live" })).toBeNull();
     expect(registrarFor("padariadoze.com.br", { DOMAINS_REGISTRAR_MODE: "live" })).toBeNull();
@@ -85,6 +98,20 @@ describe("choosing the registrar", () => {
 });
 
 describe("Cloudflare Registrar", () => {
+  it("in sandbox, calls the same API under /registrar-sandbox/", async () => {
+    const f = fake([json(cf.domainCheck)]);
+    const registrar = new CloudflareRegistrar({
+      accountId: "acc",
+      apiToken: "tok",
+      fetch: f.fetch,
+      sandbox: true,
+    });
+    await registrar.check(["padariadoze.com"]);
+    expect(f.calls[0]?.url).toBe(
+      "https://api.cloudflare.com/client/v4/accounts/acc/registrar-sandbox/domain-check",
+    );
+  });
+
   const make = (answers: (Response | Error)[]) => {
     const f = fake(answers);
     return {

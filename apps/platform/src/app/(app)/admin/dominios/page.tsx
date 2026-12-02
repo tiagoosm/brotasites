@@ -69,7 +69,8 @@ const alertTexts: Record<string, string> = {
   failed: "O pedido falhou. O cliente pode escolher outro nome; veja o motivo.",
   registry_slow: "O registro ainda não respondeu depois de 3 dias.",
   verification: "O e-mail da ICANN não foi confirmado em 3 dias: confirme na caixa do titular.",
-  registrar_missing: "Credenciais do registrador ausentes no modo live.",
+  registrar_missing:
+    "O registrador deste pedido não está disponível agora: credenciais ausentes ou o modo mudou entre teste e real.",
   registrant_invalid: "Dados do titular (DOMAIN_REGISTRANT_*) inválidos: veja os logs.",
   price_limit: "Preço acima de DOMAINS_MAX_PRICE_USD: não registrado.",
   daily_limit: "Teto diário de registros atingido.",
@@ -92,7 +93,10 @@ const canRetry = (o: Order) =>
     "expiring",
   ].includes(o.state);
 const canCancel = (o: Order) =>
-  o.state === "requested" || (o.state === "registering" && o.attempts === 0);
+  o.state === "requested" ||
+  (o.state === "registering" && o.attempts === 0) ||
+  // A test order (Cloudflare's sandbox): nothing was paid, the team clears it after the test.
+  (o.registrar === "cloudflare_sandbox" && o.state !== "cancelled" && o.state !== "expired");
 
 export default function DomainsPage() {
   const [data, setData] = useState<Data | null>(null);
@@ -178,7 +182,8 @@ export default function DomainsPage() {
                   <span className="font-mono break-all">{order.domain}</span>
                   <span className="tag text-stem">{stateLabels[order.state] ?? order.state}</span>
                   <span className="text-[0.8125rem] text-ink-soft">
-                    {order.registrar} ·{" "}
+                    {order.registrar === "cloudflare_sandbox" ? "teste (sandbox)" : order.registrar}{" "}
+                    ·{" "}
                     {order.siteId ? (
                       <Link
                         href={`/admin/sites/${order.siteId}`}

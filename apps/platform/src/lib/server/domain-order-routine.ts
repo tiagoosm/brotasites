@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { registrantFromEnv } from "@/lib/domains/registrant";
-import { registrarFor } from "@/lib/domains/registrar";
-import { zoneHosting } from "@/lib/domains/zone-hosting";
+import { registrarFor, registrarMode } from "@/lib/domains/registrar";
+import { SimulatedZoneHosting, zoneHosting } from "@/lib/domains/zone-hosting";
 import {
   type OrderRoutineResult,
   runDomainOrderRoutine,
@@ -16,7 +16,8 @@ export function runManagedDomainOrders(db: SupabaseClient): Promise<OrderRoutine
     store: supabaseOrderStore(db),
     registrarFor: (domain) => registrarFor(domain),
     registrant: () => registrantFromEnv(),
-    hosting: zoneHosting(),
+    // The sandbox's domains do not exist outside it: no real zone is ever made for them.
+    hosting: registrarMode() === "sandbox" ? new SimulatedZoneHosting() : zoneHosting(),
     kv: hostingKv,
     republish: async (siteId) => {
       await republishSite(db, siteId);
