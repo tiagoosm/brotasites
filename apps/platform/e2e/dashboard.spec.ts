@@ -101,11 +101,14 @@ test("each status shows its label, what is pending and the right button", async 
     row("awaiting_direction_choice", { name: "Bolos da Ana" }),
     row("awaiting_approval", { name: "Oficina do Beto" }),
     row("needs_attention", { name: "Café da Lu", status_message: "Falta uma foto da fachada." }),
+    // The two below rank the same: the newest change goes first. Explicit dates, so the order
+    // never depends on the milliseconds between building the rows.
     row("building", {
       name: "Barbearia",
+      updated_at: days(1),
       site_events: [{ kind: "directions_ready", created_at: days(3) }],
     }),
-    row("suspended", { name: "Loja Suspensa" }),
+    row("suspended", { name: "Loja Suspensa", updated_at: days(2) }),
   ];
   await board(request, who.id, { sites, fullName: "" });
   await signIn(context, { user: who, confirmed: false });

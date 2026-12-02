@@ -82,7 +82,7 @@ Part 2 of E51 (registering), in this order; **`DOMAINS_REGISTRAR_MODE=live` is t
 
 Part 4 of E51 (the domain's life):
 
-11. **Apply the migration** `supabase/migrations/20261203000000_domain_lifecycle.sql` (after the domain orders one) and run `supabase/tests/domain_lifecycle.sql` first.
+11. **Apply the migration** (done: applied by Claude Code on 2026-12-02 at the owner's request; the checks of `supabase/tests/domain_lifecycle.sql` passed in production, rolled back) `supabase/migrations/20261203000000_domain_lifecycle.sql` (after the domain orders one) and run `supabase/tests/domain_lifecycle.sql` first.
 12. **Decide** `registerWhen` in `apps/platform/src/config/domains.ts`: `payment` (default; a withdrawal loses the domain's cost, the registrar's price, not checked yet) or `afterGuarantee` (the address waits 7 days).
 13. **Confirm with each registrar** whether a domain can still be renewed in the 30 days after it expires, and at what price (`unpaidGraceDays`), and how to get a transfer code for a client who asks (done by hand in the registrar's panel).
 14. **Before the first renewal notices** (about 10 months after the first managed domain): the client needs a way to pay the hosting renewal (the notices say "renove a hospedagem do site"); today there is no renewal payment flow.
