@@ -159,8 +159,9 @@ describe("what production needs (E34)", () => {
     const wrangler = workerEnvFromWrangler(text);
     expect(wrangler.BASE_DOMAIN).toBe("brotasites.com");
     expect(wrangler.PLATFORM_URL).toBe("https://brotasites.com.br");
-    // The sites domain and its bare name ("*/*" comes back once Cloudflare for SaaS is on).
-    expect(wrangler.routes).toBe(2);
+    // The sites domain, its bare name, and "*/*" for the clients' own domains (SaaS, on since
+    // 2026-12-02).
+    expect(wrangler.routes).toBe(3);
     const result = checkTarget("worker", wrangler);
     const state = Object.fromEntries(result.rows.map((r) => [r.name, r.state]));
     expect(state.KV_NAMESPACE_ID).toBe("presente");

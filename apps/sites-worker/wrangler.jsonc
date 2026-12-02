@@ -37,19 +37,20 @@
   // One route for every subdomain, so the zone's route limits never grow with clients, and one
   // for the bare domain (it redirects to the platform). wrangler only needs the zone to exist to
   // set them; requests reach them once the proxied DNS records of step 3 exist.
-  // The clients' own domains ("já tenho um domínio", E25/E51) need one more route, "*/*": per
+  // E51: "*/*" catches the clients' own domains ("já tenho um domínio", E25): per
   // cloudflare-for-saas/start/advanced-settings/worker-as-origin (read 2026-12-01), custom hostname
   // traffic enters the SaaS zone and "the `*/*` route pattern matches all traffic entering your
-  // zone, including traffic from custom hostnames". Cloudflare refuses that route until Cloudflare
-  // for SaaS is enabled on the zone ("You cannot use a wildcard host without Cloudflare for SaaS",
-  // code 10022, which failed every deploy from 2026-12-01 to 2026-12-02), so it is added back here
-  // only after the owner enables SaaS (docs/owner-steps.md, "Client domains", step 1). It cannot
-  // be added in the dashboard instead: each deploy sets the routes from this file.
+  // zone, including traffic from custom hostnames". Cloudflare accepts this route only while
+  // Cloudflare for SaaS is enabled on the zone (the owner enabled it on 2026-12-02); without it,
+  // the deploy fails ("You cannot use a wildcard host without Cloudflare for SaaS", code 10022,
+  // as every deploy did from 2026-12-01 to 2026-12-02). If SaaS is ever turned off, remove it.
+  // The fallback origin is clientes.brotasites.com (AAAA 100::, proxied; docs/owner-steps.md).
   // Managed domains (the plans' own domain) live in their own zones and reach the Worker through
   // Workers Custom Domains created by the platform's API calls, not listed here.
   "routes": [
     { "pattern": "*.brotasites.com/*", "zone_name": "brotasites.com" },
-    { "pattern": "brotasites.com/*", "zone_name": "brotasites.com" }
+    { "pattern": "brotasites.com/*", "zone_name": "brotasites.com" },
+    { "pattern": "*/*", "zone_name": "brotasites.com" }
   ],
   "observability": { "enabled": true }
 }
