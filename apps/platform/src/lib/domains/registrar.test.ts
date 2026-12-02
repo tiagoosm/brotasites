@@ -49,7 +49,8 @@ const xml = (body: string, status = 200) => new Response(body, { status });
 
 describe("choosing the registrar", () => {
   it("goes by the ending, the longest first", () => {
-    expect(tldOf("padariadoze.com.br")).toBe(".com.br");
+    // Owner's decision of 2026-12-02: only .com is offered.
+    expect(tldOf("padariadoze.com.br")).toBeNull();
     expect(tldOf("padariadoze.com")).toBe(".com");
     expect(tldOf("padariadoze.net")).toBeNull();
   });
@@ -67,9 +68,10 @@ describe("choosing the registrar", () => {
       expect(registrar).toBeInstanceOf(SimulatedRegistrar);
       expect(registrar?.name).toBe("cloudflare");
     }
+    // .com.br is not offered: no registrar, whatever the credentials.
     expect(
       registrarFor("padariadoze.com.br", { ...creds, DOMAINS_REGISTRAR_MODE: "live" }),
-    ).toBeInstanceOf(OpenSrsRegistrar);
+    ).toBeNull();
     expect(
       registrarFor("padariadoze.com", { ...creds, DOMAINS_REGISTRAR_MODE: "live" }),
     ).toBeInstanceOf(CloudflareRegistrar);

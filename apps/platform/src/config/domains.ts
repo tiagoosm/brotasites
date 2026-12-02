@@ -8,14 +8,14 @@ export type RegistrarName = "simulated" | "opensrs" | "cloudflare";
 
 export const domainsConfig = {
   /**
-   * The extensions offered and who registers each (E51 part 2): "opensrs" (a reseller; .com.br,
-   * which the Cloudflare Registrar does not offer) or "cloudflare" (Cloudflare Registrar API).
-   * Order is the order of the suggestions.
+   * The extensions offered and who registers each. Order is the order of the suggestions.
+   * Owner's decision of 2026-12-02: only `.com`, at the Cloudflare Registrar. `.com.br` would go
+   * through OpenSRS ("opensrs", code kept in lib/domains/registrar.ts), whose API only answers
+   * whitelisted IPs, which the platform's functions on Vercel do not have; to offer it, add
+   * `".com.br": "opensrs"` here first and solve that (docs/hosting.md). A client with a `.com.br`
+   * of their own still connects it ("Já tenho um domínio", E25).
    */
-  registrarByTld: { ".com.br": "opensrs", ".com": "cloudflare" } as const satisfies Record<
-    string,
-    RegistrarName
-  >,
+  registrarByTld: { ".com": "cloudflare" } as Record<string, RegistrarName>,
   /**
    * Zones the BrotaSites Cloudflare account may hold for client domains. Cloudflare's limit of
    * zones per account was NOT found in its documentation (2026-12-01): to verify on the account
@@ -64,3 +64,14 @@ export const domainsConfig = {
     transferOut: "on_request" as const,
   },
 };
+
+/** The endings offered, in order (".com"). */
+export const offeredEndings = (): string[] => Object.keys(domainsConfig.registrarByTld);
+
+/** "`.com`", "`.com.br` ou `.com`": the endings in the client's words. */
+export function offeredEndingsText(): string {
+  const endings = offeredEndings();
+  return endings.length <= 1
+    ? (endings[0] ?? "")
+    : `${endings.slice(0, -1).join(", ")} ou ${endings.at(-1)}`;
+}

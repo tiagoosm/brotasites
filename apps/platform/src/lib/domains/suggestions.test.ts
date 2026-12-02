@@ -6,26 +6,22 @@ import { availableDomains, domainCandidates, MAX_SUGGESTIONS } from "./suggestio
 // only names a registrar says can be registered now are offered.
 
 describe("domainCandidates", () => {
-  it("builds names from the business name, best first, in the endings offered", () => {
+  it("builds names from the business name, best first, in the endings offered (.com)", () => {
     expect(domainCandidates({ name: "Padaria do Zé", city: "São Paulo" })).toEqual([
-      "padariadoze.com.br",
       "padariadoze.com",
-      "padariaze.com.br",
       "padariaze.com",
-      "padaria-do-ze.com.br",
       "padaria-do-ze.com",
-      "padariazesaopaulo.com.br",
       "padariazesaopaulo.com",
     ]);
   });
 
   it("puts what the client typed first, whole when it has an ending offered", () => {
-    expect(
-      domainCandidates({ name: "Padaria do Zé", typed: "https://www.PaoDoZe.com.br/" })[0],
-    ).toBe("paodoze.com.br");
+    expect(domainCandidates({ name: "Padaria do Zé", typed: "https://www.PaoDoZe.com/" })[0]).toBe(
+      "paodoze.com",
+    );
     expect(domainCandidates({ typed: "pão quente" }).slice(0, 2)).toEqual([
-      "paoquente.com.br",
       "paoquente.com",
+      "pao-quente.com",
     ]);
   });
 
