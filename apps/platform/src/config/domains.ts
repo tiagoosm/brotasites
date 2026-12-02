@@ -23,7 +23,9 @@ export const domainsConfig = {
   /**
    * Zones the BrotaSites Cloudflare account may hold for client domains. Cloudflare's limit of
    * zones per account was NOT found in its documentation (2026-12-01): to verify on the account
-   * before going live. New domains stop at this number (the site keeps its BrotaSites address).
+   * before going live. The Registrar API caps one account at 500 registered domains in all
+   * (official API schema, "Create Registration", read on 2026-12-02). New domains stop at this
+   * number (the site keeps its BrotaSites address).
    */
   maxZones: 100,
   /**
