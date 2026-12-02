@@ -1,4 +1,4 @@
-import { domainsConfig } from "@/config/domains";
+import { offeredEndings } from "@/config/domains";
 import type { Availability, DomainRegistrar } from "./registrar";
 
 // Domain names to offer a client (E51 part 3): built from the business name (and what the
@@ -38,8 +38,7 @@ function words(text: string): string[] {
 /** A domain label: letters, digits and inner hyphens, 2 to 63 characters. */
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** The endings offered, in the order of config/domains.ts. */
-export const offeredEndings = () => Object.keys(domainsConfig.registrarByTld);
+export { offeredEndings } from "@/config/domains";
 
 /**
  * The candidate names, best first: what the client typed (whole, if it has an ending we offer),

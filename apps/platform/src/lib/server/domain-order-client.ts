@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { offeredEndingsText } from "@/config/domains";
 import { domainRegistrationAutomated } from "@/lib/domains/automated";
 import { registrantFromEnv } from "@/lib/domains/registrant";
 import { registrarFor } from "@/lib/domains/registrar";
@@ -117,8 +118,11 @@ export async function suggestionsFor(
 
 /** The client's words for each refusal (never a registrar's text). */
 export const orderRefusals: Record<OrderRefusal, [number, string]> = {
-  bad_request: [400, "Use um nome terminado em .com.br ou .com, sem www e sem subdomínio."],
-  unsupported: [400, "Use um nome terminado em .com.br ou .com, sem www e sem subdomínio."],
+  bad_request: [400, `Use um nome terminado em ${offeredEndingsText()}, sem www e sem subdomínio.`],
+  unsupported: [
+    400,
+    `Use um nome terminado em ${offeredEndingsText()}, sem www e sem subdomínio. Para usar um .com.br que você já tem, conecte o seu domínio.`,
+  ],
   not_confirmed: [400, "Confirme o domínio digitando o nome exatamente como aparece."],
   name_mismatch: [
     400,

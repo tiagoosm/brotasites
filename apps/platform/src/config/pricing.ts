@@ -1,3 +1,5 @@
+import { offeredEndingsText } from "./domains";
+
 // Every price and condition shown on the site, in one place: the home page plans, the help
 // answers, the terms, the checkout and the client's dashboard read from here, and the server
 // computes the amount charged from the plan (never from a value sent by the browser).
@@ -191,7 +193,7 @@ function addressLine(id: PlanId, sitesDomain: string, domainAutomated: boolean):
   return {
     key: "address",
     text: domainAutomated
-      ? "Domínio próprio incluído (.com.br ou .com)"
+      ? `Domínio próprio incluído (${offeredEndingsText()})`
       : "Use o seu próprio domínio (conexão incluída)",
     included: true,
   };

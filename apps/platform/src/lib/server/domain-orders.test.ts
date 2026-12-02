@@ -345,19 +345,19 @@ describe("creating an order", () => {
     const rpc = vi.fn(async () =>
       error
         ? { data: null, error: { message: error } }
-        : { data: { id: "o1", domain: "padariadoze.com.br", state: "requested" }, error: null },
+        : { data: { id: "o1", domain: "padariadoze.com", state: "requested" }, error: null },
     );
     return { rpc } as unknown as Parameters<typeof createDomainOrder>[0] & { rpc: typeof rpc };
   };
   const base = {
     siteId: "s1",
     userId: "u1",
-    domain: "padariadoze.com.br",
-    confirmedName: "padariadoze.com.br",
+    domain: "padariadoze.com",
+    confirmedName: "padariadoze.com",
     confirm: true,
   };
   const deps = {
-    registrarFor: () => new SimulatedRegistrar("opensrs"),
+    registrarFor: () => new SimulatedRegistrar("cloudflare"),
     registrant: () => registrantFromEnv(REGISTRANT_ENV),
     env: {},
   };
@@ -367,17 +367,19 @@ describe("creating an order", () => {
       code: "not_confirmed",
     });
     await expect(
-      createDomainOrder(db(), { ...base, confirmedName: "padariadoze.com" }, deps),
+      createDomainOrder(db(), { ...base, confirmedName: "padariadoze.com.br" }, deps),
     ).rejects.toMatchObject({ code: "name_mismatch" });
   });
 
   it("offers only the endings served, never a subdomain or a taken, premium or pricey name", async () => {
     for (const [domain, code] of [
       ["padariadoze.net", "unsupported"],
-      ["loja.padariadoze.com.br", "unsupported"],
-      ["ocupado.com.br", "unavailable"],
-      ["premium.com.br", "premium"],
-      ["caro.com.br", "price_limit"],
+      // Owner's decision of 2026-12-02: only .com is offered (a .com.br is connected instead).
+      ["padariadoze.com.br", "unsupported"],
+      ["loja.padariadoze.com", "unsupported"],
+      ["ocupado.com", "unavailable"],
+      ["premium.com", "premium"],
+      ["caro.com", "price_limit"],
     ] as const) {
       const error = await createDomainOrder(
         db(),
@@ -392,16 +394,16 @@ describe("creating an order", () => {
   it("hands the database every lock it holds, with the plans that include a domain", async () => {
     const client = db();
     const order = await createDomainOrder(client, base, deps);
-    expect(order).toEqual({ id: "o1", domain: "padariadoze.com.br", state: "requested" });
+    expect(order).toEqual({ id: "o1", domain: "padariadoze.com", state: "requested" });
     expect(client.rpc).toHaveBeenCalledWith("server_create_domain_order", {
       p_site_id: "s1",
       p_user_id: "u1",
-      p_domain: "padariadoze.com.br",
-      p_confirmed_name: "padariadoze.com.br",
-      p_tld: ".com.br",
-      p_registrar: "opensrs",
-      p_price_usd: 8,
-      p_renewal_usd: 8,
+      p_domain: "padariadoze.com",
+      p_confirmed_name: "padariadoze.com",
+      p_tld: ".com",
+      p_registrar: "cloudflare",
+      p_price_usd: 11,
+      p_renewal_usd: 11,
       p_plans_with_domain: ["completo", "premium"],
       p_max_per_day: 5,
       p_max_price_usd: 20,
@@ -433,7 +435,7 @@ describe("creating an order", () => {
 
 describe("a domain's life (E51 part 4)", () => {
   const DAY = 24 * 60 * 60 * 1000;
-  async function activeDomain(t: ReturnType<typeof setup>, name = "padariadoze.com.br") {
+  async function activeDomain(t: ReturnType<typeof setup>, name = "padariadoze.com") {
     const order = t.add(name);
     for (let i = 0; i < 6 && order().state !== "active"; i += 1) {
       await t.run();
@@ -489,8 +491,8 @@ describe("a domain's life (E51 part 4)", () => {
     ]);
     expect(order().state).toBe("expired");
     // Off the air on the domain; the BrotaSites address keeps working.
-    expect(t.kv.has("domain:padariadoze.com.br")).toBe(false);
-    expect(t.hosting.zones.get("zone-padariadoze.com.br")?.removed).toBe(true);
+    expect(t.kv.has("domain:padariadoze.com")).toBe(false);
+    expect(t.hosting.zones.get("zone-padariadoze.com")?.removed).toBe(true);
   });
 
   it("paid during the notices: back to normal, and renewed", async () => {
@@ -514,7 +516,7 @@ describe("a domain's life (E51 part 4)", () => {
   it("a withdrawal cancels an order not registered yet, with no call", async () => {
     const t = setup();
     t.store.terms = { paidAt: "2026-11-30T12:00:00Z", coveredUntil: null, withdrawn: true };
-    const order = t.add("padariadoze.com.br");
+    const order = t.add("padariadoze.com");
     await t.run();
     expect(order()).toMatchObject({ state: "cancelled", lastError: "withdrawn" });
     expect(t.calls("check") + t.calls("register")).toBe(0);
@@ -531,7 +533,7 @@ describe("a domain's life (E51 part 4)", () => {
     a().nextAttemptAt = new Date(0).toISOString();
     await withdrawn.run();
     expect(a()).toMatchObject({ state: "cancelled", lastError: "withdrawn" });
-    expect(withdrawn.kv.has("domain:padariadoze.com.br")).toBe(false);
+    expect(withdrawn.kv.has("domain:padariadoze.com")).toBe(false);
 
     const deleted = setup();
     const b = await activeDomain(deleted);
@@ -556,7 +558,7 @@ describe("a domain's life (E51 part 4)", () => {
         coveredUntil: "2027-12-01T12:00:00Z",
         withdrawn: false,
       };
-      const order = t.add("padariadoze.com.br");
+      const order = t.add("padariadoze.com");
       await t.run();
       expect(order().state).toBe("requested");
       expect(t.calls("check")).toBe(0);

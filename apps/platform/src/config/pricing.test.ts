@@ -64,9 +64,7 @@ describe("pricing", () => {
       "Use o seu próprio domínio (conexão incluída)",
     );
     // E51: once BrotaSites registers domains (computed at runtime), the line says so.
-    expect(featuresOf("completo", "x", true)[0]?.text).toBe(
-      "Domínio próprio incluído (.com.br ou .com)",
-    );
+    expect(featuresOf("completo", "x", true)[0]?.text).toBe("Domínio próprio incluído (.com)");
     expect(featuresOf("essencial", "x", true)[0]?.text).toBe("Endereço seunegocio.x");
     expect(pricing.adjustmentsPerMonthEnforced).toBe(false);
     const premium = featuresOf("premium", "x")

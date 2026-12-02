@@ -1,3 +1,4 @@
+import { offeredEndings } from "@/config/domains";
 import { registrantFromEnv } from "./registrant";
 import { registrarFor } from "./registrar";
 
@@ -18,8 +19,8 @@ export function domainRegistrationAutomated(
   if (mode === "live") {
     return (
       env.DOMAINS_HOSTING === "cloudflare" &&
-      registrarFor("exemplo.com.br", env) !== null &&
-      registrarFor("exemplo.com", env) !== null &&
+      offeredEndings().length > 0 &&
+      offeredEndings().every((ending) => registrarFor(`exemplo${ending}`, env) !== null) &&
       registrantFromEnv(env).ok
     );
   }

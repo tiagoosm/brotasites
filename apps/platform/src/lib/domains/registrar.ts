@@ -635,7 +635,8 @@ export function registrarFor(
 ): DomainRegistrar | null {
   const tld = tldOf(domain);
   if (!tld) return null;
-  const name = domainsConfig.registrarByTld[tld as keyof typeof domainsConfig.registrarByTld];
+  const name = domainsConfig.registrarByTld[tld];
+  if (!name) return null;
   if (registrarMode(env) !== "live") return new SimulatedRegistrar(name);
   if (name === "cloudflare") {
     if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_REGISTRAR_API_TOKEN) return null;

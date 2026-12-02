@@ -21,10 +21,11 @@ describe("domainRegistrationAutomated", () => {
     expect(domainRegistrationAutomated({})).toBe(false);
   });
 
-  it("is on live only with the hosting, both registrars and a valid holder", () => {
+  it("is on live only with the hosting, the registrar of each ending offered and a valid holder", () => {
     expect(domainRegistrationAutomated(live)).toBe(true);
     expect(domainRegistrationAutomated({ ...live, DOMAINS_HOSTING: undefined })).toBe(false);
-    expect(domainRegistrationAutomated({ ...live, OPENSRS_API_KEY: undefined })).toBe(false);
+    // Only .com is offered (2026-12-02): OpenSRS's credentials are not needed.
+    expect(domainRegistrationAutomated({ ...live, OPENSRS_API_KEY: undefined })).toBe(true);
     expect(domainRegistrationAutomated({ ...live, CLOUDFLARE_REGISTRAR_API_TOKEN: "" })).toBe(
       false,
     );
