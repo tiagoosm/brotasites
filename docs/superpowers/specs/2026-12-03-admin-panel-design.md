@@ -76,7 +76,11 @@ Ctrl/Cmd+K (and a search button in the shell) opens a dialog. `GET /api/admin/se
 - PR 2 Sites: three tabs, stuck thresholds in `config/admin.ts`, row actions.
 - PR 3 Services base: `service_usage_snapshots` (RLS team only), `ServiceCollector`, daily Trigger.dev task, Cloudflare (billable usage, read-only token), AI, Supabase collectors, page and summary.
 - PR 4 Services rest and alerts: Trigger.dev, Resend, Vercel, domains, Asaas stub; alerts in "Hoje" and one email per alert per day. Note: product rule says emails only when someone must act; a team alert is exactly that.
-- PR 5 Clients and revenue, Quality, Funnel.
+- PR 5 Revenue and profit (owner's addition of 2026-12-03), Clients, Quality, Funnel:
+  - Revenue: gross (paid `payments`), refunds, net; profit = net revenue minus every service's cost for the same period (AI from `ai_spend`, the rest from `service_usage_snapshots`, PR 3–4), and the margin per published site. Values in R$ with USD alongside where the cost is in dollars.
+  - Period switch on top: day / week / month, the same for every chart of the section. Charts where they help: revenue, costs and profit; sites published; the funnel's steps; AI cost; each service's use against its limit; review time and generation failures.
+  - No invented numbers: stub payments are tests, never revenue. Until a real provider (Asaas) is on, revenue reads "Sem dados ainda" and profit is not computed (costs still show).
+  - `dataviz` skill before any chart; one chart pattern for the whole panel (Serviços in PR 3 uses the same).
 - PR 6 System: health, audit table written by every admin action, generation pause, CSV export, polish and accessibility review.
 
 ## Left to the builder
