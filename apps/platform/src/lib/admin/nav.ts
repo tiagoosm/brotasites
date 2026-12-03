@@ -33,8 +33,9 @@ export const adminSections: AdminSection[] = [
   {
     id: "servicos",
     label: "Serviços",
-    href: "/admin/custos",
+    href: "/admin/servicos",
     pages: [
+      { href: "/admin/servicos", label: "Uso e limites" },
       { href: "/admin/custos", label: "Custos" },
       { href: "/admin/limites", label: "Limites" },
     ],
