@@ -432,7 +432,7 @@ test.describe("team panel", () => {
       site: siteRow("in_review", { subdomain: "padaria-do-ze" }),
       draft: padaria,
     });
-    await page.goto("/admin");
+    await page.goto("/admin/revisao");
     const item = page.getByRole("link", { name: /Padaria do Zé/ });
     await expect(item).toContainText("IA US$ 0,42");
     await expect(item).toContainText("2 rodadas");

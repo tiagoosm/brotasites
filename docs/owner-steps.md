@@ -281,3 +281,6 @@ Since 2026-10-27 the owner does not approve each task. Choices the plan reserved
   - E15, "Criar meu site" without an account leads to /cadastro; the other signed-in pages lead to /entrar. Both link to each other.
   - Payments: one `PaymentProvider` interface with a stub (`apps/platform/src/lib/server/payments.ts`). The amount always comes from `config/pricing.ts`.
 
+## Team panel (E52)
+
+PR 1 (navigation, "Hoje", search) needs nothing from the owner: no account, no variable, no migration. The next PRs will list here the read-only tokens they can use (Cloudflare billing, Anthropic Admin, Resend, Trigger.dev, Vercel); each is optional, and without it the panel says "sem dados" instead of a number.

@@ -153,6 +153,8 @@ export interface FakeState {
   release?: { available: boolean; reason?: string };
   /** E39: the queue row's short failure line. */
   failure?: { step: string; summary: string; at: string } | null;
+  /** E52: what "Hoje" answers, in place of the one derived from the site. */
+  today?: { items: Record<string, unknown>[]; unreadable: string[] };
   /** Bodies posted to the admin route handlers, by path. */
   adminPosts: { path: string; body: Record<string, unknown> }[];
   /** Rounds of directions used on the site, the free ones and when the next one opens (E24). */
@@ -687,6 +689,36 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       if (body.action === "verified") order.verification = "verified";
       return route.fulfill(json({ order }));
     }
+    if (url.pathname === "/api/admin/search") {
+      // E52: the global search, from the one site and one account the fake knows.
+      const q = String(body.q ?? "")
+        .trim()
+        .toLowerCase();
+      const business = (state.draft.business ?? {}) as Record<string, string>;
+      const results: Record<string, unknown>[] = [];
+      if (q.length >= 2 && state.site) {
+        const name = business.name ?? "";
+        if (name.toLowerCase().includes(q) || (state.site.subdomain ?? "").includes(q)) {
+          results.push({
+            group: "site",
+            id: state.site.id,
+            title: name || state.site.subdomain,
+            detail: `${state.site.subdomain} · Em revisão`,
+            href: `/admin/sites/${state.site.id}`,
+          });
+        }
+      }
+      if (q.length >= 2 && "cliente@exemplo.com".includes(q)) {
+        results.push({
+          group: "account",
+          id: "u1",
+          title: "cliente@exemplo.com",
+          detail: "1 site pago",
+          href: "/admin/contas/u1",
+        });
+      }
+      return route.fulfill(json({ results, unreadable: [] }));
+    }
     if (url.pathname === "/api/admin/limits") {
       const note = String(body.note ?? "").trim();
       if (note.length < 3) return route.fulfill(json({ error: "Escreva o motivo." }, 400));
@@ -803,6 +835,37 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       return route.fulfill(json({ status: state.site.status }));
     }
     return route.fulfill(json({ ok: true }));
+  }
+  if (url.pathname === "/api/admin/today") {
+    if (state.today) return route.fulfill(json(state.today));
+    const business = (state.draft.business ?? {}) as Record<string, string>;
+    const site = state.site;
+    const items =
+      site && ["in_review", "needs_attention"].includes(site.status)
+        ? [
+            site.status === "in_review"
+              ? {
+                  kind: "review",
+                  id: `review-${site.id}`,
+                  title: business.name ?? "Site sem nome",
+                  context: "Aguarda revisão há 2 h",
+                  since: site.updated_at,
+                  severity: "routine",
+                  href: `/admin/sites/${site.id}`,
+                }
+              : {
+                  kind: "failed",
+                  id: `failed-${site.id}`,
+                  title: business.name ?? "Site sem nome",
+                  context: "Montar o site: o modelo não respondeu a tempo.",
+                  since: site.updated_at,
+                  severity: "urgent",
+                  href: `/admin/sites/${site.id}`,
+                  action: { kind: "retry_site", id: site.id },
+                },
+          ]
+        : [];
+    return route.fulfill(json({ items, unreadable: [] }));
   }
   if (url.pathname === "/api/admin/queue") {
     const business = (state.draft.business ?? {}) as Record<string, string>;

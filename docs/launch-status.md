@@ -12,7 +12,8 @@ No value here is a secret. Secrets go only in Vercel, Trigger.dev, GitHub's `pro
 - `pnpm check:launch --target github`: lists the secrets and the variable GitHub needs for the deploy workflows, and where they go. It reads nothing (GitHub never shows a secret back).
 - `pnpm --filter @brotasites/jobs image:smoke`: builds a folder laid out like the Trigger.dev image (only the packages and files `apps/jobs/trigger.config.ts` puts there) and generates the example site from it (E35d). Needs the npm registry; no account.
 - `pnpm check:launch --online`: fetches the platform, the admin host and the sites domain and says what answers.
-- The team panel (`/admin/visao-geral`) says whether site creation is open and, when it is not, which Vercel variables are missing (names only). It also counts generations stuck in the queue for more than 15 minutes.
+- The team panel opens on "Hoje" (`/admin`, E52): everything waiting on the team (failed sites, withdrawals, domain alerts, stuck jobs, the AI budget, failed deletions and payments, reviews), with a line when a source could not be read. Ctrl/Cmd+K searches sites, accounts and domains. The review queue moved to `/admin/revisao`.
+- The team panel (`/admin/visao-geral`, "Funil" in the menu) says whether site creation is open and, when it is not, which Vercel variables are missing (names only). It also counts generations stuck in the queue for more than 15 minutes.
 - Exit code 1 means something blocking is missing; the last line says the next action.
 
 ## Services (state reported by the owner on 2026-11-12, not verified)
