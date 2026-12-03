@@ -34,6 +34,8 @@ export interface MetricConfig {
   toVerify?: boolean;
   /** The limit comes from the AI budget in the environment, not from here. */
   limitFrom?: "aiBudget";
+  /** A setting the metric needs (a read-only token); without it the panel says so. */
+  needs?: "cloudflare_analytics";
 }
 
 export interface ServiceConfig {
@@ -119,6 +121,7 @@ export const services: ServiceConfig[] = [
     metrics: [
       {
         key: "workers_requests",
+        needs: "cloudflare_analytics",
         label: "Visitas aos sites (pedidos por dia)",
         unit: "count",
         limit: 100_000,
@@ -128,6 +131,7 @@ export const services: ServiceConfig[] = [
       },
       {
         key: "r2_storage_bytes",
+        needs: "cloudflare_analytics",
         label: "Arquivos dos sites (R2)",
         unit: "bytes",
         limit: 10 * GB,
@@ -136,6 +140,7 @@ export const services: ServiceConfig[] = [
       },
       {
         key: "r2_class_a",
+        needs: "cloudflare_analytics",
         label: "Gravações no R2 (Classe A, mês)",
         unit: "count",
         limit: 1_000_000,
@@ -144,6 +149,7 @@ export const services: ServiceConfig[] = [
       },
       {
         key: "r2_class_b",
+        needs: "cloudflare_analytics",
         label: "Leituras no R2 (Classe B, mês)",
         unit: "count",
         limit: 10_000_000,

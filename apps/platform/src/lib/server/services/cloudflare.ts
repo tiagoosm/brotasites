@@ -108,11 +108,17 @@ export function cloudflareCollector(options: CloudflareOptions): ServiceCollecto
 
   async function analytics(day: string): Promise<{ rows: UsageSnapshot[]; missing: Missing[] }> {
     if (!options.token || !options.accountId) {
-      return { rows: [], missing: ANALYTICS.map((key) => ({ metric: key, reason: "not_configured" })) };
+      return {
+        rows: [],
+        missing: ANALYTICS.map((key) => ({ metric: key, reason: "not_configured" })),
+      };
     }
     const unreadable = (code: string) => {
       log(`services/cloudflare: ${code}`);
-      return { rows: [], missing: ANALYTICS.map((key) => ({ metric: key, reason: "unreadable" as const })) };
+      return {
+        rows: [],
+        missing: ANALYTICS.map((key) => ({ metric: key, reason: "unreadable" as const })),
+      };
     };
     const now = options.now?.() ?? new Date();
     // Workers Free counts requests per UTC day: the last complete one, filed under that day.
@@ -140,7 +146,10 @@ export function cloudflareCollector(options: CloudflareOptions): ServiceCollecto
     if (!body || (body.errors && body.errors.length > 0) || !account) {
       return unreadable("graphql_errors");
     }
-    const requests = (account.workers ?? []).reduce((sum, row) => sum + (row.sum?.requests ?? 0), 0);
+    const requests = (account.workers ?? []).reduce(
+      (sum, row) => sum + (row.sum?.requests ?? 0),
+      0,
+    );
     const stored = account.r2Storage?.[0]?.max;
     let classA = 0;
     let classB = 0;

@@ -22,21 +22,38 @@ function readers(overrides: Partial<UsageReaders> = {}): UsageReaders {
   };
 }
 
-const byMetric = (rows: UsageSnapshot[]) => Object.fromEntries(rows.map((row) => [row.metric, row]));
+function byMetric(rows: UsageSnapshot[]) {
+  return (metric: string): UsageSnapshot => {
+    const found = rows.find((row) => row.metric === metric);
+    if (!found) throw new Error(`no ${metric}`);
+    return found;
+  };
+}
 
 describe("aiCollector", () => {
   it("reads today's spend against the budget and the month's sum", async () => {
     const result = await aiCollector(readers(), { dailyBudgetUsd: 20 }).collect(DAY);
     const rows = byMetric(result.snapshots);
-    expect(rows.spend_today).toMatchObject({ day: DAY, value: 4, limit: 20, costUsd: 4, quality: "real" });
-    expect(rows.spend_month).toMatchObject({ value: 5.5, limit: null, costUsd: 5.5, quality: "real" });
+    expect(rows("spend_today")).toMatchObject({
+      day: DAY,
+      value: 4,
+      limit: 20,
+      costUsd: 4,
+      quality: "real",
+    });
+    expect(rows("spend_month")).toMatchObject({
+      value: 5.5,
+      limit: null,
+      costUsd: 5.5,
+      quality: "real",
+    });
   });
 
   it("reads 0 for a day without any AI call (the table has no row)", async () => {
     const result = await aiCollector(readers({ aiSpend: async () => [] }), {
       dailyBudgetUsd: 20,
     }).collect(DAY);
-    expect(byMetric(result.snapshots).spend_today.value).toBe(0);
+    expect(byMetric(result.snapshots)("spend_today").value).toBe(0);
   });
 });
 
@@ -44,9 +61,9 @@ describe("supabaseCollector", () => {
   it("files the size, the files and the monthly people, the last one as an estimate", async () => {
     const result = await supabaseCollector(readers()).collect(DAY);
     const rows = byMetric(result.snapshots);
-    expect(rows.db_bytes).toMatchObject({ value: 30_000_000, quality: "real", costUsd: 0 });
-    expect(rows.storage_bytes.value).toBe(2_000_000);
-    expect(rows.mau).toMatchObject({ value: 12, quality: "estimado" });
+    expect(rows("db_bytes")).toMatchObject({ value: 30_000_000, quality: "real", costUsd: 0 });
+    expect(rows("storage_bytes").value).toBe(2_000_000);
+    expect(rows("mau")).toMatchObject({ value: 12, quality: "estimado" });
     expect(result.missing).toEqual([{ metric: "egress", reason: "to_verify" }]);
   });
 });
@@ -87,7 +104,7 @@ describe("cloudflareCollector", () => {
     );
     expect(result.missing.every((item) => item.reason !== "unreadable")).toBe(true);
     // The custom domains come from the database, so they are still read.
-    expect(byMetric(result.snapshots).saas_hostnames.value).toBe(3);
+    expect(byMetric(result.snapshots)("saas_hostnames").value).toBe(3);
   });
 
   it("writes nothing for the analytics when Cloudflare refuses, and never logs the token", async () => {
@@ -119,7 +136,9 @@ describe("cloudflareCollector", () => {
   });
 
   it("maps the answer to requests, storage and the two R2 classes", async () => {
-    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(graphqlBody()));
+    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json(graphqlBody()),
+    );
     const result = await cloudflareCollector({
       accountId: "acc",
       token: TOKEN,
@@ -128,14 +147,20 @@ describe("cloudflareCollector", () => {
     }).collect(DAY);
     const rows = byMetric(result.snapshots);
     // The day's requests are the last complete UTC day's, filed under that day.
-    expect(rows.workers_requests).toMatchObject({ value: 1500, day: "2026-12-02", limit: 100_000 });
-    expect(rows.r2_storage_bytes.value).toBe(5_001_000);
-    expect(rows.r2_class_a.value).toBe(50);
-    expect(rows.r2_class_b.value).toBe(900);
-    expect(rows.r2_class_a.quality).toBe("real");
+    expect(rows("workers_requests")).toMatchObject({
+      value: 1500,
+      day: "2026-12-02",
+      limit: 100_000,
+    });
+    expect(rows("r2_storage_bytes").value).toBe(5_001_000);
+    expect(rows("r2_class_a").value).toBe(50);
+    expect(rows("r2_class_b").value).toBe(900);
+    expect(rows("r2_class_a").quality).toBe("real");
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(url).toBe("https://api.cloudflare.com/client/v4/graphql");
-    expect((init?.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`);
+    expect((init?.headers as Record<string, string> | undefined)?.authorization).toBe(
+      `Bearer ${TOKEN}`,
+    );
     expect(result.missing).toEqual([{ metric: "kv_operations", reason: "to_verify" }]);
   });
 });
@@ -157,11 +182,21 @@ describe("runServiceCollection", () => {
     );
     expect(answer.failed).toEqual(["supabase"]);
     expect(answer.saved).toBe(2);
-    expect(save.mock.calls[0]?.[0].map((row) => row.metric)).toEqual(["spend_today", "spend_month"]);
+    expect(save.mock.calls[0]?.[0].map((row) => row.metric)).toEqual([
+      "spend_today",
+      "spend_month",
+    ]);
   });
 
   it("reports what could not be read, per service", async () => {
-    const answer = await runServiceCollection(readers(), [supabaseCollector(readers())], DAY, () => {});
-    expect(answer.missing).toEqual([{ service: "supabase", metric: "egress", reason: "to_verify" }]);
+    const answer = await runServiceCollection(
+      readers(),
+      [supabaseCollector(readers())],
+      DAY,
+      () => {},
+    );
+    expect(answer.missing).toEqual([
+      { service: "supabase", metric: "egress", reason: "to_verify" },
+    ]);
   });
 });

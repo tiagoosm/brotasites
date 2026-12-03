@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ServiceId } from "@/config/services";
-import type { UsageSnapshot } from "@/lib/admin/services";
+import { saoPauloDay, type UsageSnapshot } from "@/lib/admin/services";
 import { aiCollector } from "./ai";
 import { cloudflareCollector } from "./cloudflare";
 import { supabaseCollector } from "./supabase";
@@ -105,4 +105,20 @@ export function collectorsFromEnv(
       readers,
     }),
   ];
+}
+
+/** One full collection for today (São Paulo), with the platform's database and environment. */
+export async function collectServiceUsage(
+  db: SupabaseClient,
+  env: Record<string, string | undefined> = process.env,
+): Promise<CollectionAnswer> {
+  const readers = supabaseReaders(db);
+  return runServiceCollection(readers, collectorsFromEnv(readers, env), saoPauloDay());
+}
+
+/** Settings the panel names as missing (never their values). */
+export function missingSettings(env: Record<string, string | undefined> = process.env): string[] {
+  return env.CLOUDFLARE_ANALYTICS_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID
+    ? []
+    : ["cloudflare_analytics"];
 }

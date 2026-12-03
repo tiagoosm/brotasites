@@ -31,7 +31,11 @@ export function supabaseCollector(readers: Pick<UsageReaders, "supabaseUsage">):
           quality: found.quality,
         });
       }
-      return { service: "supabase", snapshots, missing: [{ metric: "egress", reason: "to_verify" }] };
+      return {
+        service: "supabase",
+        snapshots,
+        missing: [{ metric: "egress", reason: "to_verify" }],
+      };
     },
   };
 }

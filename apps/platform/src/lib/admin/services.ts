@@ -1,4 +1,4 @@
-import { ALERT_RATIO, type ServiceId } from "@/config/services";
+import { ALERT_RATIO, type ServiceId, services } from "@/config/services";
 
 // Pure rules of the "Serviços" page (E52 PR 3): where a value stands against its limit, what
 // passing it would cost, and one point per day for the 30-day chart (a missing day is a gap,
@@ -26,10 +26,13 @@ export interface ServiceMetricView {
   unit: "usd" | "bytes" | "count";
   period: "day" | "month" | "now";
   value: number | null;
+  /** The day the value is from (a collection can be days old). */
+  asOf: string | null;
   limit: number | null;
   level: UsageLevel;
   costUsd: number | null;
   quality: Quality | null;
+  toVerify: boolean;
   missingReason: MissingReason | null;
   series: Array<{ day: string; value: number | null }>;
 }
@@ -88,4 +91,66 @@ export function seriesFor(
 /** Today's date in São Paulo (YYYY-MM-DD): the day a collection is filed under. */
 export function saoPauloDay(at: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
+}
+
+/** "Atualizar agora" waits this long after the last collection (each run calls Cloudflare). */
+export const REFRESH_WAIT_MS = 5 * 60_000;
+
+export function tooSoon(lastCollectedAt: string | null, now: number = Date.now()): boolean {
+  if (!lastCollectedAt) return false;
+  return now - Date.parse(lastCollectedAt) < REFRESH_WAIT_MS;
+}
+
+/**
+ * The page's view: every configured metric, its newest value (with the day it is from), level,
+ * cost and the series. A metric without rows has no value and says why: a missing setting, a
+ * value still to verify, or no collection yet. Never 0.
+ */
+export function servicesView(input: {
+  rows: UsageSnapshot[];
+  today: string;
+  days: number;
+  aiDailyBudgetUsd: number;
+  notConfigured: string[];
+}): ServiceView[] {
+  return services.map((service) => ({
+    id: service.id,
+    name: service.name,
+    plan: service.plan,
+    checkedOn: service.checkedOn,
+    metrics: service.metrics.map((metric): ServiceMetricView => {
+      const rows = input.rows.filter(
+        (row) => row.service === service.id && row.metric === metric.key,
+      );
+      const latest = rows.reduce<UsageSnapshot | null>(
+        (best, row) => (!best || row.day > best.day ? row : best),
+        null,
+      );
+      const configuredLimit =
+        metric.limitFrom === "aiBudget" ? input.aiDailyBudgetUsd : metric.limit;
+      const limit = latest?.limit ?? configuredLimit;
+      let missingReason: MissingReason | null = null;
+      if (!latest) {
+        if (metric.needs && input.notConfigured.includes(metric.needs))
+          missingReason = "not_configured";
+        else if (metric.toVerify) missingReason = "to_verify";
+        else missingReason = "no_data";
+      }
+      return {
+        key: metric.key,
+        label: metric.label,
+        unit: metric.unit,
+        period: metric.period,
+        value: latest?.value ?? null,
+        asOf: latest?.day ?? null,
+        limit,
+        level: latest ? usageLevel(latest.value, limit) : "none",
+        costUsd: latest?.costUsd ?? null,
+        quality: latest?.quality ?? null,
+        toVerify: metric.toVerify === true,
+        missingReason,
+        series: seriesFor(rows, metric.key, input.days, input.today),
+      };
+    }),
+  }));
 }

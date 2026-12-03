@@ -1,9 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { domainProvider } from "@/lib/domains/provider";
 import { runIdleCleanup } from "@/lib/server/cleanup";
+import { cronAuthorized } from "@/lib/server/cron-auth";
 import { runManagedDomainOrders } from "@/lib/server/domain-order-routine";
 import { runDomainRoutine } from "@/lib/server/domains";
+import { collectServiceUsage } from "@/lib/server/services/run";
 import { runScheduledDeletions } from "@/lib/server/takedown";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
@@ -14,21 +15,14 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 // unpaid sites left idle (lib/server/cleanup.ts) and (E25) the checks of client domains still
 // waiting, for up to 7 days (lib/server/domains.ts), and (E42) the scheduled deletions that are
 // due (lib/server/takedown.ts), and (E51) the managed domains' orders
-// (lib/server/domain-orders.ts, also at /api/cron/domain-orders): one schedule for all.
+// (lib/server/domain-orders.ts, also at /api/cron/domain-orders), and (E52) the services' usage
+// (lib/server/services, also at /api/cron/services): one schedule for all.
 
 const TABLES = ["sites", "profiles", "notifications"] as const;
 
-function authorized(header: string | null): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || !header) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const given = Buffer.from(header);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 export async function GET(request: Request) {
   const noStore = { "cache-control": "no-store" };
-  if (!authorized(request.headers.get("authorization"))) {
+  if (!cronAuthorized(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });
   }
   const supabase = getAdminSupabase();
@@ -71,6 +65,11 @@ export async function GET(request: Request) {
   });
   // E51: managed domains (without the domain_orders table yet, it reports null).
   const orders = await runManagedDomainOrders(supabase).catch(() => null);
+  // E52: the day's usage of each service, for the team panel (also /api/cron/services).
+  const services = await collectServiceUsage(supabase).catch(() => {
+    console.warn("services: collect_failed");
+    return null;
+  });
   return NextResponse.json(
     {
       ok,
@@ -81,6 +80,7 @@ export async function GET(request: Request) {
       records,
       domains,
       orders,
+      services,
     },
     { status: ok ? 200 : 502, headers: noStore },
   );
