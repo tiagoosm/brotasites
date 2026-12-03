@@ -48,7 +48,11 @@ export function AdminShell({
     setMore(false);
     setSearching(true);
   }, []);
-  useSearchShortcut(openSearch);
+  const toggleSearch = useCallback(() => {
+    setMore(false);
+    setSearching((open) => !open);
+  }, []);
+  useSearchShortcut(toggleSearch);
   // "⌘ K" on a Mac, "Ctrl K" elsewhere (read after the first paint: the server cannot know).
   const [shortcut, setShortcut] = useState("Ctrl K");
   useEffect(() => {
@@ -65,7 +69,7 @@ export function AdminShell({
           className="flex min-h-11 items-center gap-3 rounded-lg border border-paper/20 px-3 text-left text-[0.9375rem] text-paper/80 transition-colors hover:border-paper/40 hover:text-paper"
         >
           <Search aria-hidden="true" className="size-4" />
-          <span className="flex-1">Buscar</span>
+          <span className="flex-1">Buscar no painel</span>
           <kbd className="font-mono text-[0.75rem] text-paper/60">{shortcut}</kbd>
         </button>
         <nav aria-label="Área da equipe">
@@ -98,7 +102,7 @@ export function AdminShell({
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-[0.9375rem] font-semibold"
           >
             <Search aria-hidden="true" className="size-4" />
-            Buscar
+            Buscar no painel
           </button>
         </div>
         {notice}
@@ -108,6 +112,7 @@ export function AdminShell({
 
       <nav
         aria-label="Área da equipe"
+        data-admin-bar=""
         className="fixed inset-x-0 bottom-0 z-30 border-t border-paper/10 bg-ink pb-[env(safe-area-inset-bottom)] text-paper lg:hidden"
       >
         <ul className="grid grid-cols-5">
@@ -173,7 +178,7 @@ function MoreSheet({
       aria-label="Mais seções"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && onClose()}
-      className="mt-auto mb-0 w-full max-w-none rounded-t-2xl bg-card p-0 text-ink backdrop:bg-ink/40 lg:hidden"
+      className="mt-auto mb-0 w-full max-w-none rounded-t-2xl bg-card p-0 text-ink backdrop:bg-ink/40"
     >
       <div className="flex items-center justify-between border-b border-line px-5 py-2">
         <p className="font-semibold">Mais seções</p>

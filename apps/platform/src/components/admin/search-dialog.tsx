@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { adminPost } from "@/lib/admin/client";
 import { type SearchResult, searchTerm } from "@/lib/admin/search";
 
-// The team's global search (E52): Ctrl/Cmd+K anywhere in the panel, or the search button. A
+// The team's global search (E52): Ctrl/Cmd+K anywhere in the panel (again to close), or the search button. A
 // native dialog (focus kept inside, Esc closes and focus returns to what opened it), a combobox
 // with arrow keys and Enter. No animation: it opens many times a day.
 
@@ -21,17 +21,17 @@ interface Answer {
   unreadable: string[];
 }
 
-export function useSearchShortcut(open: () => void) {
+export function useSearchShortcut(toggle: () => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        open();
+        toggle();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [toggle]);
 }
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -57,14 +57,15 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   // Waits 200ms after the last key; a newer search replaces an older answer.
   useEffect(() => {
     const term = searchTerm(query);
+    // An answer belongs to its query: never show (or open) the results of an older one.
+    setAnswer(null);
     if (!term) {
-      setAnswer(null);
       setState("idle");
       return;
     }
+    setState("busy");
     let current = true;
     const timer = window.setTimeout(() => {
-      setState("busy");
       adminPost<Answer>("/api/admin/search", { q: query }).then(
         (body) => {
           if (!current) return;
@@ -102,7 +103,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
       onClose();
     } else if (event.key === "Enter") {
       event.preventDefault();
-      go(results[active]);
+      if (state === "idle") go(results[active]);
     }
   }
 
@@ -144,14 +145,14 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         <p role="status" className="px-3 py-2 text-[0.875rem] text-ink-soft empty:hidden">
           {!term
             ? "Digite pelo menos 2 letras."
-            : state === "busy" && !answer
+            : state === "busy"
               ? "Buscando…"
               : state === "error"
                 ? "A busca falhou. Tente de novo."
-                : answer && results.length === 0
-                  ? "Nada encontrado."
-                  : answer?.unreadable.length
-                    ? `Não deu para ler: ${answer.unreadable.join(", ")}.`
+                : answer?.unreadable.length
+                  ? `Não deu para ler: ${answer.unreadable.join(", ")}. O resultado pode estar incompleto.`
+                  : answer && results.length === 0
+                    ? "Nada encontrado."
                     : ""}
         </p>
         <div id={listId} role="listbox" aria-label="Resultados" className="grid gap-1">

@@ -64,7 +64,7 @@ test.describe("desktop", () => {
     await page.goto("/admin");
     const row = page.getByRole("listitem").filter({ hasText: "Padaria do Zé" });
     await expect(row).toContainText("Rotina");
-    await expect(row).toContainText("aguarda a revisão de uma pessoa");
+    await expect(row).toContainText("padaria-do-ze");
     console.log(`Hoje: content in ${Date.now() - started} ms`);
     await a11y(page);
     await page.screenshot({ path: "test-results/e52-hoje-desktop.png", fullPage: true });
@@ -85,13 +85,42 @@ test.describe("desktop", () => {
     await expect(row).toContainText("Urgente");
     await row.getByRole("button", { name: "Tentar de novo" }).click();
     expect(state.adminPosts).toEqual([]);
-    await row.getByRole("button", { name: "Confirmar" }).click();
+    await row.getByRole("button", { name: "Confirmar: tentar de novo" }).click();
     await expect
       .poll(() => state.adminPosts.at(-1))
       .toEqual({
         path: `/api/admin/sites/${SITE}/retry`,
         body: { confirm: true },
       });
+  });
+
+  test("a domain alert a retry cannot fix offers only 'resolved'", async ({ page, context }) => {
+    const state = await withSite(context, {
+      ...inReview,
+      today: {
+        items: [
+          {
+            kind: "domain",
+            id: "domain-o1",
+            title: "padariadoze.com.br",
+            context: "Preço acima de DOMAINS_MAX_PRICE_USD: não registrado.",
+            since: "2026-12-03T10:00:00Z",
+            severity: "attention",
+            href: "/admin/dominios",
+            actions: [{ kind: "domain_resolve", id: "o1" }],
+          },
+        ],
+        unreadable: [],
+      },
+    });
+    await page.goto("/admin");
+    const row = page.getByRole("listitem").filter({ hasText: "padariadoze.com.br" });
+    await expect(row.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
+    await row.getByRole("button", { name: "Marcar como resolvido" }).click();
+    await row.getByRole("button", { name: "Confirmar: marcar como resolvido" }).click();
+    await expect
+      .poll(() => state.adminPosts.at(-1))
+      .toEqual({ path: "/api/admin/domains", body: { id: "o1", action: "resolve" } });
   });
 
   test("nothing pending says so; a source that failed is never read as nothing", async ({
@@ -142,6 +171,11 @@ test.describe("desktop", () => {
     expect(state.adminPosts.at(-1)).toEqual({ path: "/api/admin/search", body: { q: "padaria" } });
     await a11y(page);
     await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    // Ctrl+K opens and closes.
+    await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Control+k");
     await expect(dialog).toBeHidden();
     await page.keyboard.press("Control+k");
     await field.fill("cliente@");

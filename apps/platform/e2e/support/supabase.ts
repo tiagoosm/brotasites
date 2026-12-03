@@ -848,7 +848,7 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
                   kind: "review",
                   id: `review-${site.id}`,
                   title: business.name ?? "Site sem nome",
-                  context: "padaria-do-ze · aguarda a revisão de uma pessoa.",
+                  context: "Padaria · Pouso Alegre · padaria-do-ze",
                   since: site.updated_at,
                   severity: "routine",
                   href: `/admin/sites/${site.id}`,
@@ -861,7 +861,7 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
                   since: site.updated_at,
                   severity: "urgent",
                   href: `/admin/sites/${site.id}`,
-                  action: { kind: "retry_site", id: site.id },
+                  actions: [{ kind: "retry_site", id: site.id }],
                 },
           ]
         : [];

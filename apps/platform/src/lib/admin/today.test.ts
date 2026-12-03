@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatBRL } from "@/config/pricing";
-import { refundContext, sortToday, type TodayItem, waitingFor } from "./today";
+import { refundContext, sortToday, type TodayItem, unpaidFailures, waitingFor } from "./today";
 
 const now = new Date("2026-12-03T12:00:00Z");
 
@@ -33,6 +33,20 @@ describe("today's queue", () => {
     ]);
   });
 
+  it("keeps one line per site, dropping the ones paid later", () => {
+    expect(
+      unpaidFailures(
+        [
+          { id: "p1", site_id: "s1", created_at: "2026-12-01T10:00:00Z" },
+          { id: "p2", site_id: "s1", created_at: "2026-12-02T10:00:00Z" },
+          { id: "p3", site_id: "s2", created_at: "2026-12-02T10:00:00Z" },
+          { id: "p4", site_id: null, created_at: "2026-12-02T10:00:00Z" },
+        ],
+        new Set(["s2"]),
+      ),
+    ).toEqual([{ id: "p2", site_id: "s1", created_at: "2026-12-02T10:00:00Z" }]);
+  });
+
   it("says how long something has waited in plain words", () => {
     expect(waitingFor("2026-12-03T11:55:00Z", now)).toBe("há 5 min");
     expect(waitingFor("2026-12-03T11:59:50Z", now)).toBe("agora");
@@ -41,9 +55,9 @@ describe("today's queue", () => {
     expect(waitingFor("2026-12-01T11:00:00Z", now)).toBe("há 2 dias");
   });
 
-  it("describes a withdrawal with its amount and age", () => {
-    expect(refundContext(29700, "2026-12-01T11:00:00Z", now)).toBe(
-      `${formatBRL(297)} · pedido há 2 dias`,
+  it("describes a withdrawal by its amount; the age shows once, beside the kind", () => {
+    expect(refundContext(29700)).toBe(
+      `${formatBRL(297)} a devolver no provedor de pagamento. Depois, registre na página do site.`,
     );
   });
 });

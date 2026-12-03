@@ -135,7 +135,13 @@ export async function POST(request: Request) {
   const unreadable: string[] = [];
   settled.forEach((result, index) => {
     if (result.status === "fulfilled") results.push(...result.value);
-    else unreadable.push(groups[index]?.[0] ?? "um dos grupos");
+    else {
+      const label = groups[index]?.[0] ?? "um dos grupos";
+      unreadable.push(label);
+      // The code only, never the message or the term (it may be an e-mail).
+      const code = (result.reason as { code?: string } | null)?.code ?? "unknown";
+      console.error(`[admin/search] could not read "${label}": ${code}`);
+    }
   });
   return json({ results, unreadable });
 }

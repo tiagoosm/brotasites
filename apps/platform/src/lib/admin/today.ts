@@ -11,6 +11,7 @@ export type TodayKind =
   | "domain"
   | "deletion"
   | "payment"
+  | "suspended"
   | "review";
 
 export type TodaySeverity = "urgent" | "attention" | "routine";
@@ -25,8 +26,8 @@ export interface TodayItem {
   severity: TodaySeverity;
   /** Where the team handles it. */
   href: string;
-  /** An action the queue can run in place (with a confirmation). */
-  action?: { kind: "retry_site" | "domain_retry" | "domain_resolve"; id: string };
+  /** Actions the queue can run in place (each with a confirmation). */
+  actions?: { kind: "retry_site" | "domain_retry" | "domain_resolve"; id: string }[];
 }
 
 export interface TodayAnswer {
@@ -53,6 +54,26 @@ export function waitingFor(since: string, now: Date = new Date()): string {
   return `há ${days} ${days === 1 ? "dia" : "dias"}`;
 }
 
-export function refundContext(amountCents: number, requestedAt: string, now: Date = new Date()) {
-  return `${formatBRL(Math.round(amountCents) / 100)} · pedido ${waitingFor(requestedAt, now)}`;
+export function refundContext(amountCents: number): string {
+  return `${formatBRL(Math.round(amountCents) / 100)} a devolver no provedor de pagamento. Depois, registre na página do site.`;
+}
+
+export interface FailedPayment {
+  id: string;
+  site_id: string | null;
+  created_at: string;
+}
+
+/**
+ * Failed payments worth the team's look: one line per site (the newest attempt), none for a
+ * site that paid afterwards or no longer exists (payments.site_id is set null on deletion).
+ */
+export function unpaidFailures(rows: FailedPayment[], paidSites: Set<string>): FailedPayment[] {
+  const newest = new Map<string, FailedPayment>();
+  for (const row of rows) {
+    if (!row.site_id || paidSites.has(row.site_id)) continue;
+    const kept = newest.get(row.site_id);
+    if (!kept || row.created_at > kept.created_at) newest.set(row.site_id, row);
+  }
+  return [...newest.values()];
 }

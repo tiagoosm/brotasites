@@ -40,6 +40,7 @@ const kindLabels: Record<TodayItem["kind"], string> = {
   domain: "Domínio",
   deletion: "Exclusão",
   payment: "Pagamento",
+  suspended: "Suspenso",
   review: "Revisão",
 };
 
@@ -51,6 +52,7 @@ const linkLabels: Record<TodayItem["kind"], string> = {
   domain: "Abrir domínios",
   deletion: "Abrir o site",
   payment: "Abrir o site",
+  suspended: "Decidir",
   review: "Revisar",
 };
 
@@ -126,26 +128,33 @@ export default function TodayPage() {
   );
 }
 
+type TodayAction = NonNullable<TodayItem["actions"]>[number];
+
+const actionLabels: Record<TodayAction["kind"], string> = {
+  retry_site: "Tentar de novo",
+  domain_retry: "Tentar de novo",
+  domain_resolve: "Marcar como resolvido",
+};
+
 function TodayRow({ item, onDone }: { item: TodayItem; onDone: () => Promise<void> }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<TodayAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function run() {
-    if (!item.action) return;
+  async function run(action: TodayAction) {
     setBusy(true);
     setMessage(null);
     try {
-      if (item.action.kind === "retry_site") {
-        await adminPost(`/api/admin/sites/${item.action.id}/retry`, { confirm: true });
+      if (action.kind === "retry_site") {
+        await adminPost(`/api/admin/sites/${action.id}/retry`, { confirm: true });
       } else {
         await adminPost("/api/admin/domains", {
-          id: item.action.id,
-          action: item.action.kind === "domain_retry" ? "retry" : "resolve",
+          id: action.id,
+          action: action.kind === "domain_retry" ? "retry" : "resolve",
         });
       }
-      setConfirming(false);
-      setMessage("Pedido enviado. A lista se atualiza.");
+      setConfirming(null);
+      setMessage("Feito. A lista se atualiza.");
       await onDone();
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "Não foi possível.");
@@ -176,38 +185,43 @@ function TodayRow({ item, onDone }: { item: TodayItem; onDone: () => Promise<voi
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
-        {item.action &&
-          (confirming ? (
-            <>
-              <Button
-                size="sm"
-                aria-busy={busy || undefined}
-                disabled={busy}
-                onClick={() => void run()}
-                className="min-h-11"
-              >
-                {busy ? "Enviando…" : "Confirmar"}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setConfirming(false)}
-                className="min-h-11"
-              >
-                Cancelar
-              </Button>
-            </>
-          ) : (
+        {confirming ? (
+          <>
             <Button
               size="sm"
-              variant="outline"
-              onClick={() => setConfirming(true)}
+              aria-busy={busy || undefined}
+              disabled={busy}
+              onClick={() => void run(confirming)}
               className="min-h-11"
             >
-              Tentar de novo
+              {busy ? "Enviando…" : `Confirmar: ${actionLabels[confirming.kind].toLowerCase()}`}
             </Button>
-          ))}
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setConfirming(null)}
+              className="min-h-11"
+            >
+              Cancelar
+            </Button>
+          </>
+        ) : (
+          item.actions?.map((action) => (
+            <Button
+              key={action.kind}
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setMessage(null);
+                setConfirming(action);
+              }}
+              className="min-h-11"
+            >
+              {actionLabels[action.kind]}
+            </Button>
+          ))
+        )}
         <Link
           href={item.href}
           className="touch-target font-semibold text-leaf-deep underline underline-offset-4"

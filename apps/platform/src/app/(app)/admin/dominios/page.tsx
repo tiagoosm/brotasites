@@ -6,7 +6,7 @@ import { PanelSection, Stat } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import { adminGet, adminPost } from "@/lib/admin/client";
-import { domainAlertText } from "@/lib/admin/domain-alerts";
+import { canRetryDomain, domainAlertText } from "@/lib/admin/domain-alerts";
 import { dateTime, formatBrlEstimate, formatCount, formatUsd, rateNote } from "@/lib/admin/format";
 
 // Team panel, managed domains (E51 part 4): every order with its state and alert first, the
@@ -66,17 +66,7 @@ const stateLabels: Record<string, string> = {
 
 const domains = (count: number) => `${formatCount(count)} ${count === 1 ? "domínio" : "domínios"}`;
 
-const canRetry = (o: Order) =>
-  [
-    "requested",
-    "registering",
-    "registry_pending",
-    "registered",
-    "dns_pending",
-    "activating",
-    "active",
-    "expiring",
-  ].includes(o.state);
+const canRetry = (o: Order) => canRetryDomain(o.state);
 const canCancel = (o: Order) =>
   o.state === "requested" ||
   (o.state === "registering" && o.attempts === 0) ||

@@ -1121,3 +1121,11 @@ a[aria-busy="true"] > svg:last-of-type {
     animation: none;
   }
 }
+
+/* E52: the team panel's bottom bar (phones and tablets) is fixed; the page's footer ends above
+   it, so no link or focus ring ever sits under the bar (WCAG 2.4.11). */
+@media (max-width: 1023.98px) {
+  body:has([data-admin-bar]) {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}

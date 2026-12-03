@@ -19,7 +19,7 @@ Rules: weights have a cap, and there is a minimum exploration quota (for example
 - Metrics: `apps/platform/src/lib/admin/metrics.ts`, from `site_directions` (each with its `composition_key`), `sites`, `review_reports`, `admin_decisions` and `site_events`. Change requests count the admin's and the client's. Review time goes from each finished build to the next approval by an admin.
 - Weights: the table `catalog_weights`, read by the directions job; `packages/engine/src/weights.ts` applies them in the engine and in the check of the art director's proposals. Cap: 3 times the normal weight. Exploration: Contraste never uses a recommended composition, and the other two use one 60% of the time when it fits, so at least a third of the suggestions stay outside them.
 - Requests to the factory: the table `variant_requests`, from the admin's catalog page.
-- Pages: `/admin` (review queue), `/admin/sites/<id>` (one site and the decision), `/admin/catalogo`.
+- Pages: `/admin/revisao` (review queue; `/admin` is "Hoje" since E52), `/admin/sites/<id>` (one site and the decision), `/admin/catalogo`.
 
 ## New variants
 

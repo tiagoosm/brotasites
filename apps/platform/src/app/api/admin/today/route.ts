@@ -1,8 +1,9 @@
+import { categoryInfo } from "@brotasites/schema/v1.2";
 import { aiBudget, budgetLevel } from "@/lib/admin/budget";
-import { domainAlertText } from "@/lib/admin/domain-alerts";
+import { domainActions, domainAlertText } from "@/lib/admin/domain-alerts";
 import { formatUsd } from "@/lib/admin/format";
 import type { OpenRefund } from "@/lib/admin/sites";
-import { refundContext, sortToday, type TodayItem } from "@/lib/admin/today";
+import { refundContext, sortToday, type TodayItem, unpaidFailures } from "@/lib/admin/today";
 import { failuresBySite } from "@/lib/job-failures";
 import { type AdminContext, requireAdmin } from "@/lib/server/admin";
 import { STUCK_JOB_MINUTES } from "@/lib/server/generation";
@@ -32,20 +33,50 @@ const siteHref = (id: string) => `/admin/sites/${id}`;
 async function reviews({ db }: Db): Promise<TodayItem[]> {
   const { data, error } = await db
     .from("sites")
-    .select("id, subdomain, updated_at, site_configs(name:draft->business->>name)")
+    .select(
+      "id, subdomain, updated_at, site_configs(name:draft->business->>name, category:draft->business->>category, city:draft->business->>city)",
+    )
     .eq("status", "in_review")
     .order("updated_at", { ascending: true })
     .limit(LIMIT);
   if (error) throw error;
+  return (data ?? []).map((row) => {
+    const config = (Array.isArray(row.site_configs) ? row.site_configs[0] : row.site_configs) as {
+      category?: string | null;
+      city?: string | null;
+    } | null;
+    const category = config?.category
+      ? (categoryInfo(config.category)?.label ?? config.category)
+      : null;
+    return {
+      kind: "review",
+      id: `review-${row.id}`,
+      title: siteName(row),
+      context:
+        [category, config?.city, row.subdomain].filter(Boolean).join(" · ") ||
+        "Aguarda a revisão de uma pessoa.",
+      since: row.updated_at as string,
+      severity: "routine",
+      href: siteHref(row.id as string),
+    };
+  });
+}
+
+async function suspended({ db }: Db): Promise<TodayItem[]> {
+  const { data, error } = await db
+    .from("sites")
+    .select("id, subdomain, updated_at, status_message, site_configs(name:draft->business->>name)")
+    .eq("status", "suspended")
+    .order("updated_at", { ascending: true })
+    .limit(LIMIT);
+  if (error) throw error;
   return (data ?? []).map((row) => ({
-    kind: "review",
-    id: `review-${row.id}`,
+    kind: "suspended",
+    id: `suspended-${row.id}`,
     title: siteName(row),
-    context: row.subdomain
-      ? `${row.subdomain} · aguarda a revisão de uma pessoa.`
-      : "Aguarda a revisão de uma pessoa.",
+    context: "Suspenso pela equipe: decida se libera ou mantém.",
     since: row.updated_at as string,
-    severity: "routine",
+    severity: "attention",
     href: siteHref(row.id as string),
   }));
 }
@@ -82,7 +113,7 @@ async function failed({ db }: Db): Promise<TodayItem[]> {
       since: failure?.at ?? (row.updated_at as string),
       severity: "urgent",
       href: siteHref(row.id as string),
-      action: { kind: "retry_site", id: row.id as string },
+      actions: [{ kind: "retry_site", id: row.id as string }],
     };
   });
 }
@@ -95,11 +126,14 @@ async function stuckJobs({ db }: Db): Promise<TodayItem[]> {
       .select("id", { count: "exact", head: true })
       .eq("status", "queued")
       .lt("created_at", since),
+    // As isStuck(): a running job without a start time counts from its creation.
     db
       .from("jobs")
       .select("id", { count: "exact", head: true })
       .eq("status", "running")
-      .lt("started_at", runningCutoff()),
+      .or(
+        `started_at.lt.${runningCutoff()},and(started_at.is.null,created_at.lt.${runningCutoff()})`,
+      ),
   ]);
   if (queued.error) throw queued.error;
   if (running.error) throw running.error;
@@ -125,7 +159,7 @@ async function refunds({ db }: Db): Promise<TodayItem[]> {
     kind: "refund",
     id: `refund-${row.id}`,
     title: `Desistência${row.subdomain ? ` · ${row.subdomain}` : ""}`,
-    context: `${refundContext(row.amount_cents, row.requested_at)}. Devolva no provedor e registre.`,
+    context: refundContext(row.amount_cents),
     since: row.requested_at,
     severity: "urgent",
     href: row.site_id ? siteHref(row.site_id) : "/admin/sites",
@@ -135,7 +169,7 @@ async function refunds({ db }: Db): Promise<TodayItem[]> {
 async function domains({ db }: Db): Promise<TodayItem[]> {
   const { data, error } = await db
     .from("domain_orders")
-    .select("id, domain, alert, alerted_at")
+    .select("id, domain, state, alert, alerted_at")
     .not("alert", "is", null)
     .order("alerted_at", { ascending: true })
     .limit(LIMIT);
@@ -148,7 +182,10 @@ async function domains({ db }: Db): Promise<TodayItem[]> {
     since: (row.alerted_at as string | null) ?? null,
     severity: "attention",
     href: "/admin/dominios",
-    action: { kind: "domain_retry", id: row.id as string },
+    actions: domainActions(row.state as string, row.alert as string).map((kind) => ({
+      kind,
+      id: row.id as string,
+    })),
   }));
 }
 
@@ -177,19 +214,38 @@ async function payments({ db }: Db): Promise<TodayItem[]> {
     .from("payments")
     .select("id, site_id, created_at, sites(subdomain)")
     .eq("status", "failed")
+    .not("site_id", "is", null)
     .gte("created_at", since)
     .order("created_at", { ascending: true })
     .limit(LIMIT);
   if (error) throw error;
-  return (data ?? []).map((row) => {
-    const site = Array.isArray(row.sites) ? row.sites[0] : row.sites;
-    const subdomain = (site as { subdomain?: string | null } | null)?.subdomain;
+  const siteIds = [...new Set((data ?? []).map((row) => row.site_id as string))];
+  const paid = siteIds.length
+    ? await db.from("payments").select("site_id").eq("status", "paid").in("site_id", siteIds)
+    : { data: [], error: null };
+  if (paid.error) throw paid.error;
+  const paidSites = new Set((paid.data ?? []).map((row) => row.site_id as string));
+  const subdomainOf = new Map(
+    (data ?? []).map((row) => {
+      const site = Array.isArray(row.sites) ? row.sites[0] : row.sites;
+      return [row.id as string, (site as { subdomain?: string | null } | null)?.subdomain];
+    }),
+  );
+  return unpaidFailures(
+    (data ?? []).map((row) => ({
+      id: row.id as string,
+      site_id: row.site_id as string,
+      created_at: row.created_at as string,
+    })),
+    paidSites,
+  ).map((row) => {
+    const subdomain = subdomainOf.get(row.id);
     return {
       kind: "payment",
       id: `payment-${row.id}`,
       title: `Pagamento recusado${subdomain ? ` · ${subdomain}` : ""}`,
-      context: "O cliente vê o aviso na página do site e pode tentar de novo.",
-      since: row.created_at as string,
+      context: "Ainda sem pagamento aprovado. O cliente vê o aviso na página do site.",
+      since: row.created_at,
       severity: "attention",
       href: siteHref(row.site_id as string),
     };
@@ -199,7 +255,10 @@ async function payments({ db }: Db): Promise<TodayItem[]> {
 async function budget({ session }: Db): Promise<TodayItem[]> {
   const { data, error } = await session.rpc("admin_overview");
   if (error) throw error;
-  const spent = Number((data as { today?: { spentUsd?: number } } | null)?.today?.spentUsd ?? 0);
+  const raw = (data as { today?: { spentUsd?: number | string } } | null)?.today?.spentUsd;
+  const spent = Number(raw);
+  // No figure is not "nothing spent": the source counts as unreadable.
+  if (raw === undefined || raw === null || !Number.isFinite(spent)) throw new Error("no_spend");
   const limits = aiBudget();
   const { level, ratio } = budgetLevel(spent, limits);
   if (level === "ok") return [];
@@ -227,6 +286,7 @@ const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["alertas de domínio", domains],
   ["exclusões agendadas", deletions],
   ["pagamentos recusados", payments],
+  ["sites suspensos", suspended],
   ["fila de revisão", reviews],
 ];
 
@@ -238,7 +298,13 @@ export async function GET() {
   const unreadable: string[] = [];
   results.forEach((result, index) => {
     if (result.status === "fulfilled") items.push(...result.value);
-    else unreadable.push(SOURCES[index]?.[0] ?? "uma das fontes");
+    else {
+      const label = SOURCES[index]?.[0] ?? "uma das fontes";
+      unreadable.push(label);
+      // The code only (a Postgres or PostgREST code), never the message: enough to look it up.
+      const code = (result.reason as { code?: string } | null)?.code ?? "unknown";
+      console.error(`[admin/today] could not read "${label}": ${code}`);
+    }
   });
   return json({ items: sortToday(items), unreadable });
 }

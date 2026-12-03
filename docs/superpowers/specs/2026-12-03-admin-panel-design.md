@@ -69,7 +69,7 @@ Rules in `lib/admin/today.ts` (pure, tested first): severity, ordering, the plai
 
 ### Global search (PR 1)
 
-Ctrl/Cmd+K (and a search button in the shell) opens a dialog. `GET /api/admin/search?q=` (team only, at least 2 characters, at most 8 results per group): sites by name or address, accounts by email (through the existing `admin_accounts` RPC), domains by name (`domain_orders` and `site_domains`). Arrow keys and Enter, Esc closes. The query travels in the team's own fetch, never in the address bar (as the accounts page does).
+Ctrl/Cmd+K (and a search button in the shell) opens and closes a dialog. `POST /api/admin/search` with `{ q }` (team only; POST so an e-mail never lands in an address or an access log, at least 2 characters, at most 8 results per group): sites by name or address, accounts by email (through the existing `admin_accounts` RPC), domains by name (`domain_orders` and `site_domains`). Arrow keys and Enter, Esc closes. A group that fails to read is named ("Não deu para ler"), never shown as "Nada encontrado".
 
 ### PRs 2 to 6 (outline; each gets its own plan)
 
