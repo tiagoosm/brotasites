@@ -3,7 +3,6 @@ import {
   addressPattern,
   domainBySite,
   type OpenRefund,
-  publishFacts,
 } from "@/lib/admin/sites";
 import { adminErrors, requireAdmin } from "@/lib/server/admin";
 import { ownerEmails } from "@/lib/server/admin-owners";
@@ -97,12 +96,7 @@ export async function GET(request: Request) {
           .in("site_id", ids)
       : Promise.resolve({ data: [], error: null }),
     ids.length
-      ? admin.db
-          .from("jobs")
-          .select("site_id, finished_at")
-          .in("site_id", ids)
-          .eq("kind", "publish")
-          .eq("status", "done")
+      ? admin.db.rpc("server_site_publish_facts", { p_site_ids: ids })
       : Promise.resolve({ data: [], error: null }),
   ]);
   const unreadable: string[] = [];
@@ -126,11 +120,15 @@ export async function GET(request: Request) {
     | { site_id: string | null; domain: string; state: string; created_at: string }[]
     | null;
   const publishRows = read(publishes as never, "publicações") as
-    | { site_id: string; finished_at: string | null }[]
+    | { site_id: string; versions: number; last_deploy_at: string | null }[]
     | null;
-  const emails = owners.status === "fulfilled" ? owners.value : new Map<string, string>();
+  if (owners.status === "rejected" || owners.value.failed) {
+    unreadable.push("e-mails dos clientes");
+    console.error('[admin/sites] could not read "e-mails dos clientes"');
+  }
+  const emails = owners.status === "fulfilled" ? owners.value.emails : new Map<string, string>();
   const domains = connectedRows && orderRows ? domainBySite(connectedRows, orderRows) : null;
-  const facts = publishRows ? publishFacts(publishRows) : null;
+  const facts = publishRows ? new Map(publishRows.map((fact) => [fact.site_id, fact])) : null;
 
   const result: AdminSiteRow[] = data.map((row) => {
     const config = Array.isArray(row.site_configs) ? row.site_configs[0] : row.site_configs;
@@ -149,8 +147,8 @@ export async function GET(request: Request) {
       plan: (row.plan as string | null) ?? null,
       ownerEmail: emails.get(row.owner_id as string) ?? null,
       domain: domains?.get(id) ?? null,
-      version: facts ? (facts.get(id)?.version ?? 0) : null,
-      lastDeployAt: facts?.get(id)?.lastDeployAt ?? null,
+      version: facts ? (facts.get(id)?.versions ?? 0) : null,
+      lastDeployAt: facts?.get(id)?.last_deploy_at ?? null,
     };
   });
   return json({

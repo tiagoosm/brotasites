@@ -156,7 +156,7 @@ export interface FakeState {
   /** E52: what "Hoje" answers, in place of the one derived from the site. */
   today?: { items: Record<string, unknown>[]; unreadable: string[] };
   /** E52: what Sites > "Em produção" and "Precisam de atenção" answer, for both views. */
-  pipeline?: { rows: Record<string, unknown>[]; unreadable: string[] };
+  pipeline?: { rows: Record<string, unknown>[]; unreadable: string[]; truncated?: boolean };
   /** E52: side reads of Sites > "No ar" that failed. */
   sitesUnreadable?: string[];
   /** Bodies posted to the admin route handlers, by path. */

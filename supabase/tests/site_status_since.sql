@@ -30,6 +30,30 @@ begin
     raise exception 'a status change did not move the time';
   end if;
 
+  -- The facts: 1001 calls sum in full (more than an API page), the newest failure wins, and
+  -- only finished publications count as versions.
+  insert into public.ai_calls (site_id, task, model, cost_usd)
+    select s, 'copy', 'modelo-teste', 0.001 from generate_series(1, 1001);
+  insert into public.jobs (site_id, kind, status, error, created_at) values
+    (s, 'build', 'failed', 'antiga', now() - interval '2 hours'),
+    (s, 'build', 'failed', 'nova', now() - interval '1 hour'),
+    (s, 'publish', 'done', null, now()),
+    (s, 'publish', 'done', null, now()),
+    (s, 'publish', 'failed', 'x', now() - interval '3 hours');
+  update public.jobs set finished_at = now() where site_id = s and kind = 'publish' and status = 'done';
+  if (select ai_cost_usd from public.server_site_pipeline_facts(array[s])) <> 1.001 then
+    raise exception 'the AI cost was not summed in full';
+  end if;
+  if (select job_error from public.server_site_pipeline_facts(array[s])) <> 'nova' then
+    raise exception 'the newest failure is not the one returned';
+  end if;
+  if (select versions from public.server_site_publish_facts(array[s])) <> 2 then
+    raise exception 'versions count other jobs than finished publications';
+  end if;
+  if has_function_privilege('authenticated', 'public.server_site_pipeline_facts(uuid[])', 'execute') then
+    raise exception 'a client can read the pipeline facts';
+  end if;
+
   raise exception 'ALL CHECKS PASSED';
 end;
 $$;

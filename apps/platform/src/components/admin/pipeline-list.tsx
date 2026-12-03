@@ -63,7 +63,7 @@ export function PipelineList({
     void load();
   }, [load, title]);
 
-  const failedUnread = answer?.unreadable.includes("falhas") ?? false;
+  const failedUnread = answer?.unreadable.some((label) => label.includes("falhas")) ?? false;
   const columns: DataColumn<PipelineRow>[] = [
     {
       key: "site",
@@ -148,6 +148,15 @@ export function PipelineList({
             >
               <strong className="font-semibold">Não deu para ler: </strong>
               {answer.unreadable.join(", ")}. Essas colunas mostram "{NO_DATA}".
+            </p>
+          )}
+          {answer.truncated && (
+            <p
+              role="status"
+              className="rounded-lg border border-line bg-card px-4 py-3 text-[0.9375rem]"
+            >
+              <strong className="font-semibold">Lista cortada: </strong>
+              há mais sites do que cabem aqui. Os mais graves e mais antigos vêm primeiro.
             </p>
           )}
           {answer.rows.length === 0 ? (

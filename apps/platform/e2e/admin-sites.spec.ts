@@ -102,7 +102,8 @@ test.describe("desktop", () => {
             aiCostUsd: null,
           }),
         ],
-        unreadable: ["custo de IA"],
+        unreadable: ["custo de IA e falhas"],
+        truncated: true,
       },
     });
     const started = Date.now();
@@ -120,6 +121,7 @@ test.describe("desktop", () => {
     await expect(page.getByRole("alert").filter({ hasText: "Não deu para ler" })).toContainText(
       "custo de IA",
     );
+    await expect(page.getByText("Lista cortada:")).toBeVisible();
     console.log(`Sites > Em produção: content in ${Date.now() - started} ms`);
     await a11y(page);
     await page.screenshot({ path: "test-results/e52-sites-producao-desktop.png", fullPage: true });

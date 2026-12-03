@@ -66,21 +66,8 @@ export interface PipelineRow {
 export interface PipelineAnswer {
   rows: PipelineRow[];
   unreadable: string[];
-}
-
-/** Each finished publication is a version; the newest one is the last deploy. */
-export function publishFacts(
-  jobs: { site_id: string; finished_at: string | null }[],
-): Map<string, { version: number; lastDeployAt: string | null }> {
-  const facts = new Map<string, { version: number; lastDeployAt: string | null }>();
-  for (const job of jobs) {
-    const fact = facts.get(job.site_id) ?? { version: 0, lastDeployAt: null };
-    fact.version += 1;
-    if (job.finished_at && (!fact.lastDeployAt || job.finished_at > fact.lastDeployAt))
-      fact.lastDeployAt = job.finished_at;
-    facts.set(job.site_id, fact);
-  }
-  return facts;
+  /** More sites than the list holds: the page says so. */
+  truncated?: boolean;
 }
 
 /** The connected domain when there is one (never a removed one), else the newest order. */
@@ -99,16 +86,4 @@ export function domainBySite(
     result.set(row.site_id, { host: row.host, state: row.status, source: "connected" });
   }
   return result;
-}
-
-/** Each site's total, for rows that still name a site. */
-export function sumBySite(
-  rows: { site_id: string | null; cost_usd: number | string }[],
-): Map<string, number> {
-  const sums = new Map<string, number>();
-  for (const row of rows) {
-    if (!row.site_id) continue;
-    sums.set(row.site_id, (sums.get(row.site_id) ?? 0) + Number(row.cost_usd));
-  }
-  return sums;
 }
