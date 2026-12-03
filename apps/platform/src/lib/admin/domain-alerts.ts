@@ -47,3 +47,26 @@ export function domainActions(state: string, alert: string): DomainAction[] {
   const retry = canRetryDomain(state) && !NEEDS_A_PERSON.includes(alert);
   return retry ? ["domain_retry", "domain_resolve"] : ["domain_resolve"];
 }
+
+/** A domain order's state in plain words (Domínios and Sites > No ar). */
+export const orderStateLabels: Record<string, string> = {
+  requested: "Pedido",
+  registering: "Registrando",
+  registry_pending: "No registro",
+  registered: "Registrado",
+  dns_pending: "Aguardando DNS",
+  activating: "Ativando",
+  active: "No ar",
+  failed: "Falhou",
+  cancelled: "Cancelado",
+  expiring: "Renovação pendente",
+  expired: "Expirado",
+};
+
+/** A connected domain's state (site_domains), in plain words. */
+export const connectedStateLabels: Record<string, string> = {
+  pending: "Aguardando DNS",
+  verifying: "Verificando",
+  active: "No ar",
+  failed: "Falhou",
+};

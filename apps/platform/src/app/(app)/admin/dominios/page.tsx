@@ -6,7 +6,7 @@ import { PanelSection, Stat } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import { adminGet, adminPost } from "@/lib/admin/client";
-import { canRetryDomain, domainAlertText } from "@/lib/admin/domain-alerts";
+import { canRetryDomain, domainAlertText, orderStateLabels } from "@/lib/admin/domain-alerts";
 import { dateTime, formatBrlEstimate, formatCount, formatUsd, rateNote } from "@/lib/admin/format";
 
 // Team panel, managed domains (E51 part 4): every order with its state and alert first, the
@@ -49,20 +49,6 @@ interface Data {
     unpaidGraceDays: number;
   };
 }
-
-const stateLabels: Record<string, string> = {
-  requested: "Pedido",
-  registering: "Registrando",
-  registry_pending: "No registro",
-  registered: "Registrado",
-  dns_pending: "Aguardando DNS",
-  activating: "Ativando",
-  active: "No ar",
-  failed: "Falhou",
-  cancelled: "Cancelado",
-  expiring: "Renovação pendente",
-  expired: "Expirado",
-};
 
 const domains = (count: number) => `${formatCount(count)} ${count === 1 ? "domínio" : "domínios"}`;
 
@@ -155,7 +141,7 @@ export default function DomainsPage() {
               <li key={order.id} className="grid gap-2 rounded-xl border border-line bg-card p-4">
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-mono break-all">{order.domain}</span>
-                  <span className="tag text-stem">{stateLabels[order.state] ?? order.state}</span>
+                  <span className="tag text-stem">{orderStateLabels[order.state] ?? order.state}</span>
                   <span className="text-[0.8125rem] text-ink-soft">
                     {order.registrar === "cloudflare_sandbox" ? "teste (sandbox)" : order.registrar}{" "}
                     ·{" "}
