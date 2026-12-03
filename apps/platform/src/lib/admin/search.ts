@@ -24,3 +24,25 @@ export interface SearchResult {
   detail: string;
   href: string;
 }
+
+/** A site's status in the team's words (the client's labels in lib/site-status speak to them). */
+const teamStatusLabels: Record<string, string> = {
+  draft: "Rascunho",
+  generating_directions: "Gerando direções",
+  awaiting_direction_choice: "Escolhendo direção",
+  building: "Montando",
+  in_review: "Em revisão",
+  awaiting_approval: "Aguardando aprovação",
+  publishing: "Publicando",
+  live: "No ar",
+  needs_attention: "Precisa de atenção",
+  suspended: "Suspenso",
+  grace: "Em carência",
+  offline: "Fora do ar",
+  generating: "Gerando (1.1)",
+  failed: "Falhou (1.1)",
+};
+
+export function teamStatusLabel(status: string): string {
+  return teamStatusLabels[status] ?? status;
+}

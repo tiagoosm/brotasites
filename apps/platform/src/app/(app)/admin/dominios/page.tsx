@@ -6,6 +6,7 @@ import { PanelSection, Stat } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import { adminGet, adminPost } from "@/lib/admin/client";
+import { domainAlertText } from "@/lib/admin/domain-alerts";
 import { dateTime, formatBrlEstimate, formatCount, formatUsd, rateNote } from "@/lib/admin/format";
 
 // Team panel, managed domains (E51 part 4): every order with its state and alert first, the
@@ -61,22 +62,6 @@ const stateLabels: Record<string, string> = {
   cancelled: "Cancelado",
   expiring: "Renovação pendente",
   expired: "Expirado",
-};
-
-/** What each alert asks of the team, in plain words. */
-const alertTexts: Record<string, string> = {
-  stuck: "Parado há muitas tentativas. Veja o último erro e tente de novo.",
-  failed: "O pedido falhou. O cliente pode escolher outro nome; veja o motivo.",
-  registry_slow: "O registro ainda não respondeu depois de 3 dias.",
-  verification: "O e-mail da ICANN não foi confirmado em 3 dias: confirme na caixa do titular.",
-  registrar_missing:
-    "O registrador deste pedido não está disponível agora: credenciais ausentes ou o modo mudou entre teste e real.",
-  registrant_invalid: "Dados do titular (DOMAIN_REGISTRANT_*) inválidos: veja os logs.",
-  price_limit: "Preço acima de DOMAINS_MAX_PRICE_USD: não registrado.",
-  daily_limit: "Teto diário de registros atingido.",
-  zone_limit: "Limite de zonas da conta Cloudflare atingido.",
-  registrar_action: "O registrador pede uma ação no painel dele.",
-  renewal_failed: "A renovação não foi feita: renove no painel do registrador.",
 };
 
 const domains = (count: number) => `${formatCount(count)} ${count === 1 ? "domínio" : "domínios"}`;
@@ -198,7 +183,7 @@ export default function DomainsPage() {
                 </p>
                 {order.alert && (
                   <p className="text-[0.9375rem] font-semibold text-destructive">
-                    {alertTexts[order.alert] ?? order.alert}
+                    {domainAlertText(order.alert)}
                   </p>
                 )}
                 <p className="text-[0.8125rem] text-ink-soft">
