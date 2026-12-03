@@ -286,3 +286,25 @@ Since 2026-10-27 the owner does not approve each task. Choices the plan reserved
 PR 1 (navigation, "Hoje", search) needs nothing from the owner: no account, no variable, no migration.
 
 PR 2 (Sites tabs) needs nothing from the owner either. Its migration (`20261205000000_site_status_since.sql`, one column and one trigger, additive) was applied to the Supabase project by Claude, as the owner allowed. To change when a site counts as stuck, edit `apps/platform/src/config/admin.ts`. The next PRs will list here the read-only tokens they can use (Cloudflare billing, Anthropic Admin, Resend, Trigger.dev, Vercel); each is optional, and without it the panel says "sem dados" instead of a number.
+
+PR 3 (Serviços > Uso: AI, Supabase and Cloudflare usage against their limits, 30-day charts). Its migration (`20261206000000_service_usage.sql`: the `service_usage_snapshots` table, team-only RLS, and the `server_supabase_usage` function) was applied to the Supabase project by Claude. AI and Supabase values work with no step from the owner. Two optional steps:
+
+1. **Cloudflare usage (read-only token).** Without it, the Cloudflare rows read "Sem dados: falta o token de leitura da Cloudflare".
+   1. Open dash.cloudflare.com and sign in.
+   2. Click your profile icon (top right) > **My Profile** > **API Tokens** (left menu).
+   3. Click **Create Token**, then at the bottom **Create Custom Token** > **Get started**.
+   4. Token name: `brotasites-painel-leitura`.
+   5. Permissions: choose **Account** > **Account Analytics** > **Read**. Add nothing else (the token can only read numbers; it cannot change anything).
+   6. Account Resources: **Include** > your account.
+   7. Click **Continue to summary** > **Create Token**. Copy the token now (it is shown once). Do not paste it in a chat.
+   8. Open vercel.com > the `brotasites` platform project > **Settings** > **Environment Variables**.
+   9. Key `CLOUDFLARE_ANALYTICS_API_TOKEN`, value the token, environments **Production** (and **Preview** if you want it there), mark it **Sensitive**, **Save**.
+   10. Check that `CLOUDFLARE_ACCOUNT_ID` is also set there (Cloudflare dashboard home > right column "Account ID"). If not, add it the same way (it is not a secret).
+   11. Redeploy (Deployments > the latest > ⋯ > **Redeploy**). Then open `/admin/servicos` and click **Atualizar agora**.
+   - The query's dataset names are marked "a verificar" (the Cloudflare docs could not be read from Claude's session on 2026-12-03). If after the token the rows still read "Ainda sem coleta" or "Não foi possível ler", tell Claude: it will check the names against the docs.
+2. **Second daily schedule in Trigger.dev (optional).** The Vercel cron already collects once a day (inside `/api/cron/keep-alive`). For a second run that covers a missed day:
+   1. Open cloud.trigger.dev > the BrotaSites project > **Environment Variables** > **Production**.
+   2. Add `PLATFORM_CRON_URL` = `https://brotasites.com.br` and `CRON_SECRET` = the same value as in Vercel (copy it from Vercel > Settings > Environment Variables; do not paste it in a chat).
+   3. The next `trigger deploy` publishes the `service-usage` task (daily at 09:41 UTC). Without these two variables it runs and reports "not_configured", harmlessly.
+
+Limits and prices of each service, with the date they were checked, live in `apps/platform/src/config/services.ts`; the panel shows "a verificar" where a value was not checked (Supabase egress, Workers KV).

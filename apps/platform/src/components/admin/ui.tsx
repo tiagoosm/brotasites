@@ -69,13 +69,19 @@ export function Card({
   className,
   children,
   as: Tag = "div",
+  labelledBy,
 }: {
   className?: string;
   children: React.ReactNode;
   as?: "div" | "li" | "section" | "article";
+  /** The id of the card's heading, so a section card is a named region. */
+  labelledBy?: string;
 }) {
   return (
-    <Tag className={cn("rounded-xl border border-line bg-card p-4 sm:p-5", className)}>
+    <Tag
+      aria-labelledby={labelledBy}
+      className={cn("rounded-xl border border-line bg-card p-4 sm:p-5", className)}
+    >
       {children}
     </Tag>
   );

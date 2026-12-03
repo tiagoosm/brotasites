@@ -102,9 +102,11 @@ function MetricRow({ metric }: { metric: ServiceMetricView }) {
 
 export function ServiceCard({ service }: { service: ServiceView }) {
   return (
-    <Card as="section" className="grid gap-4">
+    <Card as="section" className="grid content-start gap-4" labelledBy={`servico-${service.id}`}>
       <header className="grid gap-1">
-        <h2 className="font-display text-[1.5rem] leading-tight">{service.name}</h2>
+        <h2 id={`servico-${service.id}`} className="font-display text-[1.5rem] leading-tight">
+          {service.name}
+        </h2>
         <p className="text-[0.8125rem] text-ink-soft">
           Plano: {service.plan}. {checkedText(service.checkedOn)}.
         </p>

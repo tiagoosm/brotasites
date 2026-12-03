@@ -62,7 +62,7 @@ export default function ServicesPage() {
 
   return (
     <AdminPage
-      title="Uso e limites"
+      title="Uso dos serviços"
       description="Quanto cada serviço está usando do limite do plano, quanto custa e como foi nos últimos 30 dias."
       actions={
         <Button onClick={refresh} disabled={busy} className="min-h-11">
@@ -112,7 +112,7 @@ export default function ServicesPage() {
               : 'Ainda sem coleta: use "Atualizar agora".'}{" "}
             {rateNote}
           </p>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-6 lg:grid-cols-2">
             {data.services.map((service) => (
               <ServiceCard key={service.id} service={service} />
             ))}
