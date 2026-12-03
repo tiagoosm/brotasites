@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ConfirmAction } from "@/components/admin/confirm-action";
 import { AdminPage, EmptyState, ErrorState } from "@/components/admin/ui";
 import { Loading } from "@/components/shared/page-state";
-import { Button } from "@/components/ui/button";
 import { adminGet, adminPost } from "@/lib/admin/client";
 import type { TodayAnswer, TodayItem, TodaySeverity } from "@/lib/admin/today";
 import { waitingFor } from "@/lib/admin/today";
@@ -137,30 +137,13 @@ const actionLabels: Record<TodayAction["kind"], string> = {
 };
 
 function TodayRow({ item, onDone }: { item: TodayItem; onDone: () => Promise<void> }) {
-  const [confirming, setConfirming] = useState<TodayAction | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function run(action: TodayAction) {
-    setBusy(true);
-    setMessage(null);
-    try {
-      if (action.kind === "retry_site") {
-        await adminPost(`/api/admin/sites/${action.id}/retry`, { confirm: true });
-      } else {
-        await adminPost("/api/admin/domains", {
+  const run = (action: TodayAction) =>
+    action.kind === "retry_site"
+      ? adminPost(`/api/admin/sites/${action.id}/retry`, { confirm: true })
+      : adminPost("/api/admin/domains", {
           id: action.id,
           action: action.kind === "domain_retry" ? "retry" : "resolve",
         });
-      }
-      setConfirming(null);
-      setMessage("Feito. A lista se atualiza.");
-      await onDone();
-    } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "Não foi possível.");
-    }
-    setBusy(false);
-  }
 
   return (
     <li
@@ -180,48 +163,16 @@ function TodayRow({ item, onDone }: { item: TodayItem; onDone: () => Promise<voi
         </p>
         <p className="font-semibold break-words">{item.title}</p>
         <p className="text-[0.9375rem] text-ink-soft break-words">{item.context}</p>
-        <p role="status" className="text-[0.875rem] font-semibold empty:hidden">
-          {message}
-        </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
-        {confirming ? (
-          <>
-            <Button
-              size="sm"
-              aria-busy={busy || undefined}
-              disabled={busy}
-              onClick={() => void run(confirming)}
-              className="min-h-11"
-            >
-              {busy ? "Enviando…" : `Confirmar: ${actionLabels[confirming.kind].toLowerCase()}`}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => setConfirming(null)}
-              className="min-h-11"
-            >
-              Cancelar
-            </Button>
-          </>
-        ) : (
-          item.actions?.map((action) => (
-            <Button
-              key={action.kind}
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setMessage(null);
-                setConfirming(action);
-              }}
-              className="min-h-11"
-            >
-              {actionLabels[action.kind]}
-            </Button>
-          ))
-        )}
+        {item.actions?.map((action) => (
+          <ConfirmAction
+            key={action.kind}
+            label={actionLabels[action.kind]}
+            run={() => run(action)}
+            onDone={onDone}
+          />
+        ))}
         <Link
           href={item.href}
           className="touch-target font-semibold text-leaf-deep underline underline-offset-4"

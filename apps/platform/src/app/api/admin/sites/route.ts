@@ -1,5 +1,11 @@
-import { type AdminSiteRow, addressPattern, type OpenRefund } from "@/lib/admin/sites";
+import {
+  type AdminSiteRow,
+  addressPattern,
+  domainBySite,
+  type OpenRefund,
+} from "@/lib/admin/sites";
 import { adminErrors, requireAdmin } from "@/lib/server/admin";
+import { ownerEmails } from "@/lib/server/admin-owners";
 import { json, refuse } from "@/lib/server/guard";
 import { errors } from "@/lib/server/session";
 
@@ -34,7 +40,7 @@ export async function GET(request: Request) {
 
   let rows = (admin.db.from("sites") as unknown as { select: (...args: unknown[]) => SiteQuery })
     .select(
-      "id, subdomain, status, offline_by, delete_after, deletion_by, deletion_attempts, deletion_error, published_at, site_configs(name:draft->business->>name)",
+      "id, owner_id, plan, subdomain, status, offline_by, delete_after, deletion_by, deletion_attempts, deletion_error, published_at, site_configs(name:draft->business->>name)",
       { count: "exact" },
     )
     .not("published_at", "is", null);
@@ -43,7 +49,15 @@ export async function GET(request: Request) {
   if (filter === "scheduled") rows = rows.not("delete_after", "is", null);
   const pattern = addressPattern(query);
   if (query && !pattern)
-    return json({ rows: [], total: 0, scheduled: 0, openRefunds: [], page, pageSize: PAGE_SIZE });
+    return json({
+      rows: [],
+      total: 0,
+      scheduled: 0,
+      openRefunds: [],
+      unreadable: [],
+      page,
+      pageSize: PAGE_SIZE,
+    });
   if (pattern) rows = rows.ilike("subdomain", pattern);
   rows =
     filter === "scheduled"
@@ -60,10 +74,67 @@ export async function GET(request: Request) {
     admin.db.rpc("server_open_refunds", { p_limit: 100 }),
   ]);
   if (list.error) return refuse(500, errors.unavailable);
-  const result: AdminSiteRow[] = (list.data ?? []).map((row) => {
+  const data = list.data ?? [];
+  const ids = data.map((row) => row.id as string);
+  // E52: the "No ar" columns, each read on its own; one that fails is named, never shown as 0.
+  const [owners, connected, orders, publishes] = await Promise.allSettled([
+    ownerEmails(
+      admin.db,
+      data.map((row) => row.owner_id as string),
+    ),
+    ids.length
+      ? admin.db
+          .from("site_domains")
+          .select("site_id, host, status")
+          .in("site_id", ids)
+          .neq("status", "removed")
+      : Promise.resolve({ data: [], error: null }),
+    ids.length
+      ? admin.db
+          .from("domain_orders")
+          .select("site_id, domain, state, created_at")
+          .in("site_id", ids)
+      : Promise.resolve({ data: [], error: null }),
+    ids.length
+      ? admin.db.rpc("server_site_publish_facts", { p_site_ids: ids })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const unreadable: string[] = [];
+  const read = <T>(
+    outcome: PromiseSettledResult<{ data: T[] | null; error: unknown }>,
+    label: string,
+  ): T[] | null => {
+    if (outcome.status === "fulfilled" && !outcome.value.error) return outcome.value.data ?? [];
+    unreadable.push(label);
+    const code =
+      outcome.status === "rejected"
+        ? "rejected"
+        : ((outcome.value.error as { code?: string } | null)?.code ?? "error");
+    console.error(`[admin/sites] could not read "${label}": ${code}`);
+    return null;
+  };
+  const connectedRows = read(connected as never, "domínios conectados") as
+    | { site_id: string; host: string; status: string }[]
+    | null;
+  const orderRows = read(orders as never, "pedidos de domínio") as
+    | { site_id: string | null; domain: string; state: string; created_at: string }[]
+    | null;
+  const publishRows = read(publishes as never, "publicações") as
+    | { site_id: string; versions: number; last_deploy_at: string | null }[]
+    | null;
+  if (owners.status === "rejected" || owners.value.failed) {
+    unreadable.push("e-mails dos clientes");
+    console.error('[admin/sites] could not read "e-mails dos clientes"');
+  }
+  const emails = owners.status === "fulfilled" ? owners.value.emails : new Map<string, string>();
+  const domains = connectedRows && orderRows ? domainBySite(connectedRows, orderRows) : null;
+  const facts = publishRows ? new Map(publishRows.map((fact) => [fact.site_id, fact])) : null;
+
+  const result: AdminSiteRow[] = data.map((row) => {
     const config = Array.isArray(row.site_configs) ? row.site_configs[0] : row.site_configs;
+    const id = row.id as string;
     return {
-      id: row.id as string,
+      id,
       subdomain: (row.subdomain as string | null) ?? null,
       name: ((config as { name?: string | null } | null)?.name ?? null) || null,
       status: row.status as string,
@@ -73,6 +144,11 @@ export async function GET(request: Request) {
       deletionAttempts: (row.deletion_attempts as number | null) ?? 0,
       deletionError: (row.deletion_error as string | null) ?? null,
       publishedAt: (row.published_at as string | null) ?? null,
+      plan: (row.plan as string | null) ?? null,
+      ownerEmail: emails.get(row.owner_id as string) ?? null,
+      domain: domains?.get(id) ?? null,
+      version: facts ? (facts.get(id)?.versions ?? 0) : null,
+      lastDeployAt: facts?.get(id)?.last_deploy_at ?? null,
     };
   });
   return json({
@@ -80,6 +156,7 @@ export async function GET(request: Request) {
     total: list.count ?? result.length,
     scheduled: scheduled.count ?? 0,
     openRefunds: (refunds.data as OpenRefund[] | null) ?? [],
+    unreadable,
     page,
     pageSize: PAGE_SIZE,
   });

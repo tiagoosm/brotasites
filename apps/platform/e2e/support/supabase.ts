@@ -155,6 +155,10 @@ export interface FakeState {
   failure?: { step: string; summary: string; at: string } | null;
   /** E52: what "Hoje" answers, in place of the one derived from the site. */
   today?: { items: Record<string, unknown>[]; unreadable: string[] };
+  /** E52: what Sites > "Em produção" and "Precisam de atenção" answer, for both views. */
+  pipeline?: { rows: Record<string, unknown>[]; unreadable: string[]; truncated?: boolean };
+  /** E52: side reads of Sites > "No ar" that failed. */
+  sitesUnreadable?: string[];
   /** Bodies posted to the admin route handlers, by path. */
   adminPosts: { path: string; body: Record<string, unknown> }[];
   /** Rounds of directions used on the site, the free ones and when the next one opens (E24). */
@@ -893,6 +897,40 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       ),
     );
   }
+  if (url.pathname === "/api/admin/sites/pipeline") {
+    // E52: the site in production, or failed, as the route handler shapes it.
+    if (state.pipeline) return route.fulfill(json(state.pipeline));
+    const business = (state.draft.business ?? {}) as Record<string, string>;
+    const site = state.site;
+    const view = url.searchParams.get("view");
+    const failed = site && ["needs_attention", "failed"].includes(site.status);
+    const rows =
+      site && (view === "attention" ? failed : site.status !== "live" && !failed)
+        ? [
+            {
+              id: site.id,
+              subdomain: site.subdomain,
+              name: business.name ?? null,
+              status: site.status,
+              since: site.updated_at,
+              sinceEstimated: true,
+              band: "ok",
+              aiCostUsd: 0.42,
+              rounds: 2,
+              lastFailure: failed
+                ? {
+                    step: "Montar o site",
+                    summary: "O modelo não respondeu a tempo.",
+                    at: site.updated_at,
+                  }
+                : null,
+              ownerEmail: USER.email,
+              canRetry: Boolean(failed),
+            },
+          ]
+        : [];
+    return route.fulfill(json({ rows, unreadable: [] }));
+  }
   if (url.pathname.startsWith("/api/admin/sites/") && state.site) {
     return route.fulfill(
       json({
@@ -948,6 +986,11 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       deletionAttempts: 0,
       deletionError: null,
       publishedAt: "2026-11-01T12:00:00Z",
+      plan: "completo",
+      ownerEmail: USER.email,
+      domain: { host: "www.padariadoze.com.br", state: "active", source: "connected" },
+      version: 3,
+      lastDeployAt: "2026-12-01T15:30:00Z",
     }));
     const rows = all.filter(
       (row) =>
@@ -971,6 +1014,7 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
             amount_cents: refund.amount_cents,
             requested_at: refund.requested_at,
           })),
+        unreadable: state.sitesUnreadable ?? [],
         page: 0,
         pageSize: 20,
       }),

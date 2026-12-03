@@ -42,18 +42,21 @@ export function SubTabs({
   path: string;
 }) {
   if (pages.length < 2) return null;
-  // The longest match wins, so "/admin/sites/x" marks "Publicados" and not two tabs at once.
+  // The longest match wins, so "/admin/sites/x" marks "No ar" and not two tabs at once.
   const current = [...pages]
     .filter((page) => isUnder(path, page.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
-    <nav aria-label="Páginas desta seção" className="mb-8 flex gap-6 border-b border-line">
+    <nav
+      aria-label="Páginas desta seção"
+      className="mb-8 flex gap-6 overflow-x-auto border-b border-line whitespace-nowrap"
+    >
       {pages.map((page) => (
         <Link
           key={page.href}
           href={page.href}
           aria-current={page.href === current ? "page" : undefined}
-          className="-mb-px inline-flex min-h-11 items-center border-b-2 border-transparent text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:text-ink aria-[current=page]:border-leaf-deep aria-[current=page]:text-ink"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-transparent text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:text-ink aria-[current=page]:border-leaf-deep aria-[current=page]:text-ink"
         >
           {page.label}
         </Link>

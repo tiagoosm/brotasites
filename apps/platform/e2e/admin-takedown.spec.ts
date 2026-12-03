@@ -145,12 +145,12 @@ test("the list of published sites: filters, search and the scheduled counter", a
 
   await page.getByRole("button", { name: "Exclusão agendada (1)" }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 site" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /salao-da-ana/ })).toContainText("exclusão em");
+  // E52: a row of the table on a desktop, a card on a phone.
+  const siteRow = (address: string) => page.locator(":is(tr, li):visible", { hasText: address });
+  await expect(siteRow("salao-da-ana")).toContainText("exclusão em");
 
   await page.getByRole("button", { name: "Fora do ar" }).click();
-  await expect(page.getByRole("link", { name: /oficina-do-joao/ })).toContainText(
-    "Fora do ar pelo cliente",
-  );
+  await expect(siteRow("oficina-do-joao")).toContainText("Fora do ar pelo cliente");
 
   await page.getByRole("button", { name: "Todos" }).click();
   await page.getByLabel("Buscar pelo endereço").fill("salao");
