@@ -83,7 +83,7 @@ export function DataList<T>({
             )}
           >
             <div>{first.cell(row)}</div>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[0.9375rem]">
+            <dl className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-4 gap-y-1 text-[0.9375rem]">
               {rest.map((column) => (
                 <div key={column.key} className="contents">
                   <dt className="text-ink-soft">{column.label}</dt>

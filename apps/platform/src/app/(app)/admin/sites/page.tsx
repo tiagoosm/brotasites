@@ -109,7 +109,7 @@ function SitesList() {
         <span className="grid gap-0.5">
           <Link
             href={`/admin/sites/${row.id}`}
-            className="font-semibold break-all text-ink underline-offset-4 hover:underline"
+            className="touch-target justify-self-start font-semibold break-all text-ink underline-offset-4 hover:underline"
           >
             {row.name ?? "Site sem nome"}
           </Link>
@@ -153,17 +153,11 @@ function SitesList() {
       label: "Versão",
       cell: (row) => (row.version === null ? NO_DATA : `v${row.version}`),
     },
+    { key: "published", label: "Publicado em", cell: (row) => dateTime(row.publishedAt) },
     {
       key: "deploy",
-      label: "Publicado · último deploy",
-      cell: (row) => (
-        <span className="grid">
-          <span>{dateTime(row.publishedAt)}</span>
-          <span className="text-[0.8125rem] text-ink-soft">
-            {row.version === null ? NO_DATA : dateTime(row.lastDeployAt)}
-          </span>
-        </span>
-      ),
+      label: "Último deploy",
+      cell: (row) => (row.version === null ? NO_DATA : dateTime(row.lastDeployAt)),
     },
   ];
 
@@ -196,7 +190,7 @@ function SitesList() {
                   {refund.site_id ? (
                     <Link
                       href={`/admin/sites/${refund.site_id}`}
-                      className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                     >
                       {refund.subdomain ?? "Site"}
                     </Link>
@@ -293,7 +287,7 @@ function SitesList() {
                 <>
                   <Link
                     href={`/admin/sites/${row.id}`}
-                    className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                   >
                     Abrir
                   </Link>
@@ -302,7 +296,7 @@ function SitesList() {
                       href={`https://${address}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                     >
                       Ver o site<span className="sr-only"> (abre em outra aba)</span>
                     </a>

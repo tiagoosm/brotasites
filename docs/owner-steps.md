@@ -283,4 +283,6 @@ Since 2026-10-27 the owner does not approve each task. Choices the plan reserved
 
 ## Team panel (E52)
 
-PR 1 (navigation, "Hoje", search) needs nothing from the owner: no account, no variable, no migration. The next PRs will list here the read-only tokens they can use (Cloudflare billing, Anthropic Admin, Resend, Trigger.dev, Vercel); each is optional, and without it the panel says "sem dados" instead of a number.
+PR 1 (navigation, "Hoje", search) needs nothing from the owner: no account, no variable, no migration.
+
+PR 2 (Sites tabs) needs nothing from the owner either. Its migration (`20261205000000_site_status_since.sql`, one column and one trigger, additive) was applied to the Supabase project by Claude, as the owner allowed. To change when a site counts as stuck, edit `apps/platform/src/config/admin.ts`. The next PRs will list here the read-only tokens they can use (Cloudflare billing, Anthropic Admin, Resend, Trigger.dev, Vercel); each is optional, and without it the panel says "sem dados" instead of a number.

@@ -72,7 +72,7 @@ export function PipelineList({
         <span className="grid gap-0.5">
           <Link
             href={`/admin/sites/${row.id}`}
-            className="font-semibold break-all text-ink underline-offset-4 hover:underline"
+            className="touch-target justify-self-start font-semibold break-all text-ink underline-offset-4 hover:underline"
           >
             {row.name ?? "Site sem nome"}
           </Link>
@@ -175,7 +175,7 @@ export function PipelineList({
                   <>
                     <Link
                       href={`/admin/sites/${row.id}`}
-                      className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                     >
                       {row.status === "in_review" ? "Revisar" : "Abrir"}
                     </Link>
@@ -191,7 +191,7 @@ export function PipelineList({
                         href={`mailto:${row.ownerEmail}?subject=${encodeURIComponent(
                           `Seu site ${row.name ?? ""}`.trim(),
                         )}`}
-                        className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                       >
                         Contatar cliente
                       </a>

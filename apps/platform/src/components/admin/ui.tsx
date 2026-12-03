@@ -56,7 +56,7 @@ export function SubTabs({
           key={page.href}
           href={page.href}
           aria-current={page.href === current ? "page" : undefined}
-          className="-mb-px inline-flex min-h-11 items-center border-b-2 border-transparent text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:text-ink aria-[current=page]:border-leaf-deep aria-[current=page]:text-ink"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-transparent text-[0.9375rem] font-semibold text-ink-soft transition-colors hover:text-ink aria-[current=page]:border-leaf-deep aria-[current=page]:text-ink"
         >
           {page.label}
         </Link>
