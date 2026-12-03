@@ -35,10 +35,15 @@ export default function ServicesPage() {
     setBusy(true);
     setNotice(null);
     try {
-      const answer = await adminPost<{ failed: string[] }>("/api/admin/services/refresh", {});
+      const answer = await adminPost<{
+        failed: string[];
+        missing: Array<{ reason: string }>;
+      }>("/api/admin/services/refresh", {});
+      const partial =
+        answer.failed.length > 0 || answer.missing.some((item) => item.reason === "unreadable");
       setNotice(
-        answer.failed.length > 0
-          ? "Atualizado, mas um serviço não respondeu. Os outros valores estão novos."
+        partial
+          ? "Atualizado em parte: algum serviço não respondeu. Veja os avisos em cada um."
           : "Valores atualizados agora.",
       );
       load();
@@ -53,12 +58,20 @@ export default function ServicesPage() {
     }
   }
 
-  const metrics = data?.services.flatMap((service) => service.metrics) ?? [];
-  const alerts = metrics.filter((metric) => metric.level === "alert").length;
-  const over = metrics.filter((metric) => metric.level === "over").length;
-  const aiMonth = data?.services
+  // Services, not metrics; a stale value carries no level, so it never counts here.
+  const services = data?.services ?? [];
+  const over = services.filter((service) =>
+    service.metrics.some((metric) => metric.level === "over"),
+  ).length;
+  const alerts = services.filter(
+    (service) =>
+      !service.metrics.some((metric) => metric.level === "over") &&
+      service.metrics.some((metric) => metric.level === "alert"),
+  ).length;
+  const aiMonthMetric = services
     .find((service) => service.id === "ai")
-    ?.metrics.find((metric) => metric.key === "spend_month")?.value;
+    ?.metrics.find((metric) => metric.key === "spend_month");
+  const aiMonth = aiMonthMetric && !aiMonthMetric.stale ? aiMonthMetric.value : null;
 
   return (
     <AdminPage
@@ -87,11 +100,13 @@ export default function ServicesPage() {
         <>
           <section aria-label="Resumo" className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-line bg-card p-4">
-              <p className="text-[0.8125rem] text-ink-soft">Perto do limite (80% ou mais)</p>
+              <p className="text-[0.8125rem] text-ink-soft">
+                Serviços perto do limite (80% ou mais)
+              </p>
               <p className="text-[1.75rem] font-semibold tabular-nums">{alerts}</p>
             </div>
             <div className="rounded-xl border border-line bg-card p-4">
-              <p className="text-[0.8125rem] text-ink-soft">No limite ou acima</p>
+              <p className="text-[0.8125rem] text-ink-soft">Serviços no limite ou acima</p>
               <p
                 className={`text-[1.75rem] font-semibold tabular-nums ${over > 0 ? "text-destructive" : ""}`}
               >

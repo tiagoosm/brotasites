@@ -1,5 +1,5 @@
 import type { ServiceId } from "@/config/services";
-import type { MissingReason, UsageSnapshot } from "@/lib/admin/services";
+import type { MissingReason, UsageGap, UsageSnapshot } from "@/lib/admin/services";
 
 // E52 PR 3: one collector per service. Each returns the day's snapshots and names what it could
 // not read (never a 0 in its place). The readers are the only database access, so collectors
@@ -28,7 +28,8 @@ export interface UsageReaders {
   supabaseUsage(): Promise<{ dbBytes: number; storageBytes: number; mau: number }>;
   /** Client custom domains on Cloudflare for SaaS (every row but removed ones). */
   customHostnames(): Promise<number>;
-  save(rows: UsageSnapshot[]): Promise<void>;
+  /** Values overwrite; gaps never replace a value of the same day. */
+  save(rows: UsageSnapshot[], gaps: UsageGap[]): Promise<void>;
 }
 
 export type Log = (line: string) => void;

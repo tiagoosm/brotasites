@@ -17,7 +17,10 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (error) return fail(503, errors.unavailable);
   if (tooSoon(newest?.collected_at ?? null)) return refuse(429, "too_soon");
-  const answer = await collectServiceUsage(admin.db).catch(() => null);
+  const answer = await collectServiceUsage(admin.db).catch(() => {
+    console.warn("api/admin/services/refresh: collect_failed");
+    return null;
+  });
   if (!answer) return fail(503, errors.unavailable);
   return json(answer);
 }

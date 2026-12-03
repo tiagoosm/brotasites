@@ -20,6 +20,14 @@ export interface UsageSnapshot {
 
 export type MissingReason = "not_configured" | "unreadable" | "to_verify" | "no_data";
 
+/** A collection that could not read a metric (saved, so the page never shows an old value as current). */
+export interface UsageGap {
+  service: ServiceId;
+  metric: string;
+  day: string;
+  reason: "not_configured" | "unreadable";
+}
+
 export interface ServiceMetricView {
   key: string;
   label: string;
@@ -28,6 +36,8 @@ export interface ServiceMetricView {
   value: number | null;
   /** The day the value is from (a collection can be days old). */
   asOf: string | null;
+  /** The value is not current: too old for its period, or a newer collection could not read it. */
+  stale: boolean;
   limit: number | null;
   level: UsageLevel;
   costUsd: number | null;
@@ -106,8 +116,15 @@ export function tooSoon(lastCollectedAt: string | null, now: number = Date.now()
  * cost and the series. A metric without rows has no value and says why: a missing setting, a
  * value still to verify, or no collection yet. Never 0.
  */
+function isStale(period: "day" | "month" | "now", asOf: string, today: string): boolean {
+  if (period === "month") return asOf.slice(0, 7) !== today.slice(0, 7);
+  // A daily value can be yesterday's (Cloudflare counts whole UTC days); a size, two days old.
+  return asOf < shiftDay(today, period === "day" ? -1 : -2);
+}
+
 export function servicesView(input: {
   rows: UsageSnapshot[];
+  gaps?: UsageGap[];
   today: string;
   days: number;
   aiDailyBudgetUsd: number;
@@ -126,11 +143,22 @@ export function servicesView(input: {
         (best, row) => (!best || row.day > best.day ? row : best),
         null,
       );
+      const gap = (input.gaps ?? [])
+        .filter((item) => item.service === service.id && item.metric === metric.key)
+        .reduce<UsageGap | null>(
+          (best, item) => (!best || item.day > best.day ? item : best),
+          null,
+        );
+      const newerGap = gap && (!latest || gap.day >= latest.day) ? gap : null;
+      const stale = latest
+        ? newerGap !== null || isStale(metric.period, latest.day, input.today)
+        : false;
       const configuredLimit =
         metric.limitFrom === "aiBudget" ? input.aiDailyBudgetUsd : metric.limit;
       const limit = latest?.limit ?? configuredLimit;
       let missingReason: MissingReason | null = null;
-      if (!latest) {
+      if (newerGap) missingReason = newerGap.reason;
+      else if (!latest) {
         if (metric.needs && input.notConfigured.includes(metric.needs))
           missingReason = "not_configured";
         else if (metric.toVerify) missingReason = "to_verify";
@@ -143,8 +171,9 @@ export function servicesView(input: {
         period: metric.period,
         value: latest?.value ?? null,
         asOf: latest?.day ?? null,
+        stale,
         limit,
-        level: latest ? usageLevel(latest.value, limit) : "none",
+        level: latest && !stale ? usageLevel(latest.value, limit) : "none",
         costUsd: latest?.costUsd ?? null,
         quality: latest?.quality ?? null,
         toVerify: metric.toVerify === true,

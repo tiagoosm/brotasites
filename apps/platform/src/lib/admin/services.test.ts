@@ -137,6 +137,51 @@ describe("servicesView", () => {
     );
   });
 
+  it("names a later refusal and keeps the last good value with its date", () => {
+    const view = servicesView({
+      rows: [snap({ day: "2026-12-02" })],
+      gaps: [{ service: "supabase", metric: "db_bytes", day: "2026-12-03", reason: "unreadable" }],
+      today: "2026-12-03",
+      days: 30,
+      aiDailyBudgetUsd: 20,
+      notConfigured: [],
+    });
+    const db = view[1]?.metrics.find((m) => m.key === "db_bytes");
+    expect(db).toMatchObject({
+      value: 450 * MB,
+      asOf: "2026-12-02",
+      missingReason: "unreadable",
+      stale: true,
+      level: "none",
+    });
+  });
+
+  it("marks an old value as stale, without a level", () => {
+    const view = servicesView({
+      rows: [
+        snap({ service: "ai", metric: "spend_today", day: "2026-11-28", value: 30, limit: 20 }),
+        snap({ service: "ai", metric: "spend_month", day: "2026-11-30", value: 90, limit: null }),
+        snap({
+          service: "cloudflare",
+          metric: "workers_requests",
+          day: "2026-11-30",
+          value: 95_000,
+          limit: 100_000,
+        }),
+      ],
+      gaps: [],
+      today: "2026-12-01",
+      days: 30,
+      aiDailyBudgetUsd: 20,
+      notConfigured: [],
+    });
+    const [ai, , cloudflare] = view;
+    expect(ai?.metrics[0]).toMatchObject({ stale: true, level: "none", value: 30 });
+    // Last month's total is not this month's spend.
+    expect(ai?.metrics[1]).toMatchObject({ stale: true });
+    expect(cloudflare?.metrics[0]).toMatchObject({ stale: false, level: "alert" });
+  });
+
   it("takes the AI limit from the budget when no row has one yet", () => {
     const view = servicesView({
       rows: [],

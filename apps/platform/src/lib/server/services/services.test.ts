@@ -33,7 +33,7 @@ function byMetric(rows: UsageSnapshot[]) {
 describe("aiCollector", () => {
   it("reads today's spend against the budget and the month's sum", async () => {
     const result = await aiCollector(readers(), { dailyBudgetUsd: 20 }).collect(DAY);
-    const rows = byMetric(result.snapshots);
+    const rows = byMetric(result.snapshots.filter((row) => row.day === DAY));
     expect(rows("spend_today")).toMatchObject({
       day: DAY,
       value: 4,
@@ -53,7 +53,9 @@ describe("aiCollector", () => {
     const result = await aiCollector(readers({ aiSpend: async () => [] }), {
       dailyBudgetUsd: 20,
     }).collect(DAY);
-    expect(byMetric(result.snapshots)("spend_today").value).toBe(0);
+    expect(byMetric(result.snapshots.filter((row) => row.day === DAY))("spend_today").value).toBe(
+      0,
+    );
   });
 });
 
@@ -61,7 +63,7 @@ describe("supabaseCollector", () => {
   it("files the size, the files and the monthly people, the last one as an estimate", async () => {
     const result = await supabaseCollector(readers()).collect(DAY);
     const rows = byMetric(result.snapshots);
-    expect(rows("db_bytes")).toMatchObject({ value: 30_000_000, quality: "real", costUsd: 0 });
+    expect(rows("db_bytes")).toMatchObject({ value: 30_000_000, quality: "real", costUsd: null });
     expect(rows("storage_bytes").value).toBe(2_000_000);
     expect(rows("mau")).toMatchObject({ value: 12, quality: "estimado" });
     expect(result.missing).toEqual([{ metric: "egress", reason: "to_verify" }]);
@@ -181,8 +183,10 @@ describe("runServiceCollection", () => {
       () => {},
     );
     expect(answer.failed).toEqual(["supabase"]);
-    expect(answer.saved).toBe(2);
+    expect(answer.saved).toBe(4);
     expect(save.mock.calls[0]?.[0].map((row) => row.metric)).toEqual([
+      "spend_today",
+      "spend_month",
       "spend_today",
       "spend_month",
     ]);
@@ -198,5 +202,99 @@ describe("runServiceCollection", () => {
     expect(answer.missing).toEqual([
       { service: "supabase", metric: "egress", reason: "to_verify" },
     ]);
+  });
+});
+
+describe("review fixes", () => {
+  it("rewrites yesterday's AI spend with the day's final total", async () => {
+    const result = await aiCollector(
+      readers({
+        aiSpend: async () => [
+          { day: "2026-11-30", usd: 7 },
+          { day: "2026-12-01", usd: 2 },
+        ],
+      }),
+      { dailyBudgetUsd: 20 },
+    ).collect("2026-12-01");
+    const rows = result.snapshots.map((row) => `${row.metric} ${row.day} ${row.value}`);
+    expect(rows).toEqual([
+      "spend_today 2026-11-30 7",
+      "spend_month 2026-11-30 7",
+      "spend_today 2026-12-01 2",
+      "spend_month 2026-12-01 2",
+    ]);
+  });
+
+  it("bills nothing extra on the Supabase Free plan", async () => {
+    const result = await supabaseCollector(readers()).collect(DAY);
+    expect(result.snapshots.every((row) => row.costUsd === null)).toBe(true);
+  });
+
+  it("reads an empty storage answer as unreadable, not 0, and keeps the other datasets", async () => {
+    const body = graphqlBody();
+    const account = body.data.viewer.accounts[0];
+    if (account) account.r2Storage = [];
+    const result = await cloudflareCollector({
+      accountId: "acc",
+      token: TOKEN,
+      fetch: async () => Response.json(body),
+      readers: readers(),
+      log: () => {},
+    }).collect(DAY);
+    expect(result.snapshots.map((row) => row.metric)).not.toContain("r2_storage_bytes");
+    expect(result.missing).toContainEqual({ metric: "r2_storage_bytes", reason: "unreadable" });
+    expect(result.snapshots.map((row) => row.metric)).toContain("workers_requests");
+  });
+
+  it("sums the newest sample of each bucket", async () => {
+    const body = graphqlBody() as unknown as {
+      data: { viewer: { accounts: Array<Record<string, unknown>> } };
+    };
+    const account = body.data.viewer.accounts[0];
+    if (account)
+      account.r2Storage = [
+        {
+          max: { payloadSize: 900, metadataSize: 0 },
+          dimensions: { datetime: "2026-12-02T10:00:00Z", bucketName: "a" },
+        },
+        {
+          max: { payloadSize: 500, metadataSize: 0 },
+          dimensions: { datetime: "2026-12-03T10:00:00Z", bucketName: "a" },
+        },
+        {
+          max: { payloadSize: 200, metadataSize: 10 },
+          dimensions: { datetime: "2026-12-03T09:00:00Z", bucketName: "b" },
+        },
+      ];
+    const result = await cloudflareCollector({
+      accountId: "acc",
+      token: TOKEN,
+      fetch: async () => Response.json(body),
+      readers: readers(),
+    }).collect(DAY);
+    expect(result.snapshots.find((row) => row.metric === "r2_storage_bytes")?.value).toBe(710);
+  });
+
+  it("files gaps it could not read, never the ones still to verify", async () => {
+    const save = vi.fn(async () => {});
+    const answer = await runServiceCollection(
+      readers({ save }),
+      [
+        cloudflareCollector({
+          accountId: undefined,
+          token: undefined,
+          fetch: vi.fn(),
+          readers: readers(),
+        }),
+      ],
+      DAY,
+      () => {},
+    );
+    const gaps = (
+      save.mock.calls[0] as unknown as [unknown[], Array<{ metric: string; reason: string }>]
+    )[1];
+    expect(gaps.map((gap) => gap.metric)).toContain("workers_requests");
+    expect(gaps.every((gap) => gap.reason !== "to_verify")).toBe(true);
+    expect(answer.missing.length).toBeGreaterThan(gaps.length);
   });
 });

@@ -12,7 +12,10 @@ export async function GET(request: Request) {
   }
   const db = getAdminSupabase();
   if (!db) return NextResponse.json({ error: "unavailable" }, { status: 503, headers: noStore });
-  const answer = await collectServiceUsage(db).catch(() => null);
+  const answer = await collectServiceUsage(db).catch(() => {
+    console.warn("api/cron/services: collect_failed");
+    return null;
+  });
   if (!answer)
     return NextResponse.json({ error: "unavailable" }, { status: 503, headers: noStore });
   return NextResponse.json(answer, { headers: noStore });

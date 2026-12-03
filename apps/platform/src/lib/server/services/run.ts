@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ServiceId } from "@/config/services";
-import { saoPauloDay, type UsageSnapshot } from "@/lib/admin/services";
+import { saoPauloDay, type UsageGap, type UsageSnapshot } from "@/lib/admin/services";
 import { aiCollector } from "./ai";
 import { cloudflareCollector } from "./cloudflare";
 import { supabaseCollector } from "./supabase";
@@ -23,6 +23,7 @@ export async function runServiceCollection(
 ): Promise<CollectionAnswer> {
   const results = await Promise.allSettled(collectors.map((collector) => collector.collect(day)));
   const rows: UsageSnapshot[] = [];
+  const gaps: UsageGap[] = [];
   const missing: CollectionAnswer["missing"] = [];
   const failed: ServiceId[] = [];
   results.forEach((result, index) => {
@@ -34,9 +35,15 @@ export async function runServiceCollection(
       return;
     }
     rows.push(...result.value.snapshots);
-    for (const item of result.value.missing) missing.push({ service: id, ...item });
+    for (const item of result.value.missing) {
+      missing.push({ service: id, ...item });
+      // "to_verify" is a fact of the config, not of this run: the page reads it from there.
+      if (item.reason !== "to_verify") {
+        gaps.push({ service: id, metric: item.metric, day, reason: item.reason });
+      }
+    }
   });
-  if (rows.length > 0) await readers.save(rows);
+  if (rows.length > 0 || gaps.length > 0) await readers.save(rows, gaps);
   return { saved: rows.length, missing, failed };
 }
 
@@ -70,21 +77,42 @@ export function supabaseReaders(db: SupabaseClient): UsageReaders {
       if (error) throw new Error("site_domains");
       return count ?? 0;
     },
-    async save(rows) {
-      const { error } = await db.from("service_usage_snapshots").upsert(
-        rows.map((row) => ({
-          service: row.service,
-          metric: row.metric,
-          day: row.day,
-          value: row.value,
-          limit_value: row.limit,
-          cost_usd: row.costUsd,
-          quality: row.quality,
-          collected_at: new Date().toISOString(),
-        })),
-        { onConflict: "service,metric,day" },
-      );
-      if (error) throw new Error("service_usage_snapshots");
+    async save(rows, gaps) {
+      const at = new Date().toISOString();
+      const table = () => db.from("service_usage_snapshots");
+      if (rows.length > 0) {
+        const { error } = await table().upsert(
+          rows.map((row) => ({
+            service: row.service,
+            metric: row.metric,
+            day: row.day,
+            value: row.value,
+            limit_value: row.limit,
+            cost_usd: row.costUsd,
+            quality: row.quality,
+            missing_reason: null,
+            collected_at: at,
+          })),
+          { onConflict: "service,metric,day" },
+        );
+        if (error) throw new Error("service_usage_snapshots");
+      }
+      if (gaps.length > 0) {
+        // Never over a value read earlier the same day.
+        const { error } = await table().upsert(
+          gaps.map((gap) => ({
+            service: gap.service,
+            metric: gap.metric,
+            day: gap.day,
+            value: null,
+            quality: null,
+            missing_reason: gap.reason,
+            collected_at: at,
+          })),
+          { onConflict: "service,metric,day", ignoreDuplicates: true },
+        );
+        if (error) throw new Error("service_usage_snapshots");
+      }
     },
   };
 }

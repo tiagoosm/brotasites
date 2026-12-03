@@ -6,7 +6,9 @@
 // Sources:
 // - Supabase: supabase.com/docs/guides/platform/billing-on-supabase and /manage-your-usage/*
 //   (Free plan: database 500 MB per project, storage 1 GB, 50,000 MAU, egress 5 GB uncached;
-//   Pro overage: $0.125/GB disk, $0.021/GB storage, $0.00325/MAU), checked 2026-12-03.
+//   Pro overage: $0.125/GB disk, $0.021/GB storage, $0.00325/MAU), checked 2026-12-03. Free does
+//   not bill past its limits (the project is limited instead), and Pro has its own fee and larger
+//   quotas, so no overage cost is shown while on Free (overageUsdPerUnit null).
 // - Cloudflare: developers.cloudflare.com /workers/platform/pricing/, /r2/pricing/,
 //   /cloudflare-for-platforms/cloudflare-for-saas/plans/ (CLAUDE.md table), checked 2026-10-25.
 //   Workers KV limits: to verify (E12 left them open; the docs could not be read on 2026-12-03).
@@ -84,7 +86,7 @@ export const services: ServiceConfig[] = [
         unit: "bytes",
         limit: 500 * MB,
         period: "now",
-        overageUsdPerUnit: 0.125 / GB,
+        overageUsdPerUnit: null,
       },
       {
         key: "storage_bytes",
@@ -92,7 +94,7 @@ export const services: ServiceConfig[] = [
         unit: "bytes",
         limit: 1 * GB,
         period: "now",
-        overageUsdPerUnit: 0.021 / GB,
+        overageUsdPerUnit: null,
       },
       {
         key: "mau",
@@ -100,7 +102,7 @@ export const services: ServiceConfig[] = [
         unit: "count",
         limit: 50_000,
         period: "month",
-        overageUsdPerUnit: 0.00325,
+        overageUsdPerUnit: null,
       },
       {
         key: "egress",
@@ -108,7 +110,7 @@ export const services: ServiceConfig[] = [
         unit: "bytes",
         limit: 5 * GB,
         period: "month",
-        overageUsdPerUnit: 0.09 / GB,
+        overageUsdPerUnit: null,
         toVerify: true,
       },
     ],

@@ -1,7 +1,7 @@
 import { Card } from "@/components/admin/ui";
 import { UsageChart } from "@/components/admin/usage-chart";
 import { ALERT_RATIO } from "@/config/services";
-import { formatBrlEstimate, formatUsd } from "@/lib/admin/format";
+import { formatBrlEstimate, formatUsd, shortDay } from "@/lib/admin/format";
 import type { ServiceMetricView, ServiceView, UsageLevel } from "@/lib/admin/services";
 import { missingText, usageShare } from "@/lib/admin/usage-format";
 
@@ -76,12 +76,19 @@ function MetricRow({ metric }: { metric: ServiceMetricView }) {
               </strong>
             )}
           </p>
-          {metric.limit !== null && metric.limit > 0 && (
+          <p className="text-[0.8125rem] text-ink-soft">
+            {metric.stale && metric.missingReason
+              ? `${missingText(metric.missingReason)} Último valor lido em ${shortDay(metric.asOf ?? "")}.`
+              : metric.stale
+                ? `Valor de ${shortDay(metric.asOf ?? "")}: sem coleta recente.`
+                : `Lido em ${shortDay(metric.asOf ?? "")}.`}
+          </p>
+          {!metric.stale && metric.limit !== null && metric.limit > 0 && (
             <Meter value={metric.value} limit={metric.limit} level={metric.level} />
           )}
           {metric.costUsd !== null && metric.unit !== "usd" && (
             <p className="text-[0.8125rem] text-ink-soft">
-              Custo além do gratuito: {formatUsd(metric.costUsd)}{" "}
+              Custo além do gratuito (estimado): {formatUsd(metric.costUsd)}{" "}
               {formatBrlEstimate(metric.costUsd)}
             </p>
           )}

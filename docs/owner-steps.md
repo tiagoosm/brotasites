@@ -287,7 +287,7 @@ PR 1 (navigation, "Hoje", search) needs nothing from the owner: no account, no v
 
 PR 2 (Sites tabs) needs nothing from the owner either. Its migration (`20261205000000_site_status_since.sql`, one column and one trigger, additive) was applied to the Supabase project by Claude, as the owner allowed. To change when a site counts as stuck, edit `apps/platform/src/config/admin.ts`. The next PRs will list here the read-only tokens they can use (Cloudflare billing, Anthropic Admin, Resend, Trigger.dev, Vercel); each is optional, and without it the panel says "sem dados" instead of a number.
 
-PR 3 (Serviços > Uso: AI, Supabase and Cloudflare usage against their limits, 30-day charts). Its migration (`20261206000000_service_usage.sql`: the `service_usage_snapshots` table, team-only RLS, and the `server_supabase_usage` function) was applied to the Supabase project by Claude. AI and Supabase values work with no step from the owner. Two optional steps:
+PR 3 (Serviços > Uso: AI, Supabase and Cloudflare usage against their limits, 30-day charts). Its migrations (`20261206000000_service_usage.sql`: the `service_usage_snapshots` table, team-only RLS, and the `server_supabase_usage` function; `20261207000000_service_usage_gaps.sql`: what a collection could not read) were applied to the Supabase project by Claude. AI and Supabase values work with no step from the owner. Two optional steps:
 
 1. **Cloudflare usage (read-only token).** Without it, the Cloudflare rows read "Sem dados: falta o token de leitura da Cloudflare".
    1. Open dash.cloudflare.com and sign in.

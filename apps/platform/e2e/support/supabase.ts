@@ -1429,6 +1429,7 @@ export function emptyServices(): Record<string, unknown> {
     period,
     value: null,
     asOf: null,
+    stale: false,
     limit: null,
     level: "none",
     costUsd: null,

@@ -41,35 +41,55 @@ const CLASS_B = new Set([
   "GetBucketLifecycleConfiguration",
 ]);
 
-const QUERY = `query Usage($account: string!, $dayStart: Time!, $dayEnd: Time!, $monthStart: Time!, $now: Time!) {
-  viewer {
-    accounts(filter: { accountTag: $account }) {
-      workers: workersInvocationsAdaptive(limit: 10000, filter: { datetime_geq: $dayStart, datetime_lt: $dayEnd }) {
-        sum { requests }
-      }
-      r2Storage: r2StorageAdaptiveGroups(limit: 1, filter: { datetime_geq: $monthStart, datetime_leq: $now }, orderBy: [datetime_DESC]) {
-        max { payloadSize metadataSize }
-      }
-      r2Operations: r2OperationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $monthStart, datetime_leq: $now }) {
-        sum { requests }
-        dimensions { actionType }
-      }
+// One query per dataset, so a wrong name ("to verify") blanks only its own metrics.
+const QUERIES = {
+  workers: `query Workers($account: string!, $dayStart: Time!, $dayEnd: Time!) {
+  viewer { accounts(filter: { accountTag: $account }) {
+    workers: workersInvocationsAdaptive(limit: 10000, filter: { datetime_geq: $dayStart, datetime_lt: $dayEnd }) {
+      sum { requests }
     }
-  }
-}`;
+  } }
+}`,
+  storage: `query Storage($account: string!, $recent: Time!, $now: Time!) {
+  viewer { accounts(filter: { accountTag: $account }) {
+    r2Storage: r2StorageAdaptiveGroups(limit: 1000, filter: { datetime_geq: $recent, datetime_leq: $now }, orderBy: [datetime_DESC]) {
+      max { payloadSize metadataSize }
+      dimensions { datetime bucketName }
+    }
+  } }
+}`,
+  operations: `query Operations($account: string!, $monthStart: Time!, $now: Time!) {
+  viewer { accounts(filter: { accountTag: $account }) {
+    r2Operations: r2OperationsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $monthStart, datetime_leq: $now }) {
+      sum { requests }
+      dimensions { actionType }
+    }
+  } }
+}`,
+} as const;
+
+const DATASET_METRICS = {
+  workers: ["workers_requests"],
+  storage: ["r2_storage_bytes"],
+  operations: ["r2_class_a", "r2_class_b"],
+} as const;
 
 const ANALYTICS = ["workers_requests", "r2_storage_bytes", "r2_class_a", "r2_class_b"] as const;
 
+/** Cloudflare's GraphQL can hang; the panel waits this long per query. */
+const TIMEOUT_MS = 10_000;
+
+interface Account {
+  workers?: Array<{ sum?: { requests?: number } }>;
+  r2Storage?: Array<{
+    max?: { payloadSize?: number; metadataSize?: number };
+    dimensions?: { datetime?: string; bucketName?: string };
+  }>;
+  r2Operations?: Array<{ sum?: { requests?: number }; dimensions?: { actionType?: string } }>;
+}
+
 interface Answer {
-  data?: {
-    viewer?: {
-      accounts?: Array<{
-        workers?: Array<{ sum?: { requests?: number } }>;
-        r2Storage?: Array<{ max?: { payloadSize?: number; metadataSize?: number } }>;
-        r2Operations?: Array<{ sum?: { requests?: number }; dimensions?: { actionType?: string } }>;
-      }>;
-    };
-  } | null;
+  data?: { viewer?: { accounts?: Account[] } } | null;
   errors?: unknown[] | null;
 }
 
@@ -77,6 +97,19 @@ function previousUtcDay(now: Date): string {
   const day = new Date(now);
   day.setUTCDate(day.getUTCDate() - 1);
   return day.toISOString().slice(0, 10);
+}
+
+/** Each bucket's newest sample, summed: the stored size now, across buckets. */
+function storedBytes(groups: NonNullable<Account["r2Storage"]>): number {
+  const newest = new Map<string, { at: string; bytes: number }>();
+  for (const group of groups) {
+    const bucket = group.dimensions?.bucketName ?? "";
+    const at = group.dimensions?.datetime ?? "";
+    const bytes = (group.max?.payloadSize ?? 0) + (group.max?.metadataSize ?? 0);
+    const seen = newest.get(bucket);
+    if (!seen || at > seen.at) newest.set(bucket, { at, bytes });
+  }
+  return [...newest.values()].reduce((sum, item) => sum + item.bytes, 0);
 }
 
 export interface CloudflareOptions {
@@ -106,6 +139,35 @@ export function cloudflareCollector(options: CloudflareOptions): ServiceCollecto
     };
   };
 
+  async function query(
+    name: keyof typeof QUERIES,
+    variables: Record<string, string>,
+  ): Promise<Account | null> {
+    let response: Response;
+    try {
+      response = await options.fetch(ENDPOINT, {
+        method: "POST",
+        headers: { authorization: `Bearer ${options.token}`, "content-type": "application/json" },
+        body: JSON.stringify({ query: QUERIES[name], variables }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      log(`services/cloudflare: ${name} network`);
+      return null;
+    }
+    if (!response.ok) {
+      log(`services/cloudflare: http_${response.status}`);
+      return null;
+    }
+    const body = (await response.json().catch(() => null)) as Answer | null;
+    const account = body?.data?.viewer?.accounts?.[0];
+    if (!body || (body.errors && body.errors.length > 0) || !account) {
+      log(`services/cloudflare: ${name} graphql_errors`);
+      return null;
+    }
+    return account;
+  }
+
   async function analytics(day: string): Promise<{ rows: UsageSnapshot[]; missing: Missing[] }> {
     if (!options.token || !options.accountId) {
       return {
@@ -113,61 +175,54 @@ export function cloudflareCollector(options: CloudflareOptions): ServiceCollecto
         missing: ANALYTICS.map((key) => ({ metric: key, reason: "not_configured" })),
       };
     }
-    const unreadable = (code: string) => {
-      log(`services/cloudflare: ${code}`);
-      return {
-        rows: [],
-        missing: ANALYTICS.map((key) => ({ metric: key, reason: "unreadable" as const })),
-      };
-    };
     const now = options.now?.() ?? new Date();
+    const iso = now.toISOString();
     // Workers Free counts requests per UTC day: the last complete one, filed under that day.
     const requestsDay = previousUtcDay(now);
-    const variables = {
-      account: options.accountId,
-      dayStart: `${requestsDay}T00:00:00Z`,
-      dayEnd: `${now.toISOString().slice(0, 10)}T00:00:00Z`,
-      monthStart: `${day.slice(0, 7)}-01T00:00:00Z`,
-      now: now.toISOString(),
+    const recent = new Date(now.getTime() - 2 * 24 * 3600_000).toISOString();
+    const account = options.accountId;
+    const [workers, storage, operations] = await Promise.all([
+      query("workers", {
+        account,
+        dayStart: `${requestsDay}T00:00:00Z`,
+        dayEnd: `${iso.slice(0, 10)}T00:00:00Z`,
+      }),
+      query("storage", { account, recent, now: iso }),
+      // R2 bills by UTC calendar month.
+      query("operations", { account, monthStart: `${iso.slice(0, 7)}-01T00:00:00Z`, now: iso }),
+    ]);
+    const rows: UsageSnapshot[] = [];
+    const missing: Missing[] = [];
+    const unreadable = (dataset: keyof typeof DATASET_METRICS) => {
+      for (const key of DATASET_METRICS[dataset])
+        missing.push({ metric: key, reason: "unreadable" });
     };
-    let response: Response;
-    try {
-      response = await options.fetch(ENDPOINT, {
-        method: "POST",
-        headers: { authorization: `Bearer ${options.token}`, "content-type": "application/json" },
-        body: JSON.stringify({ query: QUERY, variables }),
-      });
-    } catch {
-      return unreadable("network");
+    if (workers) {
+      const requests = (workers.workers ?? []).reduce(
+        (sum, row) => sum + (row.sum?.requests ?? 0),
+        0,
+      );
+      rows.push(snapshot("workers_requests", requestsDay, requests));
+    } else unreadable("workers");
+    // An empty storage answer is a delay or a wrong filter, never "0 bytes stored".
+    if (storage?.r2Storage && storage.r2Storage.length > 0) {
+      rows.push(snapshot("r2_storage_bytes", day, storedBytes(storage.r2Storage)));
+    } else {
+      if (storage) log("services/cloudflare: storage empty");
+      unreadable("storage");
     }
-    if (!response.ok) return unreadable(`http_${response.status}`);
-    const body = (await response.json().catch(() => null)) as Answer | null;
-    const account = body?.data?.viewer?.accounts?.[0];
-    if (!body || (body.errors && body.errors.length > 0) || !account) {
-      return unreadable("graphql_errors");
-    }
-    const requests = (account.workers ?? []).reduce(
-      (sum, row) => sum + (row.sum?.requests ?? 0),
-      0,
-    );
-    const stored = account.r2Storage?.[0]?.max;
-    let classA = 0;
-    let classB = 0;
-    for (const row of account.r2Operations ?? []) {
-      const action = row.dimensions?.actionType ?? "";
-      const count = row.sum?.requests ?? 0;
-      if (CLASS_A.has(action)) classA += count;
-      else if (CLASS_B.has(action)) classB += count;
-    }
-    return {
-      rows: [
-        snapshot("workers_requests", requestsDay, requests),
-        snapshot("r2_storage_bytes", day, (stored?.payloadSize ?? 0) + (stored?.metadataSize ?? 0)),
-        snapshot("r2_class_a", day, classA),
-        snapshot("r2_class_b", day, classB),
-      ],
-      missing: [],
-    };
+    if (operations) {
+      let classA = 0;
+      let classB = 0;
+      for (const row of operations.r2Operations ?? []) {
+        const action = row.dimensions?.actionType ?? "";
+        const count = row.sum?.requests ?? 0;
+        if (CLASS_A.has(action)) classA += count;
+        else if (CLASS_B.has(action)) classB += count;
+      }
+      rows.push(snapshot("r2_class_a", day, classA), snapshot("r2_class_b", day, classB));
+    } else unreadable("operations");
+    return { rows, missing };
   }
 
   return {

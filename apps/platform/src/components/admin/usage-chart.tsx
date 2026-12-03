@@ -66,7 +66,22 @@ export function UsageChart({
         <line x1={0} x2={WIDTH} y1={HEIGHT - 0.5} y2={HEIGHT - 0.5} className="stroke-line" />
         {series.map((day, index) => {
           if (day.value === null) return null;
-          const h = day.value > 0 ? Math.max(2, (day.value / scale) * (HEIGHT - 4)) : 0;
+          // A real zero is a short gray mark on the baseline, so it never looks like a missing day.
+          if (day.value <= 0) {
+            return (
+              <rect
+                key={day.day}
+                x={index * step + GAP / 2}
+                y={HEIGHT - 3}
+                width={bar}
+                height={3}
+                rx={1}
+                className="fill-ink-soft"
+                opacity={active === null || active === index ? 1 : 0.55}
+              />
+            );
+          }
+          const h = Math.max(2, (day.value / scale) * (HEIGHT - 4));
           return (
             <rect
               key={day.day}
