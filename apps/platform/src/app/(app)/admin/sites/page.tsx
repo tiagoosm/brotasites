@@ -3,19 +3,24 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useState } from "react";
+import { type DataColumn, DataList } from "@/components/admin/data-list";
 import { Stat } from "@/components/admin/panel";
+import { AdminPage, EmptyState } from "@/components/admin/ui";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatBRL } from "@/config/pricing";
+import { formatBRL, isPlanId, pricing } from "@/config/pricing";
 import { adminGet } from "@/lib/admin/client";
-import { dateTime, formatCount } from "@/lib/admin/format";
+import { connectedStateLabels, orderStateLabels } from "@/lib/admin/domain-alerts";
+import { dateTime, formatCount, NO_DATA } from "@/lib/admin/format";
 import type { AdminSiteRow, OpenRefund } from "@/lib/admin/sites";
+import { liveAddress } from "@/lib/dashboard";
 import { infoFor } from "@/lib/site-status";
 
-// Team panel, published sites (E42): search by address and filters "No ar", "Fora do ar" and
-// "Exclusão agendada", with how many deletions are scheduled. Each row opens the site's page,
-// where "Retirada do ar" acts.
+// Sites > "No ar" (E42, E52): the published sites with their plan, publish date, owner, own
+// domain, version and last deploy, the search by address and the filters "No ar", "Fora do ar"
+// and "Exclusão agendada". Each row opens the site's page, where "Retirada do ar" acts. A column
+// that could not be read says "sem dados", never a guess.
 
 interface Result {
   rows: AdminSiteRow[];
@@ -23,6 +28,8 @@ interface Result {
   scheduled: number;
   /** E43: withdrawals still to refund. */
   openRefunds?: OpenRefund[];
+  /** E52: the side reads that failed (their columns say "sem dados"). */
+  unreadable?: string[];
   page: number;
   pageSize: number;
 }
@@ -92,10 +99,80 @@ function SitesList() {
     load(query, f, p);
   };
 
+  const unreadable = result?.unreadable ?? [];
+  const domainsUnread = unreadable.some((label) => label.includes("domínio"));
+  const columns: DataColumn<AdminSiteRow>[] = [
+    {
+      key: "site",
+      label: "Site",
+      cell: (row) => (
+        <span className="grid gap-0.5">
+          <Link
+            href={`/admin/sites/${row.id}`}
+            className="font-semibold break-all text-ink underline-offset-4 hover:underline"
+          >
+            {row.name ?? "Site sem nome"}
+          </Link>
+          {row.subdomain && (
+            <span className="font-mono text-[0.8125rem] break-all text-ink-soft">
+              {row.subdomain}
+            </span>
+          )}
+          <span className="text-[0.8125rem] text-ink-soft">{rowFacts(row)}</span>
+        </span>
+      ),
+    },
+    {
+      key: "plan",
+      label: "Plano",
+      cell: (row) =>
+        row.plan && isPlanId(row.plan) ? pricing.plans[row.plan].name : (row.plan ?? NO_DATA),
+    },
+    { key: "owner", label: "Cliente", cell: (row) => row.ownerEmail ?? NO_DATA },
+    {
+      key: "domain",
+      label: "Domínio próprio",
+      cell: (row) =>
+        row.domain ? (
+          <span className="grid">
+            <span className="break-all">{row.domain.host}</span>
+            <span className="text-[0.8125rem] text-ink-soft">
+              {row.domain.source === "connected"
+                ? (connectedStateLabels[row.domain.state] ?? row.domain.state)
+                : `Pedido: ${orderStateLabels[row.domain.state] ?? row.domain.state}`}
+            </span>
+          </span>
+        ) : domainsUnread ? (
+          NO_DATA
+        ) : (
+          "Só o endereço BrotaSites"
+        ),
+    },
+    {
+      key: "version",
+      label: "Versão",
+      cell: (row) => (row.version === null ? NO_DATA : `v${row.version}`),
+    },
+    {
+      key: "deploy",
+      label: "Publicado · último deploy",
+      cell: (row) => (
+        <span className="grid">
+          <span>{dateTime(row.publishedAt)}</span>
+          <span className="text-[0.8125rem] text-ink-soft">
+            {row.version === null ? NO_DATA : dateTime(row.lastDeployAt)}
+          </span>
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <div className="grid gap-8">
-      <header className="grid gap-4">
-        <h1 className="font-display text-[2.5rem] leading-[1.05]">Sites publicados</h1>
+    <AdminPage
+      title="Sites publicados"
+      description="Os sites publicados: plano, cliente, domínio próprio, versão e último deploy."
+    >
+      <div className="grid gap-4">
         {deleted && (
           <p role="status" className="text-[0.9375rem] font-semibold">
             Site excluído. O registro ficou no log.
@@ -142,7 +219,7 @@ function SitesList() {
             />
           </dl>
         )}
-      </header>
+      </div>
 
       <form
         aria-label="Buscar sites"
@@ -189,33 +266,51 @@ function SitesList() {
       {!result ? (
         <Loading />
       ) : result.rows.length === 0 ? (
-        <p className="text-ink-soft">Nenhum site encontrado.</p>
+        <EmptyState title="Nenhum site encontrado." text="Mude o filtro ou a busca." />
       ) : (
         <>
           <p role="status" className="text-[0.9375rem] text-ink-soft">
             {formatCount(result.total)} {result.total === 1 ? "site" : "sites"}
           </p>
-          <ul className="grid gap-3">
-            {result.rows.map((row) => (
-              <li key={row.id}>
-                <Link
-                  href={`/admin/sites/${row.id}`}
-                  className="grid gap-1 rounded-xl border border-input bg-card p-4 transition-colors hover:border-leaf"
-                >
-                  <span className="font-semibold break-all">
-                    {row.name ?? "Site sem nome"}
-                    {row.subdomain && (
-                      <span className="font-mono text-[0.875rem] font-normal text-ink-soft">
-                        {" "}
-                        · {row.subdomain}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-sm text-ink-soft">{rowFacts(row)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {unreadable.length > 0 && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-[0.9375rem]"
+            >
+              <strong className="font-semibold">Não deu para ler: </strong>
+              {unreadable.join(", ")}. Essas colunas mostram "{NO_DATA}".
+            </p>
+          )}
+          <DataList
+            caption="Sites publicados"
+            rows={result.rows}
+            rowKey={(row) => row.id}
+            columns={columns}
+            actions={(row) => {
+              const address =
+                row.status === "live" || row.status === "grace" ? liveAddress(row.subdomain) : null;
+              return (
+                <>
+                  <Link
+                    href={`/admin/sites/${row.id}`}
+                    className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                  >
+                    Abrir
+                  </Link>
+                  {address && (
+                    <a
+                      href={`https://${address}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                    >
+                      Ver o site<span className="sr-only"> (abre em outra aba)</span>
+                    </a>
+                  )}
+                </>
+              );
+            }}
+          />
           {pages > 1 && (
             <nav aria-label="Páginas" className="flex items-center gap-4">
               <Button
@@ -241,6 +336,6 @@ function SitesList() {
           )}
         </>
       )}
-    </div>
+    </AdminPage>
   );
 }

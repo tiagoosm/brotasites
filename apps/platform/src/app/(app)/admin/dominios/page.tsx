@@ -141,7 +141,9 @@ export default function DomainsPage() {
               <li key={order.id} className="grid gap-2 rounded-xl border border-line bg-card p-4">
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-mono break-all">{order.domain}</span>
-                  <span className="tag text-stem">{orderStateLabels[order.state] ?? order.state}</span>
+                  <span className="tag text-stem">
+                    {orderStateLabels[order.state] ?? order.state}
+                  </span>
                   <span className="text-[0.8125rem] text-ink-soft">
                     {order.registrar === "cloudflare_sandbox" ? "teste (sandbox)" : order.registrar}{" "}
                     ·{" "}

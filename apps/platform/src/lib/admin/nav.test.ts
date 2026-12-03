@@ -27,6 +27,16 @@ describe("admin navigation", () => {
     expect(sectionOf("/admin/catalogo")?.id).toBe("sistema");
   });
 
+  it("lists the Sites tabs in the brief's order, with the review queue last", () => {
+    expect(sectionOf("/admin/sites/producao")?.pages.map((page) => page.label)).toEqual([
+      "No ar",
+      "Em produção",
+      "Precisam de atenção",
+      "Revisão",
+    ]);
+    expect(sectionOf("/admin/sites/atencao")?.id).toBe("sites");
+  });
+
   it("does not take a longer word for a page", () => {
     expect(sectionOf("/admin/sitesx")).toBeUndefined();
     expect(sectionOf("/conta")).toBeUndefined();
