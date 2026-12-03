@@ -2,7 +2,7 @@ import { aiBudget, budgetLevel } from "@/lib/admin/budget";
 import { domainAlertText } from "@/lib/admin/domain-alerts";
 import { formatUsd } from "@/lib/admin/format";
 import type { OpenRefund } from "@/lib/admin/sites";
-import { refundContext, sortToday, type TodayItem, waitingFor } from "@/lib/admin/today";
+import { refundContext, sortToday, type TodayItem } from "@/lib/admin/today";
 import { failuresBySite } from "@/lib/job-failures";
 import { type AdminContext, requireAdmin } from "@/lib/server/admin";
 import { STUCK_JOB_MINUTES } from "@/lib/server/generation";
@@ -41,7 +41,9 @@ async function reviews({ db }: Db): Promise<TodayItem[]> {
     kind: "review",
     id: `review-${row.id}`,
     title: siteName(row),
-    context: `Aguarda revisão ${waitingFor(row.updated_at as string)}`,
+    context: row.subdomain
+      ? `${row.subdomain} · aguarda a revisão de uma pessoa.`
+      : "Aguarda a revisão de uma pessoa.",
     since: row.updated_at as string,
     severity: "routine",
     href: siteHref(row.id as string),
@@ -186,7 +188,7 @@ async function payments({ db }: Db): Promise<TodayItem[]> {
       kind: "payment",
       id: `payment-${row.id}`,
       title: `Pagamento recusado${subdomain ? ` · ${subdomain}` : ""}`,
-      context: `Recusado ${waitingFor(row.created_at as string)}. O cliente vê o aviso no site.`,
+      context: "O cliente vê o aviso na página do site e pode tentar de novo.",
       since: row.created_at as string,
       severity: "attention",
       href: siteHref(row.site_id as string),

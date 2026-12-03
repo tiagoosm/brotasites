@@ -49,12 +49,15 @@ export function AdminShell({
     setSearching(true);
   }, []);
   useSearchShortcut(openSearch);
+  // "⌘ K" on a Mac, "Ctrl K" elsewhere (read after the first paint: the server cannot know).
+  const [shortcut, setShortcut] = useState("Ctrl K");
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut("⌘ K");
+  }, []);
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-paper lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside
-        className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col gap-6 overflow-y-auto bg-ink px-3 py-6 text-paper lg:flex"
-      >
+      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col gap-6 overflow-y-auto bg-ink px-3 py-6 text-paper lg:flex">
         <p className="tag px-3 text-[0.6875rem] text-paper/70">Equipe</p>
         <button
           type="button"
@@ -63,7 +66,7 @@ export function AdminShell({
         >
           <Search aria-hidden="true" className="size-4" />
           <span className="flex-1">Buscar</span>
-          <kbd className="font-mono text-[0.75rem] text-paper/60">Ctrl K</kbd>
+          <kbd className="font-mono text-[0.75rem] text-paper/60">{shortcut}</kbd>
         </button>
         <nav aria-label="Área da equipe">
           <ul className="grid gap-1">

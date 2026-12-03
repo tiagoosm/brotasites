@@ -848,7 +848,7 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
                   kind: "review",
                   id: `review-${site.id}`,
                   title: business.name ?? "Site sem nome",
-                  context: "Aguarda revisão há 2 h",
+                  context: "padaria-do-ze · aguarda a revisão de uma pessoa.",
                   since: site.updated_at,
                   severity: "routine",
                   href: `/admin/sites/${site.id}`,

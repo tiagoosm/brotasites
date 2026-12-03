@@ -64,7 +64,7 @@ test.describe("desktop", () => {
     await page.goto("/admin");
     const row = page.getByRole("listitem").filter({ hasText: "Padaria do Zé" });
     await expect(row).toContainText("Rotina");
-    await expect(row).toContainText("Aguarda revisão");
+    await expect(row).toContainText("aguarda a revisão de uma pessoa");
     console.log(`Hoje: content in ${Date.now() - started} ms`);
     await a11y(page);
     await page.screenshot({ path: "test-results/e52-hoje-desktop.png", fullPage: true });
@@ -107,9 +107,9 @@ test.describe("desktop", () => {
       today: { items: [], unreadable: ["alertas de domínio"] },
     });
     await page.goto("/admin");
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Não deu para ler" }),
-    ).toContainText("Não deu para ler: alertas de domínio.");
+    await expect(page.getByRole("alert").filter({ hasText: "Não deu para ler" })).toContainText(
+      "Não deu para ler: alertas de domínio.",
+    );
     await expect(page.getByText("Nada pendente. Tudo em dia por aqui.")).toHaveCount(0);
   });
 
