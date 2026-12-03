@@ -373,14 +373,14 @@ test.describe("team panel", () => {
     await page.goto("/admin/contas");
     await expect(page.getByRole("status")).toHaveText("2 contas");
     await page.getByLabel("Buscar por e-mail ou nome").fill("ana");
-    await page.getByRole("button", { name: "Buscar" }).click();
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("1 conta");
     await expect(page.getByRole("link", { name: /ana@bolosdaana\.com\.br/ })).toBeVisible();
     expect(state.adminGets.at(-1)).toContain("q=ana");
 
     await page.getByLabel("Buscar por e-mail ou nome").fill("");
     await page.getByLabel("Filtro").selectOption("limit");
-    await page.getByRole("button", { name: "Buscar" }).click();
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
     const ze = page.getByRole("link", { name: /ze@padariadoze\.com\.br/ });
     await expect(ze).toContainText("estourou o limite de rodadas");
     expect(state.adminGets.at(-1)).toContain("filter=limit");
@@ -432,7 +432,7 @@ test.describe("team panel", () => {
       site: siteRow("in_review", { subdomain: "padaria-do-ze" }),
       draft: padaria,
     });
-    await page.goto("/admin");
+    await page.goto("/admin/revisao");
     const item = page.getByRole("link", { name: /Padaria do Zé/ });
     await expect(item).toContainText("IA US$ 0,42");
     await expect(item).toContainText("2 rodadas");

@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MfaChallenge } from "@/components/account/mfa";
+import { AdminShell } from "@/components/admin/shell";
 import { Loading, Notice, unavailable } from "@/components/shared/page-state";
 import { useRequiredAccount } from "@/lib/account";
 import { PLATFORM_URL } from "@/lib/site-url";
@@ -15,56 +14,10 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 // aal2. With the switch on, team members without aal2 type the code here; with it off, they go
 // straight in and the panel shows a reminder that the second step is off. The pages read through
 // the admin route handlers, which check the role again on every request.
-// The team's tabs, a second row under the header (E17), only once the person is an admin.
-const teamTabs = [
-  {
-    href: "/admin",
-    label: "Fila de revisão",
-    match: (path: string) => path === "/admin" || path.startsWith("/admin/sites/"),
-  },
-  // E42: every published site, with "Fora do ar" and "Exclusão agendada".
-  {
-    href: "/admin/sites",
-    label: "Sites",
-    match: (path: string) => path === "/admin/sites",
-  },
-  {
-    href: "/admin/catalogo",
-    label: "Catálogo",
-    match: (path: string) => path.startsWith("/admin/catalogo"),
-  },
-  // E24: the numbers, the costs, the accounts and the limits.
-  {
-    href: "/admin/visao-geral",
-    label: "Visão geral",
-    match: (path: string) => path.startsWith("/admin/visao-geral"),
-  },
-  {
-    href: "/admin/custos",
-    label: "Custos",
-    match: (path: string) => path.startsWith("/admin/custos"),
-  },
-  {
-    href: "/admin/contas",
-    label: "Contas",
-    match: (path: string) => path.startsWith("/admin/contas"),
-  },
-  // E51: managed domains, their alerts and costs.
-  {
-    href: "/admin/dominios",
-    label: "Domínios",
-    match: (path: string) => path.startsWith("/admin/dominios"),
-  },
-  {
-    href: "/admin/limites",
-    label: "Limites",
-    match: (path: string) => path.startsWith("/admin/limites"),
-  },
-];
+// E52: the sections, the side menu and the bottom bar live in components/admin/shell.tsx.
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const account = useRequiredAccount();
-  const pathname = usePathname();
   const [admin, setAdmin] = useState<boolean | null>(null);
   const [member, setMember] = useState(false);
   // The team's switch (E33); anything but a clear "off" counts as on, as before E33.
@@ -91,47 +44,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     })().catch(() => setAdmin(false));
   }, [account.status, checks]);
 
+  if (admin) {
+    return (
+      <AdminShell
+        notice={
+          !secondFactor && (
+            // Only the team sees this (inside the panel, once is_admin is true): the reminder for
+            // the owner to turn the second step back on (docs/owner-steps.md).
+            <p
+              role="note"
+              className="mb-6 rounded-lg border border-pollen/50 bg-pollen/10 px-4 py-3 text-[0.875rem] text-ink"
+            >
+              <strong className="font-semibold">
+                A verificação em duas etapas está desligada.
+              </strong>{" "}
+              Para religar, rode no SQL do Supabase:{" "}
+              <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">
+                update public.team_settings set require_second_factor = true;
+              </code>
+            </p>
+          )
+        }
+      >
+        {children}
+      </AdminShell>
+    );
+  }
+
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-paper">
       <main className="mx-auto w-full max-w-[72rem] px-5 pt-6 pb-20 sm:px-8">
-        {admin && !secondFactor && (
-          // Only the team sees this (inside the panel, once is_admin is true): the reminder for
-          // the owner to turn the second step back on (docs/owner-steps.md).
-          <p
-            role="note"
-            className="mb-6 rounded-lg border border-pollen/50 bg-pollen/10 px-4 py-3 text-[0.875rem] text-ink"
-          >
-            <strong className="font-semibold">A verificação em duas etapas está desligada.</strong>{" "}
-            Para religar, rode no SQL do Supabase:{" "}
-            <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">
-              update public.team_settings set require_second_factor = true;
-            </code>
-          </p>
-        )}
-        {admin && (
-          <nav
-            aria-label="Área da equipe"
-            className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line text-[0.9375rem]"
-          >
-            <span className="tag text-stem">Equipe</span>
-            {teamTabs.map((tab) => (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={tab.match(pathname) ? "page" : undefined}
-                className="-mb-px inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-transparent font-semibold text-leaf-deep aria-[current=page]:border-leaf-deep aria-[current=page]:text-ink"
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
-        )}
         {account.status === "unavailable" ? (
           <Notice {...unavailable} />
         ) : account.status !== "signed-in" || admin === null ? (
           <Loading />
-        ) : admin ? (
-          children
         ) : member && secondFactor ? (
           <section className="mx-auto grid max-w-md gap-6 py-12">
             <header className="grid gap-3">

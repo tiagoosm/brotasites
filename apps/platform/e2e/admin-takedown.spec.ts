@@ -154,7 +154,7 @@ test("the list of published sites: filters, search and the scheduled counter", a
 
   await page.getByRole("button", { name: "Todos" }).click();
   await page.getByLabel("Buscar pelo endereço").fill("salao");
-  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 site" })).toBeVisible();
   expect(state.adminGets.at(-1)).toBe("/api/admin/sites?q=salao&filter=&page=0");
 });

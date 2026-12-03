@@ -15,7 +15,36 @@ export interface ContrastIssue {
 export function findContrastIssues(page: Page): Promise<ContrastIssue[]> {
   return page.evaluate(() => {
     type Rgba = [number, number, number, number];
+    // Tailwind v4 colours with an opacity (text-paper/70) compute to oklab(); read it too, or
+    // the text counts as transparent and every check on it fails (or passes) for nothing.
+    const fromOklab = (l: number, a: number, b: number, alpha: number): Rgba => {
+      const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+      const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+      const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+      const encode = (v: number) => {
+        const c = Math.min(1, Math.max(0, v));
+        return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+      };
+      return [
+        encode(4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_),
+        encode(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_),
+        encode(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_),
+        alpha,
+      ];
+    };
     const parse = (color: string): Rgba => {
+      const lab = color.match(/^(oklab|oklch)\(([^)]+)\)/);
+      if (lab?.[2]) {
+        const [values, alpha] = lab[2].split("/");
+        const [l = 0, x = 0, y = 0] = (values ?? "")
+          .trim()
+          .split(/\s+/)
+          .map((part) => (part.endsWith("%") ? Number.parseFloat(part) / 100 : Number(part)));
+        const opacity = alpha === undefined ? 1 : Number(alpha.trim());
+        if (lab[1] === "oklab") return fromOklab(l, x, y, opacity);
+        const hue = (y * Math.PI) / 180;
+        return fromOklab(l, x * Math.cos(hue), x * Math.sin(hue), opacity);
+      }
       const match = color.match(/rgba?\(([^)]+)\)/);
       if (!match?.[1]) return [0, 0, 0, 0];
       const parts = match[1]

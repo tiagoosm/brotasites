@@ -136,7 +136,7 @@ export default function AdminSitePage() {
       <Notice
         title="Não foi possível abrir o site"
         text={error}
-        action={{ href: "/admin", label: "Voltar para a fila" }}
+        action={{ href: "/admin/revisao", label: "Voltar para a fila" }}
       />
     );
   if (!detail) return <Loading />;
@@ -155,7 +155,7 @@ export default function AdminSitePage() {
     <div className="grid gap-10">
       <header className="grid gap-2">
         <Link
-          href="/admin"
+          href="/admin/revisao"
           className="touch-target justify-self-start text-sm font-semibold text-leaf-deep underline-offset-4 hover:underline"
         >
           ← Fila de revisão

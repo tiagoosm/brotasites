@@ -23,7 +23,7 @@ test("the panel asks to sign in, and is closed to clients", async ({ page, conte
 
 test("the queue lists sites waiting for a person, by status", async ({ page, context }) => {
   await withSite(context, { ...inReview, admin: true });
-  await page.goto("/admin");
+  await page.goto("/admin/revisao");
   await expect(page.getByRole("tab", { name: /Em revisão/ })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -212,7 +212,7 @@ test("what went wrong: the step, the cause, the details and the run, for the tea
     ],
   });
   // The queue: a short line of what failed.
-  await page.goto("/admin");
+  await page.goto("/admin/revisao");
   await page.getByRole("tab", { name: /Precisa de atenção/ }).click();
   await expect(page.getByRole("link", { name: /Padaria do Zé/ })).toContainText(
     "Montar o site falhou: O revisor não conseguiu rodar no navegador",
