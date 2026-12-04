@@ -145,7 +145,7 @@ export interface RevenueBucket {
 }
 
 /**
- * Real revenue only: the caller passes Asaas payments that were paid (a refunded one was paid
+ * Real revenue only: the caller passes real Stripe payments that were paid (a refunded one was paid
  * too) and the refunds of those payments. Test (stub) payments never reach here. Null until
  * real payments are on.
  */

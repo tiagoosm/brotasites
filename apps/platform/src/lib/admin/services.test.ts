@@ -90,7 +90,7 @@ describe("services config", () => {
       "resend",
       "vercel",
       "domains",
-      "asaas",
+      "stripe",
     ]);
   });
 });

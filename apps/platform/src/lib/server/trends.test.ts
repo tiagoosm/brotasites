@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { loadTrends, type TrendSources } from "./trends";
 
+// A live Stripe setup, as production runs it (the key is built here so no scanner reads a key).
+const LIVE = {
+  PAYMENTS_MODE: "stripe",
+  STRIPE_SECRET_KEY: ["sk", "live", "e2e0000000000000"].join("_"),
+  STRIPE_WEBHOOK_SECRET: "whsec_unitFakeSecretNeverCalled",
+  STRIPE_LIVE: "on",
+  VERCEL_ENV: "production",
+};
+const TEST_KEYS = { ...LIVE, STRIPE_SECRET_KEY: ["sk", "test", "e2e0000000000000"].join("_") };
+
+
 const TODAY = "2026-12-04";
 
 function sources(over: Partial<TrendSources> = {}): TrendSources {
@@ -53,7 +64,13 @@ describe("loadTrends", () => {
     expect(answer.costUsd.values[29]).toBe(1);
   });
 
-  it("computes revenue and profit once Asaas is on", async () => {
+  it("has no revenue while Stripe runs with test keys and no real payment exists", async () => {
+    const answer = await load({}, TEST_KEYS);
+    expect(answer.revenue).toBeNull();
+    expect(answer.profit).toBeNull();
+  });
+
+  it("computes revenue and profit once Stripe runs live", async () => {
     const answer = await load(
       {
         payments: async () => ({
@@ -61,7 +78,7 @@ describe("loadTrends", () => {
           truncated: false,
         }),
       },
-      { PAYMENTS_MODE: "asaas" },
+      LIVE,
     );
     expect(answer.revenue?.net.values[29]).toBe(297);
     expect(answer.profit?.values[29]).toBe(292);

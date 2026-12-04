@@ -14,12 +14,12 @@ import {
 import { AdminPage, ErrorState } from "@/components/admin/ui";
 import { Loading } from "@/components/shared/page-state";
 
-// E52 PR 5: revenue, costs and profit per day, week or month. Revenue counts only real (Asaas)
+// E52 PR 5: revenue, costs and profit per day, week or month. Revenue counts only real (Stripe live mode)
 // payments; until they exist it reads "Sem dados ainda" and profit is not computed, while the
 // costs still show. Costs are billed in dollars; reais are an estimate at the configured rate.
 
 const NO_REVENUE =
-  "Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado. Pagamentos de teste não contam como receita.";
+  "Sem dados ainda: os pagamentos reais começam quando a Stripe for ligada em modo real. Pagamentos de teste não contam como receita.";
 
 export default function RevenuePage() {
   const { period, data, error, load, choose } = useTrends();
@@ -54,7 +54,7 @@ export default function RevenuePage() {
                 note={
                   data.revenue
                     ? `Bruta ${formats.brl(latest(data.revenue.gross))}, reembolsos ${formats.brl(latest(data.revenue.refunds))}`
-                    : "Asaas ainda não ligado"
+                    : "Stripe ainda não ligada em modo real"
                 }
               />
               <Tile

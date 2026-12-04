@@ -21,8 +21,9 @@
 // - Vercel: Hobby limits to verify (vercel.com/docs/limits could not be read on 2026-12-04);
 //   no reader yet.
 // - Domains: the managed domains (E51) from `domain_orders`; their price is what was paid.
-// - Payments (Asaas): a stub until Asaas is on (PAYMENTS_MODE=asaas). Stub payments are tests and
-//   are never shown.
+// - Payments (Stripe, E53): only real payments (livemode) once Stripe runs live
+//   (PAYMENTS_MODE=stripe with a live key and STRIPE_LIVE=on). Test and stub payments are never
+//   shown.
 
 export const MB = 1024 ** 2;
 export const GB = 1024 ** 3;
@@ -38,7 +39,7 @@ export type ServiceId =
   | "resend"
   | "vercel"
   | "domains"
-  | "asaas";
+  | "stripe";
 export type MetricUnit = "usd" | "bytes" | "count";
 
 export interface MetricConfig {
@@ -55,7 +56,7 @@ export interface MetricConfig {
   /** The limit comes from the AI budget in the environment, not from here. */
   limitFrom?: "aiBudget";
   /** A setting the metric needs (a read-only token); without it the panel says so. */
-  needs?: "cloudflare_analytics" | "asaas";
+  needs?: "cloudflare_analytics" | "stripe_live";
 }
 
 export interface ServiceConfig {
@@ -313,15 +314,15 @@ export const services: ServiceConfig[] = [
     ],
   },
   {
-    id: "asaas",
-    name: "Pagamentos (Asaas)",
+    id: "stripe",
+    name: "Pagamentos (Stripe)",
     plan: "Ainda não ligado",
     checkedOn: null,
     metrics: [
       {
         key: "payments_received",
-        needs: "asaas",
-        label: "Pagamentos aprovados no mês",
+        needs: "stripe_live",
+        label: "Pagamentos reais aprovados no mês",
         unit: "count",
         limit: null,
         period: "month",

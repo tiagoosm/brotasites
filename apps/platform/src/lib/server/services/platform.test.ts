@@ -10,6 +10,17 @@ import {
 import { collectorsFromEnv, saoPauloRange } from "./run";
 import type { UsageReaders } from "./types";
 
+// A live Stripe setup, as production runs it (the key is built here so no scanner reads a key).
+const LIVE = {
+  PAYMENTS_MODE: "stripe",
+  STRIPE_SECRET_KEY: ["sk", "live", "e2e0000000000000"].join("_"),
+  STRIPE_WEBHOOK_SECRET: "whsec_unitFakeSecretNeverCalled",
+  STRIPE_LIVE: "on",
+  VERCEL_ENV: "production",
+};
+const TEST_KEYS = { ...LIVE, STRIPE_SECRET_KEY: ["sk", "test", "e2e0000000000000"].join("_") };
+
+
 const DAY = "2026-12-04";
 
 function readers(overrides: Partial<UsageReaders> = {}): UsageReaders {
@@ -20,7 +31,7 @@ function readers(overrides: Partial<UsageReaders> = {}): UsageReaders {
     jobsOnDay: async () => ({ runs: 7, failures: 2 }),
     alertEmailsOnDay: async () => 3,
     domainUsage: async () => ({ active: 4, monthUsd: 21.5, unpriced: 0, alerts: 1 }),
-    asaasPaidInMonth: async () => 5,
+    stripeLivePaidInMonth: async () => 5,
     save: vi.fn(async () => {}),
     ...overrides,
   };
@@ -75,22 +86,22 @@ describe("platform collectors (E52 PR 4)", () => {
     expect(rows("alerts_open").value).toBe(1);
   });
 
-  it("never shows payments while Asaas is off, stub included", async () => {
-    const asaasPaidInMonth = vi.fn(async () => 9);
-    for (const env of [{}, { PAYMENTS_MODE: "stub" }]) {
-      const result = await paymentsCollector(readers({ asaasPaidInMonth }), env).collect(DAY);
+  it("never shows payments until Stripe runs live: off, stub and test keys included", async () => {
+    const stripeLivePaidInMonth = vi.fn(async () => 9);
+    for (const env of [{}, { PAYMENTS_MODE: "stub" }, TEST_KEYS, { ...LIVE, STRIPE_LIVE: "" }]) {
+      const result = await paymentsCollector(readers({ stripeLivePaidInMonth }), env).collect(DAY);
       expect(result.snapshots).toEqual([]);
       expect(result.missing).toEqual([{ metric: "payments_received", reason: "not_configured" }]);
     }
-    expect(asaasPaidInMonth).not.toHaveBeenCalled();
+    expect(stripeLivePaidInMonth).not.toHaveBeenCalled();
   });
 
-  it("counts the month's paid Asaas payments once Asaas is on", async () => {
-    const result = await paymentsCollector(readers(), { PAYMENTS_MODE: "asaas" }).collect(DAY);
+  it("counts the month's real Stripe payments once Stripe runs live", async () => {
+    const result = await paymentsCollector(readers(), LIVE).collect(DAY);
     expect(
       byMetric(result.snapshots.filter((row) => row.day === DAY))("payments_received"),
     ).toMatchObject({
-      service: "asaas",
+      service: "stripe",
       value: 5,
       quality: "real",
     });
@@ -131,7 +142,7 @@ describe("platform collectors (E52 PR 4)", () => {
       "resend",
       "vercel",
       "domains",
-      "asaas",
+      "stripe",
     ]);
   });
 });

@@ -24,3 +24,10 @@ export function stripeEnv(env: Record<string, string | undefined> = process.env)
   if (invalid.length > 0) return { ok: false, invalid };
   return { ok: true, secretKey, webhookSecret, livemode };
 }
+
+/** Whether payments are real: Stripe is the provider and its live key is accepted (E53 PR 4). */
+export function stripeLive(env: Record<string, string | undefined> = process.env): boolean {
+  if (env.PAYMENTS_MODE !== "stripe") return false;
+  const stripe = stripeEnv(env);
+  return stripe.ok && stripe.livemode;
+}

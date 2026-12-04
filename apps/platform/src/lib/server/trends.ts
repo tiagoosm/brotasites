@@ -1,3 +1,4 @@
+import { stripeLive } from "@/lib/payments/stripe-env";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { limits } from "@/config/limits";
 import { type ServiceId, serviceConfig } from "@/config/services";
@@ -22,7 +23,7 @@ export type { TrendSeries, TrendsAnswer };
 // E52 PR 5: the rows behind "Receita e lucro", "Qualidade" and the funnel's trends. Each source
 // is read on its own: one that fails is named in `unreadable` and its series is all null, never
 // zeros. A source that hits the reading limit marks its series "estimado". Revenue counts only
-// real (Asaas) payments; test (stub) payments are never read here.
+// real payments: Stripe's live mode (livemode = true); test and stub payments are never read here.
 
 /** Rows read per source at most; past it the series is marked as an estimate. */
 export const TREND_ROW_LIMIT = 10_000;
@@ -33,9 +34,9 @@ interface Read<T> {
 }
 
 export interface TrendSources {
-  /** Asaas payments paid in the window (a refunded one was paid too). */
+  /** Real Stripe payments paid in the window (a refunded one was paid too). */
   payments(since: string): Promise<Read<{ at: string; cents: number }>>;
-  /** Refunds of Asaas payments, by the day they were made. */
+  /** Refunds of real Stripe payments, by the day they were made. */
   refunds(since: string): Promise<Read<{ at: string; cents: number }>>;
   aiSpend(firstDay: string): Promise<Read<{ day: string; usd: number }>>;
   serviceCosts(
@@ -139,7 +140,7 @@ export async function loadTrends(
   const enabled =
     payments !== null &&
     refunds !== null &&
-    (options.env.PAYMENTS_MODE === "asaas" || payments.rows.length > 0);
+    (stripeLive(options.env) || payments.rows.length > 0);
   const revenueRows =
     enabled && payments && refunds
       ? revenueBy(list, {
@@ -309,7 +310,8 @@ export function supabaseTrendSources(db: SupabaseClient): TrendSources {
           db
             .from("payments")
             .select("id, amount_cents, paid_at")
-            .eq("provider", "asaas")
+            .eq("provider", "stripe")
+            .eq("livemode", true)
             .in("status", ["paid", "refunded"])
             .gte("paid_at", since)
             .order("id")
@@ -322,9 +324,10 @@ export function supabaseTrendSources(db: SupabaseClient): TrendSources {
         (from, to) =>
           db
             .from("refund_requests")
-            .select("id, amount_cents, resolved_at, payments!inner(provider)")
+            .select("id, amount_cents, resolved_at, payments!inner(provider, livemode)")
             .eq("status", "refunded")
-            .eq("payments.provider", "asaas")
+            .eq("payments.provider", "stripe")
+            .eq("payments.livemode", true)
             .gte("resolved_at", since)
             .order("id")
             .range(from, to),
