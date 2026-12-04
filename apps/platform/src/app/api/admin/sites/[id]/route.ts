@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminJobs } from "@/lib/job-failures";
+import { stripeEnv } from "@/lib/payments/stripe-env";
 import { releasePlan } from "@/lib/release-review";
 import { jobStepLabels, retryPlan } from "@/lib/retry-job";
 import { isUuid, requireAdmin } from "@/lib/server/admin";
@@ -98,6 +99,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     : [];
   const config = Array.isArray(site.site_configs) ? site.site_configs[0] : site.site_configs;
   const { site_configs: _, owner_id: __, ...row } = site;
+  const stripe = stripeEnv();
   return NextResponse.json(
     {
       site: row,
@@ -111,11 +113,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       payments: payments.data ?? [],
       takedowns: takedowns.data ?? [],
       refunds: (refunds.data ?? []).map(({ payments: paid, ...refund }) => {
-        // E53 PR 4: whether "Reembolsar na Stripe" applies (the server checks again on click).
+        // E53 PR 4: whether "Reembolsar na Stripe" applies (the server checks again on click). A
+        // payment of the other Stripe mode (test versus live key) cannot be refunded from here,
+        // so it is shown as one to return another way.
         const payment = (Array.isArray(paid) ? paid[0] : paid) as Record<string, unknown> | null;
+        const provider = (payment?.provider as string | undefined) ?? null;
+        const sameMode = stripe.ok && (payment?.livemode === true) === stripe.livemode;
         return {
           ...refund,
-          provider: (payment?.provider as string | undefined) ?? null,
+          provider: provider === "stripe" && !sameMode ? "stripe_other_mode" : provider,
           method: (payment?.method as string | null | undefined) ?? null,
           paid_at: (payment?.paid_at as string | null | undefined) ?? null,
         };

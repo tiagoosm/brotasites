@@ -137,6 +137,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       p_request_id: requestId,
       p_admin_id: admin.userId,
       p_note: note || null,
+      p_via: "manual",
     });
     if (error) {
       const [status, message] = takedownError(error.message);

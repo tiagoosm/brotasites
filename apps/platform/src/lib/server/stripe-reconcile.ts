@@ -17,6 +17,7 @@ export type ReconcileProblem =
   | "paid_not_recorded"
   | "refund_not_recorded"
   | "refund_missing"
+  | "partial_refund"
   | "amount_mismatch";
 
 export interface ReconcileRow {
@@ -25,6 +26,8 @@ export interface ReconcileRow {
   amountCents: number;
   sessionId: string | null;
   paymentIntentId: string | null;
+  /** How its refund was recorded: through Stripe, or by hand (money returned another way). */
+  refundVia: "stripe" | "manual" | null;
 }
 
 export interface ReconcileDeps {
@@ -65,7 +68,15 @@ async function check(
   if (!charge) return "skip";
   if (charge.amount !== row.amountCents) return "amount_mismatch";
   if (row.status === "paid" && charge.amountRefunded >= charge.amount) return "refund_not_recorded";
-  if (row.status === "refunded" && charge.amountRefunded < charge.amount) return "refund_missing";
+  if (row.status === "paid" && charge.amountRefunded > 0) return "partial_refund";
+  // Money returned another way (a Pix past Stripe's 90 days) is not missing at Stripe.
+  if (
+    row.status === "refunded" &&
+    row.refundVia !== "manual" &&
+    charge.amountRefunded < charge.amount
+  ) {
+    return "refund_missing";
+  }
   return null;
 }
 
@@ -95,6 +106,11 @@ export async function reconcileStripe(
   return { checked: checked.length, failed, found, ...saved };
 }
 
+function refundVia(value: unknown): ReconcileRow["refundVia"] {
+  const one = (Array.isArray(value) ? value[0] : value) as { via?: unknown } | null | undefined;
+  return one?.via === "stripe" || one?.via === "manual" ? one.via : null;
+}
+
 /** The real dependencies: the payments table, Stripe's API and the service-only RPC. */
 export function reconcileDeps(stripe: Stripe): ReconcileDeps | null {
   const db = getAdminSupabase();
@@ -103,7 +119,9 @@ export function reconcileDeps(stripe: Stripe): ReconcileDeps | null {
     async listPayments(livemode, since) {
       const { data, error } = await db
         .from("payments")
-        .select("id, status, amount_cents, stripe_session_id, stripe_payment_intent_id")
+        .select(
+          "id, status, amount_cents, stripe_session_id, stripe_payment_intent_id, refund_requests(via)",
+        )
         .eq("provider", "stripe")
         .eq("livemode", livemode)
         .in("status", ["pending", "paid", "refunded"])
@@ -117,6 +135,7 @@ export function reconcileDeps(stripe: Stripe): ReconcileDeps | null {
         amountCents: Number(row.amount_cents),
         sessionId: (row.stripe_session_id as string | null) ?? null,
         paymentIntentId: (row.stripe_payment_intent_id as string | null) ?? null,
+        refundVia: refundVia(row.refund_requests),
       }));
     },
     async retrieveSession(sessionId) {

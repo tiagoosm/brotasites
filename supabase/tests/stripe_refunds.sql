@@ -105,6 +105,41 @@ begin
   select count(*) into n from public.refund_requests where payment_id = payment;
   if n <> 1 then raise exception 'FAIL: % refund rows', n; end if;
 
+  -- The team records the refund Stripe's webhook closed first: its decision and note are kept,
+  -- the client is not told twice, and how it went back stays 'stripe'.
+  other := gen_random_uuid();
+  insert into public.payments (id, site_id, purpose, provider, status, plan, amount_cents)
+    select other, site_a, purpose, 'stripe', 'refunded', plan, amount_cents
+    from public.payments where id = payment;
+  insert into public.refund_requests (site_id, payment_id, owner_id, amount_cents, status, resolved_at, via)
+    values (site_a, other, a, 29700, 'refunded', now(), 'stripe')
+    returning id into other;
+  result := public.server_refund_done(other, team, 'Reembolso na Stripe: re_test_x', 'stripe');
+  if (result ->> 'changed')::boolean then raise exception 'FAIL: a webhook-closed refund changed again'; end if;
+  if (select resolved_by from public.refund_requests where id = other) <> team
+     or (select note from public.refund_requests where id = other) <> 'Reembolso na Stripe: re_test_x' then
+    raise exception 'FAIL: the team''s record not kept on a webhook-closed refund';
+  end if;
+  select count(*) into n from public.admin_decisions where admin_id = team and action = 'refund_done';
+  if n <> 1 then raise exception 'FAIL: % refund decisions', n; end if;
+  select count(*) into n from public.notifications where user_id = a and kind = 'refund_done';
+  if n <> 1 then raise exception 'FAIL: client told twice (% notices)', n; end if;
+  result := public.server_refund_done(other, team, null, 'manual');
+  if (select via from public.refund_requests where id = other) <> 'stripe' then
+    raise exception 'FAIL: how it went back was overwritten';
+  end if;
+  select count(*) into n from public.admin_decisions where admin_id = team and action = 'refund_done';
+  if n <> 1 then raise exception 'FAIL: a repeat wrote another decision'; end if;
+  begin
+    perform public.server_refund_done(other, team, null, 'cash');
+    raise exception 'FAIL: an unknown via was accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'bad_via' then raise; end if;
+  end;
+  if (select via from public.refund_requests where payment_id = payment) <> 'stripe' then
+    raise exception 'FAIL: the dashboard refund is not marked as through Stripe';
+  end if;
+
   -- The reconciliation: a finding opens once, stays open while seen, closes when a run that
   -- checked its payment no longer finds it, and a run that did not check it leaves it alone.
   other := gen_random_uuid();
@@ -122,6 +157,14 @@ begin
   if n <> 2 then raise exception 'FAIL: % open findings after a partial run', n; end if;
   result := public.server_stripe_reconcile_save(array[payment, other], '[]'::jsonb);
   if (result ->> 'resolved')::int <> 2 then raise exception 'FAIL: findings not resolved (%)', result; end if;
+  -- A finding not seen for a week (its payment no longer checked) closes too.
+  result := public.server_stripe_reconcile_save(array[payment],
+    jsonb_build_array(jsonb_build_object('payment_id', payment, 'problem', 'partial_refund')));
+  update public.stripe_reconciliation set last_seen_at = now() - interval '8 days'
+    where payment_id = payment and resolved_at is null;
+  perform public.server_stripe_reconcile_save('{}', '[]'::jsonb);
+  select count(*) into n from public.stripe_reconciliation where resolved_at is null;
+  if n <> 0 then raise exception 'FAIL: a stale finding stayed open'; end if;
   begin
     insert into public.stripe_reconciliation (payment_id, problem) values (payment, 'whatever');
     raise exception 'FAIL: an unknown problem was accepted';

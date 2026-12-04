@@ -11,6 +11,64 @@
 alter table public.refund_requests drop constraint refund_requests_kind_check;
 alter table public.refund_requests
   add constraint refund_requests_kind_check check (kind in ('withdrawal', 'team'));
+-- How the money went back: through Stripe, or another way recorded by hand (a Pix past
+-- Stripe's 90 days). The reconciliation never asks Stripe for a refund made by hand.
+alter table public.refund_requests
+  add column via text check (via in ('stripe', 'manual'));
+
+-- The team records a refund: by hand ('manual') or after Stripe accepted it ('stripe'). When
+-- Stripe's webhook closed the request first, the team's decision and note are still written
+-- (the client is not told twice).
+drop function public.server_refund_done(uuid, uuid, text);
+create function public.server_refund_done(
+  p_request_id uuid,
+  p_admin_id uuid,
+  p_note text default null,
+  p_via text default 'manual'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  request public.refund_requests%rowtype;
+  site_status text;
+  clean_note text := nullif(trim(coalesce(p_note, '')), '');
+begin
+  if not exists (select 1 from public.admins where user_id = p_admin_id) then
+    raise exception 'not_admin';
+  end if;
+  if p_via not in ('stripe', 'manual') then raise exception 'bad_via'; end if;
+  select * into request from public.refund_requests where id = p_request_id for update;
+  if not found then raise exception 'not_found'; end if;
+  if request.status = 'refunded' and request.resolved_by is not null then
+    return jsonb_build_object('requestId', request.id, 'status', 'refunded', 'changed', false);
+  end if;
+  update public.refund_requests
+    set status = 'refunded', resolved_at = coalesce(resolved_at, now()), resolved_by = p_admin_id,
+        note = coalesce(clean_note, note), via = coalesce(via, p_via)
+    where id = request.id;
+  update public.payments set status = 'refunded' where id = request.payment_id;
+  if request.site_id is not null then
+    select status into site_status from public.sites where id = request.site_id;
+    insert into public.admin_decisions (site_id, admin_id, action, note, from_status, to_status)
+      values (request.site_id, p_admin_id, 'refund_done', clean_note,
+              coalesce(site_status, 'deleted'), coalesce(site_status, 'deleted'));
+  end if;
+  -- Already refunded by Stripe's webhook: the client was told then.
+  if request.status = 'refunded' then
+    return jsonb_build_object('requestId', request.id, 'status', 'refunded', 'changed', false);
+  end if;
+  if request.owner_id is not null then
+    perform private.notify(request.owner_id,
+      (select id from public.sites where id = request.site_id), 'refund_done');
+  end if;
+  return jsonb_build_object('requestId', request.id, 'status', 'refunded', 'changed', true);
+end;
+$$;
+revoke execute on function public.server_refund_done(uuid, uuid, text, text) from public, anon, authenticated;
+grant execute on function public.server_refund_done(uuid, uuid, text, text) to service_role;
 
 -- 2. Disputes: how they ended -------------------------------------------------------------------
 
@@ -57,7 +115,7 @@ begin
   update public.payments set status = 'refunded' where id = payment.id;
   select owner_id into owner from public.sites where id = payment.site_id;
   update public.refund_requests
-    set status = 'refunded', resolved_at = now(),
+    set status = 'refunded', resolved_at = now(), via = coalesce(via, 'stripe'),
         note = coalesce(note, 'Reembolso confirmado pela Stripe.')
     where payment_id = payment.id and status = 'requested'
     returning id into open_request;
@@ -65,9 +123,9 @@ begin
      and not exists (select 1 from public.refund_requests where payment_id = payment.id) then
     -- Refunded in Stripe's dashboard, with no withdrawal: recorded, and the team decides.
     insert into public.refund_requests
-      (site_id, payment_id, owner_id, kind, amount_cents, status, resolved_at, note)
+      (site_id, payment_id, owner_id, kind, amount_cents, status, resolved_at, note, via)
       values (payment.site_id, payment.id, owner, 'team', payment.amount_cents, 'refunded', now(),
-              'Reembolso feito no painel da Stripe.');
+              'Reembolso feito no painel da Stripe.', 'stripe');
     if payment.site_id is not null then
       perform private.notify_team(payment.site_id, 'team_payment_refunded');
     end if;
@@ -156,7 +214,8 @@ create table public.stripe_reconciliation (
   id uuid primary key default gen_random_uuid(),
   payment_id uuid not null references public.payments (id) on delete cascade,
   problem text not null check (problem in (
-    'paid_not_recorded', 'refund_not_recorded', 'refund_missing', 'amount_mismatch'
+    'paid_not_recorded', 'refund_not_recorded', 'refund_missing', 'partial_refund',
+    'amount_mismatch'
   )),
   found_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
@@ -172,7 +231,9 @@ grant all on public.stripe_reconciliation to service_role;
 
 -- Saves one run: p_found is [{payment_id, problem}] for the payments in p_checked. A finding no
 -- longer seen for a checked payment is resolved; findings of payments not checked stay as they
--- are (a run that read fewer payments never closes what it did not look at).
+-- are (a run that read fewer payments never closes what it did not look at), until a week
+-- without being seen (the payment left the window, or Stripe never answered for it): then it
+-- closes too, so "Hoje" never keeps an alert nobody can clear.
 create function public.server_stripe_reconcile_save(p_checked uuid[], p_found jsonb)
 returns jsonb
 language plpgsql
@@ -189,9 +250,11 @@ begin
       where payment_id = (item ->> 'payment_id')::uuid and problem = item ->> 'problem'
         and resolved_at is null;
     if not found then
+      -- Two runs at once: the second finds the first's row and adds nothing.
       insert into public.stripe_reconciliation (payment_id, problem)
-        values ((item ->> 'payment_id')::uuid, item ->> 'problem');
-      opened := opened + 1;
+        values ((item ->> 'payment_id')::uuid, item ->> 'problem')
+        on conflict (payment_id, problem) where resolved_at is null do nothing;
+      if found then opened := opened + 1; end if;
     end if;
   end loop;
   update public.stripe_reconciliation r
@@ -203,6 +266,9 @@ begin
         where (f ->> 'payment_id')::uuid = r.payment_id and f ->> 'problem' = r.problem
       );
   get diagnostics closed = row_count;
+  update public.stripe_reconciliation
+    set resolved_at = now()
+    where resolved_at is null and last_seen_at < now() - interval '7 days';
   return jsonb_build_object('opened', opened, 'resolved', closed);
 end;
 $$;

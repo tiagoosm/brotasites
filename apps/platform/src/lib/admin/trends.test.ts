@@ -152,7 +152,7 @@ describe("revenueBy", () => {
   it("is null until real payments exist", () => {
     expect(revenueBy(days, { enabled: false, payments: [], refunds: [] })).toBeNull();
   });
-  it("counts paid and refunded Asaas payments as gross and the refunds apart", () => {
+  it("counts paid and refunded live Stripe payments as gross and the refunds apart", () => {
     const answer = revenueBy(days, {
       enabled: true,
       payments: [

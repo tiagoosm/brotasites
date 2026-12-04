@@ -15,6 +15,7 @@ function row(overrides: Partial<ReconcileRow> = {}): ReconcileRow {
     amountCents: 29700,
     sessionId: "cs_test_1",
     paymentIntentId: "pi_test_1",
+    refundVia: null,
     ...overrides,
   };
 }
@@ -77,6 +78,22 @@ describe("reconcileStripe", () => {
     });
     expect((await reconcileStripe(d, { now, livemode: false })).found).toEqual([
       { payment_id: "p-1", problem: "refund_missing" },
+    ]);
+  });
+
+  it("a refund the team made another way (recorded by hand) is not flagged as missing", async () => {
+    const d = deps([row({ status: "refunded", refundVia: "manual" })], {
+      retrieveCharge: vi.fn(async () => ({ amount: 29700, amountRefunded: 0 })),
+    });
+    expect((await reconcileStripe(d, { now, livemode: false })).found).toEqual([]);
+  });
+
+  it("a partial refund at Stripe on a paid payment is a finding", async () => {
+    const d = deps([row()], {
+      retrieveCharge: vi.fn(async () => ({ amount: 29700, amountRefunded: 10000 })),
+    });
+    expect((await reconcileStripe(d, { now, livemode: false })).found).toEqual([
+      { payment_id: "p-1", problem: "partial_refund" },
     ]);
   });
 

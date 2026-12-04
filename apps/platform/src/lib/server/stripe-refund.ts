@@ -23,6 +23,12 @@ export interface RefundRequestRow {
   paidAt: string | null;
 }
 
+/**
+ * Why Stripe made no refund: "uncertain" (no answer, a timeout, the same key in use: the refund
+ * may exist), "refused" (Stripe said no) or "already_refunded" (refunded before, in its dashboard).
+ */
+export type RefusalKind = "uncertain" | "refused" | "already_refunded";
+
 export type RefundState = "pending" | "requires_action" | "succeeded" | "failed" | "canceled";
 
 export interface RefundDeps {
@@ -32,7 +38,7 @@ export interface RefundDeps {
     amountCents: number;
     requestId: string;
     idempotencyKey: string;
-  }): Promise<{ id: string; status: RefundState | string }>;
+  }): Promise<{ id: string; status: RefundState | string } | { refused: RefusalKind }>;
   markRefunded(requestId: string, adminId: string, note: string): Promise<{ changed: boolean }>;
 }
 
@@ -46,8 +52,8 @@ export const refundErrors = {
   pixTooOld: `A Stripe só devolve um Pix até ${PIX_REFUND_DAYS} dias depois do pagamento. Devolva por transferência e use “Marcar como devolvido”.`,
   refused:
     "A Stripe recusou o reembolso. Nada foi devolvido; confira o pagamento no painel da Stripe.",
-  unavailable:
-    "A Stripe não respondeu. Nada foi registrado; tente de novo em alguns minutos (o reembolso nunca sai em dobro).",
+  uncertain:
+    "A Stripe não confirmou a tempo: o reembolso pode ter sido feito. Antes de devolver de outro jeito, confira o pagamento no painel da Stripe; tentar de novo aqui nunca devolve em dobro.",
   notRecorded:
     "A Stripe recebeu o reembolso, mas não foi possível registrá-lo aqui. Tente de novo: o reembolso não sai em dobro.",
 } as const;
@@ -84,17 +90,35 @@ export async function refundOnStripe(
     }
   }
 
-  let refund: { id: string; status: string };
+  let answer: Awaited<ReturnType<RefundDeps["createRefund"]>>;
   try {
-    refund = await deps.createRefund({
+    answer = await deps.createRefund({
       paymentIntentId: request.paymentIntentId,
       amountCents: request.amountCents,
       requestId: request.id,
       idempotencyKey: `refund-request-${request.id}`,
     });
   } catch {
-    return { ok: false, status: 502, error: refundErrors.unavailable };
+    return { ok: false, status: 502, error: refundErrors.uncertain };
   }
+  if ("refused" in answer) {
+    if (answer.refused === "already_refunded") {
+      // The money already went back through Stripe: record it, never refund again.
+      try {
+        const { changed } = await deps.markRefunded(
+          request.id,
+          input.adminId,
+          "Já estava reembolsado na Stripe.",
+        );
+        return { ok: true, refundId: null, state: "already", changed };
+      } catch {
+        return { ok: false, status: 503, error: refundErrors.notRecorded };
+      }
+    }
+    const error = answer.refused === "refused" ? refundErrors.refused : refundErrors.uncertain;
+    return { ok: false, status: 502, error };
+  }
+  const refund = answer;
   if (!ACCEPTED.has(refund.status)) {
     return { ok: false, status: 502, error: refundErrors.refused };
   }
@@ -108,6 +132,18 @@ export async function refundOnStripe(
   } catch {
     return { ok: false, status: 503, error: refundErrors.notRecorded };
   }
+}
+
+/** Reads only Stripe's error type and code, never its message. */
+export function refusalKind(caught: unknown): RefusalKind {
+  const error = (caught ?? {}) as { type?: unknown; code?: unknown };
+  if (error.code === "charge_already_refunded") return "already_refunded";
+  if (error.code === "idempotency_key_in_use") return "uncertain";
+  if (error.type === "StripeInvalidRequestError" || error.type === "StripeCardError") {
+    return "refused";
+  }
+  // Connection, rate limit, Stripe's own 5xx, an idempotency mismatch, anything unknown.
+  return "uncertain";
 }
 
 /** The real dependencies: the refund request and its payment, Stripe's refunds, the RPC. */
@@ -142,22 +178,27 @@ export function refundDeps(stripe: Stripe): RefundDeps | null {
       };
     },
     async createRefund({ paymentIntentId, amountCents, requestId, idempotencyKey }) {
-      const refund = await stripe.refunds.create(
-        {
-          payment_intent: paymentIntentId,
-          amount: amountCents,
-          reason: "requested_by_customer",
-          metadata: { refund_request_id: requestId },
-        },
-        { idempotencyKey },
-      );
-      return { id: refund.id, status: refund.status ?? "" };
+      try {
+        const refund = await stripe.refunds.create(
+          {
+            payment_intent: paymentIntentId,
+            amount: amountCents,
+            reason: "requested_by_customer",
+            metadata: { refund_request_id: requestId },
+          },
+          { idempotencyKey },
+        );
+        return { id: refund.id, status: refund.status ?? "" };
+      } catch (caught) {
+        return { refused: refusalKind(caught) };
+      }
     },
     async markRefunded(requestId, adminId, note) {
       const { data, error } = await db.rpc("server_refund_done", {
         p_request_id: requestId,
         p_admin_id: adminId,
         p_note: note,
+        p_via: "stripe",
       });
       if (error) throw new Error("server_refund_done failed");
       return { changed: (data as { changed?: boolean } | null)?.changed !== false };

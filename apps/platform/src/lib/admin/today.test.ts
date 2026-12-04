@@ -178,7 +178,8 @@ describe("Stripe lines (E53 PR 2)", () => {
     for (const [problem, words] of [
       ["paid_not_recorded", /pago na Stripe/],
       ["refund_not_recorded", /reembolsado na Stripe/],
-      ["refund_missing", /não foi devolvido/],
+      ["refund_missing", /não mostra o reembolso inteiro/],
+      ["partial_refund", /reembolso parcial/],
       ["amount_mismatch", /valor/],
     ] as const) {
       const item = reconcileItem({
@@ -198,6 +199,8 @@ describe("Stripe lines (E53 PR 2)", () => {
       });
       expect(item.title).toContain("padaria-do-ze");
       expect(item.context).toMatch(words);
+      // Never tells the team to refund outright: a second refund could pay the client twice.
+      expect(item.context).not.toMatch(/devolva/i);
     }
   });
 

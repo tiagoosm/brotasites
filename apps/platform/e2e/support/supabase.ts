@@ -1579,14 +1579,14 @@ export function emptyServices(): Record<string, unknown> {
         ],
       },
       {
-        id: "asaas",
-        name: "Pagamentos (Asaas)",
+        id: "stripe",
+        name: "Pagamentos (Stripe)",
         plan: "Ainda não ligado",
         checkedOn: null,
         metrics: [
           metric(
             "payments_received",
-            "Pagamentos aprovados no mês",
+            "Pagamentos reais aprovados no mês",
             "count",
             "month",
             "not_configured",
@@ -1599,7 +1599,7 @@ export function emptyServices(): Record<string, unknown> {
 
 /**
  * E52 PR 5: trends with test payments only (revenue "Sem dados ainda", no profit), a little AI
- * cost and one published site today. Pass `revenue` to show real (Asaas) money.
+ * cost and one published site today. Pass `revenue` to show real (Stripe live) money.
  */
 export function sampleTrends(
   period: string,

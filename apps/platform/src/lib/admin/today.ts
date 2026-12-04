@@ -159,7 +159,9 @@ const RECONCILE_PROBLEMS: Record<string, string> = {
   refund_not_recorded:
     "foi reembolsado na Stripe, mas segue pago aqui. Reenvie o evento charge.refunded pelo painel da Stripe.",
   refund_missing:
-    "está devolvido aqui, mas não foi devolvido por inteiro na Stripe (reembolso que falhou?). Confira e devolva ao cliente.",
+    "está devolvido aqui, mas a Stripe não mostra o reembolso inteiro (um reembolso que falhou?). Confira no painel da Stripe antes de qualquer nova devolução.",
+  partial_refund:
+    "teve um reembolso parcial na Stripe e segue pago aqui. Confira no painel da Stripe o que foi devolvido.",
   amount_mismatch: "tem um valor diferente do que a Stripe cobrou. Confira o pagamento.",
 };
 

@@ -5,6 +5,7 @@ import {
   type RefundRequestRow,
   refundErrors,
   refundOnStripe,
+  refusalKind,
 } from "./stripe-refund";
 
 const requestId = "33333333-3333-4333-8333-333333333333";
@@ -79,16 +80,50 @@ describe("refundOnStripe", () => {
     }
   });
 
-  it("Stripe not answering changes nothing and never passes its message on", async () => {
+  it("Stripe not answering is uncertain: it says to check Stripe first, never passes its message on", async () => {
     const d = deps({
       createRefund: vi.fn(async () => {
         throw new Error("Invalid API Key provided: sk_test_***");
       }),
     });
     const result = await refundOnStripe(d, input);
-    expect(result).toEqual({ ok: false, status: 502, error: refundErrors.unavailable });
+    expect(result).toEqual({ ok: false, status: 502, error: refundErrors.uncertain });
+    expect(refundErrors.uncertain).toMatch(/painel da Stripe/);
     expect(JSON.stringify(result)).not.toContain("sk_");
     expect(d.markRefunded).not.toHaveBeenCalled();
+    const busy = deps({ createRefund: vi.fn(async () => ({ refused: "uncertain" as const })) });
+    expect(await refundOnStripe(busy, input)).toEqual({
+      ok: false,
+      status: 502,
+      error: refundErrors.uncertain,
+    });
+  });
+
+  it("a request Stripe refuses outright changes nothing and says so", async () => {
+    const d = deps({ createRefund: vi.fn(async () => ({ refused: "refused" as const })) });
+    expect(await refundOnStripe(d, input)).toEqual({
+      ok: false,
+      status: 502,
+      error: refundErrors.refused,
+    });
+    expect(d.markRefunded).not.toHaveBeenCalled();
+  });
+
+  it("a charge Stripe already refunded (in its dashboard) is recorded, not refunded again", async () => {
+    const d = deps({
+      createRefund: vi.fn(async () => ({ refused: "already_refunded" as const })),
+    });
+    expect(await refundOnStripe(d, input)).toEqual({
+      ok: true,
+      refundId: null,
+      state: "already",
+      changed: true,
+    });
+    expect(d.markRefunded).toHaveBeenCalledWith(
+      requestId,
+      adminId,
+      "Já estava reembolsado na Stripe.",
+    );
   });
 
   it("an unknown request is not found", async () => {
@@ -164,5 +199,22 @@ describe("refundOnStripe", () => {
       status: 503,
       error: refundErrors.notRecorded,
     });
+  });
+});
+
+describe("refusalKind", () => {
+  it("tells an outright refusal from an uncertain answer, by type and code only", () => {
+    expect(
+      refusalKind({ type: "StripeInvalidRequestError", code: "charge_already_refunded" }),
+    ).toBe("already_refunded");
+    expect(refusalKind({ type: "StripeInvalidRequestError", code: "idempotency_key_in_use" })).toBe(
+      "uncertain",
+    );
+    expect(refusalKind({ type: "StripeInvalidRequestError", code: "resource_missing" })).toBe(
+      "refused",
+    );
+    expect(refusalKind({ type: "StripeConnectionError" })).toBe("uncertain");
+    expect(refusalKind({ type: "StripeAPIError" })).toBe("uncertain");
+    expect(refusalKind(new Error("boom"))).toBe("uncertain");
   });
 });
