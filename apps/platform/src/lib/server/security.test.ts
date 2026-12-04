@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { captchaMode, captchaTokenFor } from "./captcha";
 import { contentSecurityPolicy, isPrivatePath, isProtectedPath } from "./csp";
-import { limitKey, maskEmail, sameOrigin } from "./guard";
+import { limitKey, maskEmail, needsSameOrigin, sameOrigin } from "./guard";
 import { rulesFor, withinLimits } from "./rate-limit";
 import { signedInRecently } from "./session";
 
@@ -155,5 +155,17 @@ describe("pages and CSP", () => {
     expect(app).toContain("frame-ancestors 'none'");
     expect(app).toContain("object-src 'none'");
     expect(contentSecurityPolicy(null, env)).toContain("script-src 'self' 'unsafe-inline'");
+  });
+});
+
+describe("needsSameOrigin", () => {
+  it("guards every changing API call except the signed Stripe webhook", () => {
+    expect(needsSameOrigin("/api/payments/abc/checkout", "POST")).toBe(true);
+    expect(needsSameOrigin("/api/sites/abc/approve", "POST")).toBe(true);
+    expect(needsSameOrigin("/api/payments/stripe/webhook", "POST")).toBe(false);
+    expect(needsSameOrigin("/api/payments/stripe/webhook/x", "POST")).toBe(true);
+    expect(needsSameOrigin("/api/payments/stripe/webhooks", "POST")).toBe(true);
+    expect(needsSameOrigin("/api/sites/abc", "GET")).toBe(false);
+    expect(needsSameOrigin("/meus-sites", "POST")).toBe(false);
   });
 });
