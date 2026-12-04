@@ -27,6 +27,7 @@ describe("admin navigation", () => {
     expect(sectionOf("/admin/visao-geral")?.id).toBe("funil");
     expect(sectionOf("/admin/dominios")?.id).toBe("dominios");
     expect(sectionOf("/admin/catalogo")?.id).toBe("sistema");
+    expect(sectionOf("/admin/sistema")?.id).toBe("sistema");
   });
 
   it("opens Serviços on the usage overview, then costs and limits", () => {

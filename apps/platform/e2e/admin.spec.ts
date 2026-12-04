@@ -280,7 +280,8 @@ test("the catalog shows the metrics and records recommendations and requests", a
   await expect(variants.getByText("Recomendada")).toBeVisible();
 
   await page.getByLabel("O que falta").fill("Uma galeria em mosaico para padarias.");
-  await page.getByLabel("Seção").selectOption("galeria");
+  // exact: Sistema now has sub-tabs, whose nav is "Páginas desta seção".
+  await page.getByRole("combobox", { name: /^Seção/ }).selectOption("galeria");
   await page.getByRole("button", { name: "Registrar pedido" }).click();
   await expect(page.getByText("Pedido registrado.")).toBeVisible();
   expect(state.adminPosts.map((post) => post.body)).toEqual([

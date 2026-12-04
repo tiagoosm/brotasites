@@ -1,6 +1,7 @@
 import { families, sectionIds } from "@brotasites/schema/v1.2";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { fail } from "@/lib/server/session";
 
 // A request to the variant factory (E6): a person designs, tests and approves every new variant.
@@ -22,5 +23,10 @@ export async function POST(request: Request) {
     .from("variant_requests")
     .insert({ family, section, note, requested_by: admin.userId });
   if (error) return fail(500, error.message);
+  await recordAdminAction(admin.db, admin.userId, {
+    action: "catalog_request",
+    targetKind: "catalog",
+    detail: { family, section },
+  });
   return NextResponse.json({ ok: true });
 }

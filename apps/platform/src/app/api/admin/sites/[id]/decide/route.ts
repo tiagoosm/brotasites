@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminErrors, isUuid, requireAdmin } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { setHostingState } from "@/lib/server/hosting";
 import { triggerJob } from "@/lib/server/jobs";
 import { errors, fail } from "@/lib/server/session";
@@ -68,7 +69,17 @@ async function decideTakedown(
       const [status, message] = takedownError(error.message);
       return fail(status, message);
     }
-    await cleanUpDeletedSite(admin.db, data as DeletedAnswer);
+    const deleted = data as DeletedAnswer;
+    // Logged before the hosting cleanup: the deletion happened even if the cleanup throws.
+    if (!deleted.already) {
+      await recordAdminAction(admin.db, admin.userId, {
+        action: "site_takedown",
+        targetKind: "site",
+        targetId: siteId,
+        detail: { step: action },
+      });
+    }
+    await cleanUpDeletedSite(admin.db, deleted);
     return NextResponse.json({ status: "deleted" });
   }
   const days = typeof body.days === "number" && Number.isInteger(body.days) ? body.days : 7;
@@ -95,6 +106,14 @@ async function decideTakedown(
     return fail(status, message);
   }
   const answer = data as TakedownAnswer;
+  if (answer.changed !== false) {
+    await recordAdminAction(admin.db, admin.userId, {
+      action: "site_takedown",
+      targetKind: "site",
+      targetId: siteId,
+      detail: { step: action },
+    });
+  }
   const hosting = action === "cancel_deletion" ? "none" : await syncHosting(answer);
   return NextResponse.json({ status: answer.status, changed: answer.changed, hosting });
 }
@@ -120,6 +139,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const [status, message] = takedownError(error.message);
       return fail(status, message);
     }
+    if ((data as { changed?: boolean } | null)?.changed !== false) {
+      await recordAdminAction(admin.db, admin.userId, {
+        action: "refund_done",
+        targetKind: "refund",
+        targetId: requestId,
+      });
+    }
     return NextResponse.json(data);
   }
   const takedown = takedownActions.find((item) => item === body?.action);
@@ -141,6 +167,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return fail(status, message);
   }
   const result = data as { status: string; jobId?: string };
+  await recordAdminAction(admin.db, admin.userId, {
+    action: "site_decide",
+    targetKind: "site",
+    targetId: id,
+    detail: { decision: action, status: result.status },
+  });
   if (result.jobId) await triggerJob(result.jobId);
   // A published site follows the decision on the sites Worker (KV), within about a minute.
   let hosting: "synced" | "not-published" | "off" | "failed" | undefined;

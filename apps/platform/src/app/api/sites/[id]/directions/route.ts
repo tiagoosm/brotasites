@@ -3,6 +3,7 @@ import { z } from "zod";
 import { extraRoundWaitSeconds, limits } from "@/config/limits";
 import { nextRoundAt } from "@/lib/limits-copy";
 import { generationClosed, generationReady } from "@/lib/server/generation";
+import { generationPaused, readPause } from "@/lib/server/generation-pause";
 import { clientIp, guardErrors, json, limitKey, readBody, refuse } from "@/lib/server/guard";
 import { triggerJob } from "@/lib/server/jobs";
 import { rulesFor, withinLimits } from "@/lib/server/rate-limit";
@@ -43,6 +44,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   const admin = getAdminSupabase();
   if (!admin) return refuse(503, guardErrors.unavailable);
+  // E52: the team paused generation. Refused before the round is counted; the answers stay.
+  // A pause that cannot be read does not block: claim_job holds the job anyway.
+  if ((await readPause(admin))?.paused) {
+    return json({ error: generationPaused.text, code: generationPaused.code }, 503);
+  }
   const { data, error } = await admin.rpc("server_request_directions", {
     p_site_id: id,
     p_user_id: owned.user.id,

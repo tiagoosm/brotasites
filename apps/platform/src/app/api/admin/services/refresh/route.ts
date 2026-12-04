@@ -1,5 +1,6 @@
 import { tooSoon } from "@/lib/admin/services";
 import { requireAdmin } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { json, refuse } from "@/lib/server/guard";
 import { collectServiceUsage } from "@/lib/server/services/run";
 import { errors, fail } from "@/lib/server/session";
@@ -22,5 +23,9 @@ export async function POST(request: Request) {
     return null;
   });
   if (!answer) return fail(503, errors.unavailable);
+  await recordAdminAction(admin.db, admin.userId, {
+    action: "services_refresh",
+    targetKind: "system",
+  });
   return json(answer);
 }

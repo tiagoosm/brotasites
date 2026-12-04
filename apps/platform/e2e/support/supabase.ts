@@ -163,6 +163,13 @@ export interface FakeState {
   /** E52 PR 5: what /api/admin/trends answers, per period; the default has test payments only. */
   trends?: (period: string) => Record<string, unknown>;
   trendsFail?: boolean;
+  /** E52 PR 6: Sistema. The pause, sources that could not be read, and the team's log. */
+  system?: {
+    paused: boolean;
+    reason: string | null;
+    unreadable?: string[];
+    audit?: Record<string, unknown>[];
+  };
   /** E52: the status "Atualizar agora" answers (200 by default; 429 is "too_soon"). */
   servicesRefresh?: number;
   /** E52: side reads of Sites > "No ar" that failed. */
@@ -692,6 +699,20 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   if (request.method() === "POST") {
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     state.adminPosts.push({ path: url.pathname, body });
+    if (url.pathname === "/api/admin/system") {
+      state.system ??= { paused: false, reason: null };
+      if (
+        body.action === "pause" &&
+        (String(body.reason ?? "").trim().length < 3 || !body.confirm)
+      ) {
+        return route.fulfill(json({ error: "Pedido inválido." }, 400));
+      }
+      const paused = body.action === "pause";
+      const changed = state.system.paused !== paused;
+      state.system.paused = paused;
+      state.system.reason = paused ? String(body.reason) : null;
+      return route.fulfill(json({ paused, changed, started: !paused && changed ? 2 : 0 }));
+    }
     if (url.pathname === "/api/admin/services/refresh") {
       const status = state.servicesRefresh ?? 200;
       return route.fulfill(
@@ -1038,6 +1059,9 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   }
   if (url.pathname === "/api/admin/overview") return route.fulfill(json(overviewFor(state)));
   if (url.pathname === "/api/admin/costs") return route.fulfill(json(costsFor(state)));
+  if (url.pathname === "/api/admin/system") {
+    return route.fulfill(json(systemFor(state)));
+  }
   if (url.pathname === "/api/admin/trends") {
     if (state.trendsFail) return route.fulfill(json({ error: "Indisponível." }, 503));
     const period = url.searchParams.get("periodo") ?? "dia";
@@ -1560,5 +1584,53 @@ export function sampleTrends(
     reviewHours: real(list.map((_, i) => (i === n - 1 && !options.noApprovals ? 4 : null))),
     rate: { brlPerUsd: rate, toVerify: true },
     unreadable: options.unreadable ?? [],
+  };
+}
+
+/** E52 PR 6: what Sistema answers from the fake's state. */
+export function systemFor(state: FakeState) {
+  const system = state.system ?? { paused: false, reason: null };
+  const unreadable = new Set(system.unreadable ?? []);
+  const check = (id: string, label: string, state: string, text: string) =>
+    unreadable.has(id)
+      ? {
+          id,
+          label,
+          state: "sem_leitura",
+          text: "Não deu para ler agora. Tente atualizar daqui a pouco.",
+        }
+      : { id, label, state, text };
+  return {
+    checks: [
+      check("database", "Banco de dados", "ok", "Respondendo."),
+      check("generation", "Geração de sites", "ok", "Configurada."),
+      system.paused
+        ? check("pause", "Pausa da geração", "atencao", `Pausada. Motivo: ${system.reason}`)
+        : check("pause", "Pausa da geração", "ok", "Funcionando normalmente."),
+      check("jobs", "Fila de tarefas", "ok", "Nenhuma tarefa parada."),
+      check("payments", "Pagamentos", "atencao", "Pagamentos de teste: nada é cobrado de verdade."),
+    ],
+    pause: {
+      paused: system.paused,
+      since: system.paused ? "2026-12-04T10:00:00Z" : null,
+      by: system.paused ? "t1" : null,
+      reason: system.reason,
+      byYou: system.paused,
+    },
+    audit: unreadable.has("audit")
+      ? null
+      : (system.audit ?? [
+          {
+            id: 1,
+            at: "2026-12-04T09:00:00Z",
+            action: "site_decide",
+            label: "Decisão sobre site",
+            who: "Você",
+            targetKind: "site",
+            targetId: "s1",
+            detail: { decision: "approve" },
+            summary: "aprovado",
+          },
+        ]),
   };
 }

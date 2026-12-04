@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { retryPlan, retryRefusals } from "@/lib/retry-job";
 import { adminErrors, isUuid, requireAdmin } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { triggerJob } from "@/lib/server/jobs";
 import { errors, fail } from "@/lib/server/session";
 
@@ -62,6 +63,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     message: "Nossa equipe pediu uma nova tentativa. Estamos trabalhando no seu site.",
   });
   const started = await triggerJob(job.id as string);
+  await recordAdminAction(db, admin.userId, {
+    action: "site_retry",
+    targetKind: "site",
+    targetId: id,
+    detail: { kind: plan.kind },
+  });
   return NextResponse.json({
     jobId: job.id,
     started,

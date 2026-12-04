@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { releasePlan, releaseRefusals } from "@/lib/release-review";
 import { adminErrors, isUuid, requireAdmin } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { triggerJob } from "@/lib/server/jobs";
 import { errors, fail } from "@/lib/server/session";
 
@@ -75,5 +76,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     message: "Nossa equipe conferiu o seu site. Estamos preparando a prévia para você.",
   });
   const started = await triggerJob(job.id as string);
+  await recordAdminAction(db, admin.userId, {
+    action: "site_release",
+    targetKind: "site",
+    targetId: id,
+  });
   return NextResponse.json({ jobId: job.id, started, status: "building" });
 }
