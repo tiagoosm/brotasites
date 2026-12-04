@@ -134,11 +134,11 @@ export async function createOrReuseCheckout(
     }
     // A plan switch leaves the old payment pending: its session must not take money. Fail
     // closed: nothing new opens unless every old session is confirmed expired.
-    for (const sessionId of await deps.otherOpenSessions(payment.siteId, payment.id)) {
-      if (!sameMode(sessionId, input.livemode)) continue;
-      if ((await deps.expireSession(sessionId)) === "complete") {
-        return { ok: false, status: 409, error: checkoutErrors.otherPixWaiting };
-      }
+    if (
+      (await expireOtherCheckouts(deps, payment.siteId, payment.id, input.livemode)) ===
+      "pix_waiting"
+    ) {
+      return { ok: false, status: 409, error: checkoutErrors.otherPixWaiting };
     }
     let claim: CheckoutClaim;
     try {
@@ -175,6 +175,24 @@ export async function createOrReuseCheckout(
     // Stripe's message can name the key or the account: never passed on, never logged.
     return { ok: false, status: 503, error: checkoutErrors.unavailable };
   }
+}
+
+/**
+ * Expires the open Checkout Sessions of the site's other pending Stripe payments (the old plan's,
+ * after a plan switch), of the key's mode only. "pix_waiting" when one was already completed (a
+ * Pix or boleto waits to be paid). Throws when Stripe does not answer: the caller decides.
+ */
+export async function expireOtherCheckouts(
+  deps: Pick<CheckoutDeps, "otherOpenSessions" | "expireSession">,
+  siteId: string,
+  exceptPaymentId: string,
+  livemode: boolean,
+): Promise<"expired" | "pix_waiting"> {
+  for (const sessionId of await deps.otherOpenSessions(siteId, exceptPaymentId)) {
+    if (!sameMode(sessionId, livemode)) continue;
+    if ((await deps.expireSession(sessionId)) === "complete") return "pix_waiting";
+  }
+  return "expired";
 }
 
 /** The Stripe client, or null when the keys are missing or malformed. Server only. */

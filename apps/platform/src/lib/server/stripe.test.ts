@@ -5,6 +5,7 @@ import {
   type CheckoutPaymentRow,
   checkoutErrors,
   createOrReuseCheckout,
+  expireOtherCheckouts,
   type StripeSessionView,
 } from "./stripe";
 
@@ -263,5 +264,30 @@ describe("createOrReuseCheckout", () => {
     expect(result).toMatchObject({ ok: false, status: 503 });
     expect(JSON.stringify(result)).not.toContain("sk_test");
     expect(d.recordCheckout).not.toHaveBeenCalled();
+  });
+});
+
+describe("expireOtherCheckouts (the plan switch, in the approve route)", () => {
+  it("expires the open sessions of the site's other pending payments of the key's mode", async () => {
+    const d = deps(row());
+    d.otherOpenSessions.mockResolvedValue(["cs_test_old_plan", "cs_live_other_mode"]);
+    expect(await expireOtherCheckouts(d, siteId, paymentId, false)).toBe("expired");
+    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId);
+    expect(d.expireSession).toHaveBeenCalledTimes(1);
+    expect(d.expireSession).toHaveBeenCalledWith("cs_test_old_plan");
+  });
+
+  it("says when the old plan's Pix waits to be paid", async () => {
+    const d = deps(row());
+    d.otherOpenSessions.mockResolvedValue(["cs_test_old_pix"]);
+    d.expireSession.mockResolvedValue("complete");
+    expect(await expireOtherCheckouts(d, siteId, paymentId, false)).toBe("pix_waiting");
+  });
+
+  it("lets Stripe's failure through, so the caller decides", async () => {
+    const d = deps(row());
+    d.otherOpenSessions.mockResolvedValue(["cs_test_old_plan"]);
+    d.expireSession.mockRejectedValue(new Error("down"));
+    await expect(expireOtherCheckouts(d, siteId, paymentId, false)).rejects.toThrow("down");
   });
 });
