@@ -33,4 +33,11 @@ describe("missingText", () => {
     expect(missingText("no_data")).toMatch(/Ainda sem coleta/);
     expect(missingText("unreadable")).toMatch(/Não foi possível ler/);
   });
+
+  it("says payments wait for Asaas, never the Cloudflare token", () => {
+    expect(missingText("not_configured", "asaas")).toBe(
+      "Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado.",
+    );
+    expect(missingText("not_configured", "cloudflare")).toMatch(/Cloudflare/);
+  });
 });

@@ -28,6 +28,14 @@ export interface UsageReaders {
   supabaseUsage(): Promise<{ dbBytes: number; storageBytes: number; mau: number }>;
   /** Client custom domains on Cloudflare for SaaS (every row but removed ones). */
   customHostnames(): Promise<number>;
+  /** Jobs created on that São Paulo day, and how many of them failed. */
+  jobsOnDay(day: string): Promise<{ runs: number; failures: number }>;
+  /** Alert emails sent to the team on that São Paulo day (admin_alert_emails). */
+  alertEmailsOnDay(day: string): Promise<number>;
+  /** Managed domains on the air, the USD registered in that day's month, orders with an alert. */
+  domainUsage(day: string): Promise<{ active: number; monthUsd: number; alerts: number }>;
+  /** Paid Asaas payments in that day's month (never stub ones). */
+  asaasPaidInMonth(day: string): Promise<number>;
   /** Values overwrite; gaps never replace a value of the same day. */
   save(rows: UsageSnapshot[], gaps: UsageGap[]): Promise<void>;
 }

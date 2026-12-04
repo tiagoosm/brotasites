@@ -3,6 +3,13 @@ import type { ServiceId } from "@/config/services";
 import { saoPauloDay, type UsageGap, type UsageSnapshot } from "@/lib/admin/services";
 import { aiCollector } from "./ai";
 import { cloudflareCollector } from "./cloudflare";
+import {
+  domainsCollector,
+  jobsCollector,
+  paymentsCollector,
+  resendCollector,
+  vercelCollector,
+} from "./platform";
 import { supabaseCollector } from "./supabase";
 import type { Log, Missing, ServiceCollector, UsageReaders } from "./types";
 
@@ -47,6 +54,16 @@ export async function runServiceCollection(
   return { saved: rows.length, missing, failed };
 }
 
+/**
+ * From the start of São Paulo day `first` to the end of São Paulo day `last`, as UTC instants.
+ * São Paulo has no daylight saving time since 2019: always UTC-3.
+ */
+export function saoPauloRange(first: string, last: string): [string, string] {
+  const end = new Date(`${last}T00:00:00-03:00`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return [new Date(`${first}T00:00:00-03:00`).toISOString(), end.toISOString()];
+}
+
 /** The readers over the platform's database (service role). */
 export function supabaseReaders(db: SupabaseClient): UsageReaders {
   return {
@@ -75,6 +92,63 @@ export function supabaseReaders(db: SupabaseClient): UsageReaders {
         .select("id", { count: "exact", head: true })
         .neq("status", "removed");
       if (error) throw new Error("site_domains");
+      return count ?? 0;
+    },
+    async jobsOnDay(day) {
+      const [from, to] = saoPauloRange(day, day);
+      const count = async (failedOnly: boolean) => {
+        let query = db
+          .from("jobs")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", from)
+          .lt("created_at", to);
+        if (failedOnly) query = query.eq("status", "failed");
+        const { count: found, error } = await query;
+        if (error) throw new Error("jobs");
+        return found ?? 0;
+      };
+      const [runs, failures] = await Promise.all([count(false), count(true)]);
+      return { runs, failures };
+    },
+    async alertEmailsOnDay(day) {
+      const { count, error } = await db
+        .from("admin_alert_emails")
+        .select("alert_id", { count: "exact", head: true })
+        .eq("day", day);
+      if (error) throw new Error("admin_alert_emails");
+      return count ?? 0;
+    },
+    async domainUsage(day) {
+      const [from, to] = saoPauloRange(`${day.slice(0, 7)}-01`, day);
+      const [active, month, alerts] = await Promise.all([
+        db
+          .from("domain_orders")
+          .select("id", { count: "exact", head: true })
+          .in("state", ["active", "expiring"]),
+        db
+          .from("domain_orders")
+          .select("price_usd")
+          .gte("registered_at", from)
+          .lt("registered_at", to),
+        db
+          .from("domain_orders")
+          .select("id", { count: "exact", head: true })
+          .not("alert", "is", null),
+      ]);
+      if (active.error || month.error || alerts.error) throw new Error("domain_orders");
+      const monthUsd = (month.data ?? []).reduce((sum, row) => sum + Number(row.price_usd ?? 0), 0);
+      return { active: active.count ?? 0, monthUsd, alerts: alerts.count ?? 0 };
+    },
+    async asaasPaidInMonth(day) {
+      const [from, to] = saoPauloRange(`${day.slice(0, 7)}-01`, day);
+      const { count, error } = await db
+        .from("payments")
+        .select("id", { count: "exact", head: true })
+        .eq("provider", "asaas")
+        .eq("status", "paid")
+        .gte("paid_at", from)
+        .lt("paid_at", to);
+      if (error) throw new Error("payments");
       return count ?? 0;
     },
     async save(rows, gaps) {
@@ -132,6 +206,11 @@ export function collectorsFromEnv(
       fetch: (url, init) => fetcher(url, init),
       readers,
     }),
+    jobsCollector(readers),
+    resendCollector(readers),
+    vercelCollector(),
+    domainsCollector(readers),
+    paymentsCollector(readers, env),
   ];
 }
 
@@ -146,7 +225,10 @@ export async function collectServiceUsage(
 
 /** Settings the panel names as missing (never their values). */
 export function missingSettings(env: Record<string, string | undefined> = process.env): string[] {
-  return env.CLOUDFLARE_ANALYTICS_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID
-    ? []
-    : ["cloudflare_analytics"];
+  const missing: string[] = [];
+  if (!env.CLOUDFLARE_ANALYTICS_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) {
+    missing.push("cloudflare_analytics");
+  }
+  if (env.PAYMENTS_MODE !== "asaas") missing.push("asaas");
+  return missing;
 }

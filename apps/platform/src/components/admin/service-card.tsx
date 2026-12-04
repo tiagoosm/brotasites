@@ -1,6 +1,6 @@
 import { Card } from "@/components/admin/ui";
 import { UsageChart } from "@/components/admin/usage-chart";
-import { ALERT_RATIO } from "@/config/services";
+import { ALERT_RATIO, type ServiceId } from "@/config/services";
 import { formatBrlEstimate, formatUsd, shortDay } from "@/lib/admin/format";
 import type { ServiceMetricView, ServiceView, UsageLevel } from "@/lib/admin/services";
 import { missingText, usageShare } from "@/lib/admin/usage-format";
@@ -49,7 +49,7 @@ function Meter({ value, limit, level }: { value: number; limit: number; level: U
   );
 }
 
-function MetricRow({ metric }: { metric: ServiceMetricView }) {
+function MetricRow({ metric, service }: { metric: ServiceMetricView; service: ServiceId }) {
   const status = levelText[metric.level];
   return (
     <li className="grid gap-2 border-t border-line pt-4 first:border-t-0 first:pt-0">
@@ -62,7 +62,7 @@ function MetricRow({ metric }: { metric: ServiceMetricView }) {
       </div>
       {metric.value === null ? (
         <p className="text-[0.9375rem] text-ink-soft">
-          {missingText(metric.missingReason ?? "no_data")}
+          {missingText(metric.missingReason ?? "no_data", service)}
         </p>
       ) : (
         <>
@@ -78,7 +78,7 @@ function MetricRow({ metric }: { metric: ServiceMetricView }) {
           </p>
           <p className="text-[0.8125rem] text-ink-soft">
             {metric.stale && metric.missingReason
-              ? `${missingText(metric.missingReason)} Último valor lido em ${shortDay(metric.asOf ?? "")}.`
+              ? `${missingText(metric.missingReason, service)} Último valor lido em ${shortDay(metric.asOf ?? "")}.`
               : metric.stale
                 ? `Valor de ${shortDay(metric.asOf ?? "")}: sem coleta recente.`
                 : `Lido em ${shortDay(metric.asOf ?? "")}.`}
@@ -120,7 +120,7 @@ export function ServiceCard({ service }: { service: ServiceView }) {
       </header>
       <ul className="grid gap-4">
         {service.metrics.map((metric) => (
-          <MetricRow key={metric.key} metric={metric} />
+          <MetricRow key={metric.key} metric={metric} service={service.id} />
         ))}
       </ul>
     </Card>
