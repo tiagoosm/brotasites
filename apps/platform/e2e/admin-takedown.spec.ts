@@ -207,9 +207,11 @@ test("a withdrawal: the team sees it to refund, records it, and the list counts 
   await expect(pending).toContainText("Desistências a devolver (1)");
   await pending.getByRole("link", { name: "padaria-do-ze" }).click();
 
-  const section = page.getByRole("region", { name: "Desistência" });
-  await expect(section).toContainText("Devolva o valor integral no provedor de pagamento");
+  const section = page.getByRole("region", { name: "Desistência e reembolsos" });
+  await expect(section).toContainText("Devolva o valor integral agora");
   await expect(section).toContainText("R$ 297");
+  // A test payment (stub) is not Stripe's: no Stripe button, only recording it.
+  await expect(section.getByRole("button", { name: "Reembolsar na Stripe" })).toHaveCount(0);
   await section.getByRole("button", { name: "Marcar como devolvido" }).click();
   await section.getByLabel(/Nota/).fill("pay_123 estornado");
   await section.getByRole("button", { name: "Confirmar: valor devolvido" }).click();
@@ -220,4 +222,96 @@ test("a withdrawal: the team sees it to refund, records it, and the list counts 
     requestId: "r0000000-0000-4000-8000-000000000001",
     note: "pay_123 estornado",
   });
+});
+
+const withdrawn = () =>
+  live({
+    status: "offline",
+    offline_by: "owner",
+    deletion_by: "owner",
+    delete_after: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+  });
+const stripeRefund = (extra: Record<string, unknown> = {}) => ({
+  id: "r0000000-0000-4000-8000-000000000002",
+  amount_cents: 29700,
+  status: "requested" as const,
+  requested_at: new Date().toISOString(),
+  resolved_at: null,
+  provider: "stripe",
+  method: "card",
+  paid_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  ...extra,
+});
+
+test("E53 PR 4: the team refunds a Stripe payment from the site's page, after confirming the amount", async ({
+  page,
+  context,
+}) => {
+  const state = await withSite(context, {
+    site: withdrawn(),
+    draft: padaria,
+    admin: true,
+    refunds: [stripeRefund()],
+  });
+  await page.goto(`/admin/sites/${SITE}`);
+  const section = page.getByRole("region", { name: "Desistência e reembolsos" });
+  await section.getByRole("button", { name: "Reembolsar na Stripe" }).click();
+  // Nothing is sent before the confirmation, which names the amount and says it is final.
+  expect(state.adminPosts.some((post) => post.body.action === "refund_stripe")).toBe(false);
+  await expect(section).toContainText("Não dá para desfazer");
+  const axe = await new AxeBuilder({ page }).include("main").analyze();
+  expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+  await section.getByRole("button", { name: "Confirmar reembolso de R$ 297" }).click();
+  await expect(section.getByRole("status")).toContainText("Reembolso feito na Stripe");
+  await expect(section).toContainText("devolvido em");
+  await expect(section).toContainText("re_test_e2e");
+  // Only the request goes: the server reads the amount and the payment itself.
+  expect(state.adminPosts.at(-1)?.body).toEqual({
+    action: "refund_stripe",
+    requestId: "r0000000-0000-4000-8000-000000000002",
+  });
+});
+
+test("E53 PR 4: a refund still on its way says so; a refused one shows the reason and changes nothing", async ({
+  page,
+  context,
+}) => {
+  const state = await withSite(context, {
+    site: withdrawn(),
+    draft: padaria,
+    admin: true,
+    refunds: [stripeRefund()],
+    stripeRefund: { error: "A Stripe recusou o reembolso. Nada foi devolvido.", status: 502 },
+  });
+  await page.goto(`/admin/sites/${SITE}`);
+  const section = page.getByRole("region", { name: "Desistência e reembolsos" });
+  await section.getByRole("button", { name: "Reembolsar na Stripe" }).click();
+  await section.getByRole("button", { name: "Confirmar reembolso de R$ 297" }).click();
+  await expect(section.getByRole("status")).toContainText("A Stripe recusou o reembolso");
+  await expect(section).toContainText("a devolver");
+  state.stripeRefund = { state: "pending" };
+  await section.getByRole("button", { name: "Confirmar reembolso de R$ 297" }).click();
+  await expect(section.getByRole("status")).toContainText("ainda está a caminho");
+});
+
+test("E53 PR 4: a Pix past Stripe's 90 days offers only recording a refund made another way", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    site: withdrawn(),
+    draft: padaria,
+    admin: true,
+    refunds: [
+      stripeRefund({
+        method: "pix",
+        paid_at: new Date(Date.now() - 91 * 86_400_000).toISOString(),
+      }),
+    ],
+  });
+  await page.goto(`/admin/sites/${SITE}`);
+  const section = page.getByRole("region", { name: "Desistência e reembolsos" });
+  await expect(section).toContainText("a Stripe não devolve mais");
+  await expect(section.getByRole("button", { name: "Reembolsar na Stripe" })).toHaveCount(0);
+  await expect(section.getByRole("button", { name: "Marcar como devolvido" })).toBeVisible();
 });

@@ -3,6 +3,7 @@ import { formatBRL } from "@/config/pricing";
 import type { ServiceMetricView, ServiceView } from "./services";
 import {
   disputeItem,
+  reconcileItem,
   refundContext,
   serviceAlerts,
   sortToday,
@@ -157,6 +158,47 @@ describe("Stripe lines (E53 PR 2)", () => {
     });
     expect(item.title).toContain("padaria-do-ze");
     expect(item.context).toContain(formatBRL(297));
+  });
+
+  it("a lost dispute stays, no longer as something to answer", () => {
+    const item = disputeItem({
+      id: "p1",
+      site_id: "s1",
+      amount_cents: 29700,
+      disputed_at: "2026-12-04T10:00:00Z",
+      subdomain: "padaria-do-ze",
+      dispute_status: "lost",
+    });
+    expect(item).toMatchObject({ kind: "dispute", severity: "attention" });
+    expect(item.title).toMatch(/perdida/);
+    expect(item.context).not.toMatch(/Responda/);
+  });
+
+  it("says each reconciliation finding in plain words, urgent, by site (E53 PR 4)", () => {
+    for (const [problem, words] of [
+      ["paid_not_recorded", /pago na Stripe/],
+      ["refund_not_recorded", /reembolsado na Stripe/],
+      ["refund_missing", /não foi devolvido/],
+      ["amount_mismatch", /valor/],
+    ] as const) {
+      const item = reconcileItem({
+        id: "r1",
+        problem,
+        found_at: "2026-12-04T10:00:00Z",
+        site_id: "s1",
+        subdomain: "padaria-do-ze",
+        amount_cents: 29700,
+      });
+      expect(item).toMatchObject({
+        kind: "reconcile",
+        id: "reconcile-r1",
+        severity: "urgent",
+        href: "/admin/sites/s1",
+        since: "2026-12-04T10:00:00Z",
+      });
+      expect(item.title).toContain("padaria-do-ze");
+      expect(item.context).toMatch(words);
+    }
   });
 
   it("says in plain words why a Stripe event was not applied, never the raw code alone", () => {

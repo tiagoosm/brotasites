@@ -1,4 +1,3 @@
-import { stripeLive } from "@/lib/payments/stripe-env";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { limits } from "@/config/limits";
 import { type ServiceId, serviceConfig } from "@/config/services";
@@ -17,6 +16,7 @@ import {
   type TrendSeries,
   type TrendsAnswer,
 } from "@/lib/admin/trends";
+import { stripeLive } from "@/lib/payments/stripe-env";
 
 export type { TrendSeries, TrendsAnswer };
 
@@ -138,9 +138,7 @@ export async function loadTrends(
   );
 
   const enabled =
-    payments !== null &&
-    refunds !== null &&
-    (stripeLive(options.env) || payments.rows.length > 0);
+    payments !== null && refunds !== null && (stripeLive(options.env) || payments.rows.length > 0);
   const revenueRows =
     enabled && payments && refunds
       ? revenueBy(list, {

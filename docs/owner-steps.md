@@ -306,6 +306,7 @@ PR 3 (Serviços > Uso: AI, Supabase and Cloudflare usage against their limits, 3
    1. Open cloud.trigger.dev > the BrotaSites project > **Environment Variables** > **Production**.
    2. Add `PLATFORM_CRON_URL` = `https://brotasites.com.br` and `CRON_SECRET` = the same value as in Vercel (copy it from Vercel > Settings > Environment Variables; do not paste it in a chat).
    3. The next `trigger deploy` publishes the `service-usage` task (daily at 09:41 UTC). Without these two variables it runs and reports "not_configured", harmlessly.
+   4. The same two variables also run the `stripe-reconcile` task (E53 PR 4, daily at 09:13 UTC, before the alert email): it compares the last 35 days of Stripe payments with Stripe and puts any difference in Hoje ("Conciliação"). It never changes a payment. Without the variables, or while payments are not Stripe, it reports "not_configured", harmlessly. Unlike the service usage, it has no Vercel cron: these two variables are what turns it on.
 
 Limits and prices of each service, with the date they were checked, live in `apps/platform/src/config/services.ts`; the panel shows "a verificar" where a value was not checked (Supabase egress, Workers KV).
 
@@ -322,7 +323,7 @@ PR 4 (Serviços: Trigger.dev, Resend, Vercel, domains, payments; alerts in Hoje 
 PR 5 (Receita e lucro, Qualidade, Tendências do funil). No migration and no new variable. One thing to decide or confirm:
 
 1. **The dollar rate (to verify).** Costs are billed in dollars; the panel shows reais at R$ 5,50 per dollar, marked "a verificar". To change it: edit `usdToBrl` in `apps/platform/src/config/limits.ts` (`rate`, `checkedOn` with the date you checked, `toVerify: false`) or ask Claude to do it with the rate you want.
-2. Revenue stays "Sem dados ainda" until Asaas is on (`PAYMENTS_MODE=asaas`); test payments never count.
+2. Revenue stays "Sem dados ainda" until Stripe runs live (`PAYMENTS_MODE=stripe` with a live key and `STRIPE_LIVE=on`, E53 PR 4); test payments never count.
 
 PR 6 (Sistema: Saúde, registro da equipe, pausa da geração, planilhas). One migration (`20261209000000_admin_system.sql`, applied by Claude once the PR's CI is green), no new variable. Nothing for you to do; how to use it:
 

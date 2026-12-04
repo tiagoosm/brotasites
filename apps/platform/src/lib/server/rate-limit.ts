@@ -56,6 +56,9 @@ export const limits = {
   // Connecting and checking a client's own domain (E25): per IP an hour, per account a day; the
   // site's own daily limit is in lib/server/domains.ts. Too many tries only wait, never block.
   domains: { ip: { max: 60, windowSeconds: 3600 }, email: { max: 40, windowSeconds: 86_400 } },
+  // Opening Stripe's Checkout and the Pix code again (E53 PR 4); the second key is the account.
+  // The payment screen's automatic reads go to the database, never here.
+  payments: { ip: { max: 60, windowSeconds: 3600 }, email: { max: 30, windowSeconds: 3600 } },
 } as const;
 
 export function rulesFor(

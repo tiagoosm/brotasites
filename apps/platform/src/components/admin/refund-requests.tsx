@@ -148,7 +148,9 @@ export function RefundRequests({
                         disabled={busy}
                         onClick={() => void confirm(row.id, "stripe")}
                       >
-                        {busy ? "Reembolsando…" : `Confirmar reembolso de ${money(row.amount_cents)}`}
+                        {busy
+                          ? "Reembolsando…"
+                          : `Confirmar reembolso de ${money(row.amount_cents)}`}
                       </Button>
                       <Button
                         variant="ghost"

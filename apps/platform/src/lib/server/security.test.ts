@@ -48,6 +48,15 @@ describe("rate limits", () => {
     expect(results).toEqual([true, true, true, false]);
   });
 
+  it("limits opening a payment and the Pix code per IP and per account (E53 PR 4)", () => {
+    const rules = rulesFor("payments", "203.0.113.9", "user-1", limitKey);
+    expect(rules.map((rule) => [rule.max, rule.windowSeconds])).toEqual([
+      [60, 3600],
+      [30, 3600],
+    ]);
+    expect(rules[0]?.key).toMatch(/^payments-ip:/);
+  });
+
   it("never stores the email or the IP itself", () => {
     const key = limitKey("signIn-email", "ze@padariadoze.com.br");
     expect(key).toMatch(/^signIn-email:[0-9a-f]{40}$/);

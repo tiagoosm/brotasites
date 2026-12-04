@@ -47,7 +47,11 @@ describe("refundOnStripe", () => {
       requestId,
       idempotencyKey: `refund-request-${requestId}`,
     });
-    expect(d.markRefunded).toHaveBeenCalledWith(requestId, adminId, "Reembolso na Stripe: re_test_1");
+    expect(d.markRefunded).toHaveBeenCalledWith(
+      requestId,
+      adminId,
+      "Reembolso na Stripe: re_test_1",
+    );
   });
 
   it("a refund still on its way (pending, waiting for the client's bank) is recorded and says so", async () => {
@@ -94,7 +98,12 @@ describe("refundOnStripe", () => {
 
   it("a request already refunded asks Stripe nothing", async () => {
     const d = deps({ loadRequest: vi.fn(async () => row({ status: "refunded" })) });
-    expect(await refundOnStripe(d, input)).toEqual({ ok: true, refundId: null, state: "already", changed: false });
+    expect(await refundOnStripe(d, input)).toEqual({
+      ok: true,
+      refundId: null,
+      state: "already",
+      changed: false,
+    });
     expect(d.createRefund).not.toHaveBeenCalled();
   });
 

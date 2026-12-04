@@ -1,6 +1,6 @@
-import { stripeLive } from "@/lib/payments/stripe-env";
 import { type ServiceId, serviceConfig } from "@/config/services";
 import type { UsageSnapshot } from "@/lib/admin/services";
+import { stripeLive } from "@/lib/payments/stripe-env";
 import type { Missing, ServiceCollector, UsageReaders } from "./types";
 
 // E52 PR 4: the services read from the platform's own database (Trigger.dev jobs, the team's

@@ -20,7 +20,6 @@ const LIVE = {
 };
 const TEST_KEYS = { ...LIVE, STRIPE_SECRET_KEY: ["sk", "test", "e2e0000000000000"].join("_") };
 
-
 const DAY = "2026-12-04";
 
 function readers(overrides: Partial<UsageReaders> = {}): UsageReaders {

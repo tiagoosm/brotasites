@@ -214,7 +214,14 @@ export interface FakeState {
     requested_at: string;
     resolved_at: string | null;
     note?: string | null;
+    /** E53 PR 4: the payment's provider and method, as the team's site page reads them. */
+    kind?: "withdrawal" | "team";
+    provider?: string | null;
+    method?: string | null;
+    paid_at?: string | null;
   }[];
+  /** E53 PR 4: what "Reembolsar na Stripe" answers (the route's refund state, or an error). */
+  stripeRefund?: { state: string } | { error: string; status: number };
   /** E42: the client's takedown requests, in order. */
   takedowns?: { action: string; body: Record<string, unknown> }[];
   /** The site was discarded (POST /api/sites/:id/discard). */
@@ -807,6 +814,27 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       return route.fulfill(json({ jobId: "job-retry", started: true, status: "building" }));
     }
     if (url.pathname.endsWith("/decide") && state.site) {
+      // E53 PR 4: the team refunds on Stripe (the server reads the payment; nothing reaches Stripe).
+      if (body.action === "refund_stripe") {
+        const answer = state.stripeRefund ?? { state: "succeeded" };
+        if ("error" in answer) {
+          return route.fulfill(json({ error: answer.error }, answer.status));
+        }
+        state.refunds = (state.refunds ?? []).map((refund) =>
+          refund.id === body.requestId
+            ? {
+                ...refund,
+                status: "refunded" as const,
+                resolved_at: new Date().toISOString(),
+                note:
+                  answer.state === "succeeded"
+                    ? "Reembolso na Stripe: re_test_e2e"
+                    : "Reembolso na Stripe: re_test_e2e (em processamento)",
+              }
+            : refund,
+        );
+        return route.fulfill(json({ status: "refunded", state: answer.state, changed: true }));
+      }
       // E43: the team records the refund it made at the payment provider.
       if (body.action === "refund_done") {
         state.refunds = (state.refunds ?? []).map((refund) =>
