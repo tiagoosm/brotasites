@@ -146,6 +146,8 @@ describe("cloudflareCollector", () => {
       token: TOKEN,
       fetch: fetcher,
       readers: readers(),
+      // The requests are the last whole UTC day before "now": pin the clock to DAY.
+      now: () => new Date(`${DAY}T15:00:00Z`),
     }).collect(DAY);
     const rows = byMetric(result.snapshots);
     // The day's requests are the last complete UTC day's, filed under that day.
