@@ -94,6 +94,7 @@ export const checkoutErrors = {
   otherPixWaiting:
     "Já existe um Pix gerado para o outro plano deste site. Pague esse código ou espere ele vencer para trocar de plano.",
   unavailable: "Não foi possível abrir o pagamento agora. Tente de novo em instantes.",
+  noPix: "Não há um Pix aguardando para este pagamento. Atualize a página.",
 } as const;
 
 /** Whether a Checkout Session id belongs to the given mode (cs_live_... or cs_test_...). */
@@ -193,6 +194,73 @@ export async function expireOtherCheckouts(
     if ((await deps.expireSession(sessionId)) === "complete") return "pix_waiting";
   }
   return "expired";
+}
+
+export interface PixDeps {
+  loadPayment: CheckoutDeps["loadPayment"];
+  /** Stripe's page with the Pix code of the session's PaymentIntent, or null when none waits. */
+  pixInstructionsUrl(sessionId: string): Promise<string | null>;
+}
+
+/** Whether an address is Stripe's own page, over https. */
+function isStripePage(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "stripe.com" || parsed.hostname.endsWith(".stripe.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The Pix code again (E53 PR 3): a client who closed Stripe's tab while a Pix waits gets the
+ * address of Stripe's own page with the code. Only the owner, only a pending Stripe payment with
+ * a session of the key's mode, and only an https address on stripe.com.
+ */
+export async function pixInstructions(
+  deps: PixDeps,
+  input: Pick<CheckoutInput, "paymentId" | "userId" | "livemode">,
+): Promise<CheckoutResult> {
+  try {
+    const payment = await deps.loadPayment(input.paymentId);
+    if (!payment || payment.ownerId !== input.userId) {
+      return { ok: false, status: 404, error: checkoutErrors.notFound };
+    }
+    const session = payment.stripeSessionId;
+    if (
+      payment.provider !== "stripe" ||
+      payment.status !== "pending" ||
+      !session ||
+      !sameMode(session, input.livemode)
+    ) {
+      return { ok: false, status: 409, error: checkoutErrors.noPix };
+    }
+    const url = await deps.pixInstructionsUrl(session);
+    if (!url || !isStripePage(url)) return { ok: false, status: 409, error: checkoutErrors.noPix };
+    return { ok: true, url };
+  } catch {
+    return { ok: false, status: 503, error: checkoutErrors.unavailable };
+  }
+}
+
+/** Reads the Pix code's page from Stripe: the session's PaymentIntent, fetched again. */
+export function pixDeps(stripe: Stripe): PixDeps | null {
+  const deps = checkoutDeps(stripe);
+  if (!deps) return null;
+  return {
+    loadPayment: deps.loadPayment,
+    async pixInstructionsUrl(sessionId) {
+      const session = await stripe.checkout.sessions.retrieve(sessionId, {
+        expand: ["payment_intent"],
+      });
+      const intent = session.payment_intent;
+      if (!intent || typeof intent === "string" || intent.status !== "requires_action") return null;
+      return intent.next_action?.pix_display_qr_code?.hosted_instructions_url ?? null;
+    },
+  };
 }
 
 /** The Stripe client, or null when the keys are missing or malformed. Server only. */
