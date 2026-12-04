@@ -36,7 +36,7 @@ No value here is a secret. Secrets go only in Vercel, Trigger.dev, GitHub's `pro
 | Anthropic | The AI (art director, copy, reviewer) | Key in Trigger.dev | — |
 | Trigger.dev | The job queue | Production variables set; tasks not published: **deploy blocked** (see below) | Unblock the account, then "Deploy jobs" (step 4) |
 | GitHub | Publishing the Worker and the jobs (E35) | Workflows in the repository; secrets not set | Step 1 |
-| Turnstile | CAPTCHA on sign-in and sign-up | On in Supabase (reported) | Check that Vercel has the site key and no `NEXT_PUBLIC_CAPTCHA_MODE=off` |
+| Turnstile | CAPTCHA on sign-in and sign-up | On in Supabase; Vercel has the site key and no `NEXT_PUBLIC_CAPTCHA_MODE` (checked 2026-12-04) | Nothing |
 | Asaas | Payments | Not started (out of scope) | Before charging |
 | Cloudflare for SaaS | Clients' own domains (E25) | Not started | Optional, after launch |
 
@@ -104,7 +104,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 4. **`EXPORT_SECRET` no Worker, uma vez só.** Ele não passa pelo GitHub, e o painel só aceita o segredo depois que o Worker existe (passo 3). No Cloudflare: Workers & Pages > `brotasites-sites` > Settings > Variables and Secrets > Add, tipo Secret, nome `EXPORT_SECRET`, o mesmo valor da Vercel (se ainda não existir na Vercel, gere um valor longo e aleatório e use o mesmo nos dois lugares). Publicações seguintes pelo GitHub mantêm o segredo. Confira com `pnpm check:launch --online`, ou abrindo `https://previa.brotasites.com/` (deve responder o 404 do Worker) e `https://brotasites.com/` (deve levar à plataforma).
 5. **Vercel, por último.** Colocar `TRIGGER_SECRET_KEY` (a chave secreta de produção do projeto no Trigger.dev, `tr_prod_…`, tipo Sensitive) e conferir que as variáveis de geração estão lá (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_KV_API_TOKEN`, `NEXT_PUBLIC_PREVIEW_ORIGIN`, `EXPORT_SECRET`). Fazer **um** Redeploy. A criação de sites abre.
 6. **Primeira geração simulada, depois real.** Com `AI_MODE=simulated` no Trigger.dev, criar um site de teste e ver as 3 direções e o site pronto (sem gastar com a IA). Depois trocar para `AI_MODE=live` no Trigger.dev (as variáveis do Trigger.dev entram em cada execução nova; se as tarefas continuarem simuladas, rode "Deploy jobs" de novo) e criar outro. `/admin/visao-geral` não deve mostrar aviso de geração fechada nem gerações paradas.
-7. **Antes de clientes reais.** Conferir o Turnstile na Vercel (chave do site, sem `NEXT_PUBLIC_CAPTCHA_MODE=off`); religar a verificação em duas etapas da equipe (`update public.team_settings set require_second_factor = true;`); revisão jurídica.
+7. **Antes de clientes reais.** Turnstile conferido em 2026-12-04 (nada a fazer); religar a verificação em duas etapas da equipe (`update public.team_settings set require_second_factor = true;`); revisão jurídica.
 8. **Antes de cobrar.** Asaas (fora do escopo agora; até lá `PAYMENTS_MODE` vazio ou `stub` só para teste).
 9. **Tirar do ar, excluir e desistir da compra (E42, E43).** A migração `20261113000000_takedown.sql` foi aplicada em produção em 14/11/2026 pelo Claude, a pedido do dono. A `20261114000000_withdrawal.sql` (direito de arrependimento) é aplicada depois do merge do E43, do mesmo jeito. Nenhuma variável nova. Regras, decisões e o que ainda falta para a lei (registros de acesso por 6 meses, identificação de quem vende): `docs/legal-compliance.md`.
 10. **Depois do lançamento, opcional.** Domínio próprio do cliente (E25): migração `site_domains` e Cloudflare for SaaS.

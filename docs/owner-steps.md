@@ -40,8 +40,8 @@ Until step 5 is done, the platform keeps site creation closed on purpose (E34): 
 
 ## Before real clients
 
-- [ ] **Turnstile** (Accounts (E15) step 4 below): reported on in Supabase on 2026-11-12. Vercel must then have `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and no `NEXT_PUBLIC_CAPTCHA_MODE`; with the mode still `off`, the pages send no CAPTCHA token and Supabase refuses sign-in and sign-up.
-- [ ] **Turn the team's second step back on:** `update public.team_settings set require_second_factor = true;` (Accounts (E15) step 5 below).
+- [x] **Turnstile** (Accounts (E15) step 4 below): on in Supabase since 2026-11-12. Checked by Claude on 2026-12-04: Vercel Production has `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and no `NEXT_PUBLIC_CAPTCHA_MODE`, and the Cloudflare widget `brotasites-plataforma` (managed) covers `brotasites.com.br`, `admin.brotasites.com.br` and `brotasites.com`.
+- [ ] **Turn the team's second step back on:** `update public.team_settings set require_second_factor = true;` (Accounts (E15) step 5 below). On 2026-12-04 the team has one member and no authenticator app enrolled: once it is on, the next visit to `/admin` shows the QR code to scan with your phone, so turn it on when you have the phone at hand (Claude can run the command when you ask).
 - [ ] Supabase Authentication settings and pt-BR templates (Accounts (E15) steps 2 and 3), if not done yet.
 - [ ] Optional: run the 30-business evaluation against the real model (`AI_MODE=live AI_MODEL_ID=claude-opus-5-5 ANTHROPIC_API_KEY=... pnpm --filter @brotasites/ai eval`) and keep the numbers as the baseline. Each full run is about 60 model calls.
 - [ ] Blind test before opening sales (`docs/blind-test.md`; the kit was built in E13 and tried with the simulated AI only):
@@ -50,8 +50,8 @@ Until step 5 is done, the platform keeps site creation closed on purpose (E34): 
   3. `blind-test assemble`, then show `participantes/` to 10 to 20 people (small business owners and designers) without saying which product is being tested, and record the answers in `chave/respostas.csv`.
   4. `blind-test score`. If the target fails, the report says which pairs lost; invest there (catalog, playbooks, reviewer) and repeat.
 - [ ] Legal review: Terms, Privacy, guarantee and refund. Invoicing with an accountant.
-- [ ] Email addresses, as forwards to your inbox (for example Cloudflare Email Routing on the `brotasites.com.br` zone; to verify its terms): `contato@`, `privacidade@` and `abuso@brotasites.com.br`. The site shows them by default; `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL` and `NEXT_PUBLIC_ABUSE_EMAIL` override them.
-- [ ] GitHub settings (Settings > Advanced Security): turn on Dependabot alerts and security updates, and secret scanning with push protection (free on public repositories; check the plan if the repository becomes private). CI also scans for secrets with gitleaks and audits dependencies on every push.
+- [ ] Email addresses, as forwards to your inbox. The DNS of `brotasites.com.br` is at Registro.br (`a.sec.dns.br`, `b.sec.dns.br`), not on Cloudflare, so Cloudflare Email Routing needs the zone moved to Cloudflare first, or another forwarding service whose MX records you add at Registro.br (to verify its terms). Addresses: `contato@`, `privacidade@` and `abuso@brotasites.com.br`. The site shows them by default; `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL` and `NEXT_PUBLIC_ABUSE_EMAIL` override them.
+- [ ] GitHub settings (Settings > Advanced Security): secret scanning with push protection is already on (checked 2026-12-04); still to turn on: Dependabot alerts and Dependabot security updates (Claude's GitHub access cannot change them) (free on public repositories; check the plan if the repository becomes private). CI also scans for secrets with gitleaks and audits dependencies on every push.
 - [ ] External pentest before selling.
 - [ ] Check INPI before investing in the brand.
 - [ ] Decide the repository's visibility: the master plan assumes a private repository, and `tiagoosm/brotasites` is public. Adapted React Bits code (`side-rays.tsx`, `vine-trail.tsx`) is visible while it is public.
