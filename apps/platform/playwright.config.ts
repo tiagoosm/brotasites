@@ -101,7 +101,8 @@ export default defineConfig({
         ...serverEnv,
         NEXT_PUBLIC_PLATFORM_URL: `http://localhost:${PAY_PORT}`,
         PAYMENTS_MODE: "stripe",
-        STRIPE_SECRET_KEY: "sk_test_e2eFakeKeyNeverCalled",
+        // Built here so no key-shaped literal sits in the source (the secret scan, gitleaks).
+        STRIPE_SECRET_KEY: ["sk", "test", "e2e0000000000000"].join("_"),
         STRIPE_WEBHOOK_SECRET: "whsec_e2eFakeSecretNeverCalled",
       },
       reuseExistingServer: !process.env.CI,

@@ -10,3 +10,6 @@ cae1ba2e7c3b5a15d0ee5c725ff2fd1f51782dca:apps/platform/e2e/support/supabase.ts:g
 # since rewritten so the scan does not flag them.
 bba3c3de84b17ca883838f79faf695a80e298b06:packages/schema/src/job-error.test.ts:generic-api-key:18
 bba3c3de84b17ca883838f79faf695a80e298b06:packages/schema/src/job-error.test.ts:jwt:19
+# E53 PR 3: the e2e Stripe-mode server's made-up test key (never a real key, never called),
+# since built at runtime so the source has no key-shaped literal.
+0431cb8a9ce242d27e292f9c76630d215f7899f7:apps/platform/playwright.config.ts:stripe-access-token:104
