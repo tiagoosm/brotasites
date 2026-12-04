@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { verifyStripeEvent } from "@/lib/payments/stripe-signature";
 import { stripeEnv } from "@/lib/payments/stripe-env";
+import { verifyStripeEvent } from "@/lib/payments/stripe-signature";
 import { paymentProvider } from "@/lib/server/payments";
 import { stripeClient } from "@/lib/server/stripe";
 import { processStripeEvent, webhookDeps } from "@/lib/server/stripe-webhook";

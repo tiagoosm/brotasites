@@ -74,7 +74,7 @@ export interface StripeEventLike {
   id: string;
   type: string;
   livemode: boolean;
-  data: { object: { id?: string } };
+  data: { object: unknown };
 }
 
 type Obj = Record<string, unknown>;
@@ -148,7 +148,7 @@ async function apply(
   event: StripeEventLike,
   keyLivemode: boolean,
 ): Promise<string | null> {
-  const objectId = str(event.data.object.id);
+  const objectId = str(obj(event.data.object)?.id);
   if (!objectId) return "no_object";
 
   if (SESSION_EVENTS.has(event.type)) {
@@ -290,6 +290,8 @@ export function webhookDeps(stripe: Stripe): WebhookDeps | null {
         p_dispute_id: disputeId,
       });
     },
-    triggerJob,
+    async triggerJob(jobId) {
+      await triggerJob(jobId);
+    },
   };
 }

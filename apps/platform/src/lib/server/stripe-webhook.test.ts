@@ -64,7 +64,11 @@ describe("sessionFacts", () => {
 describe("processStripeEvent", () => {
   it("marks a paid session paid, from the re-fetched session, and starts publishing", async () => {
     const d = deps();
-    const result = await processStripeEvent(d, event("checkout.session.completed", "cs_test_paid"), false);
+    const result = await processStripeEvent(
+      d,
+      event("checkout.session.completed", "cs_test_paid"),
+      false,
+    );
     expect(result.status).toBe(200);
     expect(d.retrieveSession).toHaveBeenCalledWith("cs_test_paid");
     expect(d.settle).toHaveBeenCalledWith(
@@ -87,7 +91,11 @@ describe("processStripeEvent", () => {
   it("does nothing for an event already processed", async () => {
     const d = deps();
     d.claimEvent.mockResolvedValue(false);
-    const result = await processStripeEvent(d, event("checkout.session.completed", "cs_test_paid"), false);
+    const result = await processStripeEvent(
+      d,
+      event("checkout.session.completed", "cs_test_paid"),
+      false,
+    );
     expect(result.status).toBe(200);
     expect(d.retrieveSession).not.toHaveBeenCalled();
     expect(d.settle).not.toHaveBeenCalled();
@@ -106,14 +114,22 @@ describe("processStripeEvent", () => {
     d.settle.mockResolvedValue({ result: "awaiting" });
     await processStripeEvent(d, event("checkout.session.completed", "cs_test_pix"), false);
     expect(d.settle).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "awaiting", method: "pix", expiresAt: new Date(1796400000 * 1000) }),
+      expect.objectContaining({
+        outcome: "awaiting",
+        method: "pix",
+        expiresAt: new Date(1796400000 * 1000),
+      }),
     );
     expect(d.triggerJob).not.toHaveBeenCalled();
   });
 
   it("pays a Pix when its async payment succeeds", async () => {
     const d = deps(rawSession({ id: "cs_test_pix" }));
-    await processStripeEvent(d, event("checkout.session.async_payment_succeeded", "cs_test_pix"), false);
+    await processStripeEvent(
+      d,
+      event("checkout.session.async_payment_succeeded", "cs_test_pix"),
+      false,
+    );
     expect(d.settle).toHaveBeenCalledWith(expect.objectContaining({ outcome: "paid" }));
   });
 
@@ -131,7 +147,11 @@ describe("processStripeEvent", () => {
 
   it("records a problem, never a payment, when the session's reference does not match", async () => {
     const d = deps(rawSession({ client_reference_id: null }));
-    const result = await processStripeEvent(d, event("checkout.session.completed", "cs_test_paid"), false);
+    const result = await processStripeEvent(
+      d,
+      event("checkout.session.completed", "cs_test_paid"),
+      false,
+    );
     expect(result.status).toBe(200);
     expect(d.settle).not.toHaveBeenCalled();
     expect(d.finishEvent).toHaveBeenCalledWith(expect.any(String), true, "reference_mismatch");
@@ -155,7 +175,11 @@ describe("processStripeEvent", () => {
   it("answers 500 and leaves the event open when processing fails, so Stripe retries", async () => {
     const d = deps();
     d.settle.mockRejectedValue(new Error("connection refused"));
-    const result = await processStripeEvent(d, event("checkout.session.completed", "cs_test_paid"), false);
+    const result = await processStripeEvent(
+      d,
+      event("checkout.session.completed", "cs_test_paid"),
+      false,
+    );
     expect(result.status).toBe(500);
     expect(d.finishEvent).toHaveBeenCalledWith(expect.any(String), false, "processing_failed");
   });
@@ -176,7 +200,9 @@ describe("processStripeEvent", () => {
 
   it("answers 200 to an event type it does not handle, recording nothing", async () => {
     const d = deps();
-    expect((await processStripeEvent(d, event("customer.created", "cus_1"), false)).status).toBe(200);
+    expect((await processStripeEvent(d, event("customer.created", "cus_1"), false)).status).toBe(
+      200,
+    );
     expect(d.claimEvent).not.toHaveBeenCalled();
   });
 });

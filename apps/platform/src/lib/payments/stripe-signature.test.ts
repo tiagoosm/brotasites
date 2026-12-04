@@ -11,7 +11,8 @@ const payload = JSON.stringify({
   livemode: false,
   data: { object: { id: "cs_test_paid" } },
 });
-const header = (body: string) => stripe.webhooks.generateTestHeaderString({ payload: body, secret });
+const header = (body: string) =>
+  stripe.webhooks.generateTestHeaderString({ payload: body, secret });
 
 describe("verifyStripeEvent", () => {
   it("accepts the raw body Stripe signed", () => {
@@ -25,7 +26,9 @@ describe("verifyStripeEvent", () => {
 
   it("refuses a missing signature, another secret, or a re-serialized body", () => {
     expect(verifyStripeEvent(stripe, payload, null, secret)).toBeNull();
-    expect(verifyStripeEvent(stripe, payload, header(payload), `whsec_${"x".repeat(32)}`)).toBeNull();
+    expect(
+      verifyStripeEvent(stripe, payload, header(payload), `whsec_${"x".repeat(32)}`),
+    ).toBeNull();
     const reformatted = JSON.stringify(JSON.parse(payload), null, 2);
     expect(verifyStripeEvent(stripe, reformatted, header(payload), secret)).toBeNull();
   });
