@@ -18,10 +18,18 @@ const ALERT_ID = /^[a-z0-9_-]{1,120}$/;
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface AlertClaims {
-  /** Claims these alert ids for the day; returns the ones not claimed before. */
+  /**
+   * Claims these alert ids for the day; returns the ones not claimed before. A claim whose send
+   * was never confirmed (the function died mid-send) can be claimed again after a while.
+   */
   claim(ids: string[], day: string): Promise<string[]>;
+  /** The send went out: these claims stay for the day. */
+  confirm(ids: string[], day: string): Promise<void>;
   release(ids: string[], day: string): Promise<void>;
 }
+
+/** After this, a claim never confirmed is taken as a send that died, and is claimed again. */
+export const UNCONFIRMED_CLAIM_MS = 15 * 60_000;
 
 export interface AlertResult {
   sent: number;
@@ -76,8 +84,10 @@ export async function sendAlertDigest(deps: {
   if (fresh.length === 0) return { sent: 0, skipped: "nothing_new", failed: false };
   const ids = fresh.map((item) => item.id);
   const digest = alertDigest(fresh);
+  // The key follows the email itself: a retry of the same email is deduplicated by Resend, a
+  // different one (new numbers) is a new email.
   const hash = createHash("sha256")
-    .update([...ids].sort().join("\n"))
+    .update(`${digest.subject}\n${digest.text}\n${to.join(",")}`)
     .digest("hex")
     .slice(0, 32);
   let code: string | null = null;
@@ -106,6 +116,7 @@ export async function sendAlertDigest(deps: {
     await deps.claims.release(ids, deps.day);
     return { sent: 0, skipped: null, failed: true };
   }
+  await deps.claims.confirm(ids, deps.day);
   return { sent: fresh.length, skipped: null, failed: false };
 }
 
@@ -113,6 +124,14 @@ export async function sendAlertDigest(deps: {
 export function supabaseAlertClaims(db: SupabaseClient): AlertClaims {
   return {
     async claim(ids, day) {
+      const stale = new Date(Date.now() - UNCONFIRMED_CLAIM_MS).toISOString();
+      const cleared = await db
+        .from("admin_alert_emails")
+        .delete()
+        .eq("day", day)
+        .eq("sent", false)
+        .lt("sent_at", stale);
+      if (cleared.error) throw new Error("admin_alert_emails");
       const { data, error } = await db
         .from("admin_alert_emails")
         .upsert(
@@ -122,6 +141,14 @@ export function supabaseAlertClaims(db: SupabaseClient): AlertClaims {
         .select("alert_id");
       if (error) throw new Error("admin_alert_emails");
       return (data ?? []).map((row) => String(row.alert_id));
+    },
+    async confirm(ids, day) {
+      const { error } = await db
+        .from("admin_alert_emails")
+        .update({ sent: true })
+        .eq("day", day)
+        .in("alert_id", ids);
+      if (error) throw new Error("admin_alert_emails");
     },
     async release(ids, day) {
       const { error } = await db

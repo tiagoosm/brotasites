@@ -1,4 +1,4 @@
--- Checks migration 20261208000000_admin_alert_emails.sql: an alert is claimed once per day, and
+-- Checks migrations 20261208000000_admin_alert_emails.sql and 20261208000001 (sent): an alert is claimed once per day, and
 -- nobody but the server reads or writes the claims.
 -- Run in the SQL editor, or locally with supabase/tests/local/run.sh. It ends with the exception
 -- "ALL CHECKS PASSED" on purpose, so everything rolls back.
@@ -25,6 +25,12 @@ begin
       on conflict do nothing returning alert_id
   ) select count(*) into claimed from rows;
   if claimed <> 1 then raise exception 'FAIL: the next day did not claim the alert'; end if;
+
+  -- A new claim is not confirmed until its email goes out.
+  if (select sent from public.admin_alert_emails
+      where alert_id = 'service-supabase-db_bytes' and day = current_date) then
+    raise exception 'FAIL: a claim started as sent';
+  end if;
 
   begin
     insert into public.admin_alert_emails (alert_id, day) values ('Não vale!', current_date);

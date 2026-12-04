@@ -246,7 +246,7 @@ export const services: ServiceConfig[] = [
       },
       {
         key: "alert_emails_day",
-        label: "Alertas enviados à equipe no dia",
+        label: "E-mails de alerta enviados à equipe no dia",
         unit: "count",
         limit: 100,
         period: "day",

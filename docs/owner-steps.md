@@ -309,7 +309,7 @@ PR 3 (Serviços > Uso: AI, Supabase and Cloudflare usage against their limits, 3
 
 Limits and prices of each service, with the date they were checked, live in `apps/platform/src/config/services.ts`; the panel shows "a verificar" where a value was not checked (Supabase egress, Workers KV).
 
-PR 4 (Serviços: Trigger.dev, Resend, Vercel, domains, payments; alerts in Hoje and by email). Its migration (`20261208000000_admin_alert_emails.sql`: which alert was emailed on which day, server only) was applied to the Supabase project by Claude. Everything shows without a step from the owner; the email is optional:
+PR 4 (Serviços: Trigger.dev, Resend, Vercel, domains, payments; alerts in Hoje and by email). Its migrations (`20261208000000_admin_alert_emails.sql` and `20261208000001_admin_alert_emails_sent.sql`: which alert was emailed on which day, server only) were applied to the Supabase project by Claude. Everything shows without a step from the owner; the email is optional:
 
 1. **Alert email to the team (optional).** Without it, alerts appear only in the panel's Hoje. With it, the daily routine sends one email listing what is urgent or needs attention, never the same alert twice in a day.
    1. Open resend.com and sign in > **API Keys** > **Create API Key**.

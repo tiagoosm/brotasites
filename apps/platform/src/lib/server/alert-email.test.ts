@@ -23,14 +23,19 @@ const item = (over: Partial<TodayItem>): TodayItem => ({
 });
 
 /** Claims kept in memory, like the table: one per alert per day. */
-function memoryClaims(): AlertClaims & { rows: Set<string> } {
+function memoryClaims(): AlertClaims & { rows: Set<string>; confirmed: Set<string> } {
   const rows = new Set<string>();
+  const confirmed = new Set<string>();
   return {
     rows,
+    confirmed,
     async claim(ids, day) {
       const fresh = ids.filter((id) => !rows.has(`${id}|${day}`));
       for (const id of fresh) rows.add(`${id}|${day}`);
       return fresh;
+    },
+    async confirm(ids, day) {
+      for (const id of ids) confirmed.add(`${id}|${day}`);
     },
     async release(ids, day) {
       for (const id of ids) rows.delete(`${id}|${day}`);
@@ -84,6 +89,7 @@ describe("sendAlertDigest", () => {
     expect(await run()).toEqual({ sent: 0, skipped: "nothing_new", failed: false });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect([...claims.rows]).toEqual([`service-supabase-db_bytes|${DAY}`]);
+    expect([...claims.confirmed]).toEqual([`service-supabase-db_bytes|${DAY}`]);
   });
 
   it("sends to Resend with the key, the team's addresses and an idempotency key", async () => {
@@ -125,6 +131,7 @@ describe("sendAlertDigest", () => {
     });
     expect(first).toEqual({ sent: 0, skipped: null, failed: true });
     expect(claims.rows.size).toBe(0);
+    expect(claims.confirmed.size).toBe(0);
     expect(log).toHaveBeenCalledWith("alerts/email: http_500");
     expect(JSON.stringify(log.mock.calls)).not.toContain(KEY);
     const fetcher = ok();
@@ -182,5 +189,26 @@ describe("emailTeamAlerts", () => {
     });
     expect(answer.skipped).toBe("nothing_new");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe("the idempotency key", () => {
+  it("follows the email: the same email keeps it, new numbers change it", async () => {
+    const keyFor = async (context: string) => {
+      const fetcher = ok();
+      await sendAlertDigest({
+        items: [item({ context })],
+        day: DAY,
+        claims: memoryClaims(),
+        env: ENV,
+        fetch: fetcher,
+        log: () => {},
+      });
+      return (fetcher.mock.calls[0]?.[1]?.headers as Record<string, string> | undefined)?.[
+        "idempotency-key"
+      ];
+    };
+    expect(await keyFor("85%")).toBe(await keyFor("85%"));
+    expect(await keyFor("85%")).not.toBe(await keyFor("90%"));
   });
 });

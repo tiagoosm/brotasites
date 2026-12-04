@@ -111,12 +111,16 @@ export function supabaseReaders(db: SupabaseClient): UsageReaders {
       return { runs, failures };
     },
     async alertEmailsOnDay(day) {
-      const { count, error } = await db
+      // One digest claims its alerts in one statement, so they share `sent_at`: the distinct
+      // values are the emails sent. Claims of a send not (yet) confirmed do not count.
+      const { data, error } = await db
         .from("admin_alert_emails")
-        .select("alert_id", { count: "exact", head: true })
-        .eq("day", day);
+        .select("sent_at")
+        .eq("day", day)
+        .eq("sent", true)
+        .limit(1000);
       if (error) throw new Error("admin_alert_emails");
-      return count ?? 0;
+      return new Set((data ?? []).map((row) => String(row.sent_at))).size;
     },
     async domainUsage(day) {
       const [from, to] = saoPauloRange(`${day.slice(0, 7)}-01`, day);
@@ -136,8 +140,15 @@ export function supabaseReaders(db: SupabaseClient): UsageReaders {
           .not("alert", "is", null),
       ]);
       if (active.error || month.error || alerts.error) throw new Error("domain_orders");
-      const monthUsd = (month.data ?? []).reduce((sum, row) => sum + Number(row.price_usd ?? 0), 0);
-      return { active: active.count ?? 0, monthUsd, alerts: alerts.count ?? 0 };
+      const rows = month.data ?? [];
+      const priced = rows.filter((row) => row.price_usd !== null);
+      const monthUsd = priced.reduce((sum, row) => sum + Number(row.price_usd), 0);
+      return {
+        active: active.count ?? 0,
+        monthUsd,
+        unpriced: rows.length - priced.length,
+        alerts: alerts.count ?? 0,
+      };
     },
     async asaasPaidInMonth(day) {
       const [from, to] = saoPauloRange(`${day.slice(0, 7)}-01`, day);

@@ -27,7 +27,8 @@ export async function loadServicesView(
       "service, metric, day, value, limit_value, cost_usd, quality, missing_reason, collected_at",
     )
     .gte("day", from.toISOString().slice(0, 10))
-    .order("day", { ascending: true })
+    // Newest first, so a cut (far above today's ~700 rows) would drop the oldest days only.
+    .order("day", { ascending: false })
     .limit(5000);
   if (error) throw Object.assign(new Error("service_usage_snapshots"), { code: error.code });
   let collectedAt: string | null = null;
