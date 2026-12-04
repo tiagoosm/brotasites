@@ -61,7 +61,8 @@ export const privacySections: LegalSection[] = [
           "Os dados técnicos necessários para manter você conectado (a sessão de login) e para proteger as contas contra abuso: o endereço IP e o e-mail, guardados apenas de forma cifrada e por pouco tempo para limitar tentativas seguidas.",
         ],
       },
-      "Não coletamos dados de pagamento. Não usamos cookies de publicidade nem de análise de audiência.",
+      "Quando você paga, os dados do cartão ou do Pix são digitados na página da Stripe, que processa o pagamento; nós não vemos nem guardamos o número do cartão. Guardamos o valor, o plano, a forma de pagamento (cartão ou Pix), a data e os códigos do pagamento na Stripe.",
+      "Não usamos cookies de publicidade nem de análise de audiência.",
     ],
   },
   {
@@ -98,6 +99,7 @@ export const privacySections: LegalSection[] = [
           "Supabase: guarda as contas, os rascunhos e as fotos, em servidores em São Paulo.",
           "Anthropic (modelo de IA Claude): recebe as respostas que você escreve, sem a sua senha nem o seu e-mail, para organizar e revisar os textos do site e conferir o resultado.",
           "Trigger.dev: executa as tarefas que criam as direções e montam o site.",
+          "Stripe: processa os pagamentos com cartão e Pix, na página de pagamento dela. Recebe o seu e-mail, o valor e o plano, e trata os dados do cartão ou do Pix de acordo com a política de privacidade dela.",
           "Cloudflare: hospeda o site pronto para você conferir e, quando a publicação estiver disponível, os sites publicados. O Cloudflare Turnstile confere, nas telas de cadastro e de entrada, que quem usa é uma pessoa e não um robô.",
         ],
       },
@@ -183,7 +185,7 @@ export const termsSections: LegalSection[] = [
     title: "O serviço",
     blocks: [
       "O BrotaSites ajuda você a criar o site do seu negócio em 5 passos. Com as respostas, criamos 3 direções para o visual; você escolhe uma e confere o site pronto antes de publicar.",
-      `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento.`,
+      `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento. O pagamento, com cartão ou Pix, é feito na página da Stripe, que o processa; o pagamento só é considerado feito quando a Stripe confirma.`,
       `Cada site tem ${limits.freeDirectionRounds} rodadas de direções grátis: a primeira e mais ${freeRedos} refazeres. Depois, você pode pedir mais 1 rodada a cada ${limits.extraRoundWaitMinutes} minutos.`,
       `Cada conta tem ${limits.openSitesPerAccount} site não pago em andamento por vez. Para criar outro, publique o que está em andamento ou descarte-o.`,
       `Um site não pago, sem nenhuma ação sua por ${idleDays} dias, é apagado. Avisamos em Meus sites ${warnDays}.`,

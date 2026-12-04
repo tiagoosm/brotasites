@@ -36,9 +36,10 @@ describe("paymentView", () => {
         method: "pix",
       });
     }
-    expect(
-      paymentView(row({ method: "boleto", expiresAt }), null, now),
-    ).toMatchObject({ kind: "pix_waiting", method: "boleto" });
+    expect(paymentView(row({ method: "boleto", expiresAt }), null, now)).toMatchObject({
+      kind: "pix_waiting",
+      method: "boleto",
+    });
   });
 
   it("a Pix whose code passed its expiry is not waiting any more (the webhook will reopen it)", () => {

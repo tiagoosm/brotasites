@@ -195,6 +195,15 @@ export interface FakeState {
   };
   /** E43: the site's publication payment, as the owner reads it (E50: with its plan). */
   payments?: { amount_cents: number; paid_at: string | null; status: string; plan?: string }[];
+  /**
+   * E53: the pending payment's own columns as the owner reads them (provider, method, expiry,
+   * failure reason, status), merged over the plan's pending row. Changed during a test to show
+   * what the webhook would write; the browser only ever reads it.
+   */
+  paymentRow?: Record<string, unknown>;
+  /** E53: what /api/payments/<id>/checkout and /pix answer (the address to go to). */
+  checkoutUrl?: string;
+  pixUrl?: string;
   /** E50: the plans sent to /approve, in order. */
   approvedPlans?: string[];
   /** E43: the withdrawal (refund request), as the owner and the team read it. */
@@ -423,7 +432,16 @@ export async function fakeSupabase(
       const pending = planIds.find((plan) => idFilter === `eq.${paymentIdOf(plan)}`);
       if (pending) {
         return answer([
-          { plan: pending, amount_cents: planAmountCents(pending), status: "pending" },
+          {
+            plan: pending,
+            amount_cents: planAmountCents(pending),
+            status: "pending",
+            provider: "stub",
+            method: null,
+            expires_at: null,
+            failure_reason: null,
+            ...state.paymentRow,
+          },
         ]);
       }
       return answer(state.payments ?? []);
@@ -642,6 +660,16 @@ export async function fakeSupabase(
           url: `https://previa.sites.localhost/_export/${state.site?.subdomain}?exp=1&sig=ab`,
         }),
       );
+    }
+    if (url.pathname.startsWith("/api/payments/") && url.pathname.endsWith("/checkout")) {
+      return state.checkoutUrl
+        ? route.fulfill(json({ url: state.checkoutUrl }))
+        : route.fulfill(json({ error: "Já existe um Pix gerado para este pagamento." }, 409));
+    }
+    if (url.pathname.startsWith("/api/payments/") && url.pathname.endsWith("/pix")) {
+      return state.pixUrl
+        ? route.fulfill(json({ url: state.pixUrl }))
+        : route.fulfill(json({ error: "Não há um Pix aguardando para este pagamento." }, 409));
     }
     if (url.pathname.endsWith("/confirm-stub")) {
       setStatus("publishing");
