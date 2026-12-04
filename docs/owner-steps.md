@@ -318,3 +318,8 @@ PR 4 (Serviços: Trigger.dev, Resend, Vercel, domains, payments; alerts in Hoje 
    - To revoke: resend.com > **API Keys** > `brotasites-alertas` > **Delete**; then remove `RESEND_API_KEY` in Vercel.
    - Resend's Free plan allows 100 emails per day and 3,000 per month (read from your Resend account on 2026-12-04); the alerts use at most a couple a day.
 2. **To verify (Claude could not read these sites from its session on 2026-12-04):** the Trigger.dev Free plan's limits (trigger.dev/pricing) and the Vercel Hobby limits (vercel.com/docs/limits). Until then the panel says "Limites a verificar" for both. There is no automatic reader for Vercel usage or for the account emails Resend sends for Supabase; their rows say so instead of showing a number.
+
+PR 5 (Receita e lucro, Qualidade, Tendências do funil). No migration and no new variable. One thing to decide or confirm:
+
+1. **The dollar rate (to verify).** Costs are billed in dollars; the panel shows reais at R$ 5,50 per dollar, marked "a verificar". To change it: edit `usdToBrl` in `apps/platform/src/config/limits.ts` (`rate`, `checkedOn` with the date you checked, `toVerify: false`) or ask Claude to do it with the rate you want.
+2. Revenue stays "Sem dados ainda" until Asaas is on (`PAYMENTS_MODE=asaas`); test payments never count.

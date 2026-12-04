@@ -38,6 +38,7 @@ test.describe("desktop", () => {
       "Sites",
       "Serviços",
       "Clientes e receita",
+      "Qualidade",
       "Funil",
       "Domínios",
       "Sistema",
@@ -238,9 +239,14 @@ test.describe("phone", () => {
 
     await bar.getByRole("button", { name: "Mais" }).click();
     const sheet = page.getByRole("dialog", { name: "Mais seções" });
-    await expect(sheet.getByRole("link")).toHaveText(["Clientes e receita", "Funil", "Sistema"]);
+    await expect(sheet.getByRole("link")).toHaveText([
+      "Clientes e receita",
+      "Qualidade",
+      "Funil",
+      "Sistema",
+    ]);
     await sheet.getByRole("link", { name: "Funil" }).click();
-    await expect(page).toHaveURL(/\/admin\/visao-geral$/);
+    await expect(page).toHaveURL(/\/admin\/funil$/);
     await expect(bar.getByRole("button", { name: "Mais" })).toHaveAttribute("aria-current", "page");
   });
 });

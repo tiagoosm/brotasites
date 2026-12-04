@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Route } from "@playwright/test";
 import { isPlanId, type PlanId, planAmountCents, planIds } from "../../src/config/pricing";
+import { buckets, parsePeriod } from "../../src/lib/admin/trends";
 import { checkDomain } from "../../src/lib/domains/validate";
 
 // A fake Supabase for e2e: the platform points at http://localhost:54390 (see
@@ -159,6 +160,9 @@ export interface FakeState {
   pipeline?: { rows: Record<string, unknown>[]; unreadable: string[]; truncated?: boolean };
   /** E52: what Serviços > "Uso" answers, in place of the default (nothing collected). */
   services?: Record<string, unknown>;
+  /** E52 PR 5: what /api/admin/trends answers, per period; the default has test payments only. */
+  trends?: (period: string) => Record<string, unknown>;
+  trendsFail?: boolean;
   /** E52: the status "Atualizar agora" answers (200 by default; 429 is "too_soon"). */
   servicesRefresh?: number;
   /** E52: side reads of Sites > "No ar" that failed. */
@@ -1034,6 +1038,11 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   }
   if (url.pathname === "/api/admin/overview") return route.fulfill(json(overviewFor(state)));
   if (url.pathname === "/api/admin/costs") return route.fulfill(json(costsFor(state)));
+  if (url.pathname === "/api/admin/trends") {
+    if (state.trendsFail) return route.fulfill(json({ error: "Indisponível." }, 503));
+    const period = url.searchParams.get("periodo") ?? "dia";
+    return route.fulfill(json((state.trends ?? sampleTrends)(period)));
+  }
   if (url.pathname === "/api/admin/services") {
     return route.fulfill(json(state.services ?? emptyServices()));
   }
@@ -1505,5 +1514,51 @@ export function emptyServices(): Record<string, unknown> {
         ],
       },
     ],
+  };
+}
+
+/**
+ * E52 PR 5: trends with test payments only (revenue "Sem dados ainda", no profit), a little AI
+ * cost and one published site today. Pass `revenue` to show real (Asaas) money.
+ */
+export function sampleTrends(
+  period: string,
+  options: {
+    revenue?: number[];
+    costUsd?: number[];
+    unreadable?: string[];
+    noApprovals?: boolean;
+  } = {},
+): Record<string, unknown> {
+  const list = buckets(parsePeriod(period), "2026-12-04");
+  const n = list.length;
+  const fill = (last: number, rest = 0) => list.map((_, i) => (i === n - 1 ? last : rest));
+  const real = (values: Array<number | null>) => ({ values, quality: "real" });
+  const costUsd = options.costUsd ?? fill(1.2, 0.4);
+  const rate = 5.5;
+  const revenue = options.revenue;
+  const profit = revenue?.map(
+    (value, i) => Math.round((value - (costUsd[i] ?? 0) * rate) * 100) / 100,
+  );
+  return {
+    period: parsePeriod(period),
+    buckets: list,
+    revenue: revenue ? { gross: real(revenue), refunds: real(fill(0)), net: real(revenue) } : null,
+    costUsd: real(costUsd),
+    costBrl: { values: costUsd.map((value) => value * rate), quality: "estimado" },
+    aiUsd: real(costUsd),
+    profit: profit ? { values: profit, quality: "estimado" } : null,
+    marginPerSite: profit ? { values: profit, quality: "estimado" } : null,
+    created: real(fill(3, 1)),
+    built: real(fill(2, 1)),
+    published: real(fill(1)),
+    failures: options.unreadable?.includes("falhas de geração")
+      ? { values: list.map(() => null), quality: "real", unreadable: true }
+      : real(fill(0)),
+    approvals: real(fill(1)),
+    changes: real(fill(0)),
+    reviewHours: real(list.map((_, i) => (i === n - 1 && !options.noApprovals ? 4 : null))),
+    rate: { brlPerUsd: rate, toVerify: true },
+    unreadable: options.unreadable ?? [],
   };
 }

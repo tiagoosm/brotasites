@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BadgeCheck,
   CalendarCheck,
   Cog,
   Ellipsis,
@@ -28,6 +29,7 @@ const icons: Record<string, typeof CalendarCheck> = {
   sites: LayoutGrid,
   servicos: Gauge,
   clientes: Users,
+  qualidade: BadgeCheck,
   funil: Filter,
   dominios: Globe,
   sistema: Cog,
