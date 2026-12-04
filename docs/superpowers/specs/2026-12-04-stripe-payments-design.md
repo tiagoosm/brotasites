@@ -179,3 +179,39 @@ live is the owner's step.
   owner steps.
 - Tests run on fixtures (Stripe-shaped objects) with injected dependencies; the signature test
   uses the SDK's own `generateTestHeaderString`, offline.
+
+## Design (PR 3: the payment page)
+
+- **The server says the mode.** `pagamento/page.tsx` becomes a server component that reads
+  `paymentProvider()` and hands `mode` ("stripe", "stub" or null) to the client screen. The test
+  button exists only when the mode is stub (never in production, by `paymentProvider`) and the
+  row's provider is stub; "Pagar" exists only when both are Stripe. Anything else says payments
+  are not on, or asks to approve again.
+- **The screen only reads.** A pure function, `paymentView(row, volta, now)`
+  (`lib/payments/payment-view.ts`), turns the payment row the owner may read (status, provider,
+  method, `expires_at`, `failure_reason`) into one state. `volta` (from Stripe's return
+  address) only chooses words; it never makes a payment paid. States:
+  - `paid` and `refunded` (and any other closed status): a notice with the way to the site.
+  - `pix_waiting`: pending, method `pix` or `boleto`, `expires_at` in the future. Shows until
+    when the code is valid and that the page updates by itself.
+  - `confirming`: pending, back with `volta=ok`, nothing from the webhook yet.
+  - `expired`: pending with `failure_reason` (`pix_expired`, `boleto_expired`,
+    `session_expired`): "Tentar de novo" opens a new Checkout.
+  - `cancelled`: pending, back with `volta=cancelado`: nothing was charged; "Pagar" again.
+  - `ready`: anything else pending: plan choice and "Pagar".
+- **Polling, no fake progress.** In `pix_waiting` and `confirming` the screen re-reads the row
+  (every 4 s for 2 minutes, then every 15 s, only while the tab is visible) and shows the real
+  state. After 2 minutes of `confirming` it says it is taking longer than usual and that the
+  status also shows in Meus sites, so the page can be closed. No bar, no percentage.
+- **Plan switch** is blocked while a Pix waits or a payment is being confirmed (the radios are
+  disabled with the reason). The approve route, when it answers a new Stripe payment, expires
+  the open sessions of the site's other pending Stripe payments, best effort: the checkout route
+  still fails closed (PR 1).
+- **Pagar** posts to `/api/payments/[id]/checkout` and goes to the `url` it answers
+  (`window.location.assign`); a 409 shows the server's message and re-reads the row.
+- **Legal**: the payment summary keeps the 7-day withdrawal text and links to the Terms; the
+  privacy policy names Stripe (cards and Pix typed on Stripe's page; the platform stores the
+  amount, method, date and Stripe ids, never card data); the Terms say payments go through
+  Stripe; `docs/legal-compliance.md` gap 3 is updated (refund button comes in PR 4).
+- **Accessibility**: one `h1`, state changes announced through a polite live region, buttons of
+  at least 44 px, focus visible, no information by color alone, works at 320 px wide.

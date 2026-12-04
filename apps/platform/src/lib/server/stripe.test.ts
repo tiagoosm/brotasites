@@ -5,6 +5,8 @@ import {
   type CheckoutPaymentRow,
   checkoutErrors,
   createOrReuseCheckout,
+  expireOtherCheckouts,
+  pixInstructions,
   type StripeSessionView,
 } from "./stripe";
 
@@ -263,5 +265,90 @@ describe("createOrReuseCheckout", () => {
     expect(result).toMatchObject({ ok: false, status: 503 });
     expect(JSON.stringify(result)).not.toContain("sk_test");
     expect(d.recordCheckout).not.toHaveBeenCalled();
+  });
+});
+
+describe("expireOtherCheckouts (the plan switch, in the approve route)", () => {
+  it("expires the open sessions of the site's other pending payments of the key's mode", async () => {
+    const d = deps(row());
+    d.otherOpenSessions.mockResolvedValue(["cs_test_old_plan", "cs_live_other_mode"]);
+    expect(await expireOtherCheckouts(d, siteId, paymentId, false)).toBe("expired");
+    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId);
+    expect(d.expireSession).toHaveBeenCalledTimes(1);
+    expect(d.expireSession).toHaveBeenCalledWith("cs_test_old_plan");
+  });
+
+  it("says when the old plan's Pix waits to be paid", async () => {
+    const d = deps(row());
+    d.otherOpenSessions.mockResolvedValue(["cs_test_old_pix"]);
+    d.expireSession.mockResolvedValue("complete");
+    expect(await expireOtherCheckouts(d, siteId, paymentId, false)).toBe("pix_waiting");
+  });
+
+  it("lets Stripe's failure through, so the caller decides", async () => {
+    const d = deps(row());
+    d.otherOpenSessions.mockResolvedValue(["cs_test_old_plan"]);
+    d.expireSession.mockRejectedValue(new Error("down"));
+    await expect(expireOtherCheckouts(d, siteId, paymentId, false)).rejects.toThrow("down");
+  });
+});
+
+describe("pixInstructions (the Pix code again, after the tab closed)", () => {
+  const pixDeps = (payment: CheckoutPaymentRow | null, url: string | null) => ({
+    loadPayment: vi.fn(async () => payment),
+    pixInstructionsUrl: vi.fn(async () => url),
+  });
+  const waiting = row({ stripeSessionId: "cs_test_pix" });
+  const stripeUrl = "https://payments.stripe.com/pix/instructions/abc";
+
+  it("answers Stripe's own page with the code, for the owner", async () => {
+    const d = pixDeps(waiting, stripeUrl);
+    expect(await pixInstructions(d, input)).toEqual({ ok: true, url: stripeUrl });
+    expect(d.pixInstructionsUrl).toHaveBeenCalledWith("cs_test_pix");
+  });
+
+  it("answers 404 to anyone but the owner", async () => {
+    const d = pixDeps(row({ stripeSessionId: "cs_test_pix", ownerId: siteId }), stripeUrl);
+    expect(await pixInstructions(d, input)).toMatchObject({ ok: false, status: 404 });
+    expect(d.pixInstructionsUrl).not.toHaveBeenCalled();
+  });
+
+  it("answers 409 when no Pix waits (not pending, no session, other mode, no code)", async () => {
+    for (const payment of [
+      row({ stripeSessionId: "cs_test_pix", status: "paid" }),
+      row(),
+      row({ stripeSessionId: "cs_live_pix" }),
+    ]) {
+      expect(await pixInstructions(pixDeps(payment, stripeUrl), input)).toMatchObject({
+        ok: false,
+        status: 409,
+      });
+    }
+    expect(await pixInstructions(pixDeps(waiting, null), input)).toMatchObject({
+      ok: false,
+      status: 409,
+    });
+  });
+
+  it("never sends the client anywhere but Stripe over https", async () => {
+    for (const url of [
+      "http://payments.stripe.com/x",
+      "https://evil.example/x",
+      "https://stripe.com.evil.example/x",
+      "javascript:alert(1)",
+    ]) {
+      expect(await pixInstructions(pixDeps(waiting, url), input)).toMatchObject({
+        ok: false,
+        status: 409,
+      });
+    }
+  });
+
+  it("answers 503 without Stripe's message when Stripe fails", async () => {
+    const d = pixDeps(waiting, null);
+    d.pixInstructionsUrl.mockRejectedValue(new Error("Invalid API Key provided: sk_test_1"));
+    const result = await pixInstructions(d, input);
+    expect(result).toMatchObject({ ok: false, status: 503 });
+    expect(JSON.stringify(result)).not.toContain("sk_test");
   });
 });

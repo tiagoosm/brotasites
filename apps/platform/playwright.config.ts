@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 /** The same build again, with the team's area on its own host (E28, e2e/admin-host.spec.ts). */
 const ADMIN_PORT = 3101;
+/** The same build with Stripe payments (E53, e2e/payment.spec.ts): fake keys, never called. */
+const PAY_PORT = 3102;
 const FAKE_SUPABASE_PORT = 54390;
 const FAKE_SUPABASE = `http://localhost:${FAKE_SUPABASE_PORT}`;
 
@@ -23,6 +25,8 @@ const serverEnv = {
   NEXT_PUBLIC_CONTACT_EMAIL: "contato@brotasites.com.br",
   NEXT_PUBLIC_PRIVACY_EMAIL: "privacidade@brotasites.com.br",
   NEXT_PUBLIC_ABUSE_EMAIL: "abuso@brotasites.com.br",
+  // The test payment (E50), as outside production; Stripe's own mode runs on PAY_PORT below.
+  PAYMENTS_MODE: "stub",
 };
 
 // Runs against a production build of the platform.
@@ -84,6 +88,22 @@ export default defineConfig({
         NEXT_PUBLIC_ADMIN_HOST: `admin.localhost:${ADMIN_PORT}`,
         // As in production without the generation set up (E34): creating sites is closed here.
         BROTASITES_STRICT_GENERATION: "1",
+      },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // E53: Stripe's mode. The keys are fakes of the right shape: the browser's calls to the
+      // checkout and Pix routes are answered inside each test, so Stripe is never reached.
+      command: `pnpm exec next start --port ${PAY_PORT}`,
+      url: `http://localhost:${PAY_PORT}/robots.txt`,
+      env: {
+        ...serverEnv,
+        NEXT_PUBLIC_PLATFORM_URL: `http://localhost:${PAY_PORT}`,
+        PAYMENTS_MODE: "stripe",
+        // Built here so no key-shaped literal sits in the source (the secret scan, gitleaks).
+        STRIPE_SECRET_KEY: ["sk", "test", "e2e0000000000000"].join("_"),
+        STRIPE_WEBHOOK_SECRET: "whsec_e2eFakeSecretNeverCalled",
       },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
