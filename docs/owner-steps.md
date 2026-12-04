@@ -311,13 +311,10 @@ Limits and prices of each service, with the date they were checked, live in `app
 
 PR 4 (Serviços: Trigger.dev, Resend, Vercel, domains, payments; alerts in Hoje and by email). Its migrations (`20261208000000_admin_alert_emails.sql` and `20261208000001_admin_alert_emails_sent.sql`: which alert was emailed on which day, server only) were applied to the Supabase project by Claude. Everything shows without a step from the owner; the email is optional:
 
-1. **Alert email to the team (optional).** Without it, alerts appear only in the panel's Hoje. With it, the daily routine sends one email listing what is urgent or needs attention, never the same alert twice in a day.
-   1. Open resend.com and sign in > **API Keys** > **Create API Key**.
-   2. Name: `brotasites-alertas`. Permission: **Sending access**. Domain: the domain already verified for the account emails (the platform's, `brotasites.com.br`). Click **Add**. Copy the key now (it is shown once). Do not paste it in a chat.
-   3. Open vercel.com > the `brotasites` platform project > **Settings** > **Environment Variables**. Add, for **Production**:
-      - `RESEND_API_KEY` = the key, marked **Sensitive**;
-      - `ALERT_EMAIL_TO` = the address that should get the alerts (several, separated by commas);
-      - `ALERT_EMAIL_FROM` = a sender on the verified domain, for example `alertas@brotasites.com.br`.
-   4. Redeploy (Deployments > the latest > ⋯ > **Redeploy**). The next daily run (11:17 UTC) sends the email if there is anything urgent or needing attention.
+1. **Alert email to the team: done by Claude on 2026-12-04, at the owner's request.** Without it, alerts appear only in the panel's Hoje. With it, the daily routine sends one email listing what is urgent or needs attention, never the same alert twice in a day.
+   - Resend: key `brotasites-alertas` created with **Sending access**, restricted to the verified domain `brotasites.com.br`. The key went straight into Vercel; it was never shown in the chat nor written to the repository.
+   - Vercel, project `brotasites`, **Production**: `RESEND_API_KEY` (Sensitive), `ALERT_EMAIL_FROM` = `BrotaSites <alertas@brotasites.com.br>`, `ALERT_EMAIL_TO` (Sensitive) = the owner's account email. To add or change recipients: vercel.com > `brotasites` > **Settings** > **Environment Variables** > `ALERT_EMAIL_TO` > **Edit** (several addresses separated by commas) > **Save**, then redeploy.
+   - The variables take effect with the next production deploy (the merge of PR 4). The next daily run (11:17 UTC) then sends the email if there is anything urgent or needing attention.
+   - To revoke: resend.com > **API Keys** > `brotasites-alertas` > **Delete**; then remove `RESEND_API_KEY` in Vercel.
    - Resend's Free plan allows 100 emails per day and 3,000 per month (read from your Resend account on 2026-12-04); the alerts use at most a couple a day.
 2. **To verify (Claude could not read these sites from its session on 2026-12-04):** the Trigger.dev Free plan's limits (trigger.dev/pricing) and the Vercel Hobby limits (vercel.com/docs/limits). Until then the panel says "Limites a verificar" for both. There is no automatic reader for Vercel usage or for the account emails Resend sends for Supabase; their rows say so instead of showing a number.
