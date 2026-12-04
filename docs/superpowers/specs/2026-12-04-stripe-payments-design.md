@@ -34,9 +34,14 @@ live is the owner's step.
 ## Facts checked in Stripe's documentation (2026-12-04)
 
 - Checkout Session `expires_at`: 30 minutes to 24 hours after creation (default 24 h).
-- `payment_method_options.pix.expires_after_seconds`: the API reference gives **10 to 1,209,600
-  seconds (14 days), default 86,400 (24 h)**. The E53 message said "60 s to 14 days, default
-  4 h". The code follows the API reference; the default we send is 3,600 (1 h), as suggested.
+- `payment_method_options.pix.expires_after_seconds`: Stripe's pages disagree. The Checkout
+  Sessions API reference gives 10 to 1,209,600 seconds, default 86,400; the Pix guide
+  (docs.stripe.com/payments/pix/accept-a-payment, read 2026-12-04 for PR 2) gives **60 to
+  1,209,600 seconds, default 14,400 (4 h)**, as the E53 message said. We send 3,600 (1 h),
+  valid under both.
+- Hosted Checkout with Pix stays open while the client pays in the bank app and redirects when
+  the payment reaches a final state; a session can also complete with `payment_status: unpaid`
+  (async). The webhook handles both.
 - `excluded_payment_method_types: ["boleto"]` keeps boleto off without fixing
   `payment_method_types`, so the methods stay dynamic.
 - `tax_id_collection: { enabled: true, required: "if_supported" }` asks for the CPF/CNPJ.
@@ -130,3 +135,47 @@ live is the owner's step.
 - The payment screen (PR 3).
 - Refunds, revenue and reconciliation (PR 4).
 - Docs and the go-live checklist (PR 5).
+
+## Design (PR 2: the webhook)
+
+- **Route** `POST /api/payments/stripe/webhook`. Reads the raw body (`request.text()`), verifies
+  `stripe-signature` with `STRIPE_WEBHOOK_SECRET` through the SDK (`constructEvent`), and answers
+  400 on a missing or wrong signature, 404 when payments are not Stripe, 503 without valid keys.
+  An event of the other mode than the key (test vs live) is answered 200 and ignored.
+- **Once per event**: `server_stripe_event_claim(event_id, type)` inserts the event, or reopens
+  it if an earlier try failed; an event already processed is answered 200 with nothing done.
+  `server_stripe_event_done(event_id, processed, error)` closes it.
+- **Nothing is trusted from the event body**: the session, charge or dispute is fetched again
+  from Stripe's API. A session must carry `client_reference_id` = `metadata.payment_id` (a UUID),
+  the key's `livemode`, and, to be paid, the row's `amount_cents` in `brl` (checked in SQL).
+- **Events**:
+  - `checkout.session.completed` and `checkout.session.async_payment_succeeded` with
+    `payment_status: paid`: the payment is paid (method, PaymentIntent, fee and net from the
+    charge's balance transaction or null) and publishing starts, through `server_confirm_payment`.
+  - `checkout.session.completed` with `unpaid` (a Pix or boleto waiting): method and the Pix
+    code's own expiry are stored; the payment stays pending.
+  - `checkout.session.async_payment_failed` and `checkout.session.expired` (of the recorded
+    session only): the payment stays pending, its session, method and expiry are cleared and
+    `failure_reason` says why (`pix_expired`, `session_expired`), so "Pagar" opens a new session.
+  - `charge.refunded` (fetched): fully refunded → `refunded`, an open refund request is closed
+    and the owner gets the in-site notice; a partial refund is recorded as a problem.
+  - `charge.dispute.created` (fetched): `disputed_at` and the dispute id are stored; "Hoje"
+    shows it as urgent.
+- **Problems are not retried**: a mismatch (reference, mode, amount, currency), a payment that
+  is unknown, or money arriving on a payment that is no longer pending closes the event with its
+  code in `stripe_events.error`; "Hoje" lists those events (7 days) for the team. A failure while
+  processing (database or Stripe down) answers 500, so Stripe retries.
+- **Money the team must hear about** (from the PR 2 review): money for a site that already has a
+  paid publishing payment, or from another PaymentIntent on a paid payment (`duplicate_payment`),
+  and a payment that could not start publishing (`paid_not_publishing`) are recorded as paid and
+  shown in "Hoje" as urgent. A session with neither our reference nor our metadata (a Payment
+  Link, a dashboard charge) is left alone. A failure Stripe stopped retrying (3 days) stays in
+  "Hoje", urgent, until someone resends the event from Stripe's dashboard.
+- Left for later: `charge.dispute.closed` (a dispute stays in "Hoje" 120 days, PR 4); a refund
+  made in Stripe's dashboard marks the payment refunded and notifies the owner but writes no
+  team decision and keeps the site online (PR 4 owns refunds); the webhook endpoint must be
+  registered on the platform's own host (`https://brotasites.com.br/api/payments/stripe/webhook`;
+  `www.` and the old Vercel address redirect, and Stripe does not follow redirects), in PR 5's
+  owner steps.
+- Tests run on fixtures (Stripe-shaped objects) with injected dependencies; the signature test
+  uses the SDK's own `generateTestHeaderString`, offline.

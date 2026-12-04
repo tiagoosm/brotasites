@@ -6,9 +6,11 @@ import { formatUsd } from "@/lib/admin/format";
 import { saoPauloDay } from "@/lib/admin/services";
 import type { OpenRefund } from "@/lib/admin/sites";
 import {
+  disputeItem,
   refundContext,
   serviceAlerts,
   sortToday,
+  stripeEventItem,
   type TodayAnswer,
   type TodayItem,
   unpaidFailures,
@@ -25,6 +27,10 @@ import { runningCutoff } from "@/lib/stuck-job";
 // failure lines are the masked summaries the queue already shows (lib/job-failures).
 
 const PAYMENT_DAYS = 30;
+/** Disputes stay on the list this long (Stripe's answer windows are shorter). */
+const DISPUTE_DAYS = 120;
+/** Stripe events not applied, kept on the list for a week (never-processed ones until fixed). */
+const STRIPE_EVENT_DAYS = 7;
 const LIMIT = 50;
 
 type Db = { db: SupabaseClient };
@@ -217,6 +223,48 @@ async function deletions({ db }: Db): Promise<TodayItem[]> {
   }));
 }
 
+async function disputes({ db }: Db): Promise<TodayItem[]> {
+  const since = new Date(Date.now() - DISPUTE_DAYS * 86_400_000).toISOString();
+  const { data, error } = await db
+    .from("payments")
+    .select("id, site_id, amount_cents, disputed_at, sites(subdomain)")
+    .gte("disputed_at", since)
+    .order("disputed_at", { ascending: true })
+    .limit(LIMIT);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const site = Array.isArray(row.sites) ? row.sites[0] : row.sites;
+    return disputeItem({
+      id: row.id as string,
+      site_id: (row.site_id as string | null) ?? null,
+      amount_cents: row.amount_cents as number,
+      disputed_at: row.disputed_at as string,
+      subdomain: (site as { subdomain?: string | null } | null)?.subdomain ?? null,
+    });
+  });
+}
+
+async function stripeEvents({ db }: Db): Promise<TodayItem[]> {
+  const since = new Date(Date.now() - STRIPE_EVENT_DAYS * 86_400_000).toISOString();
+  const { data, error } = await db
+    .from("stripe_events")
+    .select("event_id, type, error, received_at")
+    .not("error", "is", null)
+    // A week of problems; a failure never processed stays until someone resends it.
+    .or(`received_at.gte.${since},processed_at.is.null`)
+    .order("received_at", { ascending: true })
+    .limit(LIMIT);
+  if (error) throw error;
+  return (data ?? []).map((row) =>
+    stripeEventItem({
+      event_id: row.event_id as string,
+      type: row.type as string,
+      error: row.error as string,
+      received_at: row.received_at as string,
+    }),
+  );
+}
+
 async function payments({ db }: Db): Promise<TodayItem[]> {
   const since = new Date(Date.now() - PAYMENT_DAYS * 86_400_000).toISOString();
   const { data, error } = await db
@@ -303,6 +351,8 @@ const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["alertas de domínio", domains],
   ["exclusões agendadas", deletions],
   ["pagamentos recusados", payments],
+  ["disputas na Stripe", disputes],
+  ["eventos da Stripe", stripeEvents],
   ["sites suspensos", suspended],
   ["fila de revisão", reviews],
 ];

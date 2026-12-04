@@ -13,6 +13,8 @@ export type TodayKind =
   | "domain"
   | "deletion"
   | "payment"
+  | "dispute"
+  | "stripe_event"
   | "suspended"
   | "service"
   | "review";
@@ -105,4 +107,72 @@ export function serviceAlerts(services: ServiceView[]): TodayItem[] {
     }
   }
   return items;
+}
+
+export interface DisputedPayment {
+  id: string;
+  site_id: string | null;
+  amount_cents: number;
+  disputed_at: string;
+  subdomain: string | null;
+}
+
+/** A dispute (chargeback) opened at Stripe (E53 PR 2): urgent, Stripe sets a deadline to answer. */
+export function disputeItem(row: DisputedPayment): TodayItem {
+  return {
+    kind: "dispute",
+    id: `dispute-${row.id}`,
+    title: `Disputa aberta na Stripe${row.subdomain ? ` · ${row.subdomain}` : ""}`,
+    context: `${formatBRL(Math.round(row.amount_cents) / 100)} contestados pelo cliente no banco. Responda no painel da Stripe dentro do prazo dela.`,
+    since: row.disputed_at,
+    severity: "urgent",
+    href: row.site_id ? `/admin/sites/${row.site_id}` : "/admin",
+  };
+}
+
+const STRIPE_PROBLEMS: Record<string, string> = {
+  amount_mismatch: "O valor ou a moeda não bate com o pagamento: nada foi confirmado.",
+  reference_mismatch: "A sessão não aponta para um pagamento nosso: nada foi confirmado.",
+  mode_mismatch: "O evento é do outro modo da Stripe (teste ou real) que a chave: ignorado.",
+  unknown_payment: "Não achamos o pagamento deste evento.",
+  not_pending:
+    "Chegou dinheiro para um pagamento que não está mais aberto: confira e reembolse se for o caso.",
+  partial_refund: "Reembolso parcial: o pagamento continua pago. Confira na Stripe.",
+  not_paid: "A Stripe avisou sucesso, mas a sessão não está paga.",
+  processing_failed: "O processamento falhou; a Stripe vai tentar de novo.",
+  duplicate_payment:
+    "Pagamento em dobro para o mesmo site: reembolse um deles na Stripe e registre na página do site.",
+  paid_not_publishing:
+    "O cliente pagou, mas o site não pôde ir para o ar. Abra o site e decida: publicar ou reembolsar.",
+};
+
+/** Problems that mean money taken without what it paid for: urgent. */
+const URGENT_PROBLEMS = new Set(["duplicate_payment", "paid_not_publishing", "not_pending"]);
+/** Stripe retries a failed delivery for up to 3 days in live mode, then stops. */
+const STRIPE_RETRY_MS = 3 * 86_400_000;
+
+export interface StripeEventRow {
+  event_id: string;
+  type: string;
+  error: string;
+  received_at: string;
+}
+
+/** A Stripe event the webhook could not apply cleanly (E53 PR 2). */
+export function stripeEventItem(row: StripeEventRow, now: Date = new Date()): TodayItem {
+  const gaveUp =
+    row.error === "processing_failed" &&
+    now.getTime() - new Date(row.received_at).getTime() > STRIPE_RETRY_MS;
+  const why = gaveUp
+    ? "O processamento falhou e a Stripe parou de tentar: reenvie o evento pelo painel da Stripe."
+    : (STRIPE_PROBLEMS[row.error] ?? `Problema: ${row.error}.`);
+  return {
+    kind: "stripe_event",
+    id: `stripe-${row.event_id}`,
+    title: `Evento da Stripe não aplicado (${row.type})`,
+    context: `${why} Evento ${row.event_id}.`,
+    since: row.received_at,
+    severity: gaveUp || URGENT_PROBLEMS.has(row.error) ? "urgent" : "attention",
+    href: "/admin/receita",
+  };
 }

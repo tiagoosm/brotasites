@@ -43,6 +43,18 @@ function allowedOrigins(request: Request): Set<string> {
 }
 
 /**
+ * Calls that prove themselves with a signature instead of the platform's Origin (E53 PR 2):
+ * Stripe's webhook, checked against STRIPE_WEBHOOK_SECRET on the raw body. Exact paths only.
+ */
+const SIGNED_PATHS = new Set(["/api/payments/stripe/webhook"]);
+
+/** Whether the CSRF Origin check applies: changing API calls, minus the signed ones. */
+export function needsSameOrigin(path: string, method: string): boolean {
+  if (!path.startsWith("/api/") || ["GET", "HEAD", "OPTIONS"].includes(method)) return false;
+  return !SIGNED_PATHS.has(path);
+}
+
+/**
  * CSRF: a POST counts only from the platform's own pages. Browsers send Origin on every POST
  * from a page; a missing Origin is refused too.
  */

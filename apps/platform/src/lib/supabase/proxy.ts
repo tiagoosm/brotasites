@@ -10,7 +10,7 @@ import {
 } from "@/lib/auth/recovery";
 import { isVariantPath, publicVariantPath } from "@/lib/public-variant";
 import { contentSecurityPolicy, isAppPath, isPrivatePath, isProtectedPath } from "@/lib/server/csp";
-import { guardErrors, sameOrigin } from "@/lib/server/guard";
+import { guardErrors, needsSameOrigin, sameOrigin } from "@/lib/server/guard";
 import { isSecureRequest, sessionCookieOptions } from "./cookies";
 import { DEFAULT_NEXT, safeNextPath, supabaseEnv } from "./env";
 
@@ -26,8 +26,9 @@ export async function updateSession(request: NextRequest) {
   if (isVariantPath(path)) {
     return new NextResponse("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   }
-  // CSRF: the API changes something only for the platform's own pages.
-  if (path.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+  // CSRF: the API changes something only for the platform's own pages (Stripe's signed
+  // webhook aside: lib/server/guard.ts).
+  if (needsSameOrigin(path, request.method)) {
     if (!sameOrigin(request)) {
       return NextResponse.json(
         { error: guardErrors.origin },

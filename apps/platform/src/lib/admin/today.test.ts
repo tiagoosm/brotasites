@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { formatBRL } from "@/config/pricing";
 import type { ServiceMetricView, ServiceView } from "./services";
 import {
+  disputeItem,
   refundContext,
   serviceAlerts,
   sortToday,
+  stripeEventItem,
   type TodayItem,
   unpaidFailures,
   waitingFor,
@@ -135,5 +137,75 @@ describe("service alerts (E52 PR 4)", () => {
 
   it("leaves the AI budget to its own line", () => {
     expect(serviceAlerts([service("ai", [metric({ level: "over" })])])).toEqual([]);
+  });
+});
+
+describe("Stripe lines (E53 PR 2)", () => {
+  it("shows a dispute as urgent, by site, with the amount at stake", () => {
+    const item = disputeItem({
+      id: "p1",
+      site_id: "s1",
+      amount_cents: 29700,
+      disputed_at: "2026-12-04T10:00:00Z",
+      subdomain: "padaria-do-ze",
+    });
+    expect(item).toMatchObject({
+      kind: "dispute",
+      severity: "urgent",
+      href: "/admin/sites/s1",
+      since: "2026-12-04T10:00:00Z",
+    });
+    expect(item.title).toContain("padaria-do-ze");
+    expect(item.context).toContain(formatBRL(297));
+  });
+
+  it("says in plain words why a Stripe event was not applied, never the raw code alone", () => {
+    const item = stripeEventItem({
+      event_id: "evt_test_1",
+      type: "checkout.session.completed",
+      error: "amount_mismatch",
+      received_at: "2026-12-04T10:00:00Z",
+    });
+    expect(item).toMatchObject({ kind: "stripe_event", severity: "attention" });
+    expect(item.context).toMatch(/valor/i);
+    expect(item.context).toContain("evt_test_1");
+    const unknown = stripeEventItem({
+      event_id: "evt_test_2",
+      type: "charge.refunded",
+      error: "something_new",
+      received_at: "2026-12-04T10:00:00Z",
+    });
+    expect(unknown.context).toContain("something_new");
+    const twice = stripeEventItem({
+      event_id: "evt_test_3",
+      type: "checkout.session.completed",
+      error: "duplicate_payment",
+      received_at: "2026-12-04T10:00:00Z",
+    });
+    expect(twice).toMatchObject({ severity: "urgent" });
+    expect(twice.context).toMatch(/dobro/);
+    expect(
+      stripeEventItem({
+        event_id: "evt_test_4",
+        type: "checkout.session.completed",
+        error: "paid_not_publishing",
+        received_at: "2026-12-04T10:00:00Z",
+      }).severity,
+    ).toBe("urgent");
+  });
+
+  it("tells the team to resend an event Stripe stopped retrying", () => {
+    const row = {
+      event_id: "evt_test_5",
+      type: "checkout.session.completed",
+      error: "processing_failed",
+      received_at: "2026-12-01T10:00:00Z",
+    };
+    expect(stripeEventItem(row, new Date("2026-12-01T12:00:00Z")).context).toMatch(
+      /tentar de novo/,
+    );
+    const stale = stripeEventItem(row, new Date("2026-12-05T12:00:00Z"));
+    expect(stale.context).toMatch(/parou de tentar/);
+    expect(stale.severity).toBe("urgent");
   });
 });
