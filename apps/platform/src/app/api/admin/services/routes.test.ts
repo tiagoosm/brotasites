@@ -39,6 +39,15 @@ vi.mock("@/lib/server/services/run", () => ({
   missingSettings: () => ["cloudflare_analytics"],
 }));
 vi.mock("@/lib/supabase/admin", () => ({ getAdminSupabase: () => db }));
+// No email in tests: the cron's alert step is replaced (its rules: lib/server/alert-email.test.ts).
+vi.mock("@/lib/server/alert-email", () => ({
+  emailTeamAlerts: async () => ({
+    sent: 0,
+    skipped: "not_configured",
+    failed: false,
+    unreadable: 0,
+  }),
+}));
 
 const { GET } = await import("./route");
 const { POST } = await import("./refresh/route");
@@ -129,5 +138,6 @@ describe("GET /api/cron/services", () => {
     );
     expect(right.status).toBe(200);
     expect(state.collected).toBe(1);
+    expect((await right.json()).alerts).toMatchObject({ skipped: "not_configured" });
   });
 });

@@ -17,6 +17,10 @@ function readers(overrides: Partial<UsageReaders> = {}): UsageReaders {
     ],
     supabaseUsage: async () => ({ dbBytes: 30_000_000, storageBytes: 2_000_000, mau: 12 }),
     customHostnames: async () => 3,
+    jobsOnDay: async () => ({ runs: 0, failures: 0 }),
+    alertEmailsOnDay: async () => 0,
+    domainUsage: async () => ({ active: 0, monthUsd: 0, unpriced: 0, alerts: 0 }),
+    asaasPaidInMonth: async () => 0,
     save: vi.fn(async () => {}),
     ...overrides,
   };

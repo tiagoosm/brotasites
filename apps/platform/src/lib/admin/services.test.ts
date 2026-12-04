@@ -72,16 +72,26 @@ describe("seriesFor", () => {
 });
 
 describe("services config", () => {
-  it("dates every value or marks it to verify", () => {
+  it("dates every limit or marks it to verify", () => {
     for (const service of services) {
       for (const metric of service.metrics) {
+        if (metric.limit === null && !metric.limitFrom) continue;
         expect(service.checkedOn !== null || metric.toVerify === true).toBe(true);
       }
     }
   });
 
-  it("lists AI, Supabase and Cloudflare in that order", () => {
-    expect(services.map((service) => service.id)).toEqual(["ai", "supabase", "cloudflare"]);
+  it("lists every service in a fixed order", () => {
+    expect(services.map((service) => service.id)).toEqual([
+      "ai",
+      "supabase",
+      "cloudflare",
+      "trigger",
+      "resend",
+      "vercel",
+      "domains",
+      "asaas",
+    ]);
   });
 });
 

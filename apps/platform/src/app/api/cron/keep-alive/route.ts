@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { domainProvider } from "@/lib/domains/provider";
+import { emailTeamAlerts } from "@/lib/server/alert-email";
 import { runIdleCleanup } from "@/lib/server/cleanup";
 import { cronAuthorized } from "@/lib/server/cron-auth";
 import { runManagedDomainOrders } from "@/lib/server/domain-order-routine";
@@ -16,7 +17,8 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 // waiting, for up to 7 days (lib/server/domains.ts), and (E42) the scheduled deletions that are
 // due (lib/server/takedown.ts), and (E51) the managed domains' orders
 // (lib/server/domain-orders.ts, also at /api/cron/domain-orders), and (E52) the services' usage
-// (lib/server/services, also at /api/cron/services): one schedule for all.
+// (lib/server/services, also at /api/cron/services), and the team's alert email
+// (lib/server/alert-email): one schedule for all.
 
 const TABLES = ["sites", "profiles", "notifications"] as const;
 
@@ -70,6 +72,11 @@ export async function GET(request: Request) {
     console.warn("services: collect_failed");
     return null;
   });
+  // E52 PR 4: the team's alerts, after everything above changed them; one email per alert per day.
+  const alerts = await emailTeamAlerts(supabase).catch(() => {
+    console.warn("alerts: email_failed");
+    return null;
+  });
   return NextResponse.json(
     {
       ok,
@@ -81,6 +88,7 @@ export async function GET(request: Request) {
       domains,
       orders,
       services,
+      alerts,
     },
     { status: ok ? 200 : 502, headers: noStore },
   );

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { formatBRL } from "@/config/pricing";
-import { refundContext, sortToday, type TodayItem, unpaidFailures, waitingFor } from "./today";
+import type { ServiceMetricView, ServiceView } from "./services";
+import {
+  refundContext,
+  serviceAlerts,
+  sortToday,
+  type TodayItem,
+  unpaidFailures,
+  waitingFor,
+} from "./today";
 
 const now = new Date("2026-12-03T12:00:00Z");
 
@@ -59,5 +67,73 @@ describe("today's queue", () => {
     expect(refundContext(29700)).toBe(
       `${formatBRL(297)} a devolver no provedor de pagamento. Depois, registre na página do site.`,
     );
+  });
+});
+
+describe("service alerts (E52 PR 4)", () => {
+  const metric = (over: Partial<ServiceMetricView>): ServiceMetricView => ({
+    key: "db_bytes",
+    label: "Banco de dados",
+    unit: "count",
+    period: "now",
+    value: 85,
+    asOf: "2026-12-04",
+    stale: false,
+    limit: 100,
+    level: "alert",
+    costUsd: null,
+    quality: "real",
+    toVerify: false,
+    missingReason: null,
+    series: [],
+    ...over,
+  });
+  const service = (id: ServiceView["id"], metrics: ServiceMetricView[]): ServiceView => ({
+    id,
+    name: id === "ai" ? "IA (Claude)" : "Supabase",
+    plan: "Free",
+    checkedOn: "2026-12-03",
+    metrics,
+  });
+
+  it("lists a metric near the limit for attention and one at the limit as urgent", () => {
+    const items = serviceAlerts([
+      service("supabase", [
+        metric({}),
+        metric({ key: "mau", label: "Usuários", value: 100, level: "over" }),
+      ]),
+    ]);
+    expect(items).toEqual([
+      expect.objectContaining({
+        kind: "service",
+        id: "service-supabase-db_bytes",
+        title: "Supabase: Banco de dados perto do limite",
+        context: "85 de 100 (85%)",
+        severity: "attention",
+        href: "/admin/servicos",
+        since: null,
+      }),
+      expect.objectContaining({
+        id: "service-supabase-mau",
+        title: "Supabase: Usuários no limite",
+        severity: "urgent",
+      }),
+    ]);
+  });
+
+  it("never alerts on a stale value or a metric without a level", () => {
+    expect(
+      serviceAlerts([
+        service("supabase", [
+          metric({ value: 95, stale: true, level: "none" }),
+          metric({ key: "x", value: null, level: "none" }),
+          metric({ key: "y", value: 10, level: "ok" }),
+        ]),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("leaves the AI budget to its own line", () => {
+    expect(serviceAlerts([service("ai", [metric({ level: "over" })])])).toEqual([]);
   });
 });

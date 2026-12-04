@@ -91,6 +91,15 @@ test("before any collection, every value reads as missing, never 0", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Uso dos serviços" })).toBeVisible();
   await expect(page.getByText('Ainda sem coleta: use "Atualizar agora".')).toBeVisible();
   await expect(page.getByText(/falta o token de leitura da Cloudflare/)).toBeVisible();
+  // PR 4: stub payments are never shown; Vercel has no reader yet.
+  await expect(
+    page
+      .getByRole("region", { name: "Pagamentos (Asaas)" })
+      .getByText("Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Vercel (plataforma)" }).getByText(/Limites a verificar/),
+  ).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(0);
   await a11y(page);
 });

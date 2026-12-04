@@ -1,4 +1,4 @@
-import { GB, MB, type MetricUnit } from "@/config/services";
+import { GB, MB, type MetricUnit, type ServiceId } from "@/config/services";
 import type { MissingReason } from "./services";
 
 // How the "Serviços" page writes a usage value (pt-BR): sizes in MB/GB, counts with a thousands
@@ -27,10 +27,12 @@ export function usageShare(value: number, limit: number | null, unit: MetricUnit
   return `${formatUsage(value, unit)} de ${formatUsage(limit, unit)} (${percent}%)`;
 }
 
-export function missingText(reason: MissingReason): string {
+export function missingText(reason: MissingReason, service?: ServiceId): string {
   switch (reason) {
     case "not_configured":
-      return "Sem dados: falta o token de leitura da Cloudflare (docs/owner-steps.md).";
+      return service === "asaas"
+        ? "Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado."
+        : "Sem dados: falta o token de leitura da Cloudflare (docs/owner-steps.md).";
     case "to_verify":
       return "Sem dados: a forma de medir ainda está a verificar.";
     case "unreadable":

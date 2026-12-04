@@ -13,6 +13,16 @@
 //   /cloudflare-for-platforms/cloudflare-for-saas/plans/ (CLAUDE.md table), checked 2026-10-25.
 //   Workers KV limits: to verify (E12 left them open; the docs could not be read on 2026-12-03).
 // - AI: the daily budget the jobs enforce (lib/admin/budget.ts), read at run time.
+// - Trigger.dev: runs and failures come from the platform's own `jobs` table. The Free plan's
+//   limits are to verify (trigger.dev could not be read from the build session on 2026-12-04).
+// - Resend: 100 emails per day and 3,000 per month, read from the owner's Resend account (its
+//   usage page, through the Resend MCP) on 2026-12-04. The account's own sends (sign-up,
+//   resets) go through Supabase's SMTP and are not counted here: to verify, no reader yet.
+// - Vercel: Hobby limits to verify (vercel.com/docs/limits could not be read on 2026-12-04);
+//   no reader yet.
+// - Domains: the managed domains (E51) from `domain_orders`; their price is what was paid.
+// - Payments (Asaas): a stub until Asaas is on (PAYMENTS_MODE=asaas). Stub payments are tests and
+//   are never shown.
 
 export const MB = 1024 ** 2;
 export const GB = 1024 ** 3;
@@ -20,7 +30,15 @@ export const GB = 1024 ** 3;
 /** A metric is "perto do limite" from this share of its limit. */
 export const ALERT_RATIO = 0.8;
 
-export type ServiceId = "ai" | "supabase" | "cloudflare";
+export type ServiceId =
+  | "ai"
+  | "supabase"
+  | "cloudflare"
+  | "trigger"
+  | "resend"
+  | "vercel"
+  | "domains"
+  | "asaas";
 export type MetricUnit = "usd" | "bytes" | "count";
 
 export interface MetricConfig {
@@ -37,7 +55,7 @@ export interface MetricConfig {
   /** The limit comes from the AI budget in the environment, not from here. */
   limitFrom?: "aiBudget";
   /** A setting the metric needs (a read-only token); without it the panel says so. */
-  needs?: "cloudflare_analytics";
+  needs?: "cloudflare_analytics" | "asaas";
 }
 
 export interface ServiceConfig {
@@ -174,6 +192,140 @@ export const services: ServiceConfig[] = [
         period: "day",
         overageUsdPerUnit: null,
         toVerify: true,
+      },
+    ],
+  },
+  {
+    id: "trigger",
+    name: "Trigger.dev (tarefas)",
+    plan: "Free",
+    checkedOn: null,
+    metrics: [
+      {
+        key: "job_runs",
+        label: "Tarefas no dia",
+        unit: "count",
+        limit: null,
+        period: "day",
+        overageUsdPerUnit: null,
+        toVerify: true,
+      },
+      {
+        key: "job_failures",
+        label: "Tarefas que falharam no dia",
+        unit: "count",
+        limit: null,
+        period: "day",
+        overageUsdPerUnit: null,
+      },
+    ],
+  },
+  {
+    id: "resend",
+    name: "Resend (e-mails)",
+    plan: "Free",
+    checkedOn: "2026-12-04",
+    metrics: [
+      {
+        key: "emails_day",
+        label: "E-mails enviados no dia",
+        unit: "count",
+        limit: 100,
+        period: "day",
+        overageUsdPerUnit: null,
+        toVerify: true,
+      },
+      {
+        key: "emails_month",
+        label: "E-mails enviados no mês",
+        unit: "count",
+        limit: 3_000,
+        period: "month",
+        overageUsdPerUnit: null,
+        toVerify: true,
+      },
+      {
+        key: "alert_emails_day",
+        label: "E-mails de alerta enviados à equipe no dia",
+        unit: "count",
+        limit: 100,
+        period: "day",
+        overageUsdPerUnit: null,
+      },
+    ],
+  },
+  {
+    id: "vercel",
+    name: "Vercel (plataforma)",
+    plan: "Hobby",
+    checkedOn: null,
+    metrics: [
+      {
+        key: "function_invocations",
+        label: "Chamadas de funções no mês",
+        unit: "count",
+        limit: null,
+        period: "month",
+        overageUsdPerUnit: null,
+        toVerify: true,
+      },
+      {
+        key: "fast_data_transfer",
+        label: "Tráfego no mês",
+        unit: "bytes",
+        limit: null,
+        period: "month",
+        overageUsdPerUnit: null,
+        toVerify: true,
+      },
+    ],
+  },
+  {
+    id: "domains",
+    name: "Domínios gerenciados",
+    plan: "Registro pela BrotaSites (E51)",
+    checkedOn: null,
+    metrics: [
+      {
+        key: "managed_active",
+        label: "Domínios no ar",
+        unit: "count",
+        limit: null,
+        period: "now",
+        overageUsdPerUnit: null,
+      },
+      {
+        key: "registrations_month",
+        label: "Gasto com registros no mês",
+        unit: "usd",
+        limit: null,
+        period: "month",
+        overageUsdPerUnit: null,
+      },
+      {
+        key: "alerts_open",
+        label: "Pedidos com alerta",
+        unit: "count",
+        limit: null,
+        period: "now",
+        overageUsdPerUnit: null,
+      },
+    ],
+  },
+  {
+    id: "asaas",
+    name: "Pagamentos (Asaas)",
+    plan: "Ainda não ligado",
+    checkedOn: null,
+    metrics: [
+      {
+        key: "payments_received",
+        needs: "asaas",
+        label: "Pagamentos aprovados no mês",
+        unit: "count",
+        limit: null,
+        period: "month",
+        overageUsdPerUnit: null,
       },
     ],
   },
