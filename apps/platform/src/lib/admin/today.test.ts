@@ -176,5 +176,36 @@ describe("Stripe lines (E53 PR 2)", () => {
       received_at: "2026-12-04T10:00:00Z",
     });
     expect(unknown.context).toContain("something_new");
+    const twice = stripeEventItem({
+      event_id: "evt_test_3",
+      type: "checkout.session.completed",
+      error: "duplicate_payment",
+      received_at: "2026-12-04T10:00:00Z",
+    });
+    expect(twice).toMatchObject({ severity: "urgent" });
+    expect(twice.context).toMatch(/dobro/);
+    expect(
+      stripeEventItem({
+        event_id: "evt_test_4",
+        type: "checkout.session.completed",
+        error: "paid_not_publishing",
+        received_at: "2026-12-04T10:00:00Z",
+      }).severity,
+    ).toBe("urgent");
+  });
+
+  it("tells the team to resend an event Stripe stopped retrying", () => {
+    const row = {
+      event_id: "evt_test_5",
+      type: "checkout.session.completed",
+      error: "processing_failed",
+      received_at: "2026-12-01T10:00:00Z",
+    };
+    expect(stripeEventItem(row, new Date("2026-12-01T12:00:00Z")).context).toMatch(
+      /tentar de novo/,
+    );
+    const stale = stripeEventItem(row, new Date("2026-12-05T12:00:00Z"));
+    expect(stale.context).toMatch(/parou de tentar/);
+    expect(stale.severity).toBe("urgent");
   });
 });

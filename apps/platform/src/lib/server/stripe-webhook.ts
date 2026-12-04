@@ -16,6 +16,8 @@ export interface SessionFacts {
   id: string;
   /** The payment's id, only when client_reference_id and metadata.payment_id agree. */
   paymentId: string | null;
+  /** Whether the session claims to be the platform's at all (a reference or our metadata). */
+  ours: boolean;
   paymentStatus: string | null;
   amountTotal: number | null;
   currency: string | null;
@@ -104,6 +106,7 @@ export function sessionFacts(raw: unknown): SessionFacts {
   return {
     id: str(session.id) ?? "",
     paymentId,
+    ours: Boolean(reference || str(metadata?.payment_id)),
     paymentStatus: str(session.payment_status),
     amountTotal: int(session.amount_total),
     currency: str(session.currency),
@@ -154,6 +157,8 @@ async function apply(
   if (SESSION_EVENTS.has(event.type)) {
     const session = await deps.retrieveSession(objectId);
     if (session.livemode !== keyLivemode) return "mode_mismatch";
+    // A Payment Link or a charge made in Stripe's dashboard is not the platform's: left alone.
+    if (!session.ours) return null;
     if (!session.paymentId) return "reference_mismatch";
     const base = {
       paymentId: session.paymentId,
@@ -172,7 +177,11 @@ async function apply(
     if (event.type === "checkout.session.expired") {
       input = { ...base, outcome: "unpaid", reason: "session_expired" };
     } else if (event.type === "checkout.session.async_payment_failed") {
-      input = { ...base, outcome: "unpaid", reason: "pix_expired" };
+      input = {
+        ...base,
+        outcome: "unpaid",
+        reason: session.method === "boleto" ? "boleto_expired" : "pix_expired",
+      };
     } else if (session.paymentStatus === "paid") {
       input = { ...base, outcome: "paid" };
     } else if (event.type === "checkout.session.completed" && session.paymentStatus === "unpaid") {

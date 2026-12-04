@@ -165,5 +165,17 @@ live is the owner's step.
   is unknown, or money arriving on a payment that is no longer pending closes the event with its
   code in `stripe_events.error`; "Hoje" lists those events (7 days) for the team. A failure while
   processing (database or Stripe down) answers 500, so Stripe retries.
+- **Money the team must hear about** (from the PR 2 review): money for a site that already has a
+  paid publishing payment, or from another PaymentIntent on a paid payment (`duplicate_payment`),
+  and a payment that could not start publishing (`paid_not_publishing`) are recorded as paid and
+  shown in "Hoje" as urgent. A session with neither our reference nor our metadata (a Payment
+  Link, a dashboard charge) is left alone. A failure Stripe stopped retrying (3 days) stays in
+  "Hoje", urgent, until someone resends the event from Stripe's dashboard.
+- Left for later: `charge.dispute.closed` (a dispute stays in "Hoje" 120 days, PR 4); a refund
+  made in Stripe's dashboard marks the payment refunded and notifies the owner but writes no
+  team decision and keeps the site online (PR 4 owns refunds); the webhook endpoint must be
+  registered on the platform's own host (`https://brotasites.com.br/api/payments/stripe/webhook`;
+  `www.` and the old Vercel address redirect, and Stripe does not follow redirects), in PR 5's
+  owner steps.
 - Tests run on fixtures (Stripe-shaped objects) with injected dependencies; the signature test
   uses the SDK's own `generateTestHeaderString`, offline.

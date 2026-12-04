@@ -145,8 +145,36 @@ describe("processStripeEvent", () => {
     }
   });
 
+  it("says a boleto that was not paid failed as a boleto, not as a Pix", async () => {
+    const boleto = rawSession({
+      id: "cs_test_boleto",
+      payment_status: "unpaid",
+      payment_intent: {
+        id: "pi_b",
+        object: "payment_intent",
+        latest_charge: null,
+        payment_method_types: ["boleto"],
+        next_action: null,
+      },
+    });
+    const d = deps(boleto);
+    await processStripeEvent(
+      d,
+      event("checkout.session.async_payment_failed", "cs_test_boleto"),
+      false,
+    );
+    expect(d.settle).toHaveBeenCalledWith(expect.objectContaining({ reason: "boleto_expired" }));
+  });
+
+  it("ignores a session that is not the platform's (no reference, no metadata)", async () => {
+    const d = deps(rawSession({ client_reference_id: null, metadata: {} }));
+    await processStripeEvent(d, event("checkout.session.completed", "cs_test_link"), false);
+    expect(d.settle).not.toHaveBeenCalled();
+    expect(d.finishEvent).toHaveBeenCalledWith(expect.any(String), true, null);
+  });
+
   it("records a problem, never a payment, when the session's reference does not match", async () => {
-    const d = deps(rawSession({ client_reference_id: null }));
+    const d = deps(rawSession({ client_reference_id: "not-a-uuid" }));
     const result = await processStripeEvent(
       d,
       event("checkout.session.completed", "cs_test_paid"),

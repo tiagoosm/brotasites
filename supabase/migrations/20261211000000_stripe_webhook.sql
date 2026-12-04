@@ -9,8 +9,10 @@ alter table public.payments
   add column stripe_dispute_id text;
 
 -- 1. Each event once. -----------------------------------------------------------------------
+-- The claim lets a delivery in while the event is unprocessed (so two concurrent deliveries can
+-- both run); what makes the outcome happen once is the payment's row lock in each function below.
 
--- True when the caller should process the event: new, or an earlier try failed.
+-- True when the caller should process the event: new, or not yet processed.
 create function public.server_stripe_event_claim(p_event_id text, p_type text)
 returns boolean
 language plpgsql
@@ -27,7 +29,8 @@ begin
 end;
 $$;
 
--- Closes an event: processed (with a problem code, or none), or failed (to be retried).
+-- Closes an event: processed (with a problem code, or none), or failed (to be retried). A
+-- failure reported after another delivery processed it changes nothing.
 create function public.server_stripe_event_done(p_event_id text, p_processed boolean, p_error text)
 returns void
 language sql
@@ -36,7 +39,7 @@ as $$
   update public.stripe_events
     set processed_at = case when p_processed then now() end,
         error = left(p_error, 200)
-    where event_id = p_event_id;
+    where event_id = p_event_id and (p_processed or processed_at is null);
 $$;
 
 -- 2. A Checkout Session's outcome. --------------------------------------------------------
@@ -64,6 +67,7 @@ as $$
 declare
   payment public.payments%rowtype;
   job_id uuid;
+  site_paid boolean;
 begin
   select * into payment from public.payments where id = p_payment_id for update;
   if not found then return jsonb_build_object('result', 'problem', 'problem', 'unknown_payment'); end if;
@@ -76,7 +80,11 @@ begin
       return jsonb_build_object('result', 'problem', 'problem', 'amount_mismatch');
     end if;
     if payment.status = 'paid' then
-      -- A later event (async success) may bring the fee the first one lacked.
+      -- Money from another PaymentIntent on a paid payment: charged twice, the team refunds one.
+      if p_payment_intent is distinct from payment.stripe_payment_intent_id then
+        return jsonb_build_object('result', 'problem', 'problem', 'duplicate_payment');
+      end if;
+      -- The same payment again (async success after completed) may bring the fee it lacked.
       update public.payments
         set fee_cents = coalesce(fee_cents, p_fee_cents), net_cents = coalesce(net_cents, p_net_cents)
         where id = p_payment_id;
@@ -85,6 +93,12 @@ begin
     if payment.status <> 'pending' then
       return jsonb_build_object('result', 'problem', 'problem', 'not_pending');
     end if;
+    -- Another payment of the site already paid (the old plan's tab, after a plan switch).
+    select exists (
+      select 1 from public.payments other
+      where other.site_id = payment.site_id and other.purpose = payment.purpose
+        and other.status = 'paid' and other.id <> payment.id
+    ) into site_paid;
     update public.payments
       set stripe_session_id = p_session_id,
           stripe_payment_intent_id = p_payment_intent,
@@ -97,6 +111,12 @@ begin
           checkout_started_at = null
       where id = p_payment_id;
     job_id := public.server_confirm_payment(p_payment_id, p_payment_intent);
+    -- The money is recorded either way; the team hears when it cannot do what it paid for.
+    if site_paid then
+      return jsonb_build_object('result', 'paid', 'problem', 'duplicate_payment');
+    elsif job_id is null and payment.purpose = 'publish' then
+      return jsonb_build_object('result', 'paid', 'problem', 'paid_not_publishing');
+    end if;
     return jsonb_build_object('result', 'paid', 'jobId', job_id);
   end if;
 

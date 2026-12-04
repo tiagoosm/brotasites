@@ -147,6 +147,58 @@ begin
     raise exception 'FAIL: an expired Pix did not reopen the payment (%)', result;
   end if;
 
+  -- A failure reported after the event was processed never reopens it.
+  perform public.server_stripe_event_done('evt_test_1', false, 'processing_failed');
+  if public.server_stripe_event_claim('evt_test_1', 'checkout.session.completed') then
+    raise exception 'FAIL: a late failure reopened a processed event';
+  end if;
+
+  -- Money twice for one site (the old plan's tab paid after the new plan): recorded, flagged.
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  insert into public.sites default values returning id into site_a;
+  perform set_config('role', 'service_role', true);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into public.site_directions (site_id, round, direction, identity, features, source)
+    values (site_a, 0, 'fiel-a-marca', '{}', '{}', 'ai') returning id into dir_a;
+  update public.sites
+    set status = 'awaiting_approval', approved_direction = dir_a, subdomain = 'padaria-dobro'
+    where id = site_a;
+  payment := (public.server_approve(site_a, 'completo', 29700, 'stripe') ->> 'paymentId')::uuid;
+  perform public.server_record_checkout(payment, 'cs_test_first', now() + interval '1 hour', false);
+  result := public.server_stripe_settle(payment, 'cs_test_first', 'paid', 29700, 'brl', false,
+    'pi_test_first', 'card', null, null, null, null);
+  if result ->> 'jobId' is null then raise exception 'FAIL: first plan not paid (%)', result; end if;
+  insert into public.payments (site_id, purpose, provider, plan, amount_cents)
+    values (site_a, 'publish', 'stripe', 'premium', 49700) returning id into payment;
+  perform public.server_record_checkout(payment, 'cs_test_dup', now() + interval '1 hour', false);
+  result := public.server_stripe_settle(payment, 'cs_test_dup', 'paid', 49700, 'brl', false,
+    'pi_test_dup', 'card', 1500, 48200, null, null);
+  if result ->> 'problem' <> 'duplicate_payment' or (select status from public.payments where id = payment) <> 'paid' then
+    raise exception 'FAIL: a second payment of the site was not flagged (%)', result;
+  end if;
+  -- Another PaymentIntent paying a payment already paid: flagged, its fee not copied.
+  result := public.server_stripe_settle(payment, 'cs_test_dup2', 'paid', 49700, 'brl', false,
+    'pi_test_other', 'card', 9, 9, null, null);
+  if result ->> 'problem' <> 'duplicate_payment' or (select fee_cents from public.payments where id = payment) <> 1500 then
+    raise exception 'FAIL: another PaymentIntent was not flagged (%)', result;
+  end if;
+
+  -- Paid while the site cannot publish (never approved): recorded, flagged for the team.
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  insert into public.sites default values returning id into site_a;
+  perform set_config('role', 'service_role', true);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into public.payments (site_id, purpose, provider, plan, amount_cents)
+    values (site_a, 'publish', 'stripe', 'completo', 29700) returning id into payment;
+  perform public.server_record_checkout(payment, 'cs_test_late', now() + interval '1 hour', false);
+  result := public.server_stripe_settle(payment, 'cs_test_late', 'paid', 29700, 'brl', false,
+    'pi_test_late', 'pix', null, null, null, null);
+  if result ->> 'problem' <> 'paid_not_publishing' or (select status from public.payments where id = payment) <> 'paid' then
+    raise exception 'FAIL: a paid site that cannot publish was not flagged (%)', result;
+  end if;
+
   raise exception 'ALL CHECKS PASSED';
 end;
 $$;

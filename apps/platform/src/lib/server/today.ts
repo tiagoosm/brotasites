@@ -29,7 +29,7 @@ import { runningCutoff } from "@/lib/stuck-job";
 const PAYMENT_DAYS = 30;
 /** Disputes stay on the list this long (Stripe's answer windows are shorter). */
 const DISPUTE_DAYS = 120;
-/** Stripe events not applied, kept on the list for a week. */
+/** Stripe events not applied, kept on the list for a week (never-processed ones until fixed). */
 const STRIPE_EVENT_DAYS = 7;
 const LIMIT = 50;
 
@@ -250,7 +250,8 @@ async function stripeEvents({ db }: Db): Promise<TodayItem[]> {
     .from("stripe_events")
     .select("event_id, type, error, received_at")
     .not("error", "is", null)
-    .gte("received_at", since)
+    // A week of problems; a failure never processed stays until someone resends it.
+    .or(`received_at.gte.${since},processed_at.is.null`)
     .order("received_at", { ascending: true })
     .limit(LIMIT);
   if (error) throw error;

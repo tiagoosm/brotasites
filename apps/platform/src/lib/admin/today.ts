@@ -140,7 +140,16 @@ const STRIPE_PROBLEMS: Record<string, string> = {
   partial_refund: "Reembolso parcial: o pagamento continua pago. Confira na Stripe.",
   not_paid: "A Stripe avisou sucesso, mas a sessão não está paga.",
   processing_failed: "O processamento falhou; a Stripe vai tentar de novo.",
+  duplicate_payment:
+    "Pagamento em dobro para o mesmo site: reembolse um deles na Stripe e registre na página do site.",
+  paid_not_publishing:
+    "O cliente pagou, mas o site não pôde ir para o ar. Abra o site e decida: publicar ou reembolsar.",
 };
+
+/** Problems that mean money taken without what it paid for: urgent. */
+const URGENT_PROBLEMS = new Set(["duplicate_payment", "paid_not_publishing", "not_pending"]);
+/** Stripe retries a failed delivery for up to 3 days in live mode, then stops. */
+const STRIPE_RETRY_MS = 3 * 86_400_000;
 
 export interface StripeEventRow {
   event_id: string;
@@ -150,15 +159,20 @@ export interface StripeEventRow {
 }
 
 /** A Stripe event the webhook could not apply cleanly (E53 PR 2). */
-export function stripeEventItem(row: StripeEventRow): TodayItem {
-  const why = STRIPE_PROBLEMS[row.error] ?? `Problema: ${row.error}.`;
+export function stripeEventItem(row: StripeEventRow, now: Date = new Date()): TodayItem {
+  const gaveUp =
+    row.error === "processing_failed" &&
+    now.getTime() - new Date(row.received_at).getTime() > STRIPE_RETRY_MS;
+  const why = gaveUp
+    ? "O processamento falhou e a Stripe parou de tentar: reenvie o evento pelo painel da Stripe."
+    : (STRIPE_PROBLEMS[row.error] ?? `Problema: ${row.error}.`);
   return {
     kind: "stripe_event",
     id: `stripe-${row.event_id}`,
     title: `Evento da Stripe não aplicado (${row.type})`,
     context: `${why} Evento ${row.event_id}.`,
     since: row.received_at,
-    severity: "attention",
+    severity: gaveUp || URGENT_PROBLEMS.has(row.error) ? "urgent" : "attention",
     href: "/admin/receita",
   };
 }
