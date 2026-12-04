@@ -50,7 +50,7 @@ Until step 5 is done, the platform keeps site creation closed on purpose (E34): 
   3. `blind-test assemble`, then show `participantes/` to 10 to 20 people (small business owners and designers) without saying which product is being tested, and record the answers in `chave/respostas.csv`.
   4. `blind-test score`. If the target fails, the report says which pairs lost; invest there (catalog, playbooks, reviewer) and repeat.
 - [ ] Legal review: Terms, Privacy, guarantee and refund. Invoicing with an accountant.
-- [ ] Email addresses, as forwards to your inbox. The DNS of `brotasites.com.br` is at Registro.br (`a.sec.dns.br`, `b.sec.dns.br`), not on Cloudflare, so Cloudflare Email Routing needs the zone moved to Cloudflare first, or another forwarding service whose MX records you add at Registro.br (to verify its terms). Addresses: `contato@`, `privacidade@` and `abuso@brotasites.com.br`. The site shows them by default; `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL` and `NEXT_PUBLIC_ABUSE_EMAIL` override them.
+- [ ] Email addresses: set up on 2026-12-04 (see "Company e-mail addresses" below). Left to do: the Cloudflare zone of `brotasites.com.br` becomes active after the nameserver change at Registro.br, then Claude turns on receiving; your partner clicks "Verify email address" in the Cloudflare e-mail. The site shows the addresses by default; `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL` and `NEXT_PUBLIC_ABUSE_EMAIL` override them.
 - [ ] GitHub settings (Settings > Advanced Security): secret scanning with push protection is already on (checked 2026-12-04); still to turn on: Dependabot alerts and Dependabot security updates (Claude's GitHub access cannot change them) (free on public repositories; check the plan if the repository becomes private). CI also scans for secrets with gitleaks and audits dependencies on every push.
 - [ ] External pentest before selling.
 - [ ] Check INPI before investing in the brand.
@@ -329,3 +329,26 @@ PR 6 (Sistema: Saúde, registro da equipe, pausa da geração, planilhas). One m
 1. **Pause generation** (Painel > Sistema > Saúde > "Pausa da geração"): write the reason, click "Pausar a geração", then "Confirmar". New rounds of directions are refused with a notice (the client does not lose a round), and the jobs that spend AI wait in the queue. Publishing paid sites keeps running. "Retomar a geração" starts the jobs that waited. While paused, "Hoje" may list those jobs as stopped: that is expected.
 2. **Registro da equipe:** every team action (approve, ask for changes, retry, release, takedown, refund, catalog, limits, domain orders, "Atualizar agora", pause, downloads) is written with who and when, never notes or e-mails. Nobody can edit or delete it, not even the server.
 3. **Planilhas:** "Baixar registro (CSV)" and "Baixar lista de sites (CSV)" open in Excel (`;`, UTF-8). The sites list has the business name, address, status and dates; no e-mail.
+
+## Company e-mail addresses (2026-12-04)
+
+The platform's domain `brotasites.com.br` has its DNS on Cloudflare since 2026-12-04 (the owner changed the nameservers at Registro.br to `margot.ns.cloudflare.com` and `troy.ns.cloudflare.com`). The records copied there: the platform, `admin.` and `www.` (Vercel, DNS only, not proxied) and Resend's `resend._domainkey`, `send` and `rsend`.
+
+The addresses are forwards, not mailboxes: Cloudflare Email Routing receives the message and the Worker `brotasites-email-equipe` forwards it to both partners' own inboxes (the list is the Worker's `FORWARD_TO` variable, in the Cloudflare dashboard; each address on it must be verified under Email Routing > Destination addresses). To answer *as* one of these addresses from Gmail, use "Send mail as" with Resend's SMTP (it shares Resend's daily limit with the alert e-mails).
+
+| Address | What it is for | Where people see it |
+|---|---|---|
+| `contato@brotasites.com.br` | The clients' channel, and the one that gets the most mail. A withdrawal (7 days) can arrive here, so answer quickly. | The footer of every platform page, the Ajuda page, the site's page in Meus sites ("Dúvidas sobre o pagamento? Escreva para…" and the notices about the site), and the Terms (the service's contact and one of the ways to withdraw). |
+| `privacidade@brotasites.com.br` | Requests about personal data (LGPD): see, correct or delete someone's data. Kept apart so legal deadlines are not missed. | The Privacy page. |
+| `abuso@brotasites.com.br` | Reports of a client site that breaks the rules (scam, illegal content, someone else's brand). The team checks and, if needed, takes the site down from the team panel. | The Terms ("Viu um site feito no BrotaSites que descumpre estas regras? Denuncie…"). |
+| `admin@brotasites.com.br` | The company's own use: sign-ups at services, invoices, bank, suppliers, so accounts belong to the company and not to one partner's personal address. Not shown anywhere on the platform. Not a team account in the panel: each partner has his own admin account (owner's decision of 2026-12-04), so the team log shows who did what. | Nowhere. |
+| `alertas@brotasites.com.br` | Send only: the sender of the team panel's alert e-mails (`ALERT_EMAIL_FROM`). Nobody reads it, so it has no forward. | The team's alert e-mails. |
+
+Tip: in Gmail, add one filter per address (for example `to:abuso@brotasites.com.br`) with its own label, so each subject stays apart.
+
+Moving services to `admin@` (wait until a test message to it reaches both partners):
+
+- Keep Registro.br and Cloudflare on a personal address. `admin@` only works while the domain (Registro.br) and Cloudflare are up; if either fails, a password reset sent to `admin@` would never arrive and nobody could get in to fix it.
+- The rest can move: Vercel, Supabase, Resend, Trigger.dev, Anthropic, GitHub, and later Asaas and the accountant. Where possible, add `admin@` (a second e-mail on the account, or an invited team member) instead of replacing the personal one, and keep a personal recovery address.
+- Both partners receive every password reset sent to `admin@`, so turn on two-step verification with each person's phone on every service that has it.
+
