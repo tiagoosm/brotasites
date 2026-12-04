@@ -48,6 +48,19 @@ describe("paymentView", () => {
     ).toEqual({ kind: "confirming" });
   });
 
+  it("a Pix or boleto without a known expiry still waits to be paid (no date shown)", () => {
+    expect(paymentView(row({ method: "pix" }), "ok", now)).toEqual({
+      kind: "pix_waiting",
+      expiresAt: null,
+      method: "pix",
+    });
+    expect(paymentView(row({ method: "boleto" }), null, now)).toEqual({
+      kind: "pix_waiting",
+      expiresAt: null,
+      method: "boleto",
+    });
+  });
+
   it("an attempt that ended unpaid offers to try again, with its reason", () => {
     for (const reason of ["pix_expired", "boleto_expired", "session_expired"] as const) {
       expect(paymentView(row({ failureReason: reason }), "ok", now)).toEqual({

@@ -3,7 +3,7 @@
 import { Check, Minus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, Suspense, useCallback, useEffect, useId, useState } from "react";
+import { type ReactNode, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,9 +82,14 @@ function Payment({ mode }: { mode: Mode }) {
   const paymentId = params.get("p") ?? "";
   const volta = params.get("volta");
   const valid = /^[0-9a-f-]{36}$/i.test(paymentId);
-  const [row, setRow] = useState<Row | null | "missing">(null);
+  const [row, setRow] = useState<Row | null | "missing" | "unreadable">(null);
   const [now, setNow] = useState(() => new Date());
-  const [pollStart, setPollStart] = useState<number | null>(null);
+  // When the current waiting state began (reset when the state changes), for the "slow" note.
+  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  // The checkout answered "being confirmed" (a card paid, the webhook on its way): words only.
+  const [confirmingHint, setConfirmingHint] = useState(false);
+  // Only the latest read may change the screen (a late read of the old plan never does).
+  const readSeq = useRef(0);
   const [switching, setSwitching] = useState<PlanId | null>(null);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +105,7 @@ function Payment({ mode }: { mode: Mode }) {
 
   // The owner reads their own payment (RLS, and only the columns granted to them).
   const load = useCallback(async () => {
+    const seq = ++readSeq.current;
     const supabase = getBrowserSupabase();
     if (!supabase) {
       setRow("missing");
@@ -111,9 +117,14 @@ function Payment({ mode }: { mode: Mode }) {
       .eq("id", paymentId)
       .eq("site_id", site)
       .maybeSingle();
+    if (seq !== readSeq.current) return;
     setNow(new Date());
-    // A failed read while waiting keeps what is on screen; the next read tries again.
-    if (readError) return;
+    // A failed read while waiting keeps what is on screen; the next read tries again. A failed
+    // first read says so, with a way to try again.
+    if (readError) {
+      setRow((current) => (current === null ? "unreadable" : current));
+      return;
+    }
     const found = data as {
       plan: unknown;
       amount_cents: number;
@@ -141,25 +152,36 @@ function Payment({ mode }: { mode: Mode }) {
   useEffect(() => {
     if (!valid) return;
     setRow(null);
+    setConfirmingHint(false);
     void load();
   }, [load, valid]);
 
-  const view: PaymentView | null = row && row !== "missing" ? paymentView(row, volta, now) : null;
-  const waiting = view !== null && polls(view);
+  const loaded = row !== null && row !== "missing" && row !== "unreadable" ? row : null;
+  const view: PaymentView | null = loaded
+    ? paymentView(loaded, confirmingHint ? "ok" : volta, now)
+    : null;
+  // Only a screen that can pay this payment waits on it (not behind a "aprove de novo" notice).
+  const waitingKind =
+    view && polls(view) && loaded?.provider === mode ? (view.kind as string) : null;
 
   // While Stripe confirms or a Pix waits, read the row again: often at first, then calmly, and
-  // only while the tab is visible (coming back to it reads at once).
+  // only while the tab is visible (coming back to it reads at once). Everything stops when the
+  // state changes or the screen closes, including a read already on its way.
   useEffect(() => {
-    if (!waiting) {
-      setPollStart(null);
+    if (!waitingKind) {
+      setWaitingSince(null);
       return;
     }
-    const started = pollStart ?? Date.now();
-    if (pollStart === null) setPollStart(started);
+    const started = Date.now();
+    setWaitingSince(started);
+    let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
+      if (!active) return;
+      clearTimeout(timer);
       timer = setTimeout(
         () => {
+          if (!active) return;
           if (document.visibilityState === "visible") void load().finally(schedule);
           else schedule();
         },
@@ -167,205 +189,255 @@ function Payment({ mode }: { mode: Mode }) {
       );
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
+      if (!active || document.visibilityState !== "visible") return;
+      clearTimeout(timer);
+      void load().finally(schedule);
     };
     schedule();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      active = false;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [waiting, load, pollStart]);
-
-  const back = `/meus-sites/${site}`;
-  if (!valid || row === "missing") {
-    return (
-      <Notice
-        title="Pagamento não encontrado"
-        text="Volte para o seu site e aprove de novo."
-        action={{ href: back, label: "Voltar" }}
-      />
-    );
-  }
-  if (!row || !view) return <Loading label="Abrindo o pagamento…" />;
-
-  if (view.kind === "paid") {
-    return (
-      <Notice
-        title="Pagamento confirmado"
-        text="Estamos colocando o seu site no ar. Acompanhe em Meus sites; leva poucos minutos."
-        action={{ href: back, label: "Ir para o site" }}
-      />
-    );
-  }
-  if (view.kind === "refunded") {
-    return (
-      <Notice
-        title="Este pagamento foi devolvido"
-        text="O valor volta pelo mesmo meio de pagamento. O prazo para aparecer depende do banco ou do cartão."
-        action={{ href: back, label: "Ir para o site" }}
-      />
-    );
-  }
-  if (view.kind === "closed") {
-    return (
-      <Notice
-        title="Este pagamento foi encerrado"
-        text="Volte para o seu site e aprove de novo para pagar."
-        action={{ href: back, label: "Voltar" }}
-      />
-    );
-  }
-  if (mode === null) {
-    return (
-      <Notice
-        title="Os pagamentos ainda não estão ligados"
-        text="Seu site continua guardado. Tente de novo mais tarde."
-        action={{ href: back, label: "Voltar" }}
-      />
-    );
-  }
-  if (row.provider !== mode) {
-    // A payment opened before the switch to Stripe (or the other way round): approving again
-    // opens one the server can charge.
-    return (
-      <Notice
-        title="Este pagamento precisa ser aberto de novo"
-        text="Volte para o seu site e aprove de novo para pagar."
-        action={{ href: back, label: "Voltar" }}
-      />
-    );
-  }
-
-  if (view.kind === "confirming" || view.kind === "pix_waiting") {
-    return (
-      <Waiting
-        view={view}
-        paymentId={paymentId}
-        back={back}
-        slow={pollStart !== null && now.getTime() - pollStart >= SLOW_AFTER_MS}
-      />
-    );
-  }
-
-  const current = row;
-  async function choose(id: PlanId) {
-    if (id === current.plan || switching) return;
-    setSwitching(id);
-    setError(null);
-    try {
-      // Another plan: the server records a new pending payment with that plan's amount, and
-      // closes the old plan's open payment page at Stripe.
-      const result = await approveSite(site, id);
-      rememberPlan(id);
-      if (result.paymentId) router.replace(`/meus-sites/${site}/pagamento?p=${result.paymentId}`);
-      else router.push(back);
-    } catch (caught) {
-      setError(
-        caught instanceof SiteActionError
-          ? caught.message
-          : "Não foi possível trocar de plano. Tente de novo.",
-      );
-    }
-    setSwitching(null);
-  }
-
-  async function payWithStripe() {
-    setPaying(true);
-    setError(null);
-    const response = await fetch(`/api/payments/${paymentId}/checkout`, { method: "POST" }).catch(
-      () => null,
-    );
-    const body = (await response?.json().catch(() => null)) as {
-      url?: string;
-      error?: string;
-    } | null;
-    if (response?.ok && body?.url) {
-      // Stripe's own page; "Pagar" stays busy until the browser leaves.
-      window.location.assign(body.url);
-      return;
-    }
-    setError(body?.error ?? "Não foi possível abrir o pagamento. Tente de novo.");
-    setPaying(false);
-    // A 409 means the payment moved on (a Pix waits, or it is being confirmed): show that.
-    if (response?.status === 409) void load();
-  }
-
-  async function payStub() {
-    setPaying(true);
-    setError(null);
-    const response = await fetch(`/api/payments/${paymentId}/confirm-stub`, {
-      method: "POST",
-    }).catch(() => null);
-    if (response?.ok) {
-      router.push(back);
-      return;
-    }
-    const body = (await response?.json().catch(() => null)) as { error?: string } | null;
-    setError(body?.error ?? "Não foi possível confirmar o pagamento. Tente de novo.");
-    setPaying(false);
-  }
-
-  const amount = formatBRL(row.amountCents / 100);
-  const banner =
-    view.kind === "expired"
-      ? reasonText[view.reason]
-      : view.kind === "cancelled"
-        ? {
-            title: "Você voltou sem pagar",
-            text: "Nada foi cobrado. Quando quiser, é só pagar de novo.",
-          }
-        : null;
+  }, [waitingKind, load]);
 
   return (
-    <Checkout
-      row={row}
-      banner={banner}
-      switching={switching}
-      paying={paying}
-      domainAutomated={domainAutomated}
-      onChoose={(id) => void choose(id)}
-      error={error}
-    >
-      {mode === "stripe" ? (
-        <div className="grid gap-3">
-          <Button
-            aria-busy={paying || undefined}
-            size="lg"
-            disabled={paying || switching !== null}
-            onClick={() => void payWithStripe()}
-            className="justify-self-start"
-          >
-            {paying
-              ? "Abrindo a página de pagamento…"
-              : view.kind === "expired"
-                ? "Tentar de novo"
-                : `Pagar ${amount}`}
-          </Button>
-          <p className="text-sm text-ink-soft">
-            Você paga com cartão ou Pix na página segura da Stripe, que processa o pagamento. Os
-            dados do cartão ficam só com a Stripe.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-4">
-          <div className="grid gap-3 rounded-lg border border-pollen/60 bg-pollen/10 p-4 text-[0.9375rem]">
-            <p className="font-semibold">Ambiente de teste</p>
-            <p>Este botão simula o pagamento; nada é cobrado.</p>
-          </div>
-          <Button
-            aria-busy={paying || undefined}
-            size="lg"
-            disabled={paying || switching !== null}
-            onClick={() => void payStub()}
-            className="justify-self-start"
-          >
-            {paying ? "Confirmando…" : "Simular pagamento aprovado"}
-          </Button>
-        </div>
-      )}
-    </Checkout>
+    <>
+      {/* One live region for the whole screen, present from the start, so each change of state
+          is announced (a region inserted already filled is not reliably read). */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement(view, row)}
+      </p>
+      {content()}
+    </>
   );
+
+  function content(): ReactNode {
+    const back = `/meus-sites/${site}`;
+    if (row === "unreadable") {
+      return (
+        <Notice
+          title="Não foi possível abrir o pagamento"
+          text="Confira a internet e tente de novo. Nada foi cobrado."
+          action={{ href: `/meus-sites/${site}/pagamento?p=${paymentId}`, label: "Tentar de novo" }}
+        />
+      );
+    }
+    if (!valid || row === "missing") {
+      return (
+        <Notice
+          title="Pagamento não encontrado"
+          text="Volte para o seu site e aprove de novo."
+          action={{ href: back, label: "Voltar" }}
+        />
+      );
+    }
+    if (!loaded || !view) return <Loading label="Abrindo o pagamento…" />;
+
+    if (view.kind === "paid") {
+      return (
+        <Notice
+          title="Pagamento confirmado"
+          text="Estamos colocando o seu site no ar. Acompanhe em Meus sites; leva poucos minutos."
+          action={{ href: back, label: "Ir para o site" }}
+        />
+      );
+    }
+    if (view.kind === "refunded") {
+      return (
+        <Notice
+          title="Este pagamento foi devolvido"
+          text="O valor volta pelo mesmo meio de pagamento. O prazo para aparecer depende do banco ou do cartão."
+          action={{ href: back, label: "Ir para o site" }}
+        />
+      );
+    }
+    if (view.kind === "closed") {
+      return (
+        <Notice
+          title="Este pagamento foi encerrado"
+          text="Volte para o seu site e aprove de novo para pagar."
+          action={{ href: back, label: "Voltar" }}
+        />
+      );
+    }
+    if (mode === null) {
+      return (
+        <Notice
+          title="Os pagamentos ainda não estão ligados"
+          text="Seu site continua guardado. Tente de novo mais tarde."
+          action={{ href: back, label: "Voltar" }}
+        />
+      );
+    }
+    if (loaded.provider !== mode) {
+      // A payment opened before the switch to Stripe (or the other way round): approving again
+      // opens one the server can charge.
+      return (
+        <Notice
+          title="Este pagamento precisa ser aberto de novo"
+          text="Volte para o seu site e aprove de novo para pagar."
+          action={{ href: back, label: "Voltar" }}
+        />
+      );
+    }
+
+    if (view.kind === "confirming" || view.kind === "pix_waiting") {
+      return (
+        <Waiting
+          view={view}
+          paymentId={paymentId}
+          back={back}
+          slow={waitingSince !== null && now.getTime() - waitingSince >= SLOW_AFTER_MS}
+        />
+      );
+    }
+
+    const current = loaded;
+    async function choose(id: PlanId) {
+      if (id === current.plan || switching) return;
+      setSwitching(id);
+      setError(null);
+      try {
+        // Another plan: the server records a new pending payment with that plan's amount, and
+        // closes the old plan's open payment page at Stripe.
+        const result = await approveSite(site, id);
+        rememberPlan(id);
+        if (result.paymentId) router.replace(`/meus-sites/${site}/pagamento?p=${result.paymentId}`);
+        else router.push(back);
+      } catch (caught) {
+        setError(
+          caught instanceof SiteActionError
+            ? caught.message
+            : "Não foi possível trocar de plano. Tente de novo.",
+        );
+      }
+      setSwitching(null);
+    }
+
+    async function payWithStripe() {
+      setPaying(true);
+      setError(null);
+      const response = await fetch(`/api/payments/${paymentId}/checkout`, { method: "POST" }).catch(
+        () => null,
+      );
+      const body = (await response?.json().catch(() => null)) as {
+        url?: string;
+        error?: string;
+      } | null;
+      if (response?.ok && body?.url) {
+        // Stripe's own page; "Pagar" stays busy until the browser leaves.
+        window.location.assign(body.url);
+        return;
+      }
+      setError(body?.error ?? "Não foi possível abrir o pagamento. Tente de novo.");
+      setPaying(false);
+      // A 409 means the payment moved on (a Pix waits, or it is being confirmed): show that.
+      if (response?.status === 409) {
+        if (body?.error?.includes("sendo confirmado")) setConfirmingHint(true);
+        void load();
+      }
+    }
+
+    async function payStub() {
+      setPaying(true);
+      setError(null);
+      const response = await fetch(`/api/payments/${paymentId}/confirm-stub`, {
+        method: "POST",
+      }).catch(() => null);
+      if (response?.ok) {
+        router.push(back);
+        return;
+      }
+      const body = (await response?.json().catch(() => null)) as { error?: string } | null;
+      setError(body?.error ?? "Não foi possível confirmar o pagamento. Tente de novo.");
+      setPaying(false);
+    }
+
+    const amount = formatBRL(loaded.amountCents / 100);
+    const banner =
+      view.kind === "expired"
+        ? reasonText[view.reason]
+        : view.kind === "cancelled"
+          ? {
+              title: "Você voltou sem pagar",
+              text: "Nada foi cobrado. Quando quiser, é só pagar de novo.",
+            }
+          : null;
+
+    return (
+      <Checkout
+        row={loaded}
+        banner={banner}
+        switching={switching}
+        paying={paying}
+        domainAutomated={domainAutomated}
+        onChoose={(id) => void choose(id)}
+        error={error}
+      >
+        {mode === "stripe" ? (
+          <div className="grid gap-3">
+            <Button
+              aria-busy={paying || undefined}
+              size="lg"
+              disabled={paying || switching !== null}
+              onClick={() => void payWithStripe()}
+              className="justify-self-start"
+            >
+              {paying
+                ? "Abrindo a página de pagamento…"
+                : view.kind === "expired"
+                  ? "Tentar de novo"
+                  : `Pagar ${amount}`}
+            </Button>
+            <p className="text-sm text-ink-soft">
+              Você paga com cartão ou Pix na página segura da Stripe, que processa o pagamento. Os
+              dados do cartão ficam só com a Stripe.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            <div className="grid gap-3 rounded-lg border border-pollen/60 bg-pollen/10 p-4 text-[0.9375rem]">
+              <p className="font-semibold">Ambiente de teste</p>
+              <p>Este botão simula o pagamento; nada é cobrado.</p>
+            </div>
+            <Button
+              aria-busy={paying || undefined}
+              size="lg"
+              disabled={paying || switching !== null}
+              onClick={() => void payStub()}
+              className="justify-self-start"
+            >
+              {paying ? "Confirmando…" : "Simular pagamento aprovado"}
+            </Button>
+          </div>
+        )}
+      </Checkout>
+    );
+  }
+}
+
+/** The sentence the live region says for each state. */
+function announcement(view: PaymentView | null, row: unknown): string {
+  if (row === "missing") return "Pagamento não encontrado.";
+  if (row === "unreadable") return "Não foi possível abrir o pagamento.";
+  switch (view?.kind) {
+    case "paid":
+      return "Pagamento confirmado.";
+    case "refunded":
+      return "Este pagamento foi devolvido.";
+    case "confirming":
+      return "Confirmando o pagamento.";
+    case "pix_waiting":
+      return view.method === "boleto" ? "Falta pagar o boleto." : "Falta pagar o código Pix.";
+    case "expired":
+      return `${reasonText[view.reason].title}. Nada foi cobrado.`;
+    case "cancelled":
+      return "Você voltou sem pagar. Nada foi cobrado.";
+    default:
+      return "";
+  }
 }
 
 /** While Stripe confirms a payment, or a Pix waits to be paid. Reads only; changes nothing. */
@@ -417,11 +489,17 @@ function Waiting({
           {pix ? `Falta pagar o ${code}` : "Confirmando o pagamento"}
         </h1>
       </div>
-      <div role="status" className="grid gap-3 text-[1.0625rem]">
+      <div className="grid gap-3 text-[1.0625rem]">
         {pix ? (
           <p>
-            Pague o {code} até <strong>{dateTime.format(view.expiresAt)}</strong>. Assim que o banco
-            confirmar, esta página muda sozinha e o site vai para o ar.
+            Pague o {code}
+            {view.expiresAt && (
+              <>
+                {" "}
+                até <strong>{dateTime.format(view.expiresAt)}</strong> (horário de Brasília)
+              </>
+            )}
+            . Assim que o banco confirmar, esta página muda sozinha e o site vai para o ar.
           </p>
         ) : (
           <p>
@@ -432,7 +510,7 @@ function Waiting({
         {slow && !pix && (
           <p className="text-ink-soft">
             Está levando mais tempo do que o normal. Você pode fechar esta página: o andamento
-            também aparece em Meus sites. Se algo der errado, nada é cobrado em dobro.
+            também aparece em Meus sites. Se houver cobrança em dobro, devolvemos o valor.
           </p>
         )}
         {pix && (
@@ -501,10 +579,7 @@ function Checkout({
       </div>
 
       {banner && (
-        <div
-          role="status"
-          className="grid gap-1 rounded-lg border-l-4 border-pollen bg-pollen/10 p-4 text-[0.9375rem]"
-        >
+        <div className="grid gap-1 rounded-lg border-l-4 border-pollen bg-pollen/10 p-4 text-[0.9375rem]">
           <p className="font-semibold">{banner.title}</p>
           <p>{banner.text}</p>
         </div>

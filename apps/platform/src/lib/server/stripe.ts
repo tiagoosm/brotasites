@@ -198,7 +198,7 @@ export async function expireOtherCheckouts(
 
 export interface PixDeps {
   loadPayment: CheckoutDeps["loadPayment"];
-  /** Stripe's page with the Pix code of the session's PaymentIntent, or null when none waits. */
+  /** Stripe's page with the Pix code (or boleto) of the session's payment, or null when none waits. */
   pixInstructionsUrl(sessionId: string): Promise<string | null>;
 }
 
@@ -258,7 +258,11 @@ export function pixDeps(stripe: Stripe): PixDeps | null {
       });
       const intent = session.payment_intent;
       if (!intent || typeof intent === "string" || intent.status !== "requires_action") return null;
-      return intent.next_action?.pix_display_qr_code?.hosted_instructions_url ?? null;
+      return (
+        intent.next_action?.pix_display_qr_code?.hosted_instructions_url ??
+        intent.next_action?.boleto_display_details?.hosted_voucher_url ??
+        null
+      );
     },
   };
 }

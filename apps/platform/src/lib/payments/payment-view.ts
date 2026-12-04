@@ -17,7 +17,8 @@ export type PaymentView =
   | { kind: "ready" }
   | { kind: "cancelled" }
   | { kind: "confirming" }
-  | { kind: "pix_waiting"; expiresAt: Date; method: "pix" | "boleto" }
+  /** expiresAt is null when Stripe gave no expiry for the code: it still waits to be paid. */
+  | { kind: "pix_waiting"; expiresAt: Date | null; method: "pix" | "boleto" }
   | { kind: "expired"; reason: FailureReason }
   | { kind: "paid" }
   | { kind: "refunded" }
@@ -33,7 +34,7 @@ export function paymentView(row: PaymentRowView, volta: string | null, now: Date
 
   if (row.method === "pix" || row.method === "boleto") {
     const expiresAt = row.expiresAt ? new Date(row.expiresAt) : null;
-    if (expiresAt && expiresAt.getTime() > now.getTime()) {
+    if (!expiresAt || expiresAt.getTime() > now.getTime()) {
       return { kind: "pix_waiting", expiresAt, method: row.method };
     }
     // The code expired; Stripe's event reopens the payment in a moment.

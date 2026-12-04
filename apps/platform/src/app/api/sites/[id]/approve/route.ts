@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { isPlanId } from "@/config/pricing";
 import { stripeEnv } from "@/lib/payments/stripe-env";
 import { triggerJob } from "@/lib/server/jobs";
@@ -51,14 +51,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await triggerJob(result.jobId);
     return NextResponse.json({ published: true });
   }
-  if (provider.id === "stripe" && result.paymentId) await expireOldPlan(id, result.paymentId);
+  // After answering: a slow Stripe never holds the client's plan switch.
+  const paymentId = result.paymentId;
+  if (provider.id === "stripe" && paymentId) after(() => expireOldPlan(id, paymentId));
   return NextResponse.json({ paymentId: result.paymentId });
 }
 
 /**
  * A plan switch (E53): the old plan's open Checkout must stop taking money now, not only when the
  * new plan's opens. Best effort: if Stripe does not answer, the checkout route still refuses to
- * open the new plan until the old session is expired (it fails closed).
+ * open the new plan until the old session is expired (it fails closed). Runs after the answer.
  */
 async function expireOldPlan(siteId: string, paymentId: string): Promise<void> {
   const env = stripeEnv();

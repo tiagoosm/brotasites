@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { PAYMENT, SITE, withSite } from "./support/supabase";
 
 // The payment screen with Stripe (E53 PR 3), on the build run with PAYMENTS_MODE=stripe and
@@ -11,6 +11,9 @@ const PAY = "http://localhost:3102";
 const screen = `${PAY}/meus-sites/${SITE}/pagamento?p=${PAYMENT}`;
 const CHECKOUT = "https://checkout.stripe.com/c/pay/cs_test_e2e";
 const PIX = "https://payments.stripe.com/pix/instructions/e2e";
+
+/** The screen's one live region (the loading skeleton has a status role of its own). */
+const live = (page: Page) => page.locator('p[role="status"][aria-live="polite"]');
 
 const finished = { paymentRow: { provider: "stripe" } };
 
@@ -59,6 +62,8 @@ test("coming back with volta=ok shows only what the row says: confirming, then p
   await expect(page.getByRole("heading", { name: "Pagamento confirmado" })).toBeVisible({
     timeout: 10_000,
   });
+  // Said by the one live region that was there from the start.
+  await expect(live(page)).toHaveText("Pagamento confirmado.");
   await expect(page.getByRole("link", { name: "Ir para o site" })).toHaveAttribute(
     "href",
     `/meus-sites/${SITE}`,
@@ -76,7 +81,8 @@ test("a waiting Pix shows until when, gives the code again and follows the payme
   });
   await page.goto(screen);
   await expect(page.getByRole("heading", { name: "Falta pagar o código Pix" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Pague o código Pix até");
+  await expect(live(page)).toHaveText("Falta pagar o código Pix.");
+  await expect(page.getByText(/Pague o código Pix até .* \(horário de Brasília\)/)).toBeVisible();
   // No plan switch while a Pix waits.
   await expect(page.getByRole("radio")).toHaveCount(0);
   state.paymentRow = { ...state.paymentRow, status: "paid" };
@@ -96,8 +102,8 @@ test("an expired Pix offers to try again; nothing was charged", async ({ page, c
     checkoutUrl: CHECKOUT,
   });
   await page.goto(`${screen}&volta=ok`);
-  await expect(page.getByRole("status")).toContainText("O Pix venceu");
-  await expect(page.getByRole("status")).toContainText("nada foi cobrado");
+  await expect(live(page)).toContainText("O Pix venceu");
+  await expect(page.getByText(/passou do prazo sem pagamento, e nada foi cobrado/)).toBeVisible();
   await page.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(page).toHaveURL(CHECKOUT);
 });
@@ -105,7 +111,7 @@ test("an expired Pix offers to try again; nothing was charged", async ({ page, c
 test("coming back without paying says nothing was charged", async ({ page, context }) => {
   await withSite(context, finished);
   await page.goto(`${screen}&volta=cancelado`);
-  await expect(page.getByRole("status")).toContainText("Você voltou sem pagar");
+  await expect(live(page)).toContainText("Você voltou sem pagar");
   await expect(page.getByRole("button", { name: "Pagar R$ 297" })).toBeEnabled();
 });
 
