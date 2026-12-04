@@ -28,6 +28,9 @@
   --morning-ray: #ebc566;
   --morning-ray-leaf: #a9d1a8;
   --danger: #b42318;
+  /* Chart polarity (E52 PR 5): a loss below the zero line; validated against --leaf for colour
+     vision deficiency (dataviz validate_palette, ΔE 15.6). Never a status colour. */
+  --chart-loss: #8a4fb0;
 
   /* Motion language, shared by every animation on the platform. Two curves: a soft ease-out
      for anything entering or answering a touch, and an ease-in-out for things that travel.
@@ -95,6 +98,7 @@
   --color-leaf-wash: var(--leaf-wash);
   --color-stem: var(--stem);
   --color-pollen: var(--pollen);
+  --color-chart-loss: var(--chart-loss);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
