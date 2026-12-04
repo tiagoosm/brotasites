@@ -123,6 +123,37 @@ test.describe("desktop", () => {
       .toEqual({ path: "/api/admin/domains", body: { id: "o1", action: "resolve" } });
   });
 
+  test("a service near its limit shows in Hoje and leads to Serviços", async ({
+    page,
+    context,
+  }) => {
+    await withSite(context, {
+      ...inReview,
+      today: {
+        items: [
+          {
+            kind: "service",
+            id: "service-supabase-db_bytes",
+            title: "Supabase: Banco de dados perto do limite",
+            context: "425 MB de 500 MB (85%)",
+            since: null,
+            severity: "attention",
+            href: "/admin/servicos",
+          },
+        ],
+        unreadable: [],
+      },
+    });
+    await page.goto("/admin");
+    const row = page.getByRole("listitem").filter({ hasText: "Supabase: Banco de dados" });
+    await expect(row).toContainText("Serviço");
+    await expect(row).toContainText("425 MB de 500 MB (85%)");
+    await a11y(page);
+    await page.screenshot({ path: "test-results/e52-hoje-alerta-desktop.png", fullPage: true });
+    await row.getByRole("link", { name: "Ver serviços" }).click();
+    await expect(page).toHaveURL(/\/admin\/servicos$/);
+  });
+
   test("nothing pending says so; a source that failed is never read as nothing", async ({
     page,
     context,

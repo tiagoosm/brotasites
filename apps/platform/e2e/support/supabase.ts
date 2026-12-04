@@ -1474,6 +1474,36 @@ export function emptyServices(): Record<string, unknown> {
           ),
         ],
       },
+      {
+        id: "vercel",
+        name: "Vercel (plataforma)",
+        plan: "Hobby",
+        checkedOn: null,
+        metrics: [
+          metric(
+            "function_invocations",
+            "Chamadas de funções no mês",
+            "count",
+            "month",
+            "to_verify",
+          ),
+        ],
+      },
+      {
+        id: "asaas",
+        name: "Pagamentos (Asaas)",
+        plan: "Ainda não ligado",
+        checkedOn: null,
+        metrics: [
+          metric(
+            "payments_received",
+            "Pagamentos aprovados no mês",
+            "count",
+            "month",
+            "not_configured",
+          ),
+        ],
+      },
     ],
   };
 }
