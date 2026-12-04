@@ -41,6 +41,7 @@ const kindLabels: Record<TodayItem["kind"], string> = {
   deletion: "Exclusão",
   payment: "Pagamento",
   suspended: "Suspenso",
+  service: "Serviço",
   review: "Revisão",
 };
 
@@ -53,6 +54,7 @@ const linkLabels: Record<TodayItem["kind"], string> = {
   deletion: "Abrir o site",
   payment: "Abrir o site",
   suspended: "Decidir",
+  service: "Ver serviços",
   review: "Revisar",
 };
 

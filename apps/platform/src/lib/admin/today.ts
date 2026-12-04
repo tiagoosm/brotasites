@@ -1,4 +1,6 @@
 import { formatBRL } from "@/config/pricing";
+import type { ServiceView } from "./services";
+import { usageShare } from "./usage-format";
 
 // "Hoje" (E52): what needs the team, in one list. The route collects each kind on its own
 // (api/admin/today); these rules order it and say each line in plain words.
@@ -12,6 +14,7 @@ export type TodayKind =
   | "deletion"
   | "payment"
   | "suspended"
+  | "service"
   | "review";
 
 export type TodaySeverity = "urgent" | "attention" | "routine";
@@ -76,4 +79,30 @@ export function unpaidFailures(rows: FailedPayment[], paidSites: Set<string>): F
     if (!kept || row.created_at > kept.created_at) newest.set(row.site_id, row);
   }
   return [...newest.values()];
+}
+
+/**
+ * Services near or past a limit (E52 PR 4): one line per metric whose fresh value is at 80% or
+ * more of its limit. A stale or missing value never alerts. The AI budget has its own line
+ * ("budget"), so the AI service is left out here.
+ */
+export function serviceAlerts(services: ServiceView[]): TodayItem[] {
+  const items: TodayItem[] = [];
+  for (const service of services) {
+    if (service.id === "ai") continue;
+    for (const metric of service.metrics) {
+      if (metric.stale || metric.value === null) continue;
+      if (metric.level !== "alert" && metric.level !== "over") continue;
+      items.push({
+        kind: "service",
+        id: `service-${service.id}-${metric.key}`,
+        title: `${service.name}: ${metric.label} ${metric.level === "over" ? "no limite" : "perto do limite"}`,
+        context: usageShare(metric.value, metric.limit, metric.unit),
+        since: null,
+        severity: metric.level === "over" ? "urgent" : "attention",
+        href: "/admin/servicos",
+      });
+    }
+  }
+  return items;
 }
