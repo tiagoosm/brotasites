@@ -1,0 +1,71 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// The team's audit log (E52 PR 6): every admin route that changes something writes one row
+// after it succeeded. Append-only in the database (not even the server deletes). It keeps the
+// action, the target and short enumerations; never a note, a reason, an e-mail or anything a
+// client wrote. A failed write never undoes the action: the server log gets the action's name.
+
+/** Each action with the words the "Registro" page uses. */
+export const AUDIT_LABELS = {
+  site_decide: "Decisão sobre site",
+  site_retry: "Nova tentativa de geração",
+  site_release: "Site liberado da revisão",
+  site_takedown: "Retirada de site",
+  refund_done: "Reembolso registrado",
+  catalog_mark: "Catálogo: marcação",
+  catalog_request: "Catálogo: pedido de variante",
+  limit_grant_round: "Rodada extra concedida",
+  limit_grant_site_slot: "Vaga extra de site concedida",
+  limit_extend_cleanup: "Limpeza adiada",
+  domain_order: "Pedido de domínio",
+  services_refresh: "Serviços atualizados agora",
+  generation_pause: "Geração pausada",
+  generation_resume: "Geração retomada",
+  export_csv: "Planilha baixada",
+} as const;
+
+export type AuditAction = keyof typeof AUDIT_LABELS;
+
+export interface AuditEntry {
+  action: AuditAction;
+  targetKind?: "site" | "account" | "domain_order" | "catalog" | "refund" | "system";
+  targetId?: string;
+  detail?: Record<string, unknown>;
+}
+
+const PRIVATE = /note|reason|email|e_mail|contact|message|text|name|phone/i;
+
+/** Only short strings, numbers and booleans, and never a field that may hold what someone wrote. */
+export function auditDetail(detail: Record<string, unknown> = {}): Record<string, unknown> {
+  const kept: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(detail)) {
+    if (PRIVATE.test(key)) continue;
+    if (typeof value === "number" || typeof value === "boolean") kept[key] = value;
+    else if (typeof value === "string" && value.length <= 60 && !value.includes("@")) {
+      kept[key] = value;
+    }
+  }
+  return kept;
+}
+
+/** Writes the row; answers whether it was written. Never throws. */
+export async function recordAdminAction(
+  db: SupabaseClient,
+  adminId: string,
+  entry: AuditEntry,
+): Promise<boolean> {
+  try {
+    const { error } = await db.from("admin_audit").insert({
+      admin_id: adminId,
+      action: entry.action,
+      target_kind: entry.targetKind ?? null,
+      target_id: entry.targetId ?? null,
+      detail: auditDetail(entry.detail),
+    });
+    if (!error) return true;
+  } catch {
+    // Reported below, by name only.
+  }
+  console.error(`admin audit not written: ${entry.action}`);
+  return false;
+}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { domainsConfig } from "@/config/domains";
 import { adminErrors, requireAdmin, teamRpcError } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { json, refuse } from "@/lib/server/guard";
 
 // Team panel, managed domains (E51 part 4). Reading: every order with its alert and cost, and
@@ -39,5 +40,11 @@ export async function POST(request: Request) {
     return refuse(409, "Essa ação não vale para o estado atual do pedido. Atualize a página.");
   }
   if (error) return teamRpcError(error.message);
+  await recordAdminAction(admin.db, admin.userId, {
+    action: "domain_order",
+    targetKind: "domain_order",
+    targetId: parsed.data.id,
+    detail: { step: parsed.data.action },
+  });
   return json({ order: data });
 }

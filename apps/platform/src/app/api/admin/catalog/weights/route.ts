@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminErrors, requireAdmin } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { fail } from "@/lib/server/session";
 
 // Recommend or retire a composition or a variant, or clear the mark. A recommended composition
@@ -28,6 +29,12 @@ export async function POST(request: Request) {
       .eq("kind", kind)
       .eq("ref", ref);
     if (error) return fail(500, error.message);
+    await recordAdminAction(admin.db, admin.userId, {
+      action: "catalog_mark",
+      targetKind: "catalog",
+      targetId: ref,
+      detail: { kind, state: "cleared" },
+    });
     return NextResponse.json({ ok: true });
   }
   let choices: Record<string, unknown> | null = null;
@@ -58,5 +65,11 @@ export async function POST(request: Request) {
     updated_at: new Date().toISOString(),
   });
   if (error) return fail(500, error.message);
+  await recordAdminAction(admin.db, admin.userId, {
+    action: "catalog_mark",
+    targetKind: "catalog",
+    targetId: ref,
+    detail: { kind, state },
+  });
   return NextResponse.json({ ok: true });
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { limits } from "@/config/limits";
 import { aiBudget } from "@/lib/admin/budget";
 import { adminErrors, requireAdmin, teamRpcError } from "@/lib/server/admin";
+import { recordAdminAction } from "@/lib/server/audit";
 import { clientIp, guardErrors, json, limitKey, refuse } from "@/lib/server/guard";
 import { rulesFor, withinLimits } from "@/lib/server/rate-limit";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -76,5 +77,11 @@ export async function POST(request: Request) {
           });
   const { data, error } = await call;
   if (error) return teamRpcError(error.message);
+  await recordAdminAction(admin.db, admin.userId, {
+    action: `limit_${body.action}`,
+    targetKind: body.action === "grant_site_slot" ? "account" : "site",
+    targetId: body.action === "grant_site_slot" ? body.userId : body.siteId,
+    detail: body.action === "extend_cleanup" ? { days: body.days } : {},
+  });
   return json({ ok: true, result: data });
 }
