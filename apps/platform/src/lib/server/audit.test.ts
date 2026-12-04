@@ -76,3 +76,13 @@ describe("recordAdminAction", () => {
     for (const label of Object.values(AUDIT_LABELS)) expect(label).toMatch(/^[A-ZÀ-Ú]/);
   });
 });
+
+describe("detailSummary", () => {
+  it("says the stored enumerations in pt-BR", async () => {
+    const { detailSummary } = await import("./audit");
+    expect(detailSummary({ decision: "approve", status: "awaiting_approval" })).toBe("aprovado");
+    expect(detailSummary({ days: 7 })).toBe("7 dias");
+    expect(detailSummary({ tipo: "sites", rows: 12, truncated: false })).toBe("sites, 12 linhas");
+    expect(detailSummary({ kind: "variant", state: "retired" })).toBe("variante, aposentada");
+  });
+});

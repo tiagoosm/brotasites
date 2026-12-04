@@ -26,6 +26,48 @@ export const AUDIT_LABELS = {
 
 export type AuditAction = keyof typeof AUDIT_LABELS;
 
+/** The stored enumerations in the words the page and the spreadsheet use. */
+const DETAIL_WORDS: Record<string, string> = {
+  approve: "aprovado",
+  request_changes: "pediu ajuste",
+  suspend: "suspenso",
+  unsuspend: "suspensão retirada",
+  recommended: "recomendada",
+  retired: "aposentada",
+  cleared: "marcação retirada",
+  composition: "composição",
+  variant: "variante",
+  directions: "direções",
+  build: "montagem",
+  generate: "geração",
+  publish: "publicação",
+  take_offline: "tirado do ar",
+  restore_online: "de volta ao ar",
+  schedule_deletion: "exclusão agendada",
+  cancel_deletion: "exclusão cancelada",
+  delete_now: "excluído agora",
+  retry: "nova tentativa",
+  resolve: "alerta resolvido",
+  verified: "e-mail confirmado",
+  cancel: "cancelado",
+  registro: "registro",
+  sites: "sites",
+};
+
+/** One short line from a row's detail: "aprovado", "7 dias", "sites, 12 linhas". */
+export function detailSummary(detail: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(detail)) {
+    if (key === "truncated") {
+      if (value === true) parts.push("lista cortada");
+    } else if (key === "days") parts.push(`${value} dias`);
+    else if (key === "rows") parts.push(`${value} linhas`);
+    else if (key === "status") continue;
+    else parts.push(DETAIL_WORDS[String(value)] ?? String(value));
+  }
+  return parts.join(", ");
+}
+
 export interface AuditEntry {
   action: AuditAction;
   targetKind?: "site" | "account" | "domain_order" | "catalog" | "refund" | "system";

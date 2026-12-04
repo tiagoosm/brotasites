@@ -217,9 +217,7 @@ export default function SystemPage() {
                         </td>
                         <td className="py-2 pr-4 whitespace-nowrap">{row.who}</td>
                         <td className="py-2 pr-4">{row.label}</td>
-                        <td className="py-2 text-ink-soft">
-                          {Object.values(row.detail).map(String).join(", ") || "—"}
-                        </td>
+                        <td className="py-2 text-ink-soft">{row.summary || "—"}</td>
                       </tr>
                     ))}
                   </tbody>

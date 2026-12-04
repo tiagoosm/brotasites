@@ -1629,6 +1629,7 @@ export function systemFor(state: FakeState) {
             targetKind: "site",
             targetId: "s1",
             detail: { decision: "approve" },
+            summary: "aprovado",
           },
         ]),
   };

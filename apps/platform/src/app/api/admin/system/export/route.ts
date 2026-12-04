@@ -48,16 +48,7 @@ export async function GET(request: Request) {
       header = ["Quando", "Quem", "Ação", "Alvo", "Identificador", "Detalhes"];
       rows = read.rows.map((raw) => {
         const row = auditRow(raw as Record<string, unknown>, admin.userId);
-        return [
-          when(row.at),
-          row.who,
-          row.label,
-          row.targetKind,
-          row.targetId,
-          Object.entries(row.detail)
-            .map(([key, value]) => `${key}: ${String(value)}`)
-            .join(", "),
-        ];
+        return [when(row.at), row.who, row.label, row.targetKind, row.targetId, row.summary];
       });
     } else {
       const read = await readPages(

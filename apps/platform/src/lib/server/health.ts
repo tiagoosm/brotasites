@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type HealthCheck, healthChecks } from "@/lib/admin/health";
-import { AUDIT_LABELS, type AuditAction } from "@/lib/server/audit";
+import { AUDIT_LABELS, type AuditAction, detailSummary } from "@/lib/server/audit";
 import { generationStatus } from "@/lib/server/generation";
 import { PAUSED_KINDS, type PauseState, readPause } from "@/lib/server/generation-pause";
 import { triggerJob } from "@/lib/server/jobs";
@@ -19,6 +19,8 @@ export interface AuditRow {
   targetKind: string | null;
   targetId: string | null;
   detail: Record<string, unknown>;
+  /** The detail in words ("aprovado", "7 dias"). */
+  summary: string;
 }
 
 export interface SystemAnswer {
@@ -51,6 +53,7 @@ export function auditRow(row: Record<string, unknown>, viewer: string): AuditRow
     targetKind: (row.target_kind as string | null) ?? null,
     targetId: (row.target_id as string | null) ?? null,
     detail: (row.detail as Record<string, unknown>) ?? {},
+    summary: detailSummary((row.detail as Record<string, unknown>) ?? {}),
   };
 }
 
