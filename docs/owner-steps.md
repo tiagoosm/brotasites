@@ -50,7 +50,7 @@ Until step 5 is done, the platform keeps site creation closed on purpose (E34): 
   3. `blind-test assemble`, then show `participantes/` to 10 to 20 people (small business owners and designers) without saying which product is being tested, and record the answers in `chave/respostas.csv`.
   4. `blind-test score`. If the target fails, the report says which pairs lost; invest there (catalog, playbooks, reviewer) and repeat.
 - [ ] Legal review: Terms, Privacy, guarantee and refund. Invoicing with an accountant.
-- [ ] Email addresses: set up on 2026-12-04 (see "Company e-mail addresses" below). Left to do: the Cloudflare zone of `brotasites.com.br` becomes active after the nameserver change at Registro.br, then Claude turns on receiving; your partner clicks "Verify email address" in the Cloudflare e-mail. The site shows the addresses by default; `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL` and `NEXT_PUBLIC_ABUSE_EMAIL` override them.
+- [x] Email addresses: live since 2026-12-04 15:35 UTC (see "Company e-mail addresses" below): the Cloudflare zone of `brotasites.com.br` is active, Email Routing is on and Vercel and Resend still verify. Left: your partner clicks "Verify email address" in the Cloudflare e-mail (until then the messages reach only you). The site shows the addresses by default; `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL` and `NEXT_PUBLIC_ABUSE_EMAIL` override them.
 - [ ] GitHub settings (Settings > Advanced Security): secret scanning with push protection is already on (checked 2026-12-04); still to turn on: Dependabot alerts and Dependabot security updates (Claude's GitHub access cannot change them) (free on public repositories; check the plan if the repository becomes private). CI also scans for secrets with gitleaks and audits dependencies on every push.
 - [ ] External pentest before selling.
 - [ ] Check INPI before investing in the brand.
@@ -332,9 +332,15 @@ PR 6 (Sistema: Saúde, registro da equipe, pausa da geração, planilhas). One m
 
 ## Company e-mail addresses (2026-12-04)
 
-The platform's domain `brotasites.com.br` has its DNS on Cloudflare since 2026-12-04 (the owner changed the nameservers at Registro.br to `margot.ns.cloudflare.com` and `troy.ns.cloudflare.com`). The records copied there: the platform, `admin.` and `www.` (Vercel, DNS only, not proxied) and Resend's `resend._domainkey`, `send` and `rsend`.
+The platform's domain `brotasites.com.br` has its DNS on Cloudflare since 2026-12-04, active at 15:35 UTC (the owner changed the nameservers at Registro.br to `margot.ns.cloudflare.com` and `troy.ns.cloudflare.com`). The records copied there: the platform, `admin.` and `www.` (Vercel, DNS only, not proxied) and Resend's `resend._domainkey`, `send` and `rsend`.
 
-The addresses are forwards, not mailboxes: Cloudflare Email Routing receives the message and the Worker `brotasites-email-equipe` forwards it to both partners' own inboxes (the list is the Worker's `FORWARD_TO` variable, in the Cloudflare dashboard; each address on it must be verified under Email Routing > Destination addresses). To answer *as* one of these addresses from Gmail, use "Send mail as" with Resend's SMTP (it shares Resend's daily limit with the alert e-mails).
+The addresses are forwards, not mailboxes: Cloudflare Email Routing receives the message and the Worker `brotasites-email-equipe` forwards it to both partners' own inboxes (the list is the Worker's `FORWARD_TO` variable, in the Cloudflare dashboard; each address on it must be verified under Email Routing > Destination addresses). To answer *as* one of these addresses from Gmail, use "Send mail as" with Resend's SMTP (it shares Resend's daily limit with the alert e-mails):
+
+1. Resend > API Keys > Create API Key: name `gmail-<your name>`, permission "Sending access", domain `brotasites.com.br`. Copy the key (it is shown once) and keep it out of chats and the repository.
+2. Gmail > gear > See all settings > Accounts and Import > "Send mail as" > "Add another email address". Name `BrotaSites`, address `admin@brotasites.com.br` (or `contato@`).
+3. SMTP server `smtp.resend.com`, port `465` (SSL), username `resend`, password: the key from step 1.
+4. Gmail sends a code to that address; it arrives in your inbox through the forward. Type it to confirm.
+5. When writing, pick the BrotaSites address in "From".
 
 | Address | What it is for | Where people see it |
 |---|---|---|
