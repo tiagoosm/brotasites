@@ -157,6 +157,10 @@ export interface FakeState {
   today?: { items: Record<string, unknown>[]; unreadable: string[] };
   /** E52: what Sites > "Em produção" and "Precisam de atenção" answer, for both views. */
   pipeline?: { rows: Record<string, unknown>[]; unreadable: string[]; truncated?: boolean };
+  /** E52: what Serviços > "Uso" answers, in place of the default (nothing collected). */
+  services?: Record<string, unknown>;
+  /** E52: the status "Atualizar agora" answers (200 by default; 429 is "too_soon"). */
+  servicesRefresh?: number;
   /** E52: side reads of Sites > "No ar" that failed. */
   sitesUnreadable?: string[];
   /** Bodies posted to the admin route handlers, by path. */
@@ -684,6 +688,14 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   if (request.method() === "POST") {
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     state.adminPosts.push({ path: url.pathname, body });
+    if (url.pathname === "/api/admin/services/refresh") {
+      const status = state.servicesRefresh ?? 200;
+      return route.fulfill(
+        status === 200
+          ? json({ saved: 9, missing: [], failed: [] })
+          : json({ error: "too_soon" }, status),
+      );
+    }
     if (url.pathname === "/api/admin/domains") {
       // E51 part 4: the team's actions on a domain order.
       state.domainOrders ??= structuredClone(fakeDomainOrders);
@@ -1022,6 +1034,9 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   }
   if (url.pathname === "/api/admin/overview") return route.fulfill(json(overviewFor(state)));
   if (url.pathname === "/api/admin/costs") return route.fulfill(json(costsFor(state)));
+  if (url.pathname === "/api/admin/services") {
+    return route.fulfill(json(state.services ?? emptyServices()));
+  }
   if (url.pathname === "/api/admin/domains") {
     state.domainOrders ??= structuredClone(fakeDomainOrders);
     const orders = state.domainOrders;
@@ -1404,3 +1419,61 @@ const fakeDomainOrders: Record<string, unknown>[] = [
     updatedAt: "2026-12-02T12:00:00Z",
   },
 ];
+
+/** E52: the services page before any collection: every metric missing, never 0. */
+export function emptyServices(): Record<string, unknown> {
+  const metric = (key: string, label: string, unit: string, period: string, reason: string) => ({
+    key,
+    label,
+    unit,
+    period,
+    value: null,
+    asOf: null,
+    stale: false,
+    limit: null,
+    level: "none",
+    costUsd: null,
+    quality: null,
+    toVerify: reason === "to_verify",
+    missingReason: reason,
+    series: [],
+  });
+  return {
+    collectedAt: null,
+    days: 30,
+    services: [
+      {
+        id: "ai",
+        name: "IA (Claude)",
+        plan: "Orçamento diário do ambiente",
+        checkedOn: "2026-12-03",
+        metrics: [
+          metric("spend_today", "Gasto de hoje", "usd", "day", "no_data"),
+          metric("spend_month", "Gasto do mês", "usd", "month", "no_data"),
+        ],
+      },
+      {
+        id: "supabase",
+        name: "Supabase",
+        plan: "Free",
+        checkedOn: "2026-12-03",
+        metrics: [metric("db_bytes", "Banco de dados", "bytes", "now", "no_data")],
+      },
+      {
+        id: "cloudflare",
+        name: "Cloudflare (sites dos clientes)",
+        plan: "Workers Free + R2",
+        checkedOn: "2026-10-25",
+        metrics: [
+          metric(
+            "workers_requests",
+            "Visitas aos sites (pedidos por dia)",
+            "count",
+            "day",
+            "not_configured",
+          ),
+        ],
+      },
+    ],
+  };
+}

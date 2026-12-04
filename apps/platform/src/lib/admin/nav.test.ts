@@ -21,10 +21,21 @@ describe("admin navigation", () => {
     expect(sectionOf("/admin/revisao")?.id).toBe("sites");
     expect(sectionOf("/admin/custos")?.id).toBe("servicos");
     expect(sectionOf("/admin/limites")?.id).toBe("servicos");
+    expect(sectionOf("/admin/servicos")?.id).toBe("servicos");
     expect(sectionOf("/admin/contas/x")?.id).toBe("clientes");
     expect(sectionOf("/admin/visao-geral")?.id).toBe("funil");
     expect(sectionOf("/admin/dominios")?.id).toBe("dominios");
     expect(sectionOf("/admin/catalogo")?.id).toBe("sistema");
+  });
+
+  it("opens Serviços on the usage overview, then costs and limits", () => {
+    const section = sectionOf("/admin/servicos");
+    expect(section?.href).toBe("/admin/servicos");
+    expect(section?.pages.map((page) => page.href)).toEqual([
+      "/admin/servicos",
+      "/admin/custos",
+      "/admin/limites",
+    ]);
   });
 
   it("lists the Sites tabs in the brief's order, with the review queue last", () => {

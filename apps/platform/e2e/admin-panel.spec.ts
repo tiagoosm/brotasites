@@ -44,9 +44,9 @@ test.describe("desktop", () => {
     ]);
     await expect(nav.getByRole("link", { name: "Hoje" })).toHaveAttribute("aria-current", "page");
     await nav.getByRole("link", { name: "Serviços" }).click();
-    await expect(page).toHaveURL(/\/admin\/custos$/);
+    await expect(page).toHaveURL(/\/admin\/servicos$/);
     const tabs = page.getByRole("navigation", { name: "Páginas desta seção" });
-    await expect(tabs.getByRole("link", { name: "Custos" })).toHaveAttribute(
+    await expect(tabs.getByRole("link", { name: "Uso", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
     );
