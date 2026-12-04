@@ -138,6 +138,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `CLOUDFLARE_KV_API_TOKEN` | platform (`apps/platform`) | Vercel, Production, Sensitive | generation | Same as above. | secret (never in the repo) |
 | `NEXT_PUBLIC_PREVIEW_ORIGIN` | platform (`apps/platform`) | Vercel, Production | generation | Previews point to the local runner (127.0.0.1); creating sites stays closed. | https://previa.brotasites.com |
 | `EXPORT_SECRET` | platform (`apps/platform`) | Vercel, Production, Sensitive | generation | No "Baixar o site" link (E50: the link only opens 7 days after the payment, in Completo and Premium). | secret (never in the repo) |
+| `CLOUDFLARE_ANALYTICS_API_TOKEN` | platform (`apps/platform`) | Vercel, Production | optional | Serviços shows the Worker requests and R2 usage as not configured (E52). | a read-only token (Account Analytics: Read) for the admin's Serviços page |
 | `PAYMENTS_MODE` | platform (`apps/platform`) | Vercel, Production | optional | Approval and publishing are off. | stub until Asaas (E-later); never stub with real clients |
 | `SUPABASE_FORWARD_IP` | platform (`apps/platform`) | Vercel, Production | optional | Supabase's per-IP limits see Vercel's IPs. | true once IP forwarding is on in Supabase |
 | `AI_DAILY_BUDGET_USD` | platform (`apps/platform`) | Vercel, Production | optional | Default 20. | 20 (default) |
@@ -170,6 +171,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `CLOUDFLARE_KV_NAMESPACE_ID` | jobs (`apps/jobs`) | Trigger.dev, prod env | required | Published sites and previews never reach the Worker. | the KV namespace id |
 | `CLOUDFLARE_KV_API_TOKEN` | jobs (`apps/jobs`) | Trigger.dev, prod env (secret) | required | Same as above. | secret (never in the repo) |
 | `BASE_DOMAIN` | jobs (`apps/jobs`) | Trigger.dev, prod env | required | Sites are built for sites.localhost. | brotasites.com |
+| `PLATFORM_CRON_URL` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Service usage is collected only by the daily Vercel cron (E52). | https://brotasites.com.br (with CRON_SECRET, the same as Vercel's) |
 | `REVIEW_SKIP_HUMAN` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Default false. | false (default): every site goes through a person |
 | `AI_CODE_VARIANTS` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Default false. | false (default) |
 

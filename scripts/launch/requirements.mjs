@@ -166,6 +166,15 @@ export const VARIABLES = [
     step: "vercel-generation",
   },
   {
+    name: "CLOUDFLARE_ANALYTICS_API_TOKEN",
+    target: "vercel",
+    need: "optional",
+    secret: true,
+    expected: "a read-only token (Account Analytics: Read) for the admin's Serviços page",
+    without: "Serviços shows the Worker requests and R2 usage as not configured (E52).",
+    step: "vercel-base",
+  },
+  {
     name: "PAYMENTS_MODE",
     target: "vercel",
     need: "optional",
@@ -592,6 +601,15 @@ export const VARIABLES = [
     secret: false,
     expected: "brotasites.com",
     without: "Sites are built for sites.localhost.",
+    step: "trigger",
+  },
+  {
+    name: "PLATFORM_CRON_URL",
+    target: "trigger",
+    need: "optional",
+    secret: false,
+    expected: "https://brotasites.com.br (with CRON_SECRET, the same as Vercel's)",
+    without: "Service usage is collected only by the daily Vercel cron (E52).",
     step: "trigger",
   },
   {
