@@ -69,13 +69,17 @@ async function decideTakedown(
       const [status, message] = takedownError(error.message);
       return fail(status, message);
     }
-    await cleanUpDeletedSite(admin.db, data as DeletedAnswer);
-    await recordAdminAction(admin.db, admin.userId, {
-      action: "site_takedown",
-      targetKind: "site",
-      targetId: siteId,
-      detail: { step: action },
-    });
+    const deleted = data as DeletedAnswer;
+    // Logged before the hosting cleanup: the deletion happened even if the cleanup throws.
+    if (!deleted.already) {
+      await recordAdminAction(admin.db, admin.userId, {
+        action: "site_takedown",
+        targetKind: "site",
+        targetId: siteId,
+        detail: { step: action },
+      });
+    }
+    await cleanUpDeletedSite(admin.db, deleted);
     return NextResponse.json({ status: "deleted" });
   }
   const days = typeof body.days === "number" && Number.isInteger(body.days) ? body.days : 7;
@@ -135,11 +139,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const [status, message] = takedownError(error.message);
       return fail(status, message);
     }
-    await recordAdminAction(admin.db, admin.userId, {
-      action: "refund_done",
-      targetKind: "refund",
-      targetId: requestId,
-    });
+    if ((data as { changed?: boolean } | null)?.changed !== false) {
+      await recordAdminAction(admin.db, admin.userId, {
+        action: "refund_done",
+        targetKind: "refund",
+        targetId: requestId,
+      });
+    }
     return NextResponse.json(data);
   }
   const takedown = takedownActions.find((item) => item === body?.action);

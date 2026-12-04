@@ -54,14 +54,17 @@ export function auditRow(row: Record<string, unknown>, viewer: string): AuditRow
   };
 }
 
-async function stuckJobs(db: SupabaseClient): Promise<number> {
+/** Stuck jobs; during a pause the AI jobs wait on purpose and are not counted as stuck. */
+async function stuckJobs(db: SupabaseClient, paused: boolean): Promise<number> {
   const since = new Date(Date.now() - STUCK_JOB_MINUTES * 60_000).toISOString();
+  let waiting = db
+    .from("jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "queued")
+    .lt("created_at", since);
+  if (paused) waiting = waiting.not("kind", "in", `(${PAUSED_KINDS.join(",")})`);
   const [queued, running] = await Promise.all([
-    db
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "queued")
-      .lt("created_at", since),
+    waiting,
     db
       .from("jobs")
       .select("id", { count: "exact", head: true })
@@ -94,13 +97,14 @@ export async function collectSystem(
   viewer: string,
   env: Record<string, string | undefined> = process.env,
 ): Promise<SystemAnswer> {
-  const [database, stuck, newest, secondFactor, pause, audit] = await Promise.all([
+  const pause = await readPause(db).catch(() => null);
+  const [database, stuck, newest, secondFactor, audit] = await Promise.all([
     quietly(async () => {
       const { error } = await db.from("team_settings").select("id").limit(1);
       if (error) throw error;
       return true;
     }),
-    quietly(() => stuckJobs(db)),
+    quietly(() => stuckJobs(db, pause?.paused === true)),
     quietly(async () => {
       const { data, error } = await db
         .from("service_usage_snapshots")
@@ -116,7 +120,6 @@ export async function collectSystem(
       if (error || typeof data !== "boolean") throw new Error("second factor");
       return data;
     }),
-    readPause(db).catch(() => null),
     quietly(() => readAudit(db, viewer)),
   ]);
   const checks = healthChecks({
@@ -135,19 +138,37 @@ export async function collectSystem(
   };
 }
 
-/** After the pause is lifted: starts the jobs that waited (at most `limit`). */
-export async function startWaitingJobs(db: SupabaseClient, limit = 100): Promise<number> {
-  const { data, error } = await db
-    .from("jobs")
-    .select("id")
-    .eq("status", "queued")
-    .in("kind", [...PAUSED_KINDS])
-    .order("created_at", { ascending: true })
-    .limit(limit);
-  if (error) return 0;
+/**
+ * After the pause is lifted: starts the jobs that waited, oldest first, page by page (a job
+ * that fails to start stays queued for the next trigger). At most `limit` in one request.
+ */
+export async function startWaitingJobs(
+  db: SupabaseClient,
+  limit = 1000,
+  page = 100,
+): Promise<number> {
   let started = 0;
-  for (const row of data ?? []) {
-    if (await triggerJob(row.id as string)) started += 1;
+  let seen = 0;
+  let after: string | null = null;
+  while (seen < limit) {
+    let query = db
+      .from("jobs")
+      .select("id, created_at")
+      .eq("status", "queued")
+      .in("kind", [...PAUSED_KINDS])
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(page);
+    if (after) query = query.gt("created_at", after);
+    const { data, error } = await query;
+    if (error) break;
+    const rows = (data ?? []) as { id: string; created_at: string }[];
+    for (const row of rows) {
+      if (await triggerJob(row.id)) started += 1;
+    }
+    seen += rows.length;
+    if (rows.length < page) break;
+    after = rows[rows.length - 1]?.created_at ?? null;
   }
   return started;
 }

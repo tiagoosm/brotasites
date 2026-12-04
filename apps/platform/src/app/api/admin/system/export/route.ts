@@ -39,6 +39,8 @@ export async function GET(request: Request) {
             .from("admin_audit")
             .select("id, admin_id, action, target_kind, target_id, detail, created_at")
             .order("created_at", { ascending: false })
+            // A tie-breaker, so a page never repeats or skips rows with the same time.
+            .order("id", { ascending: false })
             .range(from, to),
         "audit",
       );
@@ -66,6 +68,8 @@ export async function GET(request: Request) {
               "id, subdomain, status, created_at, published_at, site_configs(name:draft->business->>name)",
             )
             .order("created_at", { ascending: false })
+            // A tie-breaker, so a page never repeats or skips rows with the same time.
+            .order("id", { ascending: false })
             .range(from, to),
         "sites",
       );
@@ -86,12 +90,12 @@ export async function GET(request: Request) {
   } catch {
     return fail(503, errors.unavailable);
   }
-  if (truncated) rows.push(["Lista cortada em 10.000 linhas."]);
   await recordAdminAction(admin.db, admin.userId, {
     action: "export_csv",
     targetKind: "system",
-    detail: { tipo: kind, rows: rows.length },
+    detail: { tipo: kind, rows: rows.length, truncated },
   });
+  if (truncated) rows.push(["Lista cortada em 10.000 linhas."]);
   const day = new Date().toISOString().slice(0, 10);
   return new Response(toCsv(header, rows), {
     headers: {

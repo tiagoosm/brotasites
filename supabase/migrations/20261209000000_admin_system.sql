@@ -37,6 +37,19 @@ alter table public.team_settings
   add column generation_paused_by uuid references auth.users (id) on delete set null,
   add column generation_pause_reason text check (char_length(generation_pause_reason) <= 300);
 
+-- Whether the team paused generation; readable by signed-in people only through this function.
+create function private.generation_paused()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select generation_paused from public.team_settings where id), false);
+$$;
+revoke execute on function private.generation_paused() from public, anon;
+grant execute on function private.generation_paused() to authenticated, service_role;
+
 -- The jobs that spend AI wait while the pause is on; publish never does.
 create or replace function public.claim_job(p_kinds text[], p_job_id uuid default null)
 returns setof public.jobs
@@ -49,7 +62,7 @@ as $$
     where status = 'queued' and kind = any (p_kinds) and (p_job_id is null or id = p_job_id)
       and (
         kind = 'publish'
-        or not coalesce((select generation_paused from public.team_settings where id), false)
+        or not private.generation_paused()
       )
     order by created_at
     for update skip locked
@@ -60,3 +73,40 @@ $$;
 
 revoke execute on function public.claim_job(text[], uuid) from public, anon, authenticated;
 grant execute on function public.claim_job(text[], uuid) to service_role;
+
+-- The first worker's claim (E3, packages/generator/src/worker.ts) obeys the same pause.
+create or replace function public.claim_next_job()
+returns setof public.jobs
+language sql
+set search_path = ''
+as $$
+  update public.jobs set status = 'running', started_at = now()
+  where id = (
+    select id from public.jobs where status = 'queued'
+      and (kind = 'publish' or not private.generation_paused())
+    order by created_at
+    for update skip locked
+    limit 1
+  )
+  returning *;
+$$;
+revoke execute on function public.claim_next_job() from public, anon, authenticated;
+grant execute on function public.claim_next_job() to service_role;
+
+-- A client asking for a round straight through the API during a pause is refused before the
+-- round is counted, as the platform's route does (the platform no longer calls this function).
+create or replace function public.request_directions(p_site_id uuid)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if private.generation_paused() then
+    raise exception 'generation_paused';
+  end if;
+  return private.request_directions(p_site_id);
+end;
+$$;
+revoke execute on function public.request_directions(uuid) from public, anon;
+grant execute on function public.request_directions(uuid) to authenticated;

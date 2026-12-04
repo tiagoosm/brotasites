@@ -23,12 +23,14 @@ vi.mock("@/lib/server/admin", async (original) => ({
     session: {},
     db: {
       from: () => ({
-        select: () => ({
-          order: () => ({
+        select: () => {
+          const query = {
+            order: () => query,
             range: async () =>
               state.fail ? { data: null, error: { message: "x" } } : { data: sites, error: null },
-          }),
-        }),
+          };
+          return query;
+        },
       }),
     },
   }),
@@ -67,7 +69,11 @@ describe("GET /api/admin/system/export", () => {
   it("writes the download to the team's log", async () => {
     await get("sites");
     expect(state.audits).toEqual([
-      { action: "export_csv", targetKind: "system", detail: { tipo: "sites", rows: 1 } },
+      {
+        action: "export_csv",
+        targetKind: "system",
+        detail: { tipo: "sites", rows: 1, truncated: false },
+      },
     ]);
   });
 
