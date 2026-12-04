@@ -1523,7 +1523,12 @@ export function emptyServices(): Record<string, unknown> {
  */
 export function sampleTrends(
   period: string,
-  options: { revenue?: number[]; costUsd?: number[]; unreadable?: string[] } = {},
+  options: {
+    revenue?: number[];
+    costUsd?: number[];
+    unreadable?: string[];
+    noApprovals?: boolean;
+  } = {},
 ): Record<string, unknown> {
   const list = buckets(parsePeriod(period), "2026-12-04");
   const n = list.length;
@@ -1548,11 +1553,11 @@ export function sampleTrends(
     built: real(fill(2, 1)),
     published: real(fill(1)),
     failures: options.unreadable?.includes("falhas de geração")
-      ? { values: list.map(() => null), quality: "real" }
+      ? { values: list.map(() => null), quality: "real", unreadable: true }
       : real(fill(0)),
     approvals: real(fill(1)),
     changes: real(fill(0)),
-    reviewHours: real(list.map((_, i) => (i === n - 1 ? 4 : null))),
+    reviewHours: real(list.map((_, i) => (i === n - 1 && !options.noApprovals ? 4 : null))),
     rate: { brlPerUsd: rate, toVerify: true },
     unreadable: options.unreadable ?? [],
   };

@@ -115,6 +115,15 @@ describe("serviceCostIncrements", () => {
     ]);
   });
 
+  it("counts a current value that dips and rises again only once within the month", () => {
+    const rows = serviceCostIncrements([
+      { service: "cloudflare", metric: "r2_storage", period: "now", day: "2026-12-01", costUsd: 2 },
+      { service: "cloudflare", metric: "r2_storage", period: "now", day: "2026-12-02", costUsd: 1 },
+      { service: "cloudflare", metric: "r2_storage", period: "now", day: "2026-12-03", costUsd: 2 },
+    ]);
+    expect(rows.map((row) => row.value)).toEqual([2, 0, 0]);
+  });
+
   it("takes a day's cost as it is and never counts a drop as negative", () => {
     const rows = serviceCostIncrements([
       {

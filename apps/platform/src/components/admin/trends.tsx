@@ -35,16 +35,24 @@ export function useTrends() {
     setPeriod(parsePeriod(new URLSearchParams(window.location.search).get("periodo")));
   }, []);
 
-  const load = useCallback(() => {
+  const [attempt, setAttempt] = useState(0);
+  const load = useCallback(() => setAttempt((count) => count + 1), []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the reading on "Tentar de novo"
+  useEffect(() => {
     if (!period) return;
+    // A late answer for a period no longer chosen is dropped, never shown under the new one.
+    let current = true;
     setError(null);
     setData(null);
-    adminGet<TrendsAnswer>(`/api/admin/trends?periodo=${period}`).then(setData, (caught: Error) =>
-      setError(caught.message),
+    adminGet<TrendsAnswer>(`/api/admin/trends?periodo=${period}`).then(
+      (answer) => current && setData(answer),
+      (caught: Error) => current && setError(caught.message),
     );
-  }, [period]);
-
-  useEffect(load, [load]);
+    return () => {
+      current = false;
+    };
+  }, [period, attempt]);
 
   const choose = useCallback((next: TrendPeriod) => {
     const url = new URL(window.location.href);
@@ -118,6 +126,8 @@ export function TrendCard({
   data,
   note,
   missing,
+  empty = "Nada neste período.",
+  signed = false,
 }: {
   id: string;
   title: string;
@@ -127,10 +137,15 @@ export function TrendCard({
   note?: string;
   /** Shown instead of the chart when the series does not exist yet (no real payments). */
   missing?: string;
+  /** Shown when the source was read but nothing happened in any period. */
+  empty?: string;
+  /** A value below zero is a loss (profit only), said in words. */
+  signed?: boolean;
 }) {
   const headingId = `trend-${id}`;
   const value = latest(series);
-  const unread = series?.values.every((item) => item === null);
+  const unread = series?.unreadable === true;
+  const nothing = !unread && series?.values.every((item) => item === null);
   return (
     <Card as="section" labelledBy={headingId} className="grid content-start gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -145,12 +160,14 @@ export function TrendCard({
         <p className="text-[0.9375rem] text-ink-soft">
           Não deu para ler estes dados agora. Tente de novo em instantes.
         </p>
+      ) : nothing ? (
+        <p className="text-[0.9375rem] text-ink-soft">{empty}</p>
       ) : (
         <>
           <p>
             <span className="text-[0.8125rem] text-ink-soft">{currentLabel(data.period)}: </span>
             <strong className="text-[1.5rem] font-semibold tabular-nums">{format(value)}</strong>
-            {value !== null && value < 0 && (
+            {signed && value !== null && value < 0 && (
               <span className="ml-2 text-[0.9375rem] font-semibold text-chart-loss">prejuízo</span>
             )}
           </p>
@@ -163,6 +180,7 @@ export function TrendCard({
             }))}
             format={format}
             bucketWord={data.period}
+            signed={signed}
           />
         </>
       )}

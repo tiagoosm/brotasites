@@ -48,9 +48,11 @@ export interface TrendSources {
   decisions(since: string): Promise<Read<{ siteId: string; action: string; at: string }>>;
 }
 
+/** A source that could not be read: no values, and flagged so the page never says "none". */
 const unknown = (list: Bucket[]): TrendSeries => ({
   values: list.map(() => null),
   quality: "real",
+  unreadable: true,
 });
 
 function series(values: Array<number | null>, truncated: boolean, estimate = false): TrendSeries {
@@ -127,7 +129,12 @@ export async function loadTrends(
     aiValues && serviceValues
       ? list.map((_, index) => money((aiValues[index] ?? 0) + (serviceValues[index] ?? 0)))
       : list.map(() => null);
-  const costTruncated = Boolean(ai?.truncated || services?.truncated);
+  const costUnread = !(aiValues && serviceValues);
+  // Service costs are overages priced from list prices (or a domain without a known price):
+  // estimates. Only the AI's own spend is a real amount.
+  const costTruncated = Boolean(
+    ai?.truncated || services?.truncated || serviceValues?.some((value) => value > 0),
+  );
 
   const enabled =
     payments !== null &&
@@ -145,7 +152,7 @@ export async function loadTrends(
 
   const kinds = (kind: string) =>
     (events?.rows ?? []).filter((row) => row.kind === kind).map((row) => spDay(row.at));
-  const publishedValues = events ? countBy(list, kinds("site_published")) : null;
+  const publishedValues = events ? countBy(list, kinds("published")) : null;
 
   const profits =
     revenueRows && costValues.every((value) => value !== null)
@@ -184,12 +191,14 @@ export async function loadTrends(
           ),
         }
       : null,
-    costUsd: series(costValues, costTruncated),
-    costBrl: series(
-      costValues.map((value) => (value === null ? null : money(value * options.rate))),
-      costTruncated,
-      true,
-    ),
+    costUsd: costUnread ? unknown(list) : series(costValues, costTruncated),
+    costBrl: costUnread
+      ? unknown(list)
+      : series(
+          costValues.map((value) => (value === null ? null : money(value * options.rate))),
+          costTruncated,
+          true,
+        ),
     aiUsd: aiValues ? series(aiValues.map(money), Boolean(ai?.truncated)) : unknown(list),
     profit: profits
       ? series(
@@ -248,145 +257,186 @@ export async function loadTrends(
   };
 }
 
-function rows<T>(data: T[] | null, error: { message: string } | null, source: string): Read<T> {
-  if (error) throw new Error(source);
-  const list = data ?? [];
-  return { rows: list, truncated: list.length >= TREND_ROW_LIMIT };
+type Page = (
+  from: number,
+  to: number,
+) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
+
+/** Rows asked for per request; the hosted API answers at most its "Max rows" (1,000 by default). */
+export const TREND_PAGE = 1000;
+
+/**
+ * Reads a query page by page (the server caps each answer), up to `limit` rows; reaching the
+ * limit marks the reading as truncated, so its series is shown as an estimate.
+ */
+export async function readPages<T>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{
+    data: T[] | null;
+    error: { message: string } | null;
+  }>,
+  source: string,
+  size = TREND_PAGE,
+  limit = TREND_ROW_LIMIT,
+): Promise<Read<T>> {
+  const rows: T[] = [];
+  while (rows.length < limit) {
+    const want = Math.min(size, limit - rows.length);
+    const { data, error } = await page(rows.length, rows.length + want - 1);
+    if (error) throw new Error(source);
+    const got = data ?? [];
+    rows.push(...got);
+    if (got.length < want) return { rows, truncated: false };
+  }
+  return { rows: rows.slice(0, limit), truncated: true };
 }
 
-/** The sources over the platform's tables (service role). */
+async function mapped<R, T>(page: Page, source: string, map: (row: R) => T): Promise<Read<T>> {
+  const read = await readPages(page as unknown as Parameters<typeof readPages<R>>[0], source);
+  return { rows: read.rows.map(map), truncated: read.truncated };
+}
+
+type Row = Record<string, unknown>;
+
+/** The sources over the platform's tables (service role), each in a stable order for paging. */
 export function supabaseTrendSources(db: SupabaseClient): TrendSources {
   return {
-    async payments(since) {
-      const { data, error } = await db
-        .from("payments")
-        .select("amount_cents, paid_at")
-        .eq("provider", "asaas")
-        .in("status", ["paid", "refunded"])
-        .gte("paid_at", since)
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => ({ at: String(row.paid_at), cents: Number(row.amount_cents) })),
-        error,
+    payments: (since) =>
+      mapped(
+        (from, to) =>
+          db
+            .from("payments")
+            .select("id, amount_cents, paid_at")
+            .eq("provider", "asaas")
+            .in("status", ["paid", "refunded"])
+            .gte("paid_at", since)
+            .order("id")
+            .range(from, to),
         "payments",
-      );
-    },
-    async refunds(since) {
-      const { data, error } = await db
-        .from("refund_requests")
-        .select("amount_cents, resolved_at, payments!inner(provider)")
-        .eq("status", "refunded")
-        .eq("payments.provider", "asaas")
-        .gte("resolved_at", since)
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => ({
-          at: String(row.resolved_at),
-          cents: Number(row.amount_cents),
-        })),
-        error,
+        (row: Row) => ({ at: String(row.paid_at), cents: Number(row.amount_cents) }),
+      ),
+    refunds: (since) =>
+      mapped(
+        (from, to) =>
+          db
+            .from("refund_requests")
+            .select("id, amount_cents, resolved_at, payments!inner(provider)")
+            .eq("status", "refunded")
+            .eq("payments.provider", "asaas")
+            .gte("resolved_at", since)
+            .order("id")
+            .range(from, to),
         "refunds",
-      );
-    },
-    async aiSpend(firstDay) {
-      const { data, error } = await db
-        .from("ai_spend")
-        .select("day, usd")
-        .gte("day", firstDay)
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => ({ day: String(row.day), usd: Number(row.usd) })),
-        error,
+        (row: Row) => ({ at: String(row.resolved_at), cents: Number(row.amount_cents) }),
+      ),
+    aiSpend: (firstDay) =>
+      mapped(
+        (from, to) =>
+          db.from("ai_spend").select("day, usd").gte("day", firstDay).order("day").range(from, to),
         "ai_spend",
-      );
-    },
-    async serviceCosts(firstDay) {
-      const { data, error } = await db
-        .from("service_usage_snapshots")
-        .select("service, metric, day, cost_usd")
-        .gte("day", firstDay)
-        .not("cost_usd", "is", null)
-        .order("day", { ascending: true })
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => ({
+        (row: Row) => ({ day: String(row.day), usd: Number(row.usd) }),
+      ),
+    serviceCosts: (firstDay) =>
+      mapped(
+        (from, to) =>
+          db
+            .from("service_usage_snapshots")
+            .select("service, metric, day, cost_usd, quality")
+            .gte("day", firstDay)
+            .neq("service", "ai")
+            .not("cost_usd", "is", null)
+            .order("day")
+            .order("service")
+            .order("metric")
+            .range(from, to),
+        "service_usage_snapshots",
+        (row: Row) => ({
           service: String(row.service),
           metric: String(row.metric),
           day: String(row.day),
           costUsd: Number(row.cost_usd),
-        })),
-        error,
-        "service_usage_snapshots",
-      );
-    },
+        }),
+      ),
     async sitesCreated(since) {
-      const [sites, removed] = await Promise.all([
-        db.from("sites").select("created_at").gte("created_at", since).limit(TREND_ROW_LIMIT),
-        db
-          .from("site_removals")
-          .select("site_created_at")
-          .gte("site_created_at", since)
-          .limit(TREND_ROW_LIMIT),
+      const [live, gone] = await Promise.all([
+        mapped(
+          (from, to) =>
+            db
+              .from("sites")
+              .select("id, created_at")
+              .gte("created_at", since)
+              .order("id")
+              .range(from, to),
+          "sites",
+          (row: Row) => String(row.created_at),
+        ),
+        mapped(
+          (from, to) =>
+            db
+              .from("site_removals")
+              .select("id, site_created_at")
+              .gte("site_created_at", since)
+              .order("id")
+              .range(from, to),
+          "site_removals",
+          (row: Row) => String(row.site_created_at),
+        ),
       ]);
-      const live = rows(sites.data, sites.error, "sites");
-      const gone = rows(removed.data, removed.error, "site_removals");
-      return {
-        rows: [
-          ...live.rows.map((row) => String(row.created_at)),
-          ...gone.rows.map((row) => String(row.site_created_at)),
-        ],
-        truncated: live.truncated || gone.truncated,
-      };
+      return { rows: [...live.rows, ...gone.rows], truncated: live.truncated || gone.truncated };
     },
-    async events(since) {
+    events(since) {
       // A build a little before the window still dates the review time of an approval inside it.
-      const from = new Date(Date.parse(since) - 30 * 86_400_000).toISOString();
-      const { data, error } = await db
-        .from("site_events")
-        .select("site_id, kind, created_at")
-        .in("kind", ["site_built", "site_published"])
-        .gte("created_at", from)
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => ({
+      const start = new Date(Date.parse(since) - 30 * 86_400_000).toISOString();
+      return mapped(
+        (from, to) =>
+          db
+            .from("site_events")
+            .select("id, site_id, kind, created_at")
+            .in("kind", ["site_built", "published"])
+            .gte("created_at", start)
+            .order("id")
+            .range(from, to),
+        "site_events",
+        (row: Row) => ({
           siteId: String(row.site_id),
           kind: String(row.kind),
           at: String(row.created_at),
-        })),
-        error,
-        "site_events",
+        }),
       );
     },
-    async failedJobs(since) {
-      const { data, error } = await db
-        .from("jobs")
-        .select("created_at")
-        .eq("status", "failed")
-        .gte("created_at", since)
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => String(row.created_at)),
-        error,
+    failedJobs: (since) =>
+      mapped(
+        (from, to) =>
+          db
+            .from("jobs")
+            .select("id, created_at, finished_at")
+            .eq("status", "failed")
+            .gte("created_at", since)
+            .order("id")
+            .range(from, to),
         "jobs",
-      );
-    },
-    async decisions(since) {
-      const { data, error } = await db
-        .from("admin_decisions")
-        .select("site_id, action, created_at")
-        .in("action", ["approve", "request_changes"])
-        .gte("created_at", since)
-        .limit(TREND_ROW_LIMIT);
-      return rows(
-        (data ?? []).map((row) => ({
+        // Dated by when it failed; a failed job without an end time by when it started.
+        (row: Row) => String(row.finished_at ?? row.created_at),
+      ),
+    decisions: (since) =>
+      mapped(
+        (from, to) =>
+          db
+            .from("admin_decisions")
+            .select("id, site_id, action, created_at")
+            .in("action", ["approve", "request_changes"])
+            .gte("created_at", since)
+            .order("id")
+            .range(from, to),
+        "admin_decisions",
+        (row: Row) => ({
           siteId: String(row.site_id),
           action: String(row.action),
           at: String(row.created_at),
-        })),
-        error,
-        "admin_decisions",
-      );
-    },
+        }),
+      ),
   };
 }
 

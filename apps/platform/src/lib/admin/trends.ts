@@ -112,8 +112,8 @@ export interface CostSnapshot {
 
 /**
  * The cost each snapshot adds. A "day" metric's cost is that day's; a month-to-date ("month")
- * or current ("now") one grows during the month, so only its increase since the previous
- * snapshot of the same month counts (never negative), and a month's total is counted once.
+ * or current ("now") one grows during the month, so only what passes the month's highest value
+ * so far counts (never negative), and a month's total is counted once.
  */
 export function serviceCostIncrements(rows: CostSnapshot[]): DayValue[] {
   const sorted = [...rows].sort((a, b) => a.day.localeCompare(b.day));
@@ -127,9 +127,10 @@ export function serviceCostIncrements(rows: CostSnapshot[]): DayValue[] {
     const key = `${row.service}/${row.metric}`;
     const month = row.day.slice(0, 7);
     const before = last.get(key);
+    // The month's highest value so far: a dip and a rise back within the month is not new cost.
     const base = before && before.month === month ? before.cost : 0;
     answer.push({ day: row.day, value: Math.max(0, round(row.costUsd - base)) });
-    last.set(key, { month, cost: row.costUsd });
+    last.set(key, { month, cost: Math.max(base, row.costUsd) });
   }
   return answer;
 }
@@ -228,6 +229,8 @@ export function reviewHours(
 export interface TrendSeries {
   values: Array<number | null>;
   quality: "real" | "estimado";
+  /** Its source could not be read: the page says so instead of "nothing in the period". */
+  unreadable?: boolean;
 }
 
 export interface TrendsAnswer {

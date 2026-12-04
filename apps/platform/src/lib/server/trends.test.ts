@@ -19,7 +19,7 @@ function sources(over: Partial<TrendSources> = {}): TrendSources {
     events: async () => ({
       rows: [
         { siteId: "a", kind: "site_built", at: "2026-12-04T10:00:00Z" },
-        { siteId: "a", kind: "site_published", at: "2026-12-04T18:00:00Z" },
+        { siteId: "a", kind: "published", at: "2026-12-04T18:00:00Z" },
       ],
       truncated: false,
     }),
@@ -98,6 +98,25 @@ describe("loadTrends", () => {
     expect(answer.created.quality).toBe("estimado");
   });
 
+  it("marks service costs as estimates (list-price overages), while the AI alone is real", async () => {
+    const answer = await load();
+    expect(answer.costUsd.quality).toBe("estimado");
+    const aiOnly = await load({ serviceCosts: async () => ({ rows: [], truncated: false }) });
+    expect(aiOnly.costUsd.quality).toBe("real");
+  });
+
+  it("flags an unreadable series, and leaves an empty one (no approval) unflagged", async () => {
+    const answer = await load({
+      failedJobs: async () => {
+        throw new Error("boom");
+      },
+      decisions: async () => ({ rows: [], truncated: false }),
+    });
+    expect(answer.failures.unreadable).toBe(true);
+    expect(answer.reviewHours.unreadable).toBeUndefined();
+    expect(answer.reviewHours.values.every((value) => value === null)).toBe(true);
+  });
+
   it("leaves the cost unknown (not lower) when the AI spend cannot be read", async () => {
     const answer = await load({
       aiSpend: async () => {
@@ -106,5 +125,28 @@ describe("loadTrends", () => {
     });
     expect(answer.costUsd.values[29]).toBeNull();
     expect(answer.unreadable).toContain("custo de IA");
+  });
+});
+
+describe("readPages", () => {
+  it("reads past the server's row cap page by page and says when it stopped at the limit", async () => {
+    const { readPages } = await import("./trends");
+    const table = Array.from({ length: 2500 }, (_, i) => i);
+    const page = async (from: number, to: number) => ({
+      data: table.slice(from, Math.min(to + 1, from + 1000)),
+      error: null,
+    });
+    const all = await readPages(page, "t", 1000, 10_000);
+    expect(all).toEqual({ rows: table, truncated: false });
+    const capped = await readPages(page, "t", 1000, 2000);
+    expect(capped.rows).toHaveLength(2000);
+    expect(capped.truncated).toBe(true);
+  });
+
+  it("throws when a page fails", async () => {
+    const { readPages } = await import("./trends");
+    await expect(
+      readPages(async () => ({ data: null, error: { message: "x" } }), "t", 1000, 10_000),
+    ).rejects.toThrow();
   });
 });

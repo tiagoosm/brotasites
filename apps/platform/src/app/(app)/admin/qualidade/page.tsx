@@ -35,6 +35,7 @@ export default function QualityPage() {
               series={data.reviewHours}
               format={formats.hours}
               data={data}
+              empty="Nenhuma aprovação da equipe nestes períodos."
               note="Do site pronto até a aprovação da equipe. Sem aprovação no período, a barra fica vazia."
             />
             <TrendCard

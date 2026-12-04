@@ -71,7 +71,7 @@ export default function RevenuePage() {
                   data.profit
                     ? (latest(data.profit) ?? 0) < 0
                       ? "Prejuízo no período"
-                      : "Receita líquida menos os custos"
+                      : "Receita líquida menos os custos de uso"
                     : "Só com receita real"
                 }
                 loss={(latest(data.profit) ?? 0) < 0}
@@ -107,7 +107,12 @@ export default function RevenuePage() {
               format={formats.brl}
               data={data}
               missing="Sem dados ainda: o lucro aparece quando houver receita real."
-              note={data.profit ? "Barras abaixo da linha são prejuízo." : undefined}
+              signed
+              note={
+                data.profit
+                  ? "Antes das mensalidades fixas dos planos (todos gratuitos hoje). Barras abaixo da linha são prejuízo."
+                  : undefined
+              }
             />
             <TrendCard
               id="custos"

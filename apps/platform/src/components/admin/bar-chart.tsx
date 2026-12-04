@@ -5,8 +5,8 @@ import { useState } from "react";
 // The panel's one chart pattern (E52, dataviz skill): bars on one baseline, one hue (the
 // platform's leaf), 2 px gaps, rounded data ends. A bucket without data draws nothing (a gap,
 // not a zero); a real zero is a short gray mark. Negative values (a loss) go below a zero line
-// in the validated loss hue and are said in words in the readout and the table. Hover or focus
-// shows a bucket's value; "Ver valores" carries every value without a pointer.
+// in the validated loss hue and are said in words in the readout and the table. Hovering or
+// touching shows a bucket's value; "Ver valores" carries every value without a pointer.
 
 export interface ChartPoint {
   key: string;
@@ -25,6 +25,7 @@ export function BarChart({
   format,
   limitText,
   bucketWord = "dia",
+  signed = false,
 }: {
   label: string;
   points: ChartPoint[];
@@ -33,12 +34,17 @@ export function BarChart({
   limitText?: string | null;
   /** How the readout names a bucket: "em 04/12", "na semana de 01/12", "em dez/26". */
   bucketWord?: "dia" | "semana" | "mes";
+  /** Values below zero are a loss: said in words next to each one. */
+  signed?: boolean;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const known = points.filter((point) => point.value !== null).map((point) => point.value ?? 0);
   if (known.length === 0) return null;
   const max = Math.max(...known, 0);
   const min = Math.min(...known, 0);
+  // The description names values a bucket really has, not the zero the scale includes.
+  const highest = Math.max(...known);
+  const lowest = Math.min(...known);
   const span = max - min > 0 ? max - min : 1;
   // The zero line sits where the scale puts it: at the bottom when nothing is negative.
   const zero = HEIGHT - 2 - ((0 - min) / span) * (HEIGHT - 4);
@@ -49,7 +55,7 @@ export function BarChart({
   const point = active === null ? null : points[active];
   const negative = min < 0;
   const units = { dia: "dias", semana: "semanas", mes: "meses" }[bucketWord];
-  const summary = `${label}, ${points.length} ${units} de ${first} a ${last}: maior valor ${format(max)}${negative ? `, menor valor ${format(min)}` : ""}${limitText ? `, ${limitText}` : ""}.`;
+  const summary = `${label}, ${points.length} ${units} de ${first} a ${last}: maior valor ${format(highest)}${negative ? `, menor valor ${format(lowest)}` : ""}${limitText ? `, ${limitText}` : ""}.`;
   const when = (item: ChartPoint) =>
     bucketWord === "semana" ? `na semana de ${item.label}` : `em ${item.label}`;
 
@@ -64,7 +70,7 @@ export function BarChart({
         {point ? (
           <>
             <strong className="font-semibold text-ink">{format(point.value)}</strong>
-            {point.value !== null && point.value < 0 ? " (prejuízo)" : ""} {when(point)}
+            {signed && point.value !== null && point.value < 0 ? " (prejuízo)" : ""} {when(point)}
           </>
         ) : (
           "Toque ou passe o cursor nas barras para ver cada período."
@@ -141,7 +147,7 @@ export function BarChart({
                 </th>
                 <td className="py-1 text-right tabular-nums">
                   {format(item.value)}
-                  {item.value !== null && item.value < 0 ? " (prejuízo)" : ""}
+                  {signed && item.value !== null && item.value < 0 ? " (prejuízo)" : ""}
                 </td>
               </tr>
             ))}

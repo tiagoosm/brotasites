@@ -116,6 +116,20 @@ test("Qualidade names a source it could not read instead of drawing zeros", asyn
   });
 });
 
+test("a period with no approval says so, never that the data could not be read", async ({
+  page,
+  context,
+}) => {
+  await withSite(
+    context,
+    admin({ trends: (period: string) => sampleTrends(period, { noApprovals: true }) }),
+  );
+  await page.goto("/admin/qualidade");
+  const card = page.getByRole("region", { name: "Tempo médio de revisão" });
+  await expect(card.getByText("Nenhuma aprovação da equipe nestes períodos.")).toBeVisible();
+  await expect(card.getByText(/Não deu para ler/)).toHaveCount(0);
+});
+
 test("the funnel's trends link to the stage numbers, and a failed reading offers a retry", async ({
   page,
   context,

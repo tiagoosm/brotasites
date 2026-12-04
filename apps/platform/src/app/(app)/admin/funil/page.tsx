@@ -51,6 +51,7 @@ export default function FunnelTrendsPage() {
               series={data.published}
               format={formats.count}
               data={data}
+              note="A primeira publicação de cada site. Um site apagado depois sai da contagem."
             />
             <TrendCard
               id="ia-funil"
