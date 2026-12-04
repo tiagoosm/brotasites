@@ -97,6 +97,22 @@ export const pricing = {
    * production without the owner's confirmation.
    */
   legalReviewed: false,
+  /**
+   * How Stripe charges (E53). Hosted Checkout in reais, with the payment methods turned on in
+   * Stripe's Dashboard (card and Pix). Checked in Stripe's API reference on 2026-12-04.
+   */
+  payments: {
+    currency: "brl" as const,
+    /** How long a Pix code can be paid. Stripe accepts 10 s to 14 days (default 24 h). */
+    pixExpiresAfterSeconds: 3600,
+    /** How long the Checkout page stays open. Stripe accepts 30 min to 24 h. */
+    checkoutExpiresAfterSeconds: 3600,
+    /**
+     * Boleto stays off at launch: it confirms only on the next business day and is due in days.
+     * Turn it on here and in Stripe's Dashboard to offer it.
+     */
+    boletoEnabled: false,
+  },
 };
 
 export function isPlanId(value: unknown): value is PlanId {

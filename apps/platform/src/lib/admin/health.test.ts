@@ -12,7 +12,11 @@ const fine: HealthInput = {
     ALERT_EMAIL_TO: "x",
     ALERT_EMAIL_FROM: "y",
     RESEND_API_KEY: "z",
-    PAYMENTS_MODE: "asaas",
+    PAYMENTS_MODE: "stripe",
+    STRIPE_SECRET_KEY: `sk_live_${"a".repeat(24)}`,
+    STRIPE_WEBHOOK_SECRET: `whsec_${"b".repeat(24)}`,
+    STRIPE_LIVE: "on",
+    VERCEL_ENV: "production",
   },
   secondFactor: true,
   pause: { paused: false, since: null, by: null, reason: null },
@@ -74,12 +78,26 @@ describe("healthChecks", () => {
 
   it("calls test payments and the second factor off what they are", () => {
     expect(
-      state({ ...fine, env: { ...fine.env, PAYMENTS_MODE: "stub" } }, "payments")?.text,
+      state(
+        { ...fine, env: { ...fine.env, PAYMENTS_MODE: "stub", VERCEL_ENV: "preview" } },
+        "payments",
+      )?.text,
     ).toMatch(/teste/);
+    const stubInProduction = { ...fine.env, PAYMENTS_MODE: "stub" };
+    expect(state({ ...fine, env: stubInProduction }, "payments")?.text).toMatch(/Desligados/);
+    const testKey = {
+      ...fine.env,
+      STRIPE_SECRET_KEY: `sk_test_${"c".repeat(24)}`,
+      STRIPE_LIVE: "",
+    };
+    expect(state({ ...fine, env: testKey }, "payments")).toMatchObject({ state: "atencao" });
+    expect(state({ ...fine, env: testKey }, "payments")?.text).toMatch(/teste/);
+    const noKey = { ...fine.env, STRIPE_SECRET_KEY: "" };
+    expect(state({ ...fine, env: noKey }, "payments")?.text).toContain("STRIPE_SECRET_KEY");
     expect(state({ ...fine, secondFactor: false }, "second_factor")?.state).toBe("atencao");
   });
 
   it("flags team alerts without e-mail set up", () => {
-    expect(state({ ...fine, env: { PAYMENTS_MODE: "asaas" } }, "alerts")?.state).toBe("atencao");
+    expect(state({ ...fine, env: { PAYMENTS_MODE: "stripe" } }, "alerts")?.state).toBe("atencao");
   });
 });

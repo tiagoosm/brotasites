@@ -1,23 +1,30 @@
 import { type PlanId, planAmountCents } from "@/config/pricing";
 
-// Payments behind one interface (CLAUDE.md: Asaas later, a stub for now). The stub has no
-// checkout page of its own: the platform shows a test screen and confirms it by hand, and only
-// when PAYMENTS_MODE=stub. Asaas will confirm through its webhook instead.
+// Payments behind one interface (E53: Stripe; the test payment outside production). Stripe
+// charges on its hosted Checkout and confirms only through its signed webhook; the test payment
+// is confirmed by hand on the platform's own screen, and never in production.
 
 export interface PaymentProvider {
-  readonly id: "stub" | "asaas";
+  readonly id: "stub" | "stripe";
   /** Where the client pays a pending payment. */
   checkoutPath(siteId: string, paymentId: string): string;
 }
 
-export const stubPayments: PaymentProvider = {
-  id: "stub",
-  checkoutPath: (siteId, paymentId) => `/meus-sites/${siteId}/pagamento?p=${paymentId}`,
-};
+const paymentPage = (siteId: string, paymentId: string) =>
+  `/meus-sites/${siteId}/pagamento?p=${paymentId}`;
+
+export const stubPayments: PaymentProvider = { id: "stub", checkoutPath: paymentPage };
+
+/** Stripe: the payment page sends the client to Stripe's Checkout from there. */
+export const stripePayments: PaymentProvider = { id: "stripe", checkoutPath: paymentPage };
 
 /** The configured provider, or null when payments are off. */
-export function paymentProvider(): PaymentProvider | null {
-  return process.env.PAYMENTS_MODE === "stub" ? stubPayments : null;
+export function paymentProvider(
+  env: Record<string, string | undefined> = process.env,
+): PaymentProvider | null {
+  if (env.PAYMENTS_MODE === "stripe") return stripePayments;
+  if (env.PAYMENTS_MODE === "stub" && env.VERCEL_ENV !== "production") return stubPayments;
+  return null;
 }
 
 /**

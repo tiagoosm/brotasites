@@ -1,5 +1,7 @@
+import { stripeEnv } from "@/lib/payments/stripe-env";
 import type { GenerationStatus } from "@/lib/server/generation";
 import type { PauseState } from "@/lib/server/generation-pause";
+import { paymentProvider } from "@/lib/server/payments";
 
 // The "Saúde" page's rules (E52 PR 6), pure. Each check reads "ok", "atenção" or "Não deu para
 // ler" (a source that failed), never a silent ok. `undefined` means the source failed; `null`
@@ -156,20 +158,7 @@ export function healthChecks(input: HealthInput, now: Date = new Date()): Health
         },
   );
 
-  const mode = input.env.PAYMENTS_MODE?.trim();
-  checks.push(
-    mode === "asaas"
-      ? { id: "payments", label: "Pagamentos", state: "ok", text: "Asaas ligado." }
-      : {
-          id: "payments",
-          label: "Pagamentos",
-          state: "atencao",
-          text:
-            mode === "stub"
-              ? "Pagamentos de teste: nada é cobrado de verdade."
-              : "Desligados: não dá para publicar.",
-        },
-  );
+  checks.push(paymentsCheck(input.env));
 
   if (input.secondFactor === undefined) {
     checks.push(unreadable("second_factor", "Verificação em duas etapas"));
@@ -192,4 +181,27 @@ export function healthChecks(input: HealthInput, now: Date = new Date()): Health
   }
 
   return checks;
+}
+
+/** Payments as the server will actually run them (E53), not as PAYMENTS_MODE reads. */
+function paymentsCheck(env: Record<string, string | undefined>): HealthCheck {
+  const base = { id: "payments", label: "Pagamentos" };
+  const provider = paymentProvider(env);
+  if (provider?.id === "stub") {
+    return { ...base, state: "atencao", text: "Pagamentos de teste: nada é cobrado de verdade." };
+  }
+  if (provider?.id !== "stripe") {
+    return { ...base, state: "atencao", text: "Desligados: não dá para publicar." };
+  }
+  const stripe = stripeEnv(env);
+  if (!stripe.ok) {
+    return {
+      ...base,
+      state: "atencao",
+      text: `Stripe sem chaves válidas: o pagamento não abre. Confira: ${stripe.invalid.join(", ")}.`,
+    };
+  }
+  return stripe.livemode
+    ? { ...base, state: "ok", text: "Stripe ligado: cobranças reais." }
+    : { ...base, state: "atencao", text: "Stripe em modo de teste: nada é cobrado de verdade." };
 }
