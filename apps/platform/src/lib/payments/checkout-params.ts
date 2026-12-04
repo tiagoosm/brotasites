@@ -44,6 +44,8 @@ export function checkoutSessionParams(
     mode: "payment",
     ui_mode: "hosted_page",
     locale: "pt-BR",
+    // Reais only, so the webhook can compare the amount and currency with the row.
+    adaptive_pricing: { enabled: false },
     line_items: [
       {
         quantity: 1,

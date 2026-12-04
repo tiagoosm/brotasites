@@ -30,6 +30,12 @@ describe("checkoutSessionParams", () => {
     ]);
   });
 
+  it("charges in reais only: no conversion to another currency (Adaptive Pricing off)", () => {
+    // The webhook compares Stripe's amount and currency with the row; a converted total would
+    // never match. Stripe turns Adaptive Pricing on by default (seen in the sandbox, 2026-12-04).
+    expect(params.adaptive_pricing).toEqual({ enabled: false });
+  });
+
   it("ties the session to the payment, the site and the plan", () => {
     const metadata = { payment_id: input.paymentId, site_id: input.siteId, plan: "completo" };
     expect(params.client_reference_id).toBe(input.paymentId);

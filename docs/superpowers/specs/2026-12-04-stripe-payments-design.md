@@ -45,6 +45,12 @@ live is the owner's step.
 - Pix refunds: within 90 days of the payment. Pix disputes are possible only in limited cases
   (fraud) and cannot be contested.
 - Pix in the sandbox: tax ID `000.000.000-00`, then "Simulate scan" to authorize or expire.
+- Adaptive Pricing (converting the price to the buyer's currency) is **on by default** for new
+  Checkout Sessions: seen on a sandbox session on 2026-12-04. Sessions send
+  `adaptive_pricing: { enabled: false }`, so Stripe always charges BRL and the webhook can compare
+  the amount and currency with the row.
+- The sandbox's payment method configuration offers `card` and `pix` (boleto excluded), as checked
+  on a sandbox session.
 - Node SDK: `stripe@23.2.0` (published 2026-11-19), pinned.
 
 ## Design (PR 1)
