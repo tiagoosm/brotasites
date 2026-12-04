@@ -62,6 +62,11 @@ function apiRoutes(
 // The account routes that work without a session on purpose (signing up and in).
 const PUBLIC = ["/api/auth/sign-up", "/api/auth/sign-in", "/api/auth/recover", "/api/auth/resend"];
 
+// The routes a provider calls from its own servers, proven by a signature instead of the Origin
+// (src/lib/server/guard.ts): another site's POST is still refused, by the signature check (400)
+// or because the provider is off (404), never with a 2xx.
+const SIGNED = ["/api/payments/stripe/webhook"];
+
 test("no route answers without a session, and none takes a write from another site", async ({
   request,
 }) => {
@@ -77,7 +82,11 @@ test("no route answers without a session, and none takes a write from another si
       headers: { origin: "https://evil.example" },
       data: {},
     });
-    expect(foreign.status(), `cross-site POST ${route}`).toBe(403);
+    if (SIGNED.includes(route)) {
+      expect([400, 404], `cross-site POST ${route}`).toContain(foreign.status());
+    } else {
+      expect(foreign.status(), `cross-site POST ${route}`).toBe(403);
+    }
   }
   for (const route of PUBLIC) {
     const foreign = await request.post(route, {
