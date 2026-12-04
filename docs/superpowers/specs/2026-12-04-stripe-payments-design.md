@@ -65,8 +65,15 @@ live is the owner's step.
   - Clients keep reading their own payments, but only these columns: `id`, `site_id`,
     `purpose`, `provider`, `status`, `plan`, `amount_cents`, `created_at`, `paid_at`, `method`,
     `expires_at`, `failure_reason`. Fees, net amounts and Stripe ids stay with the server.
+  - `server_begin_checkout(p_payment_id, p_now, p_seen_session_id)` claims the attempt before
+    Stripe is called. Until its session is recorded (or for 10 minutes), every caller gets the
+    same attempt and start, and the session's `expires_at` derives from that start. So a retry
+    or a second click sends Stripe the same request under the same key and gets the same
+    session. If a session was recorded after the caller read the row, it raises
+    `checkout_changed` and the caller starts over once, which reuses that session.
   - `server_record_checkout(p_payment_id, p_session_id, p_expires_at, p_livemode)` stores the
-    session. It works only while the payment is `pending` and bumps `checkout_attempt`.
+    session and clears the claim. It works only while the payment is `pending`; recording the
+    same session twice changes nothing.
 - **Provider**:
   - `PaymentProvider` keeps its shape, with `id: "stub" | "stripe"`.
   - `paymentProvider()` returns Stripe with `PAYMENTS_MODE=stripe`, and the stub only with
@@ -79,7 +86,10 @@ live is the owner's step.
 - **Stripe env** (`lib/payments/stripe-env.ts`):
   - `STRIPE_SECRET_KEY` must start with `sk_test_`, `sk_live_`, `rk_test_` or `rk_live_`.
   - `STRIPE_WEBHOOK_SECRET` must start with `whsec_`.
-  - The expected `livemode` comes from the key's prefix.
+  - The expected `livemode` comes from the key's prefix. A live key is refused unless
+    `VERCEL_ENV=production` and the owner set `STRIPE_LIVE=on`.
+  - A stored session of the other mode (`cs_test_` with a live key) is never read or reused,
+    and a created session whose `livemode` differs from the key's is never recorded.
   - Errors name the variable, never its value. The check runs at startup (instrumentation)
     when `PAYMENTS_MODE=stripe`.
   - No `NEXT_PUBLIC_` key: hosted Checkout needs none.
@@ -99,15 +109,24 @@ live is the owner's step.
   - The payment must be `pending` and `provider = 'stripe'`.
   - If the row has an open, unexpired session, the route returns that session's URL, so a double
     click creates nothing new.
+  - A `complete` session answers 409: "being confirmed" when `payment_status` is `paid` (a card
+    before the webhook), "Pix waiting" when `unpaid`.
   - Otherwise it expires the open sessions of the site's other pending Stripe payments (after a
-    plan switch). Then it creates a session with the idempotency key
+    plan switch), failing closed: if one cannot be expired, 503; if one is a waiting Pix, 409. Then it creates a session with the idempotency key
     `checkout-<payment id>-<attempt + 1>` and records it.
   - It returns `{ url }`. The amount and the plan come only from the row: the body is ignored.
 - **Stub route**: `confirm-stub` stays, but only with `PAYMENTS_MODE=stub` outside production.
 
 ## Left to later PRs (as in the spec)
 
-- The webhook and confirmation, including an "awaiting Pix" state (PR 2).
+- The webhook and confirmation, including an "awaiting Pix" state (PR 2). From the PR 1 review,
+  PR 2 must also define the exit from a waiting Pix: on `async_payment_failed` (or the Pix
+  expiring), the payment stays `pending` with `stripe_session_id` cleared, so "Pagar" opens a
+  new session; and it must set `expires_at` to the Pix code's own expiry.
+- Expiring the old plan's session at the plan switch itself (the approve route), not only when
+  the new plan's checkout opens (PR 3, with the payment page).
+- The admin "Saúde" check already reads payments as the server runs them (PR 1); revenue and
+  services still read `asaas` until PR 4.
 - The payment screen (PR 3).
 - Refunds, revenue and reconciliation (PR 4).
 - Docs and the go-live checklist (PR 5).

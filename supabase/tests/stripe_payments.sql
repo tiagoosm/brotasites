@@ -10,6 +10,8 @@ declare
   dir_a uuid;
   payment uuid;
   attempt int;
+  started timestamptz;
+  t0 timestamptz := '2026-12-04 12:00:00+00';
   row_ public.payments%rowtype;
   n int;
 begin
@@ -69,17 +71,54 @@ begin
       and method is null and expires_at is null and failure_reason is null;
   if n <> 1 then raise exception 'FAIL: client cannot read its payment''s public columns'; end if;
 
-  -- The server records each session, counting the attempts.
+  begin
+    perform public.server_begin_checkout(payment, t0, null);
+    raise exception 'FAIL: client began a checkout';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- The server claims an attempt before asking Stripe. Until a session is recorded, a retry or
+  -- a second click gets the same attempt and the same start (so Stripe sees the same request).
   perform set_config('role', 'service_role', true);
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
-  attempt := public.server_record_checkout(payment, 'cs_test_one', now() + interval '1 hour', false);
-  if attempt <> 1 then raise exception 'FAIL: first attempt is %', attempt; end if;
-  attempt := public.server_record_checkout(payment, 'cs_test_two', now() + interval '1 hour', false);
-  if attempt <> 2 then raise exception 'FAIL: second attempt is %', attempt; end if;
-  select * into row_ from public.payments where id = payment;
-  if row_.stripe_session_id <> 'cs_test_two' or row_.expires_at is null or row_.livemode then
-    raise exception 'FAIL: the session was not recorded';
+  select b.attempt, b.started_at into attempt, started from public.server_begin_checkout(payment, t0, null) b;
+  if attempt <> 1 or started <> t0 then raise exception 'FAIL: first claim is % at %', attempt, started; end if;
+  select b.attempt, b.started_at into attempt, started
+    from public.server_begin_checkout(payment, t0 + interval '5 seconds', null) b;
+  if attempt <> 1 or started <> t0 then raise exception 'FAIL: a retry got a new claim (%)', attempt; end if;
+  -- A claim left for 10 minutes is stale: the next one takes a new attempt.
+  select b.attempt, b.started_at into attempt, started
+    from public.server_begin_checkout(payment, t0 + interval '11 minutes', null) b;
+  if attempt <> 2 or started <> t0 + interval '11 minutes' then
+    raise exception 'FAIL: a stale claim was reused';
   end if;
+  t0 := t0 + interval '11 minutes';
+
+  perform public.server_record_checkout(payment, 'cs_test_one', t0 + interval '1 hour', false);
+  -- Recording the same session again (two clicks, one Stripe session) changes nothing.
+  perform public.server_record_checkout(payment, 'cs_test_one', t0 + interval '1 hour', false);
+  select * into row_ from public.payments where id = payment;
+  if row_.stripe_session_id <> 'cs_test_one' or row_.checkout_attempt <> 2
+     or row_.checkout_started_at is not null or row_.livemode then
+    raise exception 'FAIL: the session was not recorded once';
+  end if;
+  -- A click that read the row before the session was recorded must start over.
+  begin
+    perform public.server_begin_checkout(payment, t0, null);
+    raise exception 'FAIL: a stale reader began a checkout';
+  exception when raise_exception then
+    if sqlerrm <> 'checkout_changed' then raise; end if;
+  end;
+  -- After that session expires, the next claim is a new attempt.
+  select b.attempt into attempt from public.server_begin_checkout(payment, t0 + interval '2 hours', 'cs_test_one') b;
+  if attempt <> 3 then raise exception 'FAIL: the next claim is %', attempt; end if;
+  perform public.server_record_checkout(payment, 'cs_test_two', t0 + interval '3 hours', false);
+  begin
+    perform public.server_record_checkout(payment, 'cs_test_x', t0, null);
+    raise exception 'FAIL: a session without a mode was recorded';
+  exception when raise_exception then
+    if sqlerrm <> 'invalid_livemode' then raise; end if;
+  end;
 
   -- One session belongs to one payment.
   insert into public.payments (site_id, purpose, provider, plan, amount_cents)
@@ -93,6 +132,12 @@ begin
 
   -- Only a pending payment takes a session.
   perform public.server_confirm_payment(payment, 'pi_test_one');
+  begin
+    perform public.server_begin_checkout(payment, t0, 'cs_test_two');
+    raise exception 'FAIL: a paid payment began a checkout';
+  exception when raise_exception then
+    if sqlerrm <> 'wrong_status' then raise; end if;
+  end;
   begin
     perform public.server_record_checkout(payment, 'cs_test_three', now() + interval '1 hour', false);
     raise exception 'FAIL: a paid payment took a new session';

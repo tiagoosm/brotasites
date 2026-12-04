@@ -229,6 +229,15 @@ export const VARIABLES = [
     step: "payments",
   },
   {
+    name: "STRIPE_LIVE",
+    target: "vercel",
+    need: "optional",
+    secret: false,
+    expected: "on, only in Production and only when the owner turns live payments on",
+    without: "A live key is refused: only test payments run.",
+    step: "payments",
+  },
+  {
     name: "SUPABASE_FORWARD_IP",
     target: "vercel",
     need: "optional",

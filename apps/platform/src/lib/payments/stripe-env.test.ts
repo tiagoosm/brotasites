@@ -15,8 +15,30 @@ describe("stripeEnv", () => {
     });
   });
 
+  it("refuses a live key outside production or without the owner's switch", () => {
+    for (const env of [
+      { STRIPE_SECRET_KEY: liveKey, STRIPE_WEBHOOK_SECRET: hook },
+      {
+        STRIPE_SECRET_KEY: liveKey,
+        STRIPE_WEBHOOK_SECRET: hook,
+        VERCEL_ENV: "preview",
+        STRIPE_LIVE: "on",
+      },
+      { STRIPE_SECRET_KEY: liveKey, STRIPE_WEBHOOK_SECRET: hook, VERCEL_ENV: "production" },
+    ]) {
+      const result = stripeEnv(env);
+      expect(result.ok).toBe(false);
+      expect(JSON.stringify(result)).not.toContain(liveKey);
+    }
+  });
+
   it("reads livemode from the key: a live key means real money", () => {
-    const result = stripeEnv({ STRIPE_SECRET_KEY: liveKey, STRIPE_WEBHOOK_SECRET: hook });
+    const result = stripeEnv({
+      STRIPE_SECRET_KEY: liveKey,
+      STRIPE_WEBHOOK_SECRET: hook,
+      VERCEL_ENV: "production",
+      STRIPE_LIVE: "on",
+    });
     expect(result.ok && result.livemode).toBe(true);
     const restricted = stripeEnv({
       STRIPE_SECRET_KEY: `rk_test_${"d".repeat(24)}`,

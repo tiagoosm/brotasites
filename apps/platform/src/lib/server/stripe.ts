@@ -24,6 +24,8 @@ export interface CheckoutPaymentRow {
 
 export interface StripeSessionView {
   status: "open" | "complete" | "expired" | null;
+  /** Whether the money arrived: "paid" (a card), "unpaid" (a Pix or boleto still waiting). */
+  paymentStatus: "paid" | "unpaid" | "no_payment_required" | null;
   url: string | null;
 }
 
@@ -35,12 +37,26 @@ export interface CreatedSession {
   livemode: boolean;
 }
 
+export interface CheckoutClaim {
+  /** The idempotency counter: one per session the server asked Stripe for. */
+  attempt: number;
+  /** When this attempt started: the session's expiry derives from it, never from the clock. */
+  startedAt: Date;
+}
+
 export interface CheckoutDeps {
   loadPayment(paymentId: string): Promise<CheckoutPaymentRow | null>;
   /** Session ids of the site's other pending Stripe payments. */
   otherOpenSessions(siteId: string, exceptPaymentId: string): Promise<string[]>;
   retrieveSession(sessionId: string): Promise<StripeSessionView | null>;
-  expireSession(sessionId: string): Promise<void>;
+  /** Expires the session if open; says how it ended. Throws when Stripe does not answer. */
+  expireSession(sessionId: string): Promise<"expired" | "complete">;
+  /**
+   * Claims the next attempt in the database (server_begin_checkout): a retry or a second click
+   * gets the same attempt and start, so Stripe sees the same key with the same request. Throws
+   * "checkout_changed" when a session was recorded since `seenSessionId` was read.
+   */
+  beginCheckout(paymentId: string, now: Date, seenSessionId: string | null): Promise<CheckoutClaim>;
   createSession(
     params: Stripe.Checkout.SessionCreateParams,
     idempotencyKey: string,
@@ -60,6 +76,8 @@ export interface CheckoutInput {
   email: string;
   platformUrl: string;
   now: Date;
+  /** Whether the server's key is live: sessions of the other mode are never reused or recorded. */
+  livemode: boolean;
 }
 
 export type CheckoutResult =
@@ -70,36 +88,69 @@ export const checkoutErrors = {
   notFound: "Pagamento não encontrado. Volte para o seu site e aprove de novo.",
   notPending: "Este pagamento não está mais aberto. Atualize a página.",
   pixWaiting:
-    "Já existe um Pix gerado para este pagamento. Pague o código que você recebeu ou espere ele vencer para gerar outro.",
+    "Já existe um Pix gerado para este pagamento. Pague o código que você recebeu. Se ele vencer, volte aqui para gerar outro.",
+  confirming:
+    "Este pagamento já foi feito e está sendo confirmado. Atualize a página em instantes.",
+  otherPixWaiting:
+    "Já existe um Pix gerado para o outro plano deste site. Pague esse código ou espere ele vencer para trocar de plano.",
   unavailable: "Não foi possível abrir o pagamento agora. Tente de novo em instantes.",
 } as const;
+
+/** Whether a Checkout Session id belongs to the given mode (cs_live_... or cs_test_...). */
+function sameMode(sessionId: string, livemode: boolean): boolean {
+  return sessionId.startsWith(livemode ? "cs_live_" : "cs_test_");
+}
 
 export async function createOrReuseCheckout(
   deps: CheckoutDeps,
   input: CheckoutInput,
+  retried = false,
 ): Promise<CheckoutResult> {
-  const payment = await deps.loadPayment(input.paymentId);
-  if (!payment || payment.ownerId !== input.userId) {
-    return { ok: false, status: 404, error: checkoutErrors.notFound };
-  }
-  if (payment.provider !== "stripe" || payment.status !== "pending") {
-    return { ok: false, status: 409, error: checkoutErrors.notPending };
-  }
   try {
-    if (payment.stripeSessionId) {
-      const current = await deps.retrieveSession(payment.stripeSessionId);
+    const payment = await deps.loadPayment(input.paymentId);
+    if (!payment || payment.ownerId !== input.userId) {
+      return { ok: false, status: 404, error: checkoutErrors.notFound };
+    }
+    if (payment.provider !== "stripe" || payment.status !== "pending") {
+      return { ok: false, status: 409, error: checkoutErrors.notPending };
+    }
+    // A session of the other mode (test rows after going live) cannot be read with this key.
+    const stored =
+      payment.stripeSessionId && sameMode(payment.stripeSessionId, input.livemode)
+        ? payment.stripeSessionId
+        : null;
+    if (stored) {
+      const current = await deps.retrieveSession(stored);
       if (current?.status === "open" && current.url) return { ok: true, url: current.url };
-      // Complete but still pending: a Pix (or boleto) waits to be paid. A second session could
-      // charge twice; the webhook settles this one (paid, or expired and open to a new try).
       if (current?.status === "complete") {
-        return { ok: false, status: 409, error: checkoutErrors.pixWaiting };
+        // Paid by card, webhook still on its way; or a Pix (or boleto) waits to be paid. A
+        // second session could charge twice: the webhook settles this one.
+        const error =
+          current.paymentStatus === "unpaid"
+            ? checkoutErrors.pixWaiting
+            : checkoutErrors.confirming;
+        return { ok: false, status: 409, error };
       }
     }
-    // A plan switch leaves the old payment pending: its open session must not take money.
+    // A plan switch leaves the old payment pending: its session must not take money. Fail
+    // closed: nothing new opens unless every old session is confirmed expired.
     for (const sessionId of await deps.otherOpenSessions(payment.siteId, payment.id)) {
-      await deps.expireSession(sessionId).catch(() => {});
+      if (!sameMode(sessionId, input.livemode)) continue;
+      if ((await deps.expireSession(sessionId)) === "complete") {
+        return { ok: false, status: 409, error: checkoutErrors.otherPixWaiting };
+      }
     }
-    const attempt = payment.checkoutAttempt + 1;
+    let claim: CheckoutClaim;
+    try {
+      claim = await deps.beginCheckout(payment.id, input.now, payment.stripeSessionId);
+    } catch (error) {
+      // Another click recorded a session after this one read the row: start over once, which
+      // finds that session open and reuses it.
+      if (!retried && error instanceof Error && error.message.includes("checkout_changed")) {
+        return createOrReuseCheckout(deps, input, true);
+      }
+      throw error;
+    }
     const session = await deps.createSession(
       checkoutSessionParams({
         paymentId: payment.id,
@@ -108,10 +159,11 @@ export async function createOrReuseCheckout(
         amountCents: payment.amountCents,
         email: input.email,
         platformUrl: input.platformUrl,
-        now: input.now,
+        now: claim.startedAt,
       }),
-      `checkout-${payment.id}-${attempt}`,
+      `checkout-${payment.id}-${claim.attempt}`,
     );
+    if (session.livemode !== input.livemode) throw new Error("Stripe mode mismatch");
     await deps.recordCheckout(
       payment.id,
       session.id,
@@ -138,13 +190,14 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
   if (!admin) return null;
   return {
     async loadPayment(paymentId) {
-      const { data } = await admin
+      const { data, error } = await admin
         .from("payments")
         .select(
           "id, site_id, provider, status, plan, amount_cents, stripe_session_id, checkout_attempt, sites(owner_id)",
         )
         .eq("id", paymentId)
         .maybeSingle();
+      if (error) throw new Error("payments read failed");
       const row = data as {
         id: string;
         site_id: string | null;
@@ -170,7 +223,7 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
       };
     },
     async otherOpenSessions(siteId, exceptPaymentId) {
-      const { data } = await admin
+      const { data, error } = await admin
         .from("payments")
         .select("stripe_session_id")
         .eq("site_id", siteId)
@@ -178,6 +231,7 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
         .eq("status", "pending")
         .neq("id", exceptPaymentId)
         .not("stripe_session_id", "is", null);
+      if (error) throw new Error("payments read failed");
       return (data ?? []).map((item) => item.stripe_session_id as string);
     },
     async retrieveSession(sessionId) {
@@ -186,11 +240,38 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
       const status = known.includes(session.status ?? "")
         ? (session.status as StripeSessionView["status"])
         : null;
-      return { status, url: session.url };
+      const paid: readonly string[] = ["paid", "unpaid", "no_payment_required"];
+      const paymentStatus = paid.includes(session.payment_status)
+        ? (session.payment_status as StripeSessionView["paymentStatus"])
+        : null;
+      return { status, paymentStatus, url: session.url };
     },
     async expireSession(sessionId) {
       const session = await stripe.checkout.sessions.retrieve(sessionId);
-      if (session.status === "open") await stripe.checkout.sessions.expire(sessionId);
+      if (session.status === "complete") return "complete";
+      if (session.status === "open") {
+        const expired = await stripe.checkout.sessions.expire(sessionId);
+        if (expired.status !== "expired") throw new Error("Checkout Session not expired");
+      }
+      return "expired";
+    },
+    async beginCheckout(paymentId, now, seenSessionId) {
+      const { data, error } = await admin.rpc("server_begin_checkout", {
+        p_payment_id: paymentId,
+        p_now: now.toISOString(),
+        p_seen_session_id: seenSessionId,
+      });
+      if (error)
+        throw new Error(
+          error.message.includes("checkout_changed")
+            ? "checkout_changed"
+            : "server_begin_checkout failed",
+        );
+      const claim = (Array.isArray(data) ? data[0] : data) as
+        | { attempt: number; started_at: string }
+        | undefined;
+      if (!claim) throw new Error("server_begin_checkout returned nothing");
+      return { attempt: claim.attempt, startedAt: new Date(claim.started_at) };
     },
     async createSession(params, idempotencyKey) {
       const session = await stripe.checkout.sessions.create(params, { idempotencyKey });
