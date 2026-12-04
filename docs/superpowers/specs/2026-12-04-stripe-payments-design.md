@@ -215,3 +215,44 @@ live is the owner's step.
   Stripe; `docs/legal-compliance.md` gap 3 is updated (refund button comes in PR 4).
 - **Accessibility**: one `h1`, state changes announced through a polite live region, buttons of
   at least 44 px, focus visible, no information by color alone, works at 320 px wide.
+
+## Design (PR 4: refunds, revenue, reconciliation)
+
+Checked in Stripe's documentation on 2026-12-04 (`/payments/pix`, `/refunds`): a Pix payment can
+be refunded within 90 days of the payment, usually arrives in minutes, and a Pix refund cannot be
+cancelled. A refund can be `pending`, `requires_action` (Stripe emails the customer for bank
+details: boleto), `succeeded`, `failed` or `canceled`; a failed refund comes back to the balance
+and Stripe sends `refund.failed`.
+
+- **Refund button (staff only).** On a site's page in the team panel, a withdrawal request of a
+  Stripe payment gets "Reembolsar na Stripe", with a confirmation that names the amount. The
+  route (`POST /api/admin/sites/[id]/decide`, action `refund_stripe`) reads the request and its
+  payment on the server, refuses a payment that is not Stripe's, one of the other mode (test
+  versus live key), and a Pix paid more than 90 days ago (then the team returns the money
+  another way and uses "Marcar como devolvido"). It creates the full refund with the idempotency
+  key `refund-request-<id>`, so a double click or a retry never refunds twice. Accepted by Stripe
+  (`pending`, `requires_action` or `succeeded`), the request is marked refunded through
+  `server_refund_done` (payment refunded, team decision, client notice), the refund id goes in
+  the note, and the audit gets `refund_done` with the refund id. `failed` or `canceled` change
+  nothing and say so. Stripe's message is never shown or logged.
+- **A refund made in Stripe's dashboard** (no withdrawal request): `server_stripe_refunded` now
+  records it as a refund request of kind `team`, already refunded, so revenue subtracts it and
+  the site's page lists it, and tells the team. The site stays as it is: taking it offline is the
+  team's decision (with reason "payment"), never automatic.
+- **Disputes.** `charge.dispute.created` also tells the team. `charge.dispute.closed` records the
+  outcome (`won`, `lost`, `warning_closed`) and when; a lost dispute stays in "Hoje".
+- **Revenue and services count only real payments.** `/admin/receita` and Serviços read Stripe
+  payments with `livemode = true` only; test payments never count. The service id `asaas`
+  becomes `stripe` (its one gap row in production is removed by the migration).
+- **Daily reconciliation** (Trigger.dev schedule `stripe-reconcile`, calling
+  `/api/cron/stripe-reconcile` with the cron secret). For the key's mode, it compares the last 35
+  days of Stripe payments with Stripe: a pending payment whose session Stripe says is paid
+  (`paid_not_recorded`), a paid one Stripe fully refunded (`refund_not_recorded`), a refunded
+  one Stripe did not refund in full (`refund_missing`, for example a failed refund), and amounts
+  that differ (`amount_mismatch`). Each finding is kept in `stripe_reconciliation` (open until a
+  later run no longer sees it) and shows in "Hoje" as urgent, so the daily alert email carries
+  it. It reports; it never changes a payment.
+- **Limits.** The checkout and Pix routes count per IP and per account (`payments`: 60 per IP
+  and 30 per account an hour), like the other owner routes.
+- **Asaas goes from the code** (`PAYMENTS_MODE=asaas`, the `asaas` service, the panel's words)
+  and from `CLAUDE.md`; the rest of the docs in PR 5.

@@ -25,6 +25,7 @@ function deps(session: ReturnType<typeof rawSession> = rawSession()) {
     settle: vi.fn(async () => ({ result: "paid", jobId: "job-1" }) as Record<string, unknown>),
     refunded: vi.fn(async () => ({ result: "refunded" }) as Record<string, unknown>),
     disputed: vi.fn(async () => ({ result: "disputed" }) as Record<string, unknown>),
+    disputeClosed: vi.fn(async () => ({ result: "closed" }) as Record<string, unknown>),
     triggerJob: vi.fn(async () => {}),
   } satisfies WebhookDeps;
 }
@@ -224,6 +225,25 @@ describe("processStripeEvent", () => {
     await processStripeEvent(d, event("charge.dispute.created", "dp_test_1"), false);
     expect(d.retrieveDispute).toHaveBeenCalledWith("dp_test_1");
     expect(d.disputed).toHaveBeenCalledWith("pi_test_paid", "dp_test_1");
+  });
+
+  it("records how a dispute ended, from the re-fetched dispute", async () => {
+    const d = deps();
+    d.retrieveDispute.mockResolvedValueOnce(disputeFacts({ ...rawDispute, status: "lost" }));
+    await processStripeEvent(d, event("charge.dispute.closed", "dp_test_1"), false);
+    expect(d.retrieveDispute).toHaveBeenCalledWith("dp_test_1");
+    expect(d.disputeClosed).toHaveBeenCalledWith("pi_test_paid", "dp_test_1", "lost");
+    expect(d.disputed).not.toHaveBeenCalled();
+  });
+
+  it("a dispute closed with a status Stripe has not closed is a problem, not an outcome", async () => {
+    const d = deps();
+    d.retrieveDispute.mockResolvedValueOnce(
+      disputeFacts({ ...rawDispute, status: "needs_response" }),
+    );
+    await processStripeEvent(d, event("charge.dispute.closed", "dp_test_1"), false);
+    expect(d.disputeClosed).not.toHaveBeenCalled();
+    expect(d.finishEvent).toHaveBeenCalledWith(expect.any(String), true, "dispute_not_closed");
   });
 
   it("answers 200 to an event type it does not handle, recording nothing", async () => {

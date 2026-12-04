@@ -71,7 +71,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       // E43: withdrawals (direito de arrependimento) and whether the team already refunded them.
       db
         .from("refund_requests")
-        .select("id, amount_cents, status, requested_at, resolved_at, note")
+        .select(
+          "id, kind, amount_cents, status, requested_at, resolved_at, note, payments(provider, method, paid_at, livemode)",
+        )
         .eq("site_id", id)
         .order("requested_at", { ascending: false }),
     ]);
@@ -108,7 +110,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       decisions: decisions.data ?? [],
       payments: payments.data ?? [],
       takedowns: takedowns.data ?? [],
-      refunds: refunds.data ?? [],
+      refunds: (refunds.data ?? []).map(({ payments: paid, ...refund }) => {
+        // E53 PR 4: whether "Reembolsar na Stripe" applies (the server checks again on click).
+        const payment = (Array.isArray(paid) ? paid[0] : paid) as Record<string, unknown> | null;
+        return {
+          ...refund,
+          provider: (payment?.provider as string | undefined) ?? null,
+          method: (payment?.method as string | null | undefined) ?? null,
+          paid_at: (payment?.paid_at as string | null | undefined) ?? null,
+        };
+      }),
       // E42: what delete_now would refuse (a job on the way or a charge not settled).
       deleteBlockers: {
         job: (jobs.data ?? []).some((job) => ["queued", "running"].includes(job.status as string)),

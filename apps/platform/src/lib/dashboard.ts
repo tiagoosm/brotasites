@@ -342,7 +342,15 @@ export type NoticeKind =
   | "team_owner_requested_deletion"
   // E51 part 4
   | "domain_renewal_due"
-  | "domain_expired";
+  | "domain_expired"
+  // E43
+  | "withdrawal_received"
+  | "refund_done"
+  | "team_withdrawal_requested"
+  // E53 PR 4
+  | "team_payment_refunded"
+  | "team_payment_disputed"
+  | "team_dispute_closed";
 
 export interface Notice {
   id: string;
@@ -383,6 +391,15 @@ const noticeTexts: Record<NoticeKind, (site: string, daysLeft?: number | null) =
     `O domínio de ${site} vence em ${daysLeft ?? 0} dias. Renove a hospedagem do site para mantê-lo.`,
   domain_expired: (site) =>
     `O domínio de ${site} não foi renovado e foi liberado. O site segue no endereço do BrotaSites.`,
+  withdrawal_received: (site) =>
+    `Recebemos sua desistência de ${site}. O site saiu do ar e o valor pago será devolvido.`,
+  refund_done: (site) => `Devolvemos o valor pago por ${site}.`,
+  team_withdrawal_requested: (site) =>
+    `Equipe: o cliente desistiu de ${site}. Devolva o valor agora.`,
+  team_payment_refunded: (site) =>
+    `Equipe: o pagamento de ${site} foi reembolsado no painel da Stripe. O site segue como estava.`,
+  team_payment_disputed: (site) => `Equipe: o pagamento de ${site} foi contestado na Stripe.`,
+  team_dispute_closed: (site) => `Equipe: a contestação do pagamento de ${site} terminou.`,
 };
 
 /** The pt-BR sentence of a notice; the site's name is plain text (rendered escaped). */

@@ -52,6 +52,10 @@ const DETAIL_WORDS: Record<string, string> = {
   cancel: "cancelado",
   registro: "registro",
   sites: "sites",
+  stripe: "na Stripe",
+  succeeded: "concluído",
+  pending: "em processamento",
+  requires_action: "aguardando dados do cliente",
 };
 
 /** One short line from a row's detail: "aprovado", "7 dias", "sites, 12 linhas". */

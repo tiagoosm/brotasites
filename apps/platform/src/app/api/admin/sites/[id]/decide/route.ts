@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { adminErrors, isUuid, requireAdmin } from "@/lib/server/admin";
 import { recordAdminAction } from "@/lib/server/audit";
 import { setHostingState } from "@/lib/server/hosting";
+import { stripeEnv } from "@/lib/payments/stripe-env";
+import { stripeClient } from "@/lib/server/stripe";
+import { refundDeps, refundOnStripe } from "@/lib/server/stripe-refund";
 import { triggerJob } from "@/lib/server/jobs";
 import { errors, fail } from "@/lib/server/session";
 import {
@@ -147,6 +150,34 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
     }
     return NextResponse.json(data);
+  }
+  // E53 PR 4: the team refunds a withdrawal on Stripe itself, from this page.
+  if (body?.action === "refund_stripe") {
+    const requestId = typeof body.requestId === "string" ? body.requestId : "";
+    if (!isUuid(requestId)) return fail(400, adminErrors.badRequest);
+    const env = stripeEnv();
+    const stripe = stripeClient();
+    const deps = stripe && refundDeps(stripe);
+    if (!env.ok || !deps) {
+      return fail(503, "A Stripe não está ligada nesta instalação. Devolva por outro meio.");
+    }
+    const result = await refundOnStripe(deps, {
+      requestId,
+      adminId: admin.userId,
+      now: new Date(),
+      livemode: env.livemode,
+    }).catch(() => ({ ok: false as const, status: 503 as const, error: errors.unavailable }));
+    if (!result.ok) return fail(result.status, result.error);
+    if (result.refundId) {
+      // Recorded even when Stripe's webhook marked the request first: the team's act is the refund.
+      await recordAdminAction(admin.db, admin.userId, {
+        action: "refund_done",
+        targetKind: "refund",
+        targetId: requestId,
+        detail: { via: "stripe", refundId: result.refundId, state: result.state },
+      });
+    }
+    return NextResponse.json({ status: "refunded", state: result.state, changed: result.changed });
   }
   const takedown = takedownActions.find((item) => item === body?.action);
   if (takedown) return decideTakedown(id, admin, takedown, note, body ?? {});
