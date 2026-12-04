@@ -1,6 +1,5 @@
 // The team panel's sections (E52), in the order of the owner's brief. A section is listed only
-// once it has a page: an item that leads nowhere is worse than a missing one ("Qualidade" comes
-// with PR 5). Each page belongs to one section; the side menu and the bottom bar read this.
+// once it has a page: an item that leads nowhere is worse than a missing one. Each page belongs to one section; the side menu and the bottom bar read this.
 
 export interface AdminPageLink {
   href: string;
@@ -43,14 +42,26 @@ export const adminSections: AdminSection[] = [
   {
     id: "clientes",
     label: "Clientes e receita",
-    href: "/admin/contas",
-    pages: [{ href: "/admin/contas", label: "Contas" }],
+    href: "/admin/receita",
+    pages: [
+      { href: "/admin/receita", label: "Receita e lucro" },
+      { href: "/admin/contas", label: "Contas" },
+    ],
+  },
+  {
+    id: "qualidade",
+    label: "Qualidade",
+    href: "/admin/qualidade",
+    pages: [{ href: "/admin/qualidade", label: "Qualidade" }],
   },
   {
     id: "funil",
     label: "Funil",
-    href: "/admin/visao-geral",
-    pages: [{ href: "/admin/visao-geral", label: "Funil" }],
+    href: "/admin/funil",
+    pages: [
+      { href: "/admin/funil", label: "Tendências" },
+      { href: "/admin/visao-geral", label: "Números" },
+    ],
   },
   {
     id: "dominios",

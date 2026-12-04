@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { loadTrends, type TrendSources } from "./trends";
+
+const TODAY = "2026-12-04";
+
+function sources(over: Partial<TrendSources> = {}): TrendSources {
+  return {
+    payments: async () => ({ rows: [], truncated: false }),
+    refunds: async () => ({ rows: [], truncated: false }),
+    aiSpend: async () => ({ rows: [{ day: "2026-12-04", usd: 1 }], truncated: false }),
+    serviceCosts: async () => ({
+      rows: [
+        { service: "cloudflare", metric: "requests_month", day: "2026-12-03", costUsd: 0.5 },
+        { service: "ai", metric: "spend_month", day: "2026-12-04", costUsd: 99 },
+      ],
+      truncated: false,
+    }),
+    sitesCreated: async () => ({ rows: ["2026-12-04T15:00:00Z"], truncated: false }),
+    events: async () => ({
+      rows: [
+        { siteId: "a", kind: "site_built", at: "2026-12-04T10:00:00Z" },
+        { siteId: "a", kind: "site_published", at: "2026-12-04T18:00:00Z" },
+      ],
+      truncated: false,
+    }),
+    failedJobs: async () => ({ rows: ["2026-12-03T15:00:00Z"], truncated: false }),
+    decisions: async () => ({
+      rows: [
+        { siteId: "a", action: "approve", at: "2026-12-04T14:00:00Z" },
+        { siteId: "b", action: "request_changes", at: "2026-12-04T14:00:00Z" },
+      ],
+      truncated: false,
+    }),
+    ...over,
+  };
+}
+
+const load = (over: Partial<TrendSources> = {}, env: Record<string, string | undefined> = {}) =>
+  loadTrends(sources(over), { period: "dia", today: TODAY, env, rate: 5 });
+
+describe("loadTrends", () => {
+  it("has no revenue and no profit while payments are tests, but shows the costs", async () => {
+    const answer = await load();
+    expect(answer.revenue).toBeNull();
+    expect(answer.profit).toBeNull();
+    expect(answer.costUsd.values[29]).toBe(1);
+    expect(answer.costUsd.values[28]).toBe(0.5);
+    expect(answer.costBrl.quality).toBe("estimado");
+  });
+
+  it("never counts the AI twice: the AI comes from its own spend, not from the snapshots", async () => {
+    const answer = await load();
+    expect(answer.costUsd.values[29]).toBe(1);
+  });
+
+  it("computes revenue and profit once Asaas is on", async () => {
+    const answer = await load(
+      {
+        payments: async () => ({
+          rows: [{ at: "2026-12-04T15:00:00Z", cents: 29700 }],
+          truncated: false,
+        }),
+      },
+      { PAYMENTS_MODE: "asaas" },
+    );
+    expect(answer.revenue?.net.values[29]).toBe(297);
+    expect(answer.profit?.values[29]).toBe(292);
+    expect(answer.marginPerSite?.values[29]).toBe(292);
+  });
+
+  it("counts the funnel and the quality numbers per bucket", async () => {
+    const answer = await load();
+    expect(answer.created.values[29]).toBe(1);
+    expect(answer.built.values[29]).toBe(1);
+    expect(answer.published.values[29]).toBe(1);
+    expect(answer.failures.values[28]).toBe(1);
+    expect(answer.approvals.values[29]).toBe(1);
+    expect(answer.changes.values[29]).toBe(1);
+    expect(answer.reviewHours.values[29]).toBe(4);
+    expect(answer.reviewHours.values[0]).toBeNull();
+  });
+
+  it("names a source it could not read and never turns it into zeros", async () => {
+    const answer = await load({
+      failedJobs: async () => {
+        throw new Error("boom");
+      },
+    });
+    expect(answer.unreadable).toEqual(["falhas de geração"]);
+    expect(answer.failures.values.every((value) => value === null)).toBe(true);
+    expect(answer.published.values[29]).toBe(1);
+  });
+
+  it("marks a series as an estimate when its source hit the reading limit", async () => {
+    const answer = await load({
+      sitesCreated: async () => ({ rows: ["2026-12-04T15:00:00Z"], truncated: true }),
+    });
+    expect(answer.created.quality).toBe("estimado");
+  });
+
+  it("leaves the cost unknown (not lower) when the AI spend cannot be read", async () => {
+    const answer = await load({
+      aiSpend: async () => {
+        throw new Error("boom");
+      },
+    });
+    expect(answer.costUsd.values[29]).toBeNull();
+    expect(answer.unreadable).toContain("custo de IA");
+  });
+});

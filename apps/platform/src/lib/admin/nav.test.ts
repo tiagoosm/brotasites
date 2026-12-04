@@ -8,6 +8,7 @@ describe("admin navigation", () => {
       "Sites",
       "Serviços",
       "Clientes e receita",
+      "Qualidade",
       "Funil",
       "Domínios",
       "Sistema",
@@ -46,6 +47,19 @@ describe("admin navigation", () => {
       "Revisão",
     ]);
     expect(sectionOf("/admin/sites/atencao")?.id).toBe("sites");
+  });
+
+  it("opens Clientes e receita on revenue, Qualidade alone and Funil on its trends", () => {
+    expect(sectionOf("/admin/receita")?.pages.map((page) => page.href)).toEqual([
+      "/admin/receita",
+      "/admin/contas",
+    ]);
+    expect(sectionOf("/admin/receita")?.href).toBe("/admin/receita");
+    expect(sectionOf("/admin/qualidade")?.id).toBe("qualidade");
+    expect(sectionOf("/admin/funil")?.pages.map((page) => page.href)).toEqual([
+      "/admin/funil",
+      "/admin/visao-geral",
+    ]);
   });
 
   it("does not take a longer word for a page", () => {
