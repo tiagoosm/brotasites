@@ -5,6 +5,16 @@
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // E53: with Stripe on, its keys are checked at start, by variable name only.
+  if (process.env.PAYMENTS_MODE === "stripe") {
+    const { stripeEnv } = await import("@/lib/payments/stripe-env");
+    const stripe = stripeEnv();
+    if (!stripe.ok) {
+      console.error(
+        `Payments: invalid or missing ${stripe.invalid.join(", ")}. Checkout stays closed until fixed.`,
+      );
+    }
+  }
   if (process.env.DOMAINS_REGISTRAR_MODE !== "live") return;
   const { registrantFromEnv } = await import("@/lib/domains/registrant");
   const result = registrantFromEnv();

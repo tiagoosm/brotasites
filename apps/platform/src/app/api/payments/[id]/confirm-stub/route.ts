@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { triggerJob } from "@/lib/server/jobs";
+import { paymentProvider } from "@/lib/server/payments";
 import { errors, fail } from "@/lib/server/session";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 // The test payment: confirms a pending stub payment of the person's own site. It exists only
-// with PAYMENTS_MODE=stub; real payments are confirmed by the provider's webhook.
+// with PAYMENTS_MODE=stub outside production; real payments are confirmed by Stripe's webhook.
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (process.env.PAYMENTS_MODE !== "stub") return fail(404, errors.notFound);
+  if (paymentProvider()?.id !== "stub") return fail(404, errors.notFound);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(404, errors.notFound);
   const supabase = await getServerSupabase();

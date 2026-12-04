@@ -39,7 +39,9 @@ describe("checkoutSessionParams", () => {
 
   it("keeps the payment methods dynamic, with boleto off at launch", () => {
     expect(pricing.payments.boletoEnabled).toBe(false);
-    expect(params.payment_method_types).toBeUndefined();
+    // Neither a fixed list nor an allow-list: Stripe's Dashboard decides (card and Pix).
+    expect(Object.keys(params)).not.toContain("payment_method_types");
+    expect(Object.keys(params)).not.toContain("allowed_payment_method_types");
     expect(params.excluded_payment_method_types).toEqual(["boleto"]);
   });
 
