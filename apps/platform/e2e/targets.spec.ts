@@ -12,6 +12,7 @@ const signedIn = [
   "/admin",
   `/admin/sites/${SITE}`,
   "/admin/catalogo",
+  "/admin/sistema",
 ];
 
 for (const path of ["/", "/ajuda", "/termos", "/privacidade", ...signedIn]) {

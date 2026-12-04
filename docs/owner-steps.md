@@ -323,3 +323,9 @@ PR 5 (Receita e lucro, Qualidade, Tendências do funil). No migration and no new
 
 1. **The dollar rate (to verify).** Costs are billed in dollars; the panel shows reais at R$ 5,50 per dollar, marked "a verificar". To change it: edit `usdToBrl` in `apps/platform/src/config/limits.ts` (`rate`, `checkedOn` with the date you checked, `toVerify: false`) or ask Claude to do it with the rate you want.
 2. Revenue stays "Sem dados ainda" until Asaas is on (`PAYMENTS_MODE=asaas`); test payments never count.
+
+PR 6 (Sistema: Saúde, registro da equipe, pausa da geração, planilhas). One migration (`20261209000000_admin_system.sql`, applied by Claude once the PR's CI is green), no new variable. Nothing for you to do; how to use it:
+
+1. **Pause generation** (Painel > Sistema > Saúde > "Pausa da geração"): write the reason, click "Pausar a geração", then "Confirmar". New rounds of directions are refused with a notice (the client does not lose a round), and the jobs that spend AI wait in the queue. Publishing paid sites keeps running. "Retomar a geração" starts the jobs that waited. While paused, "Hoje" may list those jobs as stopped: that is expected.
+2. **Registro da equipe:** every team action (approve, ask for changes, retry, release, takedown, refund, catalog, limits, domain orders, "Atualizar agora", pause, downloads) is written with who and when, never notes or e-mails. Nobody can edit or delete it, not even the server.
+3. **Planilhas:** "Baixar registro (CSV)" and "Baixar lista de sites (CSV)" open in Excel (`;`, UTF-8). The sites list has the business name, address, status and dates; no e-mail.
