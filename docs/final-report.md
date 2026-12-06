@@ -33,7 +33,7 @@ Two more fixes came from Lighthouse (the home page's WebGL decorations, under Nu
 ## What was cut or left for later
 
 - **Not deployed, by the rules of this work:** the jobs on Trigger.dev, the E10 and E11 migrations on the Supabase project, Cloudflare (R2, KV, the Worker, DNS), the real AI model. All of it is listed, in order, in `docs/owner-steps.md`.
-- **Payments:** an interface and a stub only (Asaas is out of scope for now, as planned). Prices live in `apps/platform/src/config/pricing.ts`.
+- **Payments:** an interface and a stub only (Asaas was out of scope then; Stripe replaced it in E53, see `docs/owner-steps.md`). Prices live in `apps/platform/src/config/pricing.ts`.
 - **Renewal and the end of the 12 months:** the Worker already serves the `grace` and `offline` states, but nothing sets them yet; renewal at R$ 99/year is not built.
 - **Custom domains:** included in the price since 2026-11-04. The Worker serves them through a KV record; the flow on the site's page (E25) is built against a simulated provider; the real Cloudflare for SaaS calls are written but not run until the owner sets up the account.
 - **Paid changes after 30 days:** the price is in `pricing.ts`, the flow is not built.
@@ -91,7 +91,7 @@ The kit sites score 60 in SEO on purpose: the kit adds `noindex` to every page (
 Decisions (see "Decisions to review" in `docs/owner-steps.md`; each can be reversed):
 
 - The `BASE_DOMAIN` for client sites, and registering `brotasites.com` with the INPI check.
-- The launch price (197 or 297, `launchPrice` in `pricing.ts`), and the Asaas fees before fixing final prices.
+- The launch price (197 or 297, `launchPrice` in `pricing.ts`), and the Stripe fees before fixing final prices.
 - The SMTP provider for the magic link (suggestion to verify: Resend).
 - The repository's visibility (the plan assumes private; it is public).
 - The legal texts (Terms, Privacy, guarantee and refund) and invoicing, with a lawyer and an accountant.
@@ -105,6 +105,6 @@ Accounts and steps, in order (details in `docs/owner-steps.md`):
 4. Cloudflare: R2 bucket and token, KV namespace and token, the `BASE_DOMAIN` zone, `EXPORT_SECRET`, deploy the Worker and its route; Workers Paid before 100,000 requests a day.
 5. Vercel: the environment variables; the Pro plan before charging clients.
 6. The blind test: generate with the real model, commission the hand-made half, run it with 10 to 20 people, score.
-7. Before selling: the legal review, an external pentest, Asaas.
+7. Before selling: the legal review, an external pentest, Stripe in live mode.
 
 Costs still marked "to verify" in the account: Trigger.dev machine prices for the Chromium review, Workers KV, the real cost per site of the AI (the estimate is about US$ 0.15 per round on Opus 5.5 plus up to 3 review rounds at about US$ 0.09). `CLAUDE.md` still lists Workers KV as "to verify"; `docs/hosting.md` (Costs) has the numbers found, and the owner can update that row (Claude Code does not edit `CLAUDE.md`).

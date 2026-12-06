@@ -60,7 +60,62 @@ Until step 5 is done, the platform keeps site creation closed on purpose (E34): 
 ## Before charging
 
 - [ ] Vercel Pro (the Hobby plan is for non-commercial use only).
-- [ ] Asaas (out of scope for now). Until then leave `PAYMENTS_MODE` empty in production; `stub` shows a test payment screen that confirms without charging, for testing only.
+- [ ] Payments with Stripe: the steps (a) to (h) below. Until (a) and (b), leave `PAYMENTS_MODE` empty in production; `stub` works only outside production, for testing.
+
+## Payments with Stripe (E53)
+
+Decision of 2026-12-04: Stripe replaces Asaas. Card and Pix on Stripe's hosted Checkout, in pt-BR; a payment counts only when Stripe's signed webhook confirms it. The code is done (E53 PRs 1 to 4). Nothing charges anyone until the steps below, and nothing charges real money until step (e). Checked in Stripe's documentation on 2026-12-06 (docs.stripe.com `/payments/pix`, `/payments/pix/accept-a-payment`, `/payouts`, `/acceptable-verification-documents`); anything not found there is marked "to verify".
+
+Never paste a key or a webhook secret in a chat, an issue or a commit: they go only into Vercel's fields, marked Sensitive.
+
+**(a) Test keys in Vercel (test mode first).**
+1. dashboard.stripe.com > make sure the switch at the top says **Test mode** (or open a Sandbox) > **Developers** > **API keys**.
+2. Copy the **Secret key** (`sk_test_…`). A restricted key (`rk_test_…`) also works if it can write Checkout Sessions and Refunds and read PaymentIntents, Charges and Balance transactions (permission names to verify on Stripe's page).
+3. vercel.com > project `brotasites` > **Settings** > **Environment Variables** > **Add**: `STRIPE_SECRET_KEY` = the key, environments **Production** and **Preview**, **Sensitive** > **Save**.
+4. Add `PAYMENTS_MODE` = `stripe` (Production and Preview). Do not set `STRIPE_LIVE` yet.
+5. Do step (b) before redeploying: without `STRIPE_WEBHOOK_SECRET` the platform keeps payments closed (the panel's Saúde says which variable is missing).
+
+**(b) The webhook endpoint and its secret.**
+1. Still in test mode: **Developers** > **Webhooks** (or **Workbench** > **Webhooks**) > **Add destination** / **Add endpoint**.
+2. URL: `https://brotasites.com.br/api/payments/stripe/webhook`. Exactly this host: `www.` and the old Vercel address redirect, and Stripe does not follow redirects.
+3. Events (select only these seven): `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`.
+4. Save, open the endpoint, **Reveal** the **Signing secret** (`whsec_…`) and put it in Vercel as `STRIPE_WEBHOOK_SECRET` (Production and Preview, Sensitive).
+5. Vercel > **Deployments** > the latest production deploy > ⋯ > **Redeploy**.
+6. Check: Painel > Sistema > Saúde shows payments as Stripe in test mode, with nothing missing.
+
+**(c) Card and Pix in the Dashboard.**
+1. **Settings** > **Payments** > **Payment methods** (dashboard.stripe.com/settings/payment_methods), in test mode: turn on **Cards** and **Pix**. Boleto may stay on or off: the code leaves it out of the Checkout (`excluded_payment_method_types`) until `boletoEnabled` in `pricing.ts`.
+2. Repeat in live mode after step (d): the test and live settings are separate (to verify on the page; if Stripe shows one shared list, nothing to repeat).
+3. Pix limits from the docs: at least R$ 0,50; by default at most the BRL equivalent of US$ 3,000 per payment, enough for R$ 297. Pix is not available to some business categories (medical, pharmacies, insurance, gambling and a few others): a website builder is not on the list.
+4. **Settings** > **Business** > **Public details**: the name customers see (BrotaSites), the support email and phone.
+
+**(d) Activate the live account in Brazil.**
+1. Dashboard > **Activate payments** (or **Complete your profile**). Stripe asks for the business (CNPJ and legal name), the representative (name, date of birth, CPF matching the ID document), a Brazilian bank account in the company's name for payouts, and the website (`https://brotasites.com.br`; Stripe's activation requirements for the site, such as showing what is sold, the price, the refund policy and contact details, are to verify on Stripe's activation page).
+2. Identity documents: color photo or the original PDF, not a screenshot, not expired, the CPF and the full name matching what was typed (Stripe's verification documents page, Brazil).
+3. **To verify with Stripe before starting:** whether your company type is accepted (for example MEI, ME or LTDA) and which CNAE/MCC fits a website builder. Ask Stripe's support in the Dashboard (**Help** > **Contact support**) with your company type; write the answer here.
+4. Two-step verification on the Stripe account (Settings > Personal details > Two-step authentication) and a second administrator if someone else should see payments.
+
+**(e) Switch to live keys (only after (d) is approved, and only with this list done).**
+1. Live mode: **Developers** > **API keys** > Secret key (`sk_live_…`).
+2. Live mode: create the same webhook endpoint as in (b) (live endpoints are separate) and copy its own `whsec_…`.
+3. Vercel, **Production only**: replace `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with the live values, and add `STRIPE_LIVE` = `on`. Keep the test values on **Preview**: a live key is refused outside production, and without `STRIPE_LIVE=on` it is refused in production too, so a pasted key alone never charges anyone.
+4. Redeploy production. Saúde now shows Stripe in live mode. Revenue (`/admin/receita`) and Serviços start counting from the first live payment; test payments never count.
+5. Turn on the daily reconciliation, if not done yet: `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev (Team panel, PR 3, step 2).
+
+**(f) One small real payment, then refund it.**
+1. Before it, set the price low for the test only: ask Claude to change the plan's price in `apps/platform/src/config/pricing.ts` on a branch (never edit it in production by hand), or use the real price and refund it.
+2. With your own account, create a site, approve it and pay with your own card. Check: the site publishes, Meus sites shows it paid, the payment appears in Stripe (live) and in `/admin/receita`.
+3. In the admin, the site's page > "Desistência e reembolsos": open a withdrawal as the client would (Meus sites > the site > "Desistir da compra"), then **Reembolsar na Stripe** > **Confirmar**. Check: the status reads refunded, Stripe shows the refund, the client sees the notice, and the next day's reconciliation shows nothing in Hoje.
+4. Repeat with Pix from your bank app (live Pix needs a Brazilian bank account with Pix).
+5. Write the date and the result in `docs/launch-status.md` ("Stripe end-to-end test").
+
+**(g) Invoices (nota fiscal), with the accountant.** Stripe does not issue a Brazilian nota fiscal for your sales. Decide with the accountant how to issue the NFS-e for each R$ 297 sale (your city's system or an issuing service), which CNAE and tax regime apply, and whether Stripe's fees are invoiced to you (to verify with Stripe). Nothing in the platform issues invoices yet; if it should, it is a new step.
+
+**(h) Payouts and cash flow.**
+1. From Stripe's docs: in Brazil payouts are always automatic and daily (no manual payouts); Pix settles in up to 2 business days (T+2). The card settlement time for Brazilian accounts was not found in the docs: **to verify** in the Dashboard (**Settings** > **Payouts**) once the account is live, and write it here.
+2. Fees: Pix and card fees for Brazil are on stripe.com/pt-br/pricing; confirm in your account before fixing final prices (`CLAUDE.md`, open question). The panel's revenue uses the net amount Stripe reports for each payment.
+3. Refunds come out of the Stripe balance: keep enough there for the 7-day withdrawal window (a refund is the full R$ 297; Stripe's fee on the original payment is not returned to you, to verify on the pricing page).
+4. A dispute takes the money from the balance while it lasts. Card disputes can be answered in the Dashboard; Pix disputes cannot be contested (Stripe's docs). Both show in Hoje.
 
 ## Managed domains (E51, the plans' own domain)
 
@@ -356,6 +411,6 @@ Tip: in Gmail, add one filter per address (for example `to:abuso@brotasites.com.
 Moving services to `admin@` (wait until a test message to it reaches both partners):
 
 - Keep Registro.br and Cloudflare on a personal address. `admin@` only works while the domain (Registro.br) and Cloudflare are up; if either fails, a password reset sent to `admin@` would never arrive and nobody could get in to fix it.
-- The rest can move: Vercel, Supabase, Resend, Trigger.dev, Anthropic, GitHub, and later Asaas and the accountant. Where possible, add `admin@` (a second e-mail on the account, or an invited team member) instead of replacing the personal one, and keep a personal recovery address.
+- The rest can move: Vercel, Supabase, Resend, Trigger.dev, Anthropic, GitHub, and later Stripe and the accountant. Where possible, add `admin@` (a second e-mail on the account, or an invited team member) instead of replacing the personal one, and keep a personal recovery address.
 - Both partners receive every password reset sent to `admin@`, so turn on two-step verification with each person's phone on every service that has it.
 

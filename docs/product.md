@@ -71,4 +71,4 @@ Rules: no loading screen; the dashboard polls the status (or uses Supabase realt
 
 ## Payments (out of scope this round)
 
-A `PaymentProvider` interface with a stub. When implemented (Asaas): publish only after a confirmed webhook, with idempotency; never trust the browser; never store card data. How the webhook is authenticated must be checked in the Asaas documentation.
+Stripe (decision of 2026-12-04, replaces Asaas): hosted Checkout with card and Pix, in pt-BR. Publishing starts only after Stripe's signed webhook confirms the payment (the event is fetched again from Stripe's API and processed once); the browser never decides the amount, the plan or the outcome; no card data ever reaches the platform. Refunds go through Stripe from the admin ("Reembolsar na Stripe"; Pix only within 90 days of the payment), and a daily reconciliation compares the payments with Stripe. A stub provider remains for tests outside production. Going live is the owner's step (`docs/owner-steps.md`, "Payments with Stripe").
