@@ -761,7 +761,8 @@ export const STEPS = {
     "Colocar na Vercel as variáveis da geração (TRIGGER_SECRET_KEY, Cloudflare KV, NEXT_PUBLIC_PREVIEW_ORIGIN, EXPORT_SECRET) e fazer um Redeploy.",
   turnstile:
     "Ligar o Turnstile antes de aceitar clientes reais e tirar NEXT_PUBLIC_CAPTCHA_MODE=off.",
-  payments: "Ligar o Asaas antes de cobrar (fora do escopo agora).",
+  payments:
+    "Stripe: chaves de teste e webhook na Vercel, cartão e Pix no painel; depois a conta real, as chaves reais e STRIPE_LIVE=on (docs/owner-steps.md, passos (a) a (h)).",
   "client-domains": "Domínio próprio do cliente (E25): opcional, depois do lançamento.",
   "managed-domains":
     "Domínios gerenciados (E51): contas no Cloudflare Registrar e no OpenSRS, dados do titular e, só no fim, DOMAINS_REGISTRAR_MODE=live (docs/owner-steps.md).",
