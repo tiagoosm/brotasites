@@ -15,6 +15,7 @@ export type TodayKind =
   | "payment"
   | "dispute"
   | "stripe_event"
+  | "reconcile"
   | "suspended"
   | "service"
   | "review";
@@ -115,10 +116,23 @@ export interface DisputedPayment {
   amount_cents: number;
   disputed_at: string;
   subdomain: string | null;
+  /** How the dispute ended (E53 PR 4); null while it is open. */
+  dispute_status?: string | null;
 }
 
 /** A dispute (chargeback) opened at Stripe (E53 PR 2): urgent, Stripe sets a deadline to answer. */
 export function disputeItem(row: DisputedPayment): TodayItem {
+  if (row.dispute_status === "lost") {
+    return {
+      kind: "dispute",
+      id: `dispute-${row.id}`,
+      title: `Disputa perdida na Stripe${row.subdomain ? ` · ${row.subdomain}` : ""}`,
+      context: `${formatBRL(Math.round(row.amount_cents) / 100)} voltaram ao cliente pelo banco. Decida sobre o site (tirar do ar, motivo "pagamento").`,
+      since: row.disputed_at,
+      severity: "attention",
+      href: row.site_id ? `/admin/sites/${row.site_id}` : "/admin",
+    };
+  }
   return {
     kind: "dispute",
     id: `dispute-${row.id}`,
@@ -127,6 +141,41 @@ export function disputeItem(row: DisputedPayment): TodayItem {
     since: row.disputed_at,
     severity: "urgent",
     href: row.site_id ? `/admin/sites/${row.site_id}` : "/admin",
+  };
+}
+
+export interface ReconcileFinding {
+  id: string;
+  problem: string;
+  found_at: string;
+  site_id: string | null;
+  subdomain: string | null;
+  amount_cents: number;
+}
+
+const RECONCILE_PROBLEMS: Record<string, string> = {
+  paid_not_recorded:
+    "está pago na Stripe, mas aberto aqui (o aviso da Stripe se perdeu). Reenvie o evento pelo painel da Stripe.",
+  refund_not_recorded:
+    "foi reembolsado na Stripe, mas segue pago aqui. Reenvie o evento charge.refunded pelo painel da Stripe.",
+  refund_missing:
+    "está devolvido aqui, mas a Stripe não mostra o reembolso inteiro (um reembolso que falhou?). Confira no painel da Stripe antes de qualquer nova devolução.",
+  partial_refund:
+    "teve um reembolso parcial na Stripe e segue pago aqui. Confira no painel da Stripe o que foi devolvido.",
+  amount_mismatch: "tem um valor diferente do que a Stripe cobrou. Confira o pagamento.",
+};
+
+/** A difference the daily reconciliation found between the payments and Stripe (E53 PR 4). */
+export function reconcileItem(row: ReconcileFinding): TodayItem {
+  const amount = formatBRL(Math.round(row.amount_cents) / 100);
+  return {
+    kind: "reconcile",
+    id: `reconcile-${row.id}`,
+    title: `Pagamento diferente da Stripe${row.subdomain ? ` · ${row.subdomain}` : ""}`,
+    context: `O pagamento de ${amount} ${RECONCILE_PROBLEMS[row.problem] ?? `não bate com a Stripe (${row.problem}).`}`,
+    since: row.found_at,
+    severity: "urgent",
+    href: row.site_id ? `/admin/sites/${row.site_id}` : "/admin/receita",
   };
 }
 

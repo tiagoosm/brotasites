@@ -35,7 +35,7 @@ Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (U
 - AI: Claude through the Anthropic SDK, behind an `AiProvider` interface. The model comes from an environment variable.
 - Job queue: Inngest or Trigger.dev (owner's choice in step E10).
 - Tests: Vitest, Playwright, axe, Lighthouse. CI on GitHub Actions.
-- Payments: Asaas (Pix and card). Out of scope for now: an interface and a stub only. Confirm Asaas fees in the account before fixing final prices.
+- Payments: Stripe (hosted Checkout, Pix and card; decision of 2026-12-04, replaces Asaas), confirmed only by its signed webhook. Test keys until the owner turns live mode on (`docs/owner-steps.md`). Confirm Stripe fees in the account before fixing final prices.
 
 ## Commercial model (decision of 2026-10-25)
 
@@ -135,6 +135,6 @@ brotasites/
 - SMTP provider for the account emails (suggestion to verify: Resend).
 - Legal texts (Terms, Privacy, guarantee and refund) and invoicing: with a lawyer and an accountant.
 - Launch price: 197 or 297 (`launchPrice` in `pricing.ts`).
-- Asaas fees for Pix and card.
+- Stripe fees for Pix and card (confirm in the account).
 - Repository visibility: the master plan assumes a private repository; it is currently public.
 - The INPI check of the name (`brotasites.com.br` is registered at Registro.br and `brotasites.com`, the sites' domain, at Cloudflare).

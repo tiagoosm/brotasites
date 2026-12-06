@@ -34,9 +34,9 @@ describe("missingText", () => {
     expect(missingText("unreadable")).toMatch(/Não foi possível ler/);
   });
 
-  it("says payments wait for Asaas, never the Cloudflare token", () => {
-    expect(missingText("not_configured", "asaas")).toBe(
-      "Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado.",
+  it("says payments wait for Stripe in live mode, never the Cloudflare token", () => {
+    expect(missingText("not_configured", "stripe")).toBe(
+      "Sem dados ainda: os pagamentos reais começam quando a Stripe for ligada em modo real.",
     );
     expect(missingText("not_configured", "cloudflare")).toMatch(/Cloudflare/);
   });

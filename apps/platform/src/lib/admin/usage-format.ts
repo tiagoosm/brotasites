@@ -30,8 +30,8 @@ export function usageShare(value: number, limit: number | null, unit: MetricUnit
 export function missingText(reason: MissingReason, service?: ServiceId): string {
   switch (reason) {
     case "not_configured":
-      return service === "asaas"
-        ? "Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado."
+      return service === "stripe"
+        ? "Sem dados ainda: os pagamentos reais começam quando a Stripe for ligada em modo real."
         : "Sem dados: falta o token de leitura da Cloudflare (docs/owner-steps.md).";
     case "to_verify":
       return "Sem dados: a forma de medir ainda está a verificar.";

@@ -20,7 +20,7 @@ function readers(overrides: Partial<UsageReaders> = {}): UsageReaders {
     jobsOnDay: async () => ({ runs: 0, failures: 0 }),
     alertEmailsOnDay: async () => 0,
     domainUsage: async () => ({ active: 0, monthUsd: 0, unpriced: 0, alerts: 0 }),
-    asaasPaidInMonth: async () => 0,
+    stripeLivePaidInMonth: async () => 0,
     save: vi.fn(async () => {}),
     ...overrides,
   };

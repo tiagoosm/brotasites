@@ -42,7 +42,9 @@ test("with test payments only, revenue reads Sem dados ainda and costs still sho
   await expect(
     page
       .getByRole("region", { name: "Receita líquida (R$)" })
-      .getByText(/Sem dados ainda: os pagamentos reais começam quando o Asaas for ligado/),
+      .getByText(
+        /Sem dados ainda: os pagamentos reais começam quando a Stripe for ligada em modo real/,
+      ),
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Lucro (R$)" }).getByText(/Sem dados ainda/),

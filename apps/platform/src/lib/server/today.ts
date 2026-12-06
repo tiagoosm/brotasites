@@ -7,6 +7,7 @@ import { saoPauloDay } from "@/lib/admin/services";
 import type { OpenRefund } from "@/lib/admin/sites";
 import {
   disputeItem,
+  reconcileItem,
   refundContext,
   serviceAlerts,
   sortToday,
@@ -227,8 +228,10 @@ async function disputes({ db }: Db): Promise<TodayItem[]> {
   const since = new Date(Date.now() - DISPUTE_DAYS * 86_400_000).toISOString();
   const { data, error } = await db
     .from("payments")
-    .select("id, site_id, amount_cents, disputed_at, sites(subdomain)")
+    .select("id, site_id, amount_cents, disputed_at, dispute_status, sites(subdomain)")
     .gte("disputed_at", since)
+    // A dispute won (or closed with no loss) needs nothing more (E53 PR 4).
+    .or("dispute_status.is.null,dispute_status.eq.lost")
     .order("disputed_at", { ascending: true })
     .limit(LIMIT);
   if (error) throw error;
@@ -239,7 +242,32 @@ async function disputes({ db }: Db): Promise<TodayItem[]> {
       site_id: (row.site_id as string | null) ?? null,
       amount_cents: row.amount_cents as number,
       disputed_at: row.disputed_at as string,
+      dispute_status: (row.dispute_status as string | null) ?? null,
       subdomain: (site as { subdomain?: string | null } | null)?.subdomain ?? null,
+    });
+  });
+}
+
+async function reconciliation({ db }: Db): Promise<TodayItem[]> {
+  const { data, error } = await db
+    .from("stripe_reconciliation")
+    .select("id, problem, found_at, payments(site_id, amount_cents, sites(subdomain))")
+    .is("resolved_at", null)
+    .order("found_at", { ascending: true })
+    .limit(LIMIT);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const one = <T>(value: T | T[] | null | undefined) =>
+      (Array.isArray(value) ? value[0] : value) ?? null;
+    const payment = one(row.payments as Record<string, unknown> | Record<string, unknown>[]);
+    const site = one(payment?.sites as { subdomain?: string | null } | null | undefined);
+    return reconcileItem({
+      id: row.id as string,
+      problem: row.problem as string,
+      found_at: row.found_at as string,
+      site_id: (payment?.site_id as string | null | undefined) ?? null,
+      subdomain: site?.subdomain ?? null,
+      amount_cents: Number(payment?.amount_cents ?? 0),
     });
   });
 }
@@ -353,6 +381,7 @@ const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["pagamentos recusados", payments],
   ["disputas na Stripe", disputes],
   ["eventos da Stripe", stripeEvents],
+  ["conciliação com a Stripe", reconciliation],
   ["sites suspensos", suspended],
   ["fila de revisão", reviews],
 ];

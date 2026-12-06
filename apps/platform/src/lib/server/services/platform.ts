@@ -1,9 +1,10 @@
 import { type ServiceId, serviceConfig } from "@/config/services";
 import type { UsageSnapshot } from "@/lib/admin/services";
+import { stripeLive } from "@/lib/payments/stripe-env";
 import type { Missing, ServiceCollector, UsageReaders } from "./types";
 
 // E52 PR 4: the services read from the platform's own database (Trigger.dev jobs, the team's
-// alert emails, managed domains, Asaas payments) and the ones with no reader yet (Vercel, the
+// alert emails, managed domains, Stripe payments) and the ones with no reader yet (Vercel, the
 // account emails Resend sends for Supabase). A metric with no reader is named "to_verify",
 // never filled with a 0. A day's or a month's count is read in the morning, so each run also
 // files yesterday again with its final total (as the AI collector does).
@@ -115,17 +116,17 @@ export function domainsCollector(readers: Pick<UsageReaders, "domainUsage">): Se
   };
 }
 
-/** Until Asaas is on, payments are tests (stub): never read, never shown. */
+/** Until Stripe runs live, payments are tests: never read, never shown (E53 PR 4). */
 export function paymentsCollector(
-  readers: Pick<UsageReaders, "asaasPaidInMonth">,
+  readers: Pick<UsageReaders, "stripeLivePaidInMonth">,
   env: Record<string, string | undefined>,
 ): ServiceCollector {
   return {
-    id: "asaas",
+    id: "stripe",
     async collect(day) {
-      if (env.PAYMENTS_MODE !== "asaas") {
+      if (!stripeLive(env)) {
         return {
-          service: "asaas",
+          service: "stripe",
           snapshots: [],
           missing: [{ metric: "payments_received", reason: "not_configured" }],
         };
@@ -133,10 +134,10 @@ export function paymentsCollector(
       const snapshots: UsageSnapshot[] = [];
       for (const date of bothDays(day)) {
         snapshots.push(
-          snapshot("asaas", "payments_received", date, await readers.asaasPaidInMonth(date)),
+          snapshot("stripe", "payments_received", date, await readers.stripeLivePaidInMonth(date)),
         );
       }
-      return { service: "asaas", snapshots, missing: [] };
+      return { service: "stripe", snapshots, missing: [] };
     },
   };
 }

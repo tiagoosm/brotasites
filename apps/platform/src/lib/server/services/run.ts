@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ServiceId } from "@/config/services";
 import { saoPauloDay, type UsageGap, type UsageSnapshot } from "@/lib/admin/services";
+import { stripeLive } from "@/lib/payments/stripe-env";
 import { aiCollector } from "./ai";
 import { cloudflareCollector } from "./cloudflare";
 import {
@@ -150,13 +151,15 @@ export function supabaseReaders(db: SupabaseClient): UsageReaders {
         alerts: alerts.count ?? 0,
       };
     },
-    async asaasPaidInMonth(day) {
+    async stripeLivePaidInMonth(day) {
       const [from, to] = saoPauloRange(`${day.slice(0, 7)}-01`, day);
       const { count, error } = await db
         .from("payments")
         .select("id", { count: "exact", head: true })
-        .eq("provider", "asaas")
-        .eq("status", "paid")
+        .eq("provider", "stripe")
+        .eq("livemode", true)
+        // A payment refunded later was approved too.
+        .in("status", ["paid", "refunded"])
         .gte("paid_at", from)
         .lt("paid_at", to);
       if (error) throw new Error("payments");
@@ -240,6 +243,6 @@ export function missingSettings(env: Record<string, string | undefined> = proces
   if (!env.CLOUDFLARE_ANALYTICS_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) {
     missing.push("cloudflare_analytics");
   }
-  if (env.PAYMENTS_MODE !== "asaas") missing.push("asaas");
+  if (!stripeLive(env)) missing.push("stripe_live");
   return missing;
 }

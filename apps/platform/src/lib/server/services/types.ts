@@ -39,8 +39,8 @@ export interface UsageReaders {
   domainUsage(
     day: string,
   ): Promise<{ active: number; monthUsd: number; unpriced: number; alerts: number }>;
-  /** Paid Asaas payments in that day's month (never stub ones). */
-  asaasPaidInMonth(day: string): Promise<number>;
+  /** Real (livemode) Stripe payments paid in that day's month; never test or stub ones. */
+  stripeLivePaidInMonth(day: string): Promise<number>;
   /** Values overwrite; gaps never replace a value of the same day. */
   save(rows: UsageSnapshot[], gaps: UsageGap[]): Promise<void>;
 }

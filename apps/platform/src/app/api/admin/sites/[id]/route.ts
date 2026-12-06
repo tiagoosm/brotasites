@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminJobs } from "@/lib/job-failures";
+import { stripeEnv } from "@/lib/payments/stripe-env";
 import { releasePlan } from "@/lib/release-review";
 import { jobStepLabels, retryPlan } from "@/lib/retry-job";
 import { isUuid, requireAdmin } from "@/lib/server/admin";
@@ -71,7 +72,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       // E43: withdrawals (direito de arrependimento) and whether the team already refunded them.
       db
         .from("refund_requests")
-        .select("id, amount_cents, status, requested_at, resolved_at, note")
+        .select(
+          "id, kind, amount_cents, status, requested_at, resolved_at, note, payments(provider, method, paid_at, livemode)",
+        )
         .eq("site_id", id)
         .order("requested_at", { ascending: false }),
     ]);
@@ -96,6 +99,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     : [];
   const config = Array.isArray(site.site_configs) ? site.site_configs[0] : site.site_configs;
   const { site_configs: _, owner_id: __, ...row } = site;
+  const stripe = stripeEnv();
   return NextResponse.json(
     {
       site: row,
@@ -108,7 +112,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       decisions: decisions.data ?? [],
       payments: payments.data ?? [],
       takedowns: takedowns.data ?? [],
-      refunds: refunds.data ?? [],
+      refunds: (refunds.data ?? []).map(({ payments: paid, ...refund }) => {
+        // E53 PR 4: whether "Reembolsar na Stripe" applies (the server checks again on click). A
+        // payment of the other Stripe mode (test versus live key) cannot be refunded from here,
+        // so it is shown as one to return another way.
+        const payment = (Array.isArray(paid) ? paid[0] : paid) as Record<string, unknown> | null;
+        const provider = (payment?.provider as string | undefined) ?? null;
+        const sameMode = stripe.ok && (payment?.livemode === true) === stripe.livemode;
+        return {
+          ...refund,
+          provider: provider === "stripe" && !sameMode ? "stripe_other_mode" : provider,
+          method: (payment?.method as string | null | undefined) ?? null,
+          paid_at: (payment?.paid_at as string | null | undefined) ?? null,
+        };
+      }),
       // E42: what delete_now would refuse (a job on the way or a charge not settled).
       deleteBlockers: {
         job: (jobs.data ?? []).some((job) => ["queued", "running"].includes(job.status as string)),

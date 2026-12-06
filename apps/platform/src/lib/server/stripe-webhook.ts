@@ -40,7 +40,11 @@ export interface DisputeFacts {
   id: string;
   paymentIntentId: string | null;
   livemode: boolean;
+  /** Stripe's dispute status; "won", "lost" and "warning_closed" mean it ended. */
+  status: string | null;
 }
+
+const CLOSED_DISPUTE = new Set(["won", "lost", "warning_closed"]);
 
 export interface SettleInput {
   paymentId: string;
@@ -69,6 +73,7 @@ export interface WebhookDeps {
   settle(input: SettleInput): Promise<DbResult>;
   refunded(paymentIntentId: string, amountRefunded: number): Promise<DbResult>;
   disputed(paymentIntentId: string, disputeId: string): Promise<DbResult>;
+  disputeClosed(paymentIntentId: string, disputeId: string, status: string): Promise<DbResult>;
   triggerJob(jobId: string): Promise<void>;
 }
 
@@ -134,6 +139,7 @@ export function disputeFacts(raw: unknown): DisputeFacts {
     id: str(dispute.id) ?? "",
     paymentIntentId: idOf(dispute.payment_intent),
     livemode: dispute.livemode === true,
+    status: str(dispute.status),
   };
 }
 
@@ -143,7 +149,12 @@ const SESSION_EVENTS = new Set([
   "checkout.session.async_payment_failed",
   "checkout.session.expired",
 ]);
-const HANDLED = new Set([...SESSION_EVENTS, "charge.refunded", "charge.dispute.created"]);
+const HANDLED = new Set([
+  ...SESSION_EVENTS,
+  "charge.refunded",
+  "charge.dispute.created",
+  "charge.dispute.closed",
+]);
 
 /** Applies one event. Returns the problem code, or null when it was applied cleanly. */
 async function apply(
@@ -201,10 +212,16 @@ async function apply(
     return str((await deps.refunded(charge.paymentIntentId, charge.amountRefunded)).problem);
   }
 
-  // charge.dispute.created
+  // charge.dispute.created and charge.dispute.closed
   const dispute = await deps.retrieveDispute(objectId);
   if (dispute.livemode !== keyLivemode) return "mode_mismatch";
   if (!dispute.paymentIntentId) return "unknown_payment";
+  if (event.type === "charge.dispute.closed") {
+    if (!dispute.status || !CLOSED_DISPUTE.has(dispute.status)) return "dispute_not_closed";
+    return str(
+      (await deps.disputeClosed(dispute.paymentIntentId, dispute.id, dispute.status)).problem,
+    );
+  }
   return str((await deps.disputed(dispute.paymentIntentId, dispute.id)).problem);
 }
 
@@ -297,6 +314,13 @@ export function webhookDeps(stripe: Stripe): WebhookDeps | null {
       return rpc("server_stripe_disputed", {
         p_payment_intent: paymentIntentId,
         p_dispute_id: disputeId,
+      });
+    },
+    disputeClosed(paymentIntentId, disputeId, status) {
+      return rpc("server_stripe_dispute_closed", {
+        p_payment_intent: paymentIntentId,
+        p_dispute_id: disputeId,
+        p_status: status,
       });
     },
     async triggerJob(jobId) {
