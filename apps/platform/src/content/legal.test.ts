@@ -40,6 +40,24 @@ describe("terms (E54)", () => {
     expect(text).not.toContain("registrado em nome do BrotaSites");
   });
 
+  it("says the renewal closes when the grace ends", () => {
+    expect(priceTexts(false)).toContain("Depois da carência, não é mais possível renovar");
+  });
+
+  it("with the managed domain on, says it is let go when the hosting is not renewed", () => {
+    expect(priceTexts(true)).toContain("Sem renovação da hospedagem, o domínio não é renovado");
+  });
+
+  it("says the copy in grace only in the plans with a copy", () => {
+    expect(priceTexts(false)).toContain("nos planos com cópia, você pode baixá-la");
+  });
+
+  it("ties the no-refund rule to the publishing's guarantee, not the renewal's", () => {
+    expect(priceTexts(false)).toContain(
+      `Depois dos ${pricing.guaranteeDays} dias da publicação, excluir o site`,
+    );
+  });
+
   it("keeps termsSections as the text with the managed domain off", () => {
     expect(termsSections).toEqual(termsSectionsFor(false));
   });
@@ -52,5 +70,13 @@ describe("FAQ (E54)", () => {
       .flatMap((group) => group.items.map((item) => item.answer))
       .join("\n");
     expect(text).toContain(`fica ${limits.renewal.graceDays} dias em carência, ainda no ar`);
+  });
+
+  it("with the managed domain on, says it is registered in BrotaSites's name after the guarantee", async () => {
+    const { faqGroupsFor } = await import("./faq");
+    const text = faqGroupsFor(true)
+      .flatMap((group) => group.items.map((item) => item.answer))
+      .join("\n");
+    expect(text).toContain(`em nome dele, depois dos ${pricing.guaranteeDays} dias de garantia`);
   });
 });

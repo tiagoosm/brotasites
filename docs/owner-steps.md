@@ -86,7 +86,7 @@ Never paste a key or a webhook secret in a chat, an issue or a commit: they go o
 **(c) Card and Pix in the Dashboard.**
 1. **Settings** > **Payments** > **Payment methods** (dashboard.stripe.com/settings/payment_methods), in test mode: turn on **Cards** and **Pix**. Boleto may stay on or off: the code leaves it out of the Checkout (`excluded_payment_method_types`) until `boletoEnabled` in `pricing.ts`.
 2. Repeat in live mode after step (d): the test and live settings are separate (to verify on the page; if Stripe shows one shared list, nothing to repeat).
-3. Pix limits from the docs: at least R$ 0,50; by default at most the BRL equivalent of US$ 3,000 per payment, enough for R$ 297. Pix is not available to some business categories (medical, pharmacies, insurance, gambling and a few others): a website builder is not on the list.
+3. Pix limits from the docs: at least R$ 0,50; by default at most the BRL equivalent of US$ 3,000 per payment, enough for any plan (at most R$ 497). Pix is not available to some business categories (medical, pharmacies, insurance, gambling and a few others): a website builder is not on the list.
 4. **Settings** > **Business** > **Public details**: the name customers see (BrotaSites), the support email and phone.
 
 **(d) Activate the live account in Brazil.**
@@ -109,12 +109,12 @@ Never paste a key or a webhook secret in a chat, an issue or a commit: they go o
 4. Repeat with Pix from your bank app (live Pix needs a Brazilian bank account with Pix).
 5. Write the date and the result in `docs/launch-status.md` ("Stripe end-to-end test").
 
-**(g) Invoices (nota fiscal), with the accountant.** Stripe does not issue a Brazilian nota fiscal for your sales. Decide with the accountant how to issue the NFS-e for each R$ 297 sale (your city's system or an issuing service), which CNAE and tax regime apply, and whether Stripe's fees are invoiced to you (to verify with Stripe). Nothing in the platform issues invoices yet; if it should, it is a new step.
+**(g) Invoices (nota fiscal), with the accountant.** Stripe does not issue a Brazilian nota fiscal for your sales. Decide with the accountant how to issue the NFS-e for each sale (R$ 197, 297 or 497 by plan, and the renewals) (your city's system or an issuing service), which CNAE and tax regime apply, and whether Stripe's fees are invoiced to you (to verify with Stripe). Nothing in the platform issues invoices yet; if it should, it is a new step.
 
 **(h) Payouts and cash flow.**
 1. From Stripe's docs: in Brazil payouts are always automatic and daily (no manual payouts); Pix settles in up to 2 business days (T+2). The card settlement time for Brazilian accounts was not found in the docs: **to verify** in the Dashboard (**Settings** > **Payouts**) once the account is live, and write it here.
 2. Fees: Pix and card fees for Brazil are on stripe.com/pt-br/pricing; confirm in your account before fixing final prices (`CLAUDE.md`, open question). The panel's revenue uses the net amount Stripe reports for each payment.
-3. Refunds come out of the Stripe balance: keep enough there for the 7-day withdrawal window (a refund is the full R$ 297; Stripe's fee on the original payment is not returned to you, to verify on the pricing page).
+3. Refunds come out of the Stripe balance: keep enough there for the 7-day withdrawal window (a refund is the full amount paid, up to R$ 497; Stripe's fee on the original payment is not returned to you, to verify on the pricing page).
 4. A dispute takes the money from the balance while it lasts. Card disputes can be answered in the Dashboard; Pix disputes cannot be contested (Stripe's docs). Both show in Hoje.
 
 ## Managed domains (E51, the plans' own domain)

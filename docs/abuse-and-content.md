@@ -10,7 +10,7 @@ One scam site on the sites' domain can make Google flag the whole domain. The po
 
 ## Grace period
 
-End of the 12 months without renewal: a grace period (to define, suggestion 30 days), with a notice on the dashboard and a download link; then suspension. A cancelled subdomain stays in quarantine before it can be reused.
+End of the 12 months without renewal: a 30-day grace period (E54, `config/limits.ts` `renewal.graceDays`), still online, with a notice on the dashboard and a download link in the plans with a copy; then offline, taken by the system (`offline_by = 'system'`, not `suspended`; nothing deleted). A cancelled subdomain stays in quarantine before it can be reused.
 
 ## Pending legal review
 
