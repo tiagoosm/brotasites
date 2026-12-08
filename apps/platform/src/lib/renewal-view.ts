@@ -103,6 +103,22 @@ export interface RenewalWithdrawalViewModel {
  * page where it was bought (Decreto 7.962/2013 art. 5 § 1). The site stays online: once the
  * team refunds it, the hosting ends where it ended before this renewal.
  */
+/** Where the site stands once the renewal is refunded: never "online" when it would not be. */
+function afterRefundText(withdrawal: Extract<RenewalWithdrawal, { state: "available" }>): string {
+  const { previousEnd, graceEndsAt, afterRefund } = withdrawal;
+  if (!previousEnd) {
+    return "O site continua no ar, e a hospedagem volta a terminar na data paga antes desta renovação.";
+  }
+  const before = `A hospedagem paga antes desta renovação terminou em ${day(previousEnd)}`;
+  if (afterRefund === "grace" && graceEndsAt) {
+    return `${before}: com a devolução, o site fica em carência até ${day(graceEndsAt)} e depois sai do ar.`;
+  }
+  if (afterRefund === "offline") {
+    return `${before}${graceEndsAt ? ` e a carência acabou em ${day(graceEndsAt)}` : ""}: com a devolução, o site sai do ar.`;
+  }
+  return `O site continua no ar até ${day(previousEnd)}, quando terminava a hospedagem paga antes desta renovação.`;
+}
+
 export function renewalWithdrawalView(
   withdrawal: RenewalWithdrawal | null | undefined,
 ): RenewalWithdrawalViewModel | null {
@@ -116,7 +132,7 @@ export function renewalWithdrawalView(
   return {
     text: `Mudou de ideia? Até ${day(withdrawal.until)} às ${time(withdrawal.until)} você pode desistir desta renovação e receber ${amount} de volta.`,
     action: "Desistir da renovação",
-    confirm: `Desistir da renovação e receber de volta ${amount}? O site continua no ar, e a hospedagem volta a terminar na data paga antes desta renovação. Se o domínio do plano já tiver sido renovado, ele continua renovado.`,
+    confirm: `Desistir da renovação e receber de volta ${amount}? ${afterRefundText(withdrawal)} Se o domínio do plano já tiver sido renovado, ele continua renovado.`,
     confirmAction: `Sim, desistir e receber ${amount}`,
   };
 }

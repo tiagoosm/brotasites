@@ -20,7 +20,16 @@ export type RenewalWindow =
 
 /** Withdrawing from the last renewal (E55), as the site's page shows it. */
 export type RenewalWithdrawal =
-  | { state: "available"; until: string; amountCents: number }
+  | {
+      state: "available";
+      until: string;
+      amountCents: number;
+      /** Where the hosting ended before this renewal (its `covers_from`) and that end's grace. */
+      previousEnd: string | null;
+      graceEndsAt: string | null;
+      /** Where the site stands once the renewal is refunded, as of now. */
+      afterRefund: "online" | "grace" | "offline";
+    }
   | { state: "requested"; requestedAt: string; amountCents: number };
 
 const DAY = 24 * 3600_000;

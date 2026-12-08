@@ -24,6 +24,8 @@ export interface RenewalSite {
     paidAt: string;
     amountCents: number;
     request: { status: "requested" | "refunded"; requestedAt: string } | null;
+    /** The start of the period it paid for: where the hosting ended before it. */
+    coversFrom?: string | null;
   } | null;
 }
 
@@ -43,9 +45,26 @@ export function renewalWithdrawalOf(
       : null;
   }
   const until = new Date(new Date(last.paidAt).getTime() + pricing.guaranteeDays * 86_400_000);
-  return now < until
-    ? { state: "available", until: until.toISOString(), amountCents: last.amountCents }
+  if (now >= until) return null;
+  // Paid after the end (in grace, E54): refunding it puts the site back where it was then.
+  const previousEnd = last.coversFrom ?? null;
+  const graceEndsAt = previousEnd
+    ? new Date(new Date(previousEnd).getTime() + limits.renewal.graceDays * 86_400_000)
     : null;
+  const afterRefund =
+    !previousEnd || now < new Date(previousEnd)
+      ? "online"
+      : graceEndsAt && now < graceEndsAt
+        ? "grace"
+        : "offline";
+  return {
+    state: "available",
+    until: until.toISOString(),
+    amountCents: last.amountCents,
+    previousEnd,
+    graceEndsAt: graceEndsAt?.toISOString() ?? null,
+    afterRefund,
+  };
 }
 
 export interface RenewalDeps {
@@ -203,7 +222,7 @@ async function readLastRenewal(
 ): Promise<RenewalSite["lastRenewal"]> {
   const { data, error } = await db
     .from("payments")
-    .select("status, paid_at, amount_cents, refund_requests(status, requested_at)")
+    .select("status, paid_at, amount_cents, covers_from, refund_requests(status, requested_at)")
     .eq("site_id", siteId)
     .eq("purpose", "renewal")
     .in("status", ["paid", "refunded"])
@@ -217,6 +236,7 @@ async function readLastRenewal(
     status: "paid" | "refunded";
     paid_at: string;
     amount_cents: number;
+    covers_from: string | null;
     refund_requests:
       | { status: "requested" | "refunded"; requested_at: string }[]
       | { status: "requested" | "refunded"; requested_at: string }
@@ -228,6 +248,7 @@ async function readLastRenewal(
   return {
     paidAt: row.paid_at,
     amountCents: row.amount_cents,
+    coversFrom: row.covers_from,
     // Refunded without a request (it should not happen): never offered again.
     request: request
       ? { status: request.status, requestedAt: request.requested_at }

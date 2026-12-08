@@ -24,9 +24,12 @@ export function RenewalSection({
   siteId,
   siteStatus,
   onRenewed,
+  withdrawalOnly = false,
 }: {
   siteId: string;
   siteStatus: string;
+  /** Offline by the owner or the team, or suspended: no renewing, but the withdrawal stays (E55). */
+  withdrawalOnly?: boolean;
   /** Called once a renewal is confirmed, so the page reloads the site's status. */
   onRenewed: () => void;
 }) {
@@ -128,12 +131,15 @@ export function RenewalSection({
       await load();
     } catch (caught) {
       setWithdrawError(caught instanceof Error ? caught.message : "Tente de novo.");
+      setConfirming(false);
+      // The window may have closed, or the renewal been refunded: show what holds now.
+      await load().catch(() => undefined);
     }
     setWithdrawing(false);
   }
 
-  const view = status && renewalView(status, siteStatus);
-  const back = renewalReturn(volta, payment, gaveUp);
+  const view = !withdrawalOnly && status ? renewalView(status, siteStatus) : null;
+  const back = withdrawalOnly ? null : renewalReturn(volta, payment, gaveUp);
   const giveBack = renewalWithdrawalView(status?.withdrawal);
   if (!view && !back && !giveBack) return null;
   return (
@@ -150,13 +156,17 @@ export function RenewalSection({
       )}
     >
       <p className="text-sm font-semibold uppercase tracking-wide text-ink-soft">Hospedagem</p>
-      {view && (
+      {view ? (
         <>
           <h2 id="renovacao-titulo" className="text-[1.0625rem] font-semibold">
             {view.title}
           </h2>
           <p className="text-[0.9375rem] text-ink-soft">{view.text}</p>
         </>
+      ) : (
+        <h2 id="renovacao-titulo" className="text-[1.0625rem] font-semibold">
+          Renovação
+        </h2>
       )}
       <p role="status" className="empty:hidden text-[0.9375rem] font-semibold text-leaf-deep">
         {back}
@@ -218,7 +228,10 @@ export function RenewalSection({
                 variant="ghost"
                 size="lg"
                 disabled={withdrawing}
-                onClick={() => setConfirming(false)}
+                onClick={() => {
+                  setConfirming(false);
+                  setWithdrawError(null);
+                }}
               >
                 Voltar
               </Button>

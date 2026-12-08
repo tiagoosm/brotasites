@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatBRL } from "@/config/pricing";
+import { formatBRL, pricing } from "@/config/pricing";
 import { adminPost } from "@/lib/admin/client";
 
 /** Stripe refunds a Pix within this many days of the payment (lib/server/stripe-refund.ts). */
@@ -49,7 +49,7 @@ export function pendingRefundText(refunds: RefundRow[]): string | null {
     : waiting.some((row) => row.kind === "renewal")
       ? "da compra e da renovação"
       : "da compra";
-  return `O cliente desistiu ${what} dentro dos 7 dias (direito de arrependimento). Devolva o valor integral`;
+  return `O cliente desistiu ${what} dentro dos ${pricing.guaranteeDays} dias (direito de arrependimento). Devolva o valor integral`;
 }
 
 /** "stripe" when the refund button applies, "pix_too_old" past Stripe's window, else "manual". */

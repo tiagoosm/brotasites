@@ -206,7 +206,42 @@ describe("renewalStatus: withdrawing from the last renewal (E55)", () => {
       state: "available",
       until: "2026-12-25T12:00:00.000Z",
       amountCents: 14900,
+      previousEnd: null,
+      graceEndsAt: null,
+      afterRefund: "online",
     });
+  });
+
+  it("says where the site stands once refunded when the renewal was paid after the end (E55)", async () => {
+    const paidInGrace = (coversFrom: string) =>
+      deps({
+        loadSite: vi.fn(async () => ({
+          ownerId: owner,
+          plan: "completo" as const,
+          terms: {
+            paidAt: "2025-12-01T12:00:00.000Z",
+            coveredUntil: "2027-12-01T12:00:00.000Z",
+            withdrawn: false,
+          },
+          lastRenewal: { paidAt, amountCents: 14900, request: null, coversFrom },
+        })),
+      });
+    const inGrace = await renewalStatus(paidInGrace("2026-12-10T12:00:00.000Z"), {
+      siteId,
+      userId: owner,
+      now: inWindow,
+    });
+    expect(inGrace.ok && inGrace.status.withdrawal).toMatchObject({
+      previousEnd: "2026-12-10T12:00:00.000Z",
+      graceEndsAt: "2027-01-09T12:00:00.000Z",
+      afterRefund: "grace",
+    });
+    const pastGrace = await renewalStatus(paidInGrace("2026-11-01T12:00:00.000Z"), {
+      siteId,
+      userId: owner,
+      now: inWindow,
+    });
+    expect(pastGrace.ok && pastGrace.status.withdrawal).toMatchObject({ afterRefund: "offline" });
   });
 
   it("stops offering it after the 7 days", async () => {

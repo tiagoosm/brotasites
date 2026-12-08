@@ -140,6 +140,37 @@ test("just renewed: Desistir da renovação asks first, then shows the request (
   expect(results.violations).toEqual([]);
 });
 
+test("taken offline by the owner after renewing: the withdrawal stays on the page (E55)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    site: published("offline", { offline_by: "owner" }),
+    draft: padaria,
+    payments: paid,
+    renewal: {
+      ...base,
+      coveredUntil: "2028-01-10T12:00:00.000Z",
+      state: "too_early",
+      opensAt: "2027-11-11T12:00:00.000Z",
+      withdrawal: {
+        state: "available",
+        until: "2026-12-12T15:00:00.000Z",
+        amountCents: 14900,
+        previousEnd: "2027-01-10T12:00:00.000Z",
+        graceEndsAt: "2027-02-09T12:00:00.000Z",
+        afterRefund: "online",
+      },
+    },
+  });
+  await page.goto(page_);
+  await expect(block(page).getByRole("heading", { name: "Renovação" })).toBeVisible();
+  await expect(block(page).getByRole("button", { name: "Desistir da renovação" })).toBeVisible();
+  await expect(block(page).getByRole("button", { name: /Renovar/ })).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).include("#renovacao").analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("offline without renewal: says the time is over, nothing to buy", async ({
   page,
   context,

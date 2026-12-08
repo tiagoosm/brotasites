@@ -661,4 +661,19 @@ describe("siteTermsOf", () => {
         .coveredUntil,
     ).toBe("2027-06-01T00:00:00.000Z");
   });
+
+  it("drops a renewal the client withdrew from when asked to (E55: no domain renewal on it)", () => {
+    const publish = { purpose: "publish", plan: "completo", paid_at: "2026-01-10T12:00:00.000Z" };
+    const renewal = {
+      purpose: "renewal",
+      plan: "completo",
+      paid_at: "2026-12-01T00:00:00.000Z",
+      covers_until: "2028-01-10T12:00:00.000Z",
+      withdrawing: true,
+    };
+    expect(siteTermsOf([publish, renewal], false).coveredUntil).toBe("2028-01-10T12:00:00.000Z");
+    expect(siteTermsOf([publish, renewal], false, { countWithdrawing: false }).coveredUntil).toBe(
+      "2027-01-10T12:00:00.000Z",
+    );
+  });
 });
