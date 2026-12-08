@@ -17,7 +17,7 @@ import { waitingFor } from "@/lib/admin/today";
 const severityLabels: Record<TodaySeverity, string> = {
   urgent: "Urgente",
   attention: "Atenção",
-  routine: "Rotina",
+  routine: "Rotina de domínios",
 };
 
 const severityStyles: Record<TodaySeverity, string> = {
@@ -38,6 +38,7 @@ const kindLabels: Record<TodayItem["kind"], string> = {
   stuck_jobs: "Tarefas paradas",
   budget: "Orçamento de IA",
   domain: "Domínio",
+  routine: "Rotina",
   deletion: "Exclusão",
   payment: "Pagamento",
   dispute: "Disputa",
@@ -54,6 +55,7 @@ const linkLabels: Record<TodayItem["kind"], string> = {
   stuck_jobs: "Ver o funil",
   budget: "Ver custos",
   domain: "Abrir domínios",
+  routine: "Abrir domínios",
   deletion: "Abrir o site",
   payment: "Abrir o site",
   dispute: "Abrir o site",
