@@ -422,15 +422,24 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
         </a>
       )}
 
-      {(["live", "grace"].includes(site.status) ||
-        (site.status === "offline" && site.offline_by === "system")) &&
-        withdrawal &&
-        !withdrawal.request && (
-          // E54: the yearly renewal; in grace it comes before the copy, which is the way out.
-          <Suspense>
-            <RenewalSection siteId={site.id} siteStatus={site.status} onRenewed={load} />
-          </Suspense>
-        )}
+      {withdrawal && !withdrawal.request && (
+        // E54: the yearly renewal; in grace it comes before the copy, which is the way out.
+        // Offline by the owner or the team, or suspended, only withdrawing from the last renewal
+        // stays (E55): the right does not depend on the site being online.
+        <Suspense>
+          <RenewalSection
+            siteId={site.id}
+            siteStatus={site.status}
+            onRenewed={load}
+            withdrawalOnly={
+              !(
+                ["live", "grace"].includes(site.status) ||
+                (site.status === "offline" && site.offline_by === "system")
+              )
+            }
+          />
+        </Suspense>
+      )}
 
       {["live", "grace", "offline"].includes(site.status) && withdrawal && !withdrawal.request && (
         <Ownership withdrawal={withdrawal} disabled={acting !== null} onDownload={download} />

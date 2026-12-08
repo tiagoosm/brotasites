@@ -27,6 +27,11 @@ describe("terms (E54)", () => {
     expect(text).toContain("o domínio já renovado no registrador não volta");
   });
 
+  it("withdraws a renewal on the site's page, not only by email (E55)", () => {
+    const text = priceTexts(false);
+    expect(text).toContain("“Desistir da renovação”, na página do site");
+  });
+
   it("with the managed domain on, says BrotaSites registers it in its name after the guarantee", () => {
     const text = priceTexts(true);
     expect(text).toContain("registrado em nome do BrotaSites");
@@ -70,6 +75,14 @@ describe("FAQ (E54)", () => {
       .flatMap((group) => group.items.map((item) => item.answer))
       .join("\n");
     expect(text).toContain(`fica ${limits.renewal.graceDays} dias em carência, ainda no ar`);
+  });
+
+  it("says a renewal can be withdrawn on the site's page too (E55)", async () => {
+    const { faqGroupsFor } = await import("./faq");
+    const text = faqGroupsFor(false)
+      .flatMap((group) => group.items.map((item) => item.answer))
+      .join("\n");
+    expect(text).toContain("O mesmo vale para uma renovação, na página do site");
   });
 
   it("with the managed domain on, says it is registered in BrotaSites's name after the guarantee", async () => {

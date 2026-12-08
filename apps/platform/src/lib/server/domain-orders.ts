@@ -940,7 +940,9 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
       return ((rows as Record<string, unknown>[] | null) ?? []).map(orderFromRow);
     },
     siteTerms(siteId) {
-      return readSiteTerms(db, siteId);
+      // A renewal the client withdrew from (E55) never pays for a domain renewal at the
+      // registrar, even before the team refunds it: that charge could not be undone.
+      return readSiteTerms(db, siteId, { countWithdrawing: false });
     },
     async notice(siteId, kind, daysLeft, deadline) {
       check(
@@ -959,32 +961,39 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
  * A site's terms read from the database (null when the site is gone). "Withdrawn" means a refund
  * was asked or made for the publishing (E43); a refunded renewal only stops counting (E54).
  */
-export async function readSiteTerms(db: SupabaseClient, siteId: string): Promise<SiteTerms | null> {
+export async function readSiteTerms(
+  db: SupabaseClient,
+  siteId: string,
+  options: { countWithdrawing?: boolean } = {},
+): Promise<SiteTerms | null> {
   const site = await db.from("sites").select("id").eq("id", siteId).maybeSingle();
   if (site.error) throw new Error("database");
   if (!site.data) return null;
   const payments = await db
     .from("payments")
-    .select("purpose, plan, paid_at, covers_until")
+    .select("purpose, plan, paid_at, covers_until, refund_requests(id)")
     .eq("site_id", siteId)
     .eq("status", "paid")
     .in("purpose", ["publish", "renewal"]);
   if (payments.error) throw new Error("database");
+  const rows = ((payments.data ?? []) as Record<string, unknown>[]).map((row) => {
+    const requests = row.refund_requests;
+    const withdrawing = Array.isArray(requests) ? requests.length > 0 : Boolean(requests);
+    return {
+      purpose: row.purpose as string,
+      plan: row.plan,
+      paid_at: row.paid_at as string | null,
+      covers_until: row.covers_until as string | null,
+      withdrawing,
+    };
+  });
   const refunds = await db
     .from("refund_requests")
     .select("id, payments!inner(purpose)", { count: "exact", head: true })
     .eq("site_id", siteId)
     .eq("payments.purpose", "publish");
   if (refunds.error) throw new Error("database");
-  return siteTermsOf(
-    (payments.data ?? []) as {
-      purpose: string;
-      plan: unknown;
-      paid_at: string | null;
-      covers_until: string | null;
-    }[],
-    (refunds.count ?? 0) > 0,
-  );
+  return siteTermsOf(rows, (refunds.count ?? 0) > 0, options);
 }
 
 /**
@@ -999,15 +1008,23 @@ export function siteTermsOf(
     plan: unknown;
     paid_at: string | null;
     covers_until?: string | null;
+    /** A refund was asked for this renewal (E55), not made yet. */
+    withdrawing?: boolean;
   }[],
   withdrawn: boolean,
+  options: { countWithdrawing?: boolean } = {},
 ): SiteTerms {
   // The newest paid publishing: the same base as the withdrawal's 7 days (withdrawal.sql).
   const publish = payments
     .filter((payment) => payment.purpose === "publish" && payment.paid_at)
     .sort((a, b) => String(b.paid_at).localeCompare(String(a.paid_at)))[0];
   if (!publish?.paid_at) return { paidAt: null, coveredUntil: null, withdrawn };
-  const renewals = payments.filter((payment) => payment.purpose === "renewal" && payment.paid_at);
+  const renewals = payments.filter(
+    (payment) =>
+      payment.purpose === "renewal" &&
+      payment.paid_at &&
+      (options.countWithdrawing !== false || !payment.withdrawing),
+  );
   const months =
     (isPlanId(publish.plan) ? planOf(publish.plan) : planOf(pricing.defaultPlan)).hostingMonths +
     12 * renewals.filter((payment) => !payment.covers_until).length;

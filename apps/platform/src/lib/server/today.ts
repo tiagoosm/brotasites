@@ -9,6 +9,7 @@ import {
   disputeItem,
   reconcileItem,
   refundContext,
+  refundTitle,
   routineStaleItem,
   serviceAlerts,
   sortToday,
@@ -175,7 +176,7 @@ async function refunds({ db }: Db): Promise<TodayItem[]> {
   return ((data as OpenRefund[] | null) ?? []).map((row) => ({
     kind: "refund",
     id: `refund-${row.id}`,
-    title: `Desistência${row.subdomain ? ` · ${row.subdomain}` : ""}`,
+    title: refundTitle(row.kind, row.subdomain),
     context: refundContext(row.amount_cents),
     since: row.requested_at,
     severity: "urgent",

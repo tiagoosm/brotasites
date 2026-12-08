@@ -37,6 +37,8 @@ export interface OpenRefund {
   subdomain: string | null;
   amount_cents: number;
   requested_at: string;
+  /** 'withdrawal', 'team' or 'renewal' (E55). */
+  kind?: string;
 }
 
 /** E52 "No ar": a site's address of its own, connected or still being ordered. */

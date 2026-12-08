@@ -115,3 +115,45 @@ export async function ownerWithdraw(request: Request, siteId: string): Promise<R
     hosting,
   });
 }
+
+/** What the database answers to a renewal's withdrawal (server_withdraw_renewal). */
+interface RenewalWithdrawalAnswer {
+  requestId: string;
+  requestedAt: string;
+  amountCents: number;
+  status: "requested" | "refunded";
+  changed: boolean;
+}
+
+/**
+ * E55: the owner withdraws from a renewal within 7 days of paying it, on the site's page, where
+ * they bought it (Decreto 7.962/2013 art. 5 § 1). The database checks the window and records the
+ * refund request for the full amount; the site is not touched (once refunded, the renewal stops
+ * counting and the hosting ends where it ended before). The team refunds it in Stripe.
+ */
+export async function ownerWithdrawRenewal(request: Request, siteId: string): Promise<Response> {
+  const body = await readBody(request, withdrawal);
+  if ("error" in body) return body.error;
+  const owned = await ownSite(siteId);
+  if ("error" in owned && owned.error) return owned.error;
+  if (!(await withinLimits(rulesFor("sites", clientIp(request), owned.user.id, limitKey)))) {
+    return refuse(429, guardErrors.rateLimited);
+  }
+  const admin = getAdminSupabase();
+  if (!admin) return refuse(503, guardErrors.unavailable);
+  const { data, error } = await admin.rpc("server_withdraw_renewal", {
+    p_site_id: siteId,
+    p_owner_id: owned.user.id,
+  });
+  if (error) {
+    const [status, message] = takedownError(error.message);
+    return refuse(status, message);
+  }
+  const answer = data as RenewalWithdrawalAnswer;
+  return json({
+    requestId: answer.requestId,
+    requestedAt: answer.requestedAt,
+    amountCents: answer.amountCents,
+    status: answer.status,
+  });
+}

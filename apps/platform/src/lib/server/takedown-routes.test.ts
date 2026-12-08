@@ -34,7 +34,7 @@ vi.mock("./hosting", () => ({
   },
 }));
 
-const { ownerTakedown, ownerWithdraw } = await import("./takedown-routes");
+const { ownerTakedown, ownerWithdraw, ownerWithdrawRenewal } = await import("./takedown-routes");
 
 const request = (body: unknown) =>
   new Request("https://brotasites.com.br/api/sites/s1/offline", {
@@ -179,6 +179,50 @@ describe("the owner's withdrawal (E43, direito de arrependimento)", () => {
   it("needs the confirmation", async () => {
     const response = await ownerWithdraw(request({}), "s1");
     expect(response.status).toBe(400);
+    expect(state.rpc).toEqual([]);
+  });
+});
+
+describe("the owner's withdrawal from a renewal (E55)", () => {
+  it("records the request and confirms receipt at once, without touching the hosting", async () => {
+    state.answer = {
+      data: {
+        requestId: "r2",
+        requestedAt: "2026-12-08T12:00:00Z",
+        amountCents: 14900,
+        status: "requested",
+        changed: true,
+      },
+      error: null,
+    };
+    const response = await ownerWithdrawRenewal(request({ confirm: true }), "s1");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      requestId: "r2",
+      requestedAt: "2026-12-08T12:00:00Z",
+      amountCents: 14900,
+      status: "requested",
+    });
+    expect(state.rpc).toEqual([
+      { name: "server_withdraw_renewal", args: { p_site_id: "s1", p_owner_id: "u1" } },
+    ]);
+    expect(state.kv).toEqual([]);
+  });
+
+  it("after the 7 days, says the period ended", async () => {
+    state.answer = { data: null, error: { message: "withdrawal_expired" } };
+    const response = await ownerWithdrawRenewal(request({ confirm: true }), "s1");
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatch(/prazo para desistir com devolução/);
+  });
+
+  it("needs the confirmation, the owner and the rate limit", async () => {
+    expect((await ownerWithdrawRenewal(request({}), "s1")).status).toBe(400);
+    state.allowed = false;
+    expect((await ownerWithdrawRenewal(request({ confirm: true }), "s1")).status).toBe(429);
+    state.allowed = true;
+    state.owned = { error: new Response(null, { status: 404 }) };
+    expect((await ownerWithdrawRenewal(request({ confirm: true }), "s1")).status).toBe(404);
     expect(state.rpc).toEqual([]);
   });
 });

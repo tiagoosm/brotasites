@@ -199,8 +199,8 @@ function SitesList() {
                   ) : (
                     <span className="font-semibold">{refund.subdomain ?? "Site excluído"}</span>
                   )}{" "}
-                  · {formatBRL(refund.amount_cents / 100)} · pedido em{" "}
-                  {dateTime(refund.requested_at)}
+                  {refund.kind === "renewal" ? "· renovação " : ""}·{" "}
+                  {formatBRL(refund.amount_cents / 100)} · pedido em {dateTime(refund.requested_at)}
                 </li>
               ))}
             </ul>
