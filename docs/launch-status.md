@@ -230,7 +230,7 @@ Read-only end-to-end check of payments and domains by Claude Code, at the owner'
 
 **Payments: ready, not yet proven with real money.**
 - Vercel Production has `PAYMENTS_MODE`, `STRIPE_LIVE=on`, a restricted live key and the live webhook secret (names and dates checked, values never read). An unsigned POST to `/api/payments/stripe/webhook` answers 400, so the live key is accepted.
-- All migrations are applied in production, including the Stripe ones. CI is green on `main`. Supabase security advisors: no errors; 24 service-only tables with RLS and no policies (by design); leaked password protection is off (Auth settings; may need a paid plan, to verify).
+- All migrations are applied in production, including the Stripe ones. CI is green on `main`. Supabase security advisors: no errors; 24 service-only tables with RLS and no policies (by design); leaked password protection is off: Supabase offers it only on the Pro plan and above (supabase.com/docs/guides/auth/password-security, checked 2026-12-08), so it waits for the move to Pro; until then the sign-up form already rates common passwords as "Fraca".
 - Owner checks still open: card and Pix on in live mode; payout bank and schedule; two-step verification on the Stripe account; the restricted key can read Balance transactions (the webhook expands `balance_transaction`); Vercel Pro before charging (Hobby is non-commercial); legal review (`legalReviewed: false`); NFS-e with the accountant; the team's two-step verification; `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev for the daily Stripe reconciliation.
 
 **Domains: ready for connecting the client's own domain (E25).**
