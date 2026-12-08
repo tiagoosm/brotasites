@@ -46,4 +46,20 @@ describe("hosting", () => {
     vi.stubEnv("CLOUDFLARE_KV_API_TOKEN", "");
     expect(await setHostingState("loja", "active", fetcher)).toBe("off");
   });
+
+  it("writes nothing when the record already has that state (no race with a publish)", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "conta");
+    vi.stubEnv("CLOUDFLARE_KV_NAMESPACE_ID", "ns");
+    vi.stubEnv("CLOUDFLARE_KV_API_TOKEN", "token");
+    const writes: string[] = [];
+    const fetcher = (async (_input: string, init?: RequestInit) => {
+      if (init?.method === "PUT") {
+        writes.push(String(init.body));
+        return new Response("{}");
+      }
+      return new Response(JSON.stringify({ version: "v2", state: "active" }));
+    }) as typeof fetch;
+    expect(await setHostingState("loja", "active", fetcher)).toBe("synced");
+    expect(writes).toEqual([]);
+  });
 });

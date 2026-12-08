@@ -631,4 +631,20 @@ describe("siteTermsOf", () => {
     ).toBe("2028-01-10T12:00:00.000Z");
     expect(siteTermsOf([], false).coveredUntil).toBeNull();
   });
+
+  it("takes the latest period of the paid renewals (a refunded one is not passed in)", () => {
+    const publish = { purpose: "publish", plan: "completo", paid_at: "2026-01-10T12:00:00.000Z" };
+    const renewal = {
+      purpose: "renewal",
+      plan: "completo",
+      paid_at: "2026-12-01T00:00:00.000Z",
+      covers_until: "2028-01-10T12:00:00.000Z",
+    };
+    expect(siteTermsOf([publish, renewal], false).coveredUntil).toBe("2028-01-10T12:00:00.000Z");
+    // Early payment never loses days: the period, not the payment date, decides.
+    expect(
+      siteTermsOf([publish, { ...renewal, covers_until: "2027-06-01T00:00:00.000Z" }], false)
+        .coveredUntil,
+    ).toBe("2027-06-01T00:00:00.000Z");
+  });
 });

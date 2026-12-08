@@ -26,7 +26,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .eq("status", "paid")
       .order("paid_at", { ascending: false })
       .limit(1),
-    supabase.from("refund_requests").select("id").eq("site_id", id).limit(1),
+    // A withdrawal is a refund of the publishing; a refunded renewal is not (E54).
+    supabase
+      .from("refund_requests")
+      .select("id, payments!inner(purpose)")
+      .eq("site_id", id)
+      .eq("payments.purpose", "publish")
+      .limit(1),
   ]);
   // A withdrawal undoes the purchase within the guarantee: the site never becomes the client's.
   if (withdrawn?.length) return fail(409, withdrawnRefusal);

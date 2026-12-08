@@ -44,6 +44,13 @@ export const limits = {
    * first.
    */
   adminRetriesPerDay: 3,
+  /**
+   * E54: the yearly renewal. Each one covers `months` from the end of the hosting already paid
+   * (renewing early never loses days). It can be paid from `opensDaysBefore` days before that end
+   * and through the grace period (`graceDays` after the end; docs/abuse-and-content.md suggested
+   * 30), after which the site goes offline. The price is the plan's `renewalPerYear`.
+   */
+  renewal: { months: 12, opensDaysBefore: 60, graceDays: 30 },
 } as const;
 
 export const extraRoundWaitSeconds = limits.extraRoundWaitMinutes * 60;
