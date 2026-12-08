@@ -12,7 +12,8 @@ import { errors } from "@/lib/server/session";
 // Team panel, published sites (E42): search by address, filters "No ar", "Fora do ar" and
 // "Exclusão agendada", a page at a time, and how many deletions are scheduled. The search goes
 // in the team's own fetch, never in the page's address.
-const FILTERS = ["", "live", "offline", "scheduled"] as const;
+// E54: "Em carência" (hosting ended, still online) and "Sem renovação" (offline by the routine).
+const FILTERS = ["", "live", "grace", "unpaid", "offline", "scheduled"] as const;
 const PAGE_SIZE = 20;
 
 /** The few filters this list chains; the full builder type is too deep for the compiler. */
@@ -45,6 +46,8 @@ export async function GET(request: Request) {
     )
     .not("published_at", "is", null);
   if (filter === "live") rows = rows.in("status", ["live", "grace"]);
+  if (filter === "grace") rows = rows.eq("status", "grace");
+  if (filter === "unpaid") rows = rows.eq("status", "offline").eq("offline_by", "system");
   if (filter === "offline") rows = rows.eq("status", "offline").is("delete_after", null);
   if (filter === "scheduled") rows = rows.not("delete_after", "is", null);
   const pattern = addressPattern(query);
