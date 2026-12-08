@@ -193,10 +193,17 @@ const STRIPE_PROBLEMS: Record<string, string> = {
     "Pagamento em dobro para o mesmo site: reembolse um deles na Stripe e registre na página do site.",
   paid_not_publishing:
     "O cliente pagou, mas o site não pôde ir para o ar. Abra o site e decida: publicar ou reembolsar.",
+  renewal_site_unavailable:
+    "O cliente pagou a renovação de um site que a equipe tirou do ar. Abra o site e decida: reembolsar ou manter para quando ele voltar.",
 };
 
 /** Problems that mean money taken without what it paid for: urgent. */
-const URGENT_PROBLEMS = new Set(["duplicate_payment", "paid_not_publishing", "not_pending"]);
+const URGENT_PROBLEMS = new Set([
+  "duplicate_payment",
+  "paid_not_publishing",
+  "not_pending",
+  "renewal_site_unavailable",
+]);
 /** Stripe retries a failed delivery for up to 3 days in live mode, then stops. */
 const STRIPE_RETRY_MS = 3 * 86_400_000;
 

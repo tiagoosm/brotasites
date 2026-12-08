@@ -20,6 +20,21 @@ export type RenewalWindow =
 
 const DAY = 24 * 3600_000;
 
+/**
+ * `months` calendar months later in UTC, kept on the month's last day when the day does not exist
+ * (29 February → 28 February), as Postgres' `interval` does (private.renewal_period_end).
+ */
+export function addMonthsUtc(from: Date, months: number): Date {
+  const target = new Date(from);
+  target.setUTCDate(1);
+  target.setUTCMonth(target.getUTCMonth() + months);
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  target.setUTCDate(Math.min(from.getUTCDate(), lastDay));
+  return target;
+}
+
 export function renewalWindow(terms: SiteTerms, now: Date): RenewalWindow {
   if (terms.withdrawn) return { state: "withdrawn" };
   if (!terms.paidAt || !terms.coveredUntil) return { state: "not_paid" };
@@ -29,12 +44,10 @@ export function renewalWindow(terms: SiteTerms, now: Date): RenewalWindow {
   const graceEndsAt = new Date(end.getTime() + graceDays * DAY);
   if (now < opensAt) return { state: "too_early", opensAt: opensAt.toISOString() };
   if (now > graceEndsAt) return { state: "too_late" };
-  const until = new Date(end);
-  until.setUTCMonth(until.getUTCMonth() + months);
   return {
     state: "open",
     coversFrom: end.toISOString(),
-    coversUntil: until.toISOString(),
+    coversUntil: addMonthsUtc(end, months).toISOString(),
     graceEndsAt: graceEndsAt.toISOString(),
   };
 }

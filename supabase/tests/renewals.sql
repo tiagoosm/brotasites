@@ -133,15 +133,81 @@ begin
   update public.sites set status = 'offline', offline_from = 'live', offline_by = 'admin' where id = site_a;
   result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '12 months');
   if result ->> 'reason' <> 'wrong_status' then raise exception 'FAIL: team offline (%)', result; end if;
-  update public.sites set offline_by = 'owner' where id = site_a;
+  update public.sites set offline_by = 'owner', offline_from = 'grace' where id = site_a;
   result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '12 months');
   if result ->> 'result' <> 'existing' then raise exception 'FAIL: owner offline (%)', result; end if;
+  renewal := (result ->> 'paymentId')::uuid;
+
+  -- Paid while the owner keeps it offline: it stays offline, but comes back live, not in grace.
+  perform public.server_record_checkout(renewal, 'cs_test_ren3', now() + interval '1 hour', false);
+  result := public.server_stripe_settle(renewal, 'cs_test_ren3', 'paid', 14900, 'brl', false,
+    'pi_test_ren3', 'card', null, null, null, null);
+  if result ->> 'result' <> 'paid' or result ? 'problem' then raise exception 'FAIL: owner offline paid (%)', result; end if;
+  if (select status from public.sites where id = site_a) <> 'offline'
+     or (select offline_from from public.sites where id = site_a) <> 'live' then
+    raise exception 'FAIL: owner-offline site after a renewal';
+  end if;
+
+  -- Offline for want of renewal (the system), then paid: back online.
+  update public.sites set offline_by = 'system', offline_from = 'grace' where id = site_a;
+  result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '24 months');
+  renewal := (result ->> 'paymentId')::uuid;
+  perform public.server_record_checkout(renewal, 'cs_test_ren4', now() + interval '1 hour', false);
+  result := public.server_stripe_settle(renewal, 'cs_test_ren4', 'paid', 14900, 'brl', false,
+    'pi_test_ren4', 'pix', null, null, null, null);
+  if result ->> 'result' <> 'paid' or result ? 'problem' then raise exception 'FAIL: system offline paid (%)', result; end if;
+  if (select status from public.sites where id = site_a) <> 'live'
+     or (select offline_by from public.sites where id = site_a) is not null then
+    raise exception 'FAIL: a renewal did not bring the site back online';
+  end if;
+
+  -- A pending renewal paid after the team took the site offline: recorded, and the team is told.
+  result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '36 months');
+  renewal := (result ->> 'paymentId')::uuid;
+  update public.sites set status = 'offline', offline_from = 'live', offline_by = 'admin' where id = site_a;
+  perform public.server_record_checkout(renewal, 'cs_test_ren5', now() + interval '1 hour', false);
+  result := public.server_stripe_settle(renewal, 'cs_test_ren5', 'paid', 14900, 'brl', false,
+    'pi_test_ren5', 'card', null, null, null, null);
+  if result ->> 'result' <> 'paid' or result ->> 'problem' <> 'renewal_site_unavailable' then
+    raise exception 'FAIL: renewal on a team-offline site not flagged (%)', result;
+  end if;
+  if (select status from public.sites where id = site_a) <> 'offline' then
+    raise exception 'FAIL: a renewal undid the team''s decision';
+  end if;
+
+  -- A pending renewal without a session follows a price change; one with a session keeps it.
+  update public.sites set status = 'live', offline_from = null, offline_by = null where id = site_a;
+  result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '48 months');
+  renewal := (result ->> 'paymentId')::uuid;
+  result := public.server_renewal_open(site_a, a, 'completo', 15900, end_1 + interval '48 months');
+  if (select amount_cents from public.payments where id = renewal) <> 15900 then
+    raise exception 'FAIL: the pending renewal kept an old price';
+  end if;
+  perform public.server_record_checkout(renewal, 'cs_test_ren6', now() + interval '1 hour', false);
+  result := public.server_renewal_open(site_a, a, 'completo', 16900, end_1 + interval '48 months');
+  if (select amount_cents from public.payments where id = renewal) <> 15900 then
+    raise exception 'FAIL: a price changed under an open session';
+  end if;
+
+  -- The period is 12 calendar months in UTC: 29 February ends on 28 February.
+  if (select covers_until from public.payments where id = renewal)
+     <> end_1 + interval '60 months' then
+    raise exception 'FAIL: the period is not 12 months';
+  end if;
 
   -- Publishing refunded (withdrawal): no renewal.
-  update public.sites set status = 'live', offline_from = null, offline_by = null where id = site_a;
   perform public.server_stripe_refunded('pi_test_pub', 29700);
-  result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '24 months');
+  result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '60 months');
   if result ->> 'reason' <> 'not_paid' then raise exception 'FAIL: refunded publishing (%)', result; end if;
+
+  perform set_config('role', 'none', true);
+  perform set_config('timezone', 'America/Sao_Paulo', true);
+  if private.renewal_period_end('2028-02-29 12:00:00+00') <> '2029-02-28 12:00:00+00' then
+    raise exception 'FAIL: leap day period end';
+  end if;
+  if private.renewal_period_end('2027-01-31 02:00:00+00') <> '2028-01-31 02:00:00+00' then
+    raise exception 'FAIL: the period depends on the session time zone';
+  end if;
 
   raise exception 'ALL CHECKS PASSED';
 end;

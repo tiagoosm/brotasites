@@ -26,6 +26,17 @@ create unique index payments_renewal_period_idx on public.payments (site_id, cov
 -- The client sees the period on the site's page.
 grant select (covers_from, covers_until) on public.payments to authenticated;
 
+-- The end of a renewal's period: 12 calendar months later in UTC, whatever the session's time
+-- zone (29 February ends on 28 February, as the server's lib/renewal.ts computes it).
+create function private.renewal_period_end(p_from timestamptz)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+  select ((p_from at time zone 'UTC') + interval '12 months') at time zone 'UTC';
+$$;
+
 -- 2. Opening a renewal --------------------------------------------------------------------------
 
 -- p_covers_from is the end of the hosting already paid (lib/renewal.ts); the period is 12 months
@@ -85,12 +96,15 @@ begin
     return jsonb_build_object('result', 'refused', 'reason', 'stale');
   end if;
   if found_id is not null then
+    -- A price changed since it was opened: follow it while no Checkout Session holds the old one.
+    update public.payments set amount_cents = p_amount_cents
+      where id = found_id and stripe_session_id is null and amount_cents <> p_amount_cents;
     return jsonb_build_object('result', 'existing', 'paymentId', found_id);
   end if;
   insert into public.payments
     (site_id, purpose, provider, plan, amount_cents, covers_from, covers_until)
     values (p_site_id, 'renewal', 'stripe', p_plan, p_amount_cents, p_covers_from,
-            p_covers_from + interval '12 months')
+            private.renewal_period_end(p_covers_from))
     returning id into found_id;
   return jsonb_build_object('result', 'opened', 'paymentId', found_id);
 end;
@@ -129,12 +143,19 @@ begin
     update public.sites set status = 'publishing', status_message = null where id = site.id;
     insert into public.jobs (site_id, kind) values (site.id, 'publish') returning id into job_id;
     perform private.add_event(site.id, 'publishing', 'Estamos colocando o seu site no ar.');
-  elsif payment.purpose = 'renewal' and site.status = 'grace' then
-    -- The Worker's state goes back to active from the webhook (lib/server/stripe-webhook.ts).
-    update public.sites set status = 'live', status_message = null where id = site.id;
-    perform private.add_event(site.id, 'renewal_paid',
-      'Renovação confirmada. O seu site continua no ar por mais 12 meses.');
   elsif payment.purpose = 'renewal' and payment.status = 'pending' then
+    -- The Worker's state follows from the webhook (lib/server/stripe-webhook.ts).
+    if site.status = 'grace'
+       or (site.status = 'offline' and site.offline_by = 'system') then
+      -- In grace, or offline for want of renewal: back online.
+      update public.sites
+        set status = 'live', status_message = null, offline_from = null, offline_by = null,
+            offline_public_reason = null
+        where id = site.id;
+    elsif site.status = 'offline' and site.offline_by = 'owner' and site.offline_from = 'grace' then
+      -- The owner keeps it offline; when they bring it back, it is paid.
+      update public.sites set offline_from = 'live' where id = site.id;
+    end if;
     perform private.add_event(site.id, 'renewal_paid',
       'Renovação confirmada. O seu site continua no ar por mais 12 meses.');
   end if;
@@ -214,6 +235,15 @@ begin
     -- The money is recorded either way; the team hears when it cannot do what it paid for.
     if site_paid then
       return jsonb_build_object('result', 'paid', 'problem', 'duplicate_payment');
+    elsif payment.purpose = 'renewal' and not exists (
+      select 1 from public.sites s
+      where s.id = payment.site_id
+        and (s.status in ('live', 'grace')
+             or (s.status = 'offline' and s.offline_by in ('owner', 'system')))
+    ) then
+      -- Paid through a session opened before the team took the site offline (or deleted it):
+      -- the money is recorded and the team decides (refund, or keep it for when it returns).
+      return jsonb_build_object('result', 'paid', 'problem', 'renewal_site_unavailable');
     elsif job_id is null and payment.purpose = 'publish' then
       return jsonb_build_object('result', 'paid', 'problem', 'paid_not_publishing');
     end if;

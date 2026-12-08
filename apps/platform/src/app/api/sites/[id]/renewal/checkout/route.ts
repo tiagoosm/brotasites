@@ -43,6 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           platformUrl: hosts.platformUrl,
           now: new Date(),
           livemode: env.livemode,
+          purpose: "renewal",
         }),
     },
     { siteId: id, userId: user.id, now: new Date() },

@@ -10,6 +10,7 @@ import {
   tldOf,
 } from "@/lib/domains/registrar";
 import type { DomainHosting } from "@/lib/domains/zone-hosting";
+import { addMonthsUtc } from "@/lib/renewal";
 import {
   advanceManaged,
   isStuck,
@@ -1007,9 +1008,7 @@ export function siteTermsOf(
   const months =
     (isPlanId(publish.plan) ? planOf(publish.plan) : planOf(pricing.defaultPlan)).hostingMonths +
     12 * renewals.filter((payment) => !payment.covers_until).length;
-  const until = new Date(publish.paid_at);
-  until.setUTCMonth(until.getUTCMonth() + months);
-  let end = until.getTime();
+  let end = addMonthsUtc(new Date(publish.paid_at), months).getTime();
   for (const renewal of renewals) {
     if (renewal.covers_until) end = Math.max(end, new Date(renewal.covers_until).getTime());
   }

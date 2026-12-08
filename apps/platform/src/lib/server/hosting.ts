@@ -42,6 +42,8 @@ export async function setHostingState(
   if (current.status === 404) return "not-published";
   if (!current.ok) throw new Error(`KV read failed (${current.status})`);
   const record = JSON.parse(await current.text()) as Record<string, unknown>;
+  // Already so: no write, so a publish writing the same key meanwhile is never overwritten.
+  if (record.state === state) return "synced";
   const saved = await fetcher(url, {
     method: "PUT",
     headers: { ...headers, "content-type": "text/plain" },

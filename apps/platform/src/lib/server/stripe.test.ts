@@ -262,13 +262,25 @@ describe("createOrReuseCheckout", () => {
 
   it("opens a renewal's session for the renewal, leaving the publishing's alone (E54)", async () => {
     const d = deps(row({ purpose: "renewal", amountCents: 14900 }));
-    await createOrReuseCheckout(d, input);
+    await createOrReuseCheckout(d, { ...input, purpose: "renewal" });
     expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId, "renewal");
     const [params] = d.createSession.mock.calls[0] as unknown as [
       Stripe.Checkout.SessionCreateParams,
     ];
     expect(params.metadata).toMatchObject({ purpose: "renewal" });
     expect(params.line_items?.[0]?.price_data?.unit_amount).toBe(14900);
+  });
+
+  it("opens only what the caller came for: a renewal never through the publishing's route", async () => {
+    const d = deps(row({ purpose: "renewal", amountCents: 14900 }));
+    expect(await createOrReuseCheckout(d, { ...input, purpose: "publish" })).toEqual({
+      ok: false,
+      status: 404,
+      error: checkoutErrors.notFound,
+    });
+    expect(d.createSession).not.toHaveBeenCalled();
+    const publish = deps(row());
+    expect((await createOrReuseCheckout(publish, { ...input, purpose: "renewal" })).ok).toBe(false);
   });
 
   it("answers 503 in Portuguese when Stripe fails, without its message", async () => {

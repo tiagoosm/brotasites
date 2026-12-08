@@ -34,6 +34,12 @@ describe("renewalWindow", () => {
     expect(renewalWindow(terms, at(30.01)).state).toBe("too_late");
   });
 
+  it("ends the period on 28 February for a period starting on 29 February, as the database", () => {
+    const leap = { ...terms, coveredUntil: "2028-02-29T12:00:00.000Z" };
+    const window = renewalWindow(leap, new Date("2028-02-01T00:00:00Z"));
+    expect(window).toMatchObject({ coversUntil: "2029-02-28T12:00:00.000Z" });
+  });
+
   it("is never open for a site not paid, or withdrawn within the guarantee", () => {
     expect(renewalWindow({ paidAt: null, coveredUntil: null, withdrawn: false }, at(0)).state).toBe(
       "not_paid",

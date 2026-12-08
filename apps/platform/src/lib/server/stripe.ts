@@ -87,6 +87,11 @@ export interface CheckoutInput {
   now: Date;
   /** Whether the server's key is live: sessions of the other mode are never reused or recorded. */
   livemode: boolean;
+  /**
+   * What the caller's route opens (default the publishing): a renewal opens only through its own
+   * route, which checks the window and the site first (E54).
+   */
+  purpose?: CheckoutPaymentRow["purpose"];
 }
 
 export type CheckoutResult =
@@ -118,7 +123,11 @@ export async function createOrReuseCheckout(
 ): Promise<CheckoutResult> {
   try {
     const payment = await deps.loadPayment(input.paymentId);
-    if (!payment || payment.ownerId !== input.userId) {
+    if (
+      !payment ||
+      payment.ownerId !== input.userId ||
+      payment.purpose !== (input.purpose ?? "publish")
+    ) {
       return { ok: false, status: 404, error: checkoutErrors.notFound };
     }
     if (payment.provider !== "stripe" || payment.status !== "pending") {
