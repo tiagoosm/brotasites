@@ -623,6 +623,13 @@ describe("a domain's life (E51 part 4)", () => {
 });
 
 describe("siteTermsOf", () => {
+  it("counts from the newest paid publishing, like the withdrawal does (E54)", () => {
+    const older = { purpose: "publish", plan: "completo", paid_at: "2026-12-01T12:00:00.000Z" };
+    const newer = { purpose: "publish", plan: "completo", paid_at: "2026-12-03T12:00:00.000Z" };
+    expect(siteTermsOf([older, newer], false).paidAt).toBe(newer.paid_at);
+    expect(siteTermsOf([newer, older], false).paidAt).toBe(newer.paid_at);
+  });
+
   it("counts the plan's hosting from the payment, plus a year per paid renewal", () => {
     const publish = { purpose: "publish", plan: "completo", paid_at: "2026-01-10T12:00:00.000Z" };
     expect(siteTermsOf([publish], false)).toEqual({

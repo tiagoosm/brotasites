@@ -50,19 +50,33 @@ describe("refusals", () => {
 // so, with the date once the routine has set it.
 describe("confirmedWait", () => {
   const now = new Date("2026-12-03T12:00:00Z");
-
-  it("says nothing when the domain is registered at the payment", () => {
-    expect(confirmedWait("requested", "payment", "2026-12-08T12:00:00Z", now)).toBeNull();
+  const terms = (paidAt: string | null, withdrawn = false) => ({
+    paidAt,
+    coveredUntil: null,
+    withdrawn,
   });
 
-  it("gives the date the registration starts, after the guarantee", () => {
-    expect(confirmedWait("requested", "afterGuarantee", "2026-12-08T12:00:00Z", now)).toBe(
-      "2026-12-08T12:00:00Z",
+  it("says nothing when the domain is registered at the payment", () => {
+    expect(confirmedWait("requested", "payment", terms("2026-12-01T12:00:00Z"), now)).toBeNull();
+  });
+
+  it("gives the end of the publishing's guarantee, the day the routine registers", () => {
+    expect(confirmedWait("requested", "afterGuarantee", terms("2026-12-01T12:00:00Z"), now)).toBe(
+      "2026-12-08T12:00:00.000Z",
     );
   });
 
-  it("stops waiting once the date passed or the registration started", () => {
-    expect(confirmedWait("requested", "afterGuarantee", "2026-12-01T12:00:00Z", now)).toBeNull();
-    expect(confirmedWait("registering", "afterGuarantee", "2026-12-08T12:00:00Z", now)).toBeNull();
+  it("says nothing once the guarantee is over, the registration started, or after a withdrawal", () => {
+    expect(
+      confirmedWait("requested", "afterGuarantee", terms("2026-11-20T12:00:00Z"), now),
+    ).toBeNull();
+    expect(
+      confirmedWait("registering", "afterGuarantee", terms("2026-12-01T12:00:00Z"), now),
+    ).toBeNull();
+    expect(
+      confirmedWait("requested", "afterGuarantee", terms("2026-12-01T12:00:00Z", true), now),
+    ).toBeNull();
+    expect(confirmedWait("requested", "afterGuarantee", terms(null), now)).toBeNull();
+    expect(confirmedWait("requested", "afterGuarantee", null, now)).toBeNull();
   });
 });

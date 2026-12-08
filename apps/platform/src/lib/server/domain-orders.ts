@@ -1002,7 +1002,10 @@ export function siteTermsOf(
   }[],
   withdrawn: boolean,
 ): SiteTerms {
-  const publish = payments.find((payment) => payment.purpose === "publish" && payment.paid_at);
+  // The newest paid publishing: the same base as the withdrawal's 7 days (withdrawal.sql).
+  const publish = payments
+    .filter((payment) => payment.purpose === "publish" && payment.paid_at)
+    .sort((a, b) => String(b.paid_at).localeCompare(String(a.paid_at)))[0];
   if (!publish?.paid_at) return { paidAt: null, coveredUntil: null, withdrawn };
   const renewals = payments.filter((payment) => payment.purpose === "renewal" && payment.paid_at);
   const months =
