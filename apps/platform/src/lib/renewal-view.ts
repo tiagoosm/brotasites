@@ -50,7 +50,11 @@ export function renewalView(status: RenewalStatus, siteStatus: string): RenewalV
       return {
         tone: "closed",
         title: "O prazo para renovar terminou",
-        text: `A hospedagem terminou em ${end} e não foi renovada a tempo, então o site saiu do ar.`,
+        // The daily routine takes it offline: until it runs, the site is still in grace.
+        text:
+          siteStatus === "grace"
+            ? `A hospedagem terminou em ${end} e não foi renovada a tempo. O site sai do ar nas próximas horas.`
+            : `A hospedagem terminou em ${end} e não foi renovada a tempo, então o site saiu do ar.`,
       };
     default:
       return null;
@@ -58,10 +62,18 @@ export function renewalView(status: RenewalStatus, siteStatus: string): RenewalV
 }
 
 /** The line shown on the way back from Stripe's page (?volta=ok|cancelado). */
-export function renewalReturn(volta: string | null, paymentStatus: string | null): string | null {
+export function renewalReturn(
+  volta: string | null,
+  paymentStatus: string | null,
+  /** The page stopped reading the payment while it was still pending. */
+  gaveUp = false,
+): string | null {
   if (volta === "cancelado") return "O pagamento não foi concluído. Nada foi cobrado.";
   if (volta !== "ok") return null;
   if (paymentStatus === "paid") return "Renovação confirmada. Obrigado.";
+  if (paymentStatus === "pending" && gaveUp) {
+    return "A confirmação está demorando mais que o normal. Atualize a página daqui a pouco para ver o resultado.";
+  }
   if (paymentStatus === "pending" || paymentStatus === null) {
     return "Recebemos o seu pagamento e estamos confirmando. Com Pix pode levar alguns minutos.";
   }

@@ -1,5 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { type RenewalCandidate, runRenewalRoutine } from "./renewal-routine";
+import { type RenewalCandidate, renewalRoutineDeps, runRenewalRoutine } from "./renewal-routine";
 
 const NOW = new Date("2027-03-01T12:00:00Z");
 
@@ -44,6 +45,8 @@ describe("runRenewalRoutine", () => {
       ["a", "grace"],
       ["b", "offline"],
       ["c", "active"],
+      // A live site is synced too: a Worker left in grace by a lost race is put right.
+      ["e", "active"],
     ]);
     expect(result).toMatchObject({ notices: 1, grace: 1, offline: 1, restored: 1, failed: 0 });
   });
@@ -92,5 +95,54 @@ describe("runRenewalRoutine", () => {
       ["g", "grace"],
       ["o", "offline"],
     ]);
+  });
+});
+
+describe("renewalRoutineDeps.candidates", () => {
+  /** A tiny PostgREST stand-in: records each call and answers rows by table. */
+  function fakeDb(siteCount: number) {
+    const calls: { table: string; inIds?: number; range?: [number, number] }[] = [];
+    const sites = Array.from({ length: siteCount }, (_, index) => ({
+      id: `site-${String(index).padStart(5, "0")}`,
+      subdomain: `s${index}`,
+      status: "live",
+    }));
+    const db = {
+      from(table: string) {
+        const call: (typeof calls)[number] = { table };
+        calls.push(call);
+        const query = {
+          select: () => query,
+          or: () => query,
+          eq: () => query,
+          order: () => query,
+          in(column: string, values: string[]) {
+            if (column === "site_id") call.inIds = values.length;
+            return query;
+          },
+          range(from: number, to: number) {
+            call.range = [from, to];
+            return Promise.resolve({ data: sites.slice(from, to + 1), error: null });
+          },
+          // biome-ignore lint/suspicious/noThenProperty: PostgREST's builder is awaited as a thenable.
+          then(resolve: (value: { data: unknown[]; error: null }) => unknown) {
+            return Promise.resolve({ data: [], error: null }).then(resolve);
+          },
+        };
+        return query;
+      },
+    };
+    return { db: db as unknown as SupabaseClient, calls };
+  }
+
+  it("pages through every site and reads payments in small chunks", async () => {
+    const { db, calls } = fakeDb(1234);
+    const list = await renewalRoutineDeps(db).candidates();
+    expect(list).toHaveLength(1234);
+    const pages = calls.filter((call) => call.table === "sites");
+    expect(pages.length).toBe(3);
+    const chunks = calls.filter((call) => call.table === "payments").map((call) => call.inIds ?? 0);
+    expect(Math.max(...chunks)).toBeLessThanOrEqual(100);
+    expect(chunks.reduce((sum, n) => sum + n, 0)).toBe(1234);
   });
 });

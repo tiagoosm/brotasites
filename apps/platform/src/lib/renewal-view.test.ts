@@ -52,6 +52,14 @@ describe("renewalView", () => {
     });
   });
 
+  it("after the grace days, before the routine runs: the time is over, it goes offline soon", () => {
+    expect(renewalView({ ...base, state: "too_late" }, "grace")).toEqual({
+      tone: "closed",
+      title: "O prazo para renovar terminou",
+      text: "A hospedagem terminou em 10/01/2027 e não foi renovada a tempo. O site sai do ar nas próximas horas.",
+    });
+  });
+
   it("shows nothing for a site not paid or being withdrawn", () => {
     expect(renewalView({ ...base, state: "not_paid" }, "live")).toBeNull();
     expect(renewalView({ ...base, state: "withdrawn" }, "offline")).toBeNull();
@@ -71,5 +79,9 @@ describe("renewalReturn", () => {
       "O pagamento não foi aprovado. Nada foi cobrado. Tente de novo.",
     );
     expect(renewalReturn(null, null)).toBeNull();
+    // Still pending after the page stopped reading: say how to see the outcome.
+    expect(renewalReturn("ok", "pending", true)).toBe(
+      "A confirmação está demorando mais que o normal. Atualize a página daqui a pouco para ver o resultado.",
+    );
   });
 });

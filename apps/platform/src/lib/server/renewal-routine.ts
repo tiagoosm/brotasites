@@ -46,6 +46,10 @@ export interface RenewalRoutineResult {
   unsynced: number;
 }
 
+const SITES_PAGE = 500;
+/** About 37 bytes per id in the request's address: 100 stay far below any limit. */
+const IDS_CHUNK = 100;
+
 const WORKER_STATE: Record<string, SiteState> = {
   grace: "grace",
   offline: "offline",
@@ -92,12 +96,16 @@ export async function runRenewalRoutine(
     if (answer.action === "grace") result.grace += 1;
     if (answer.action === "offline") result.offline += 1;
     if (answer.action === "live") result.restored += 1;
-    // The Worker follows every move, and a site already in grace or offline is synced again (a
-    // write that failed before; setHostingState writes nothing when the state already holds).
+    // The Worker holds the site's status after the step, for every site: a write that failed or
+    // lost a race with the webhook is put right (setHostingState writes nothing when it holds).
     const moved =
       answer.action === "grace" || answer.action === "offline" || answer.action === "live";
-    const status = moved ? answer.action : (answer.status ?? site.status);
-    const sync = moved || status !== "live" ? WORKER_STATE[status ?? ""] : undefined;
+    const status = moved
+      ? answer.action
+      : answer.action === "notice"
+        ? "live"
+        : (answer.status ?? site.status);
+    const sync = WORKER_STATE[status ?? ""];
     if (!sync || !site.subdomain) continue;
     try {
       await deps.setState(site.subdomain, sync);
@@ -117,49 +125,57 @@ export function renewalRoutineDeps(
   return {
     log,
     async candidates() {
-      const sites = await db
-        .from("sites")
-        .select("id, subdomain, status, offline_by")
-        .or("status.in.(live,grace),and(status.eq.offline,offline_by.eq.system)");
-      if (sites.error) throw new Error("database");
-      const rows = (sites.data ?? []) as {
-        id: string;
-        subdomain: string | null;
-        status: "live" | "grace" | "offline";
-      }[];
-      if (rows.length === 0) return [];
-      const ids = rows.map((row) => row.id);
-      const payments = await db
-        .from("payments")
-        .select("site_id, purpose, plan, paid_at, covers_until")
-        .in("site_id", ids)
-        .eq("status", "paid")
-        .in("purpose", ["publish", "renewal"]);
-      if (payments.error) throw new Error("database");
-      const refunds = await db
-        .from("refund_requests")
-        .select("site_id, payments!inner(purpose)")
-        .in("site_id", ids)
-        .eq("payments.purpose", "publish");
-      if (refunds.error) throw new Error("database");
-      const withdrawn = new Set(
-        ((refunds.data ?? []) as { site_id: string }[]).map((row) => row.site_id),
-      );
-      const paid = (payments.data ?? []) as {
+      // Every published site, a page at a time (the API caps a read), then their payments and
+      // withdrawals in small chunks (the ids go in the request's address).
+      const rows: { id: string; subdomain: string | null; status: "live" | "grace" | "offline" }[] =
+        [];
+      for (let from = 0; ; from += SITES_PAGE) {
+        const page = await db
+          .from("sites")
+          .select("id, subdomain, status")
+          .or("status.in.(live,grace),and(status.eq.offline,offline_by.eq.system)")
+          .order("id")
+          .range(from, from + SITES_PAGE - 1);
+        if (page.error) throw new Error("database");
+        rows.push(...((page.data ?? []) as typeof rows));
+        if ((page.data ?? []).length < SITES_PAGE) break;
+      }
+      const paid: {
         site_id: string;
         purpose: string;
         plan: unknown;
         paid_at: string | null;
         covers_until: string | null;
-      }[];
+      }[] = [];
+      const withdrawn = new Set<string>();
+      for (let index = 0; index < rows.length; index += IDS_CHUNK) {
+        const ids = rows.slice(index, index + IDS_CHUNK).map((row) => row.id);
+        const [payments, refunds] = await Promise.all([
+          db
+            .from("payments")
+            .select("site_id, purpose, plan, paid_at, covers_until")
+            .in("site_id", ids)
+            .eq("status", "paid")
+            .in("purpose", ["publish", "renewal"]),
+          db
+            .from("refund_requests")
+            .select("site_id, payments!inner(purpose)")
+            .in("site_id", ids)
+            .eq("payments.purpose", "publish"),
+        ]);
+        if (payments.error || refunds.error) throw new Error("database");
+        paid.push(...((payments.data ?? []) as typeof paid));
+        for (const row of (refunds.data ?? []) as { site_id: string }[]) withdrawn.add(row.site_id);
+      }
+      const bySite = new Map<string, typeof paid>();
+      for (const payment of paid) {
+        bySite.set(payment.site_id, [...(bySite.get(payment.site_id) ?? []), payment]);
+      }
       return rows.map((row) => ({
         siteId: row.id,
         subdomain: row.subdomain,
         status: row.status,
-        terms: siteTermsOf(
-          paid.filter((payment) => payment.site_id === row.id),
-          withdrawn.has(row.id),
-        ),
+        terms: siteTermsOf(bySite.get(row.id) ?? [], withdrawn.has(row.id)),
       }));
     },
     async tick(siteId, coveredUntil, graceDays, noticeDays, now) {

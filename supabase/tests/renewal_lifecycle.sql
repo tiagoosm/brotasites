@@ -92,6 +92,26 @@ begin
   select count(*) into n from public.notifications where site_id = site_a and kind = 'site_renewed';
   if n <> 2 then raise exception 'FAIL: % renewed notices after offline', n; end if;
 
+  -- A renewal paid after the routine read the payments (a stale end passed in): the routine
+  -- reads the paid periods again under the lock and never sends a renewed site back to grace.
+  insert into public.payments (site_id, purpose, provider, status, amount_cents, paid_at, covers_from, covers_until)
+    values (site_a, 'renewal', 'stripe', 'paid', 14900, now(), covered + interval '12 months', covered + interval '24 months');
+  result := public.server_renewal_tick(site_a, covered, 30, notices, covered + interval '13 months');
+  if result ->> 'action' <> 'none' or (select status from public.sites where id = site_a) <> 'live' then
+    raise exception 'FAIL: a stale end sent a renewed site to grace (%)', result;
+  end if;
+  delete from public.payments where site_id = site_a and purpose = 'renewal';
+
+  -- A site whose deletion is scheduled is never brought back.
+  perform public.server_renewal_tick(site_a, covered, 30, notices, covered + interval '1 day');
+  perform public.server_renewal_tick(site_a, covered, 30, notices, covered + interval '31 days');
+  update public.sites set delete_after = now() + interval '7 days', deletion_by = 'owner' where id = site_a;
+  result := public.server_renewal_tick(site_a, covered + interval '12 months', 30, notices, covered + interval '40 days');
+  if result ->> 'action' <> 'none' or (select status from public.sites where id = site_a) <> 'offline' then
+    raise exception 'FAIL: brought back a site scheduled for deletion (%)', result;
+  end if;
+  update public.sites set delete_after = null, deletion_by = null where id = site_a;
+
   -- Never touches a site offline by its owner or the team, nor a suspended one.
   update public.sites set status = 'offline', offline_by = 'owner', offline_from = 'live' where id = site_a;
   result := public.server_renewal_tick(site_a, covered, 30, notices, covered + interval '90 days');

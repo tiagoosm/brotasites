@@ -86,6 +86,10 @@ begin
   end if;
   select * into site from public.sites where id = p_site_id for update;
   if not found then return jsonb_build_object('action', 'none', 'status', null); end if;
+  -- The caller read the payments before this lock: a renewal confirmed since then moved the end.
+  -- Read the paid periods again here, so a renewed site is never sent back to grace.
+  select greatest(p_covered_until, max(covers_until)) into p_covered_until from public.payments
+    where site_id = site.id and purpose = 'renewal' and status = 'paid';
 
   if site.status = 'live' then
     if p_now >= p_covered_until then
@@ -95,11 +99,12 @@ begin
       return jsonb_build_object('action', 'grace', 'status', 'grace');
     end if;
     days_left := ceil(extract(epoch from (p_covered_until - p_now)) / 86400)::integer;
-    -- The smallest threshold reached: a day the routine missed still warns at the next one.
+    -- The smallest threshold reached: a day the routine missed still warns at the next one
+    -- (days_left is 0 to 60 in the table: a larger threshold in config/limits.ts is not stored).
     select min(t) into threshold from unnest(coalesce(p_notice_days, '{}')) t where t >= days_left;
     if threshold is not null and threshold <= 60 then
       insert into public.notifications (user_id, site_id, kind, days_left, deadline)
-        values (site.owner_id, site.id, 'renewal_due', threshold, (p_covered_until at time zone 'UTC')::date)
+        values (site.owner_id, site.id, 'renewal_due', threshold, (p_covered_until at time zone 'America/Sao_Paulo')::date)
         on conflict do nothing;
       get diagnostics added = row_count;
       if added > 0 then return jsonb_build_object('action', 'notice', 'status', 'live'); end if;
@@ -108,7 +113,7 @@ begin
   end if;
 
   if site.status = 'grace' then
-    if p_covered_until > p_now then
+    if p_covered_until > p_now and site.delete_after is null then
       update public.sites set status = 'live', status_message = null where id = site.id;
       return jsonb_build_object('action', 'live', 'status', 'live');
     end if;
@@ -125,7 +130,9 @@ begin
     return jsonb_build_object('action', 'none', 'status', 'grace');
   end if;
 
-  if site.status = 'offline' and site.offline_by = 'system' and p_covered_until > p_now then
+  -- A scheduled deletion stays the owner's or the team's call: never brought back.
+  if site.status = 'offline' and site.offline_by = 'system' and site.delete_after is null
+     and p_covered_until > p_now then
     update public.sites
       set status = 'live', status_message = null, offline_from = null, offline_by = null
       where id = site.id;

@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 // lib/renewal-view.ts; the window and the price from the server.
 
 const POLL_MS = 4000;
-const POLL_LIMIT = 30;
+/** About 10 minutes: a Pix can take a few. */
+const POLL_LIMIT = 150;
 
 export function RenewalSection({
   siteId,
@@ -29,6 +30,7 @@ export function RenewalSection({
   const paymentId = params.get("p");
   const [status, setStatus] = useState<RenewalStatus | null>(null);
   const [payment, setPayment] = useState<string | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,8 +66,11 @@ export function RenewalSection({
         stopped = true;
         await load().catch(() => {});
         onRenewed();
-      } else if (current !== "pending" || ++reads >= POLL_LIMIT) {
+      } else if (current !== "pending") {
         stopped = true;
+      } else if (++reads >= POLL_LIMIT) {
+        stopped = true;
+        setGaveUp(true);
       }
     };
     void read();
@@ -96,7 +101,7 @@ export function RenewalSection({
   }
 
   const view = status && renewalView(status, siteStatus);
-  const back = renewalReturn(volta, payment);
+  const back = renewalReturn(volta, payment, gaveUp);
   if (!view && !back) return null;
   return (
     <section
