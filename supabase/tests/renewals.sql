@@ -195,6 +195,24 @@ begin
     raise exception 'FAIL: the period is not 12 months';
   end if;
 
+  -- A deletion scheduled: no new renewal, and a pending one paid later never brings it back.
+  update public.sites
+    set status = 'offline', offline_by = 'system', offline_from = 'grace',
+        delete_after = now() + interval '7 days', deletion_by = 'owner'
+    where id = site_a;
+  result := public.server_stripe_settle(renewal, 'cs_test_ren6', 'paid', 15900, 'brl', false,
+    'pi_test_ren6', 'card', null, null, null, null);
+  if (select status from public.sites where id = site_a) <> 'offline' then
+    raise exception 'FAIL: a renewal brought back a site scheduled for deletion (%)', result;
+  end if;
+  result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '60 months');
+  if result ->> 'reason' <> 'deletion_scheduled' then
+    raise exception 'FAIL: renewal opened on a site scheduled for deletion (%)', result;
+  end if;
+  update public.sites
+    set status = 'live', offline_by = null, offline_from = null, delete_after = null, deletion_by = null
+    where id = site_a;
+
   -- Publishing refunded (withdrawal): no renewal.
   perform public.server_stripe_refunded('pi_test_pub', 29700);
   result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '60 months');

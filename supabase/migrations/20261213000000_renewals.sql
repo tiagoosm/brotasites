@@ -71,6 +71,10 @@ begin
           or (site.status = 'offline' and site.offline_by in ('owner', 'system'))) then
     return jsonb_build_object('result', 'refused', 'reason', 'wrong_status');
   end if;
+  -- A deletion is scheduled (by the owner or the team): never charge for a site about to go.
+  if site.delete_after is not null then
+    return jsonb_build_object('result', 'refused', 'reason', 'deletion_scheduled');
+  end if;
   select plan into publish_plan from public.payments
     where site_id = p_site_id and purpose = 'publish' and status = 'paid'
     order by paid_at desc limit 1;
@@ -145,8 +149,9 @@ begin
     perform private.add_event(site.id, 'publishing', 'Estamos colocando o seu site no ar.');
   elsif payment.purpose = 'renewal' and payment.status = 'pending' then
     -- The Worker's state follows from the webhook (lib/server/stripe-webhook.ts).
-    if site.status = 'grace'
-       or (site.status = 'offline' and site.offline_by = 'system') then
+    -- Never a site whose deletion is scheduled: the deletion stays the owner's or the team's call.
+    if site.delete_after is null and (site.status = 'grace'
+       or (site.status = 'offline' and site.offline_by = 'system')) then
       -- In grace, or offline for want of renewal: back online.
       update public.sites
         set status = 'live', status_message = null, offline_from = null, offline_by = null,
