@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { domainsConfig } from "@/config/domains";
 import { domainProvider } from "@/lib/domains/provider";
 import { emailTeamAlerts } from "@/lib/server/alert-email";
 import { runIdleCleanup } from "@/lib/server/cleanup";
@@ -6,6 +7,7 @@ import { cronAuthorized } from "@/lib/server/cron-auth";
 import { runManagedDomainOrders } from "@/lib/server/domain-order-routine";
 import { runDomainRoutine } from "@/lib/server/domains";
 import { renewalRoutineDeps, runRenewalRoutine } from "@/lib/server/renewal-routine";
+import { supabaseRoutineLock, withRoutineLock } from "@/lib/server/routine-lock";
 import { collectServiceUsage } from "@/lib/server/services/run";
 import { runScheduledDeletions } from "@/lib/server/takedown";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -67,8 +69,16 @@ export async function GET(request: Request) {
     console.warn(`domain checks failed: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   });
-  // E51: managed domains (without the domain_orders table yet, it reports null).
-  const orders = await runManagedDomainOrders(supabase).catch(() => null);
+  // E51: managed domains, under the same lock as the 15-minute run (E54 PR 3): while that run
+  // holds it, this one skips. A failure reports null.
+  const orders = await withRoutineLock(
+    supabaseRoutineLock(supabase),
+    "domain_orders",
+    domainsConfig.routineLockMinutes,
+    () => runManagedDomainOrders(supabase),
+  )
+    .then((run) => (run.ran ? run.result : { skipped: "locked" as const }))
+    .catch(() => null);
   // E54: renewal notices, grace and offline (before the alerts, which may report on them).
   const renewals = await runRenewalRoutine(
     renewalRoutineDeps(supabase, (message) => console.warn(message)),

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { formatBRL } from "@/config/pricing";
 import type { ServiceMetricView, ServiceView } from "./services";
 import {
-  routineStaleItem,
   disputeItem,
   reconcileItem,
   refundContext,
+  routineStaleItem,
   serviceAlerts,
   sortToday,
   stripeEventItem,

@@ -9,6 +9,7 @@ import {
   disputeItem,
   reconcileItem,
   refundContext,
+  routineStaleItem,
   serviceAlerts,
   sortToday,
   stripeEventItem,
@@ -272,6 +273,35 @@ async function reconciliation({ db }: Db): Promise<TodayItem[]> {
   });
 }
 
+/** Orders the managed domains' routine still has to move (20261202000000_domain_orders.sql). */
+const OPEN_ORDER_STATES = [
+  "requested",
+  "registering",
+  "registry_pending",
+  "registered",
+  "dns_pending",
+  "activating",
+];
+
+// E54 PR 3: the routine runs every 15 minutes (Trigger.dev); orders waiting while it has not
+// finished a good run for an hour mean the schedule stopped.
+async function domainRoutine({ db }: Db): Promise<TodayItem[]> {
+  const [run, open] = await Promise.all([
+    db.from("routine_runs").select("last_ok_at").eq("name", "domain_orders").maybeSingle(),
+    db
+      .from("domain_orders")
+      .select("id", { count: "exact", head: true })
+      .in("state", OPEN_ORDER_STATES),
+  ]);
+  if (run.error) throw run.error;
+  if (open.error) throw open.error;
+  const item = routineStaleItem({
+    lastOkAt: (run.data?.last_ok_at as string | null | undefined) ?? null,
+    openOrders: open.count ?? 0,
+  });
+  return item ? [item] : [];
+}
+
 async function stripeEvents({ db }: Db): Promise<TodayItem[]> {
   const since = new Date(Date.now() - STRIPE_EVENT_DAYS * 86_400_000).toISOString();
   const { data, error } = await db
@@ -377,6 +407,7 @@ const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["orçamento de IA", budget],
   ["uso dos serviços", services],
   ["alertas de domínio", domains],
+  ["rotina de domínios", domainRoutine],
   ["exclusões agendadas", deletions],
   ["pagamentos recusados", payments],
   ["disputas na Stripe", disputes],
