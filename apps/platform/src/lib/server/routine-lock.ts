@@ -1,0 +1,54 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// One run at a time for a periodic routine (E54 PR 3), held in the database (routine_runs): the
+// managed domains' routine runs every 15 minutes from Trigger.dev and once a day from the
+// keep-alive, and two runs must never move the same orders at once. A run that dies keeps the
+// lock only for `lockMinutes`; then the next run takes over. The last good run feeds the team's
+// "rotina parada" alert.
+
+export type RoutineName = "domain_orders";
+
+export interface RoutineLockDeps {
+  start(name: RoutineName, lockMinutes: number): Promise<boolean>;
+  finish(name: RoutineName, ok: boolean, error: string | null): Promise<void>;
+}
+
+export async function withRoutineLock<T>(
+  deps: RoutineLockDeps,
+  name: RoutineName,
+  lockMinutes: number,
+  run: () => Promise<T>,
+): Promise<{ ran: true; result: T } | { ran: false }> {
+  if (!(await deps.start(name, lockMinutes))) return { ran: false };
+  let result: T;
+  try {
+    result = await run();
+  } catch {
+    // A fixed code: the error's own message can name tables or data.
+    await deps.finish(name, false, "routine_failed").catch(() => {});
+    throw new Error("routine_failed");
+  }
+  await deps.finish(name, true, null);
+  return { ran: true, result };
+}
+
+export function supabaseRoutineLock(db: SupabaseClient): RoutineLockDeps {
+  return {
+    async start(name, lockMinutes) {
+      const { data, error } = await db.rpc("server_routine_start", {
+        p_name: name,
+        p_lock_minutes: lockMinutes,
+      });
+      if (error) throw new Error("routine_lock_unavailable");
+      return data === true;
+    },
+    async finish(name, ok, code) {
+      const { error } = await db.rpc("server_routine_finish", {
+        p_name: name,
+        p_ok: ok,
+        p_error: code,
+      });
+      if (error) throw new Error("routine_lock_unavailable");
+    },
+  };
+}

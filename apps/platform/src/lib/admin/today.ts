@@ -1,3 +1,4 @@
+import { domainsConfig } from "@/config/domains";
 import { formatBRL } from "@/config/pricing";
 import type { ServiceView } from "./services";
 import { usageShare } from "./usage-format";
@@ -18,6 +19,7 @@ export type TodayKind =
   | "reconcile"
   | "suspended"
   | "service"
+  | "routine"
   | "review";
 
 export type TodaySeverity = "urgent" | "attention" | "routine";
@@ -223,5 +225,33 @@ export function stripeEventItem(row: StripeEventRow, now: Date = new Date()): To
     since: row.received_at,
     severity: gaveUp || URGENT_PROBLEMS.has(row.error) ? "urgent" : "attention",
     href: "/admin/receita",
+  };
+}
+
+/**
+ * E54 PR 3: the managed domains' routine stopped (Trigger.dev every 15 minutes) while orders
+ * wait: urgent, a paid domain would not move. Nothing while no order waits.
+ */
+export function routineStaleItem(
+  run: { lastOkAt: string | null; openOrders: number },
+  now: Date = new Date(),
+): TodayItem | null {
+  const limit = domainsConfig.routineStaleMinutes;
+  if (run.openOrders <= 0) return null;
+  if (run.lastOkAt && now.getTime() - new Date(run.lastOkAt).getTime() <= limit * 60_000) {
+    return null;
+  }
+  const orders =
+    run.openOrders === 1
+      ? "1 pedido de domínio esperando"
+      : `${run.openOrders} pedidos de domínio esperando`;
+  return {
+    kind: "routine",
+    id: "routine-domain_orders",
+    title: "Rotina de domínios parada",
+    context: `${orders}. A rotina não roda há mais de ${limit} minutos: confira a tarefa domain-orders no Trigger.dev.`,
+    since: run.lastOkAt,
+    severity: "urgent",
+    href: "/admin/dominios",
   };
 }

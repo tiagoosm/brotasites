@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatBRL } from "@/config/pricing";
 import type { ServiceMetricView, ServiceView } from "./services";
 import {
+  routineStaleItem,
   disputeItem,
   reconcileItem,
   refundContext,
@@ -252,5 +253,32 @@ describe("Stripe lines (E53 PR 2)", () => {
     const stale = stripeEventItem(row, new Date("2026-12-05T12:00:00Z"));
     expect(stale.context).toMatch(/parou de tentar/);
     expect(stale.severity).toBe("urgent");
+  });
+});
+
+describe("routine stopped (E54 PR 3)", () => {
+  const now = new Date("2026-12-08T12:00:00Z");
+  it("is urgent when domain orders wait and the routine's last good run is over an hour old", () => {
+    expect(routineStaleItem({ lastOkAt: "2026-12-08T10:30:00Z", openOrders: 2 }, now)).toEqual({
+      kind: "routine",
+      id: "routine-domain_orders",
+      title: "Rotina de domínios parada",
+      context:
+        "2 pedidos de domínio esperando. A rotina não roda há mais de 60 minutos: confira a tarefa domain-orders no Trigger.dev.",
+      since: "2026-12-08T10:30:00Z",
+      severity: "urgent",
+      href: "/admin/dominios",
+    });
+  });
+
+  it("says nothing when it ran recently, or when no order waits", () => {
+    expect(routineStaleItem({ lastOkAt: "2026-12-08T11:30:00Z", openOrders: 2 }, now)).toBeNull();
+    expect(routineStaleItem({ lastOkAt: null, openOrders: 0 }, now)).toBeNull();
+  });
+
+  it("counts a routine that never ran as stopped while orders wait", () => {
+    expect(routineStaleItem({ lastOkAt: null, openOrders: 1 }, now)?.context).toBe(
+      "1 pedido de domínio esperando. A rotina não roda há mais de 60 minutos: confira a tarefa domain-orders no Trigger.dev.",
+    );
   });
 });

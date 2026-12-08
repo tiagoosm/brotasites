@@ -46,6 +46,14 @@ export const domainsConfig = {
   registryPendingAlertDays: 3,
   /** Orders the routine moves per run, and its backoff between attempts (minutes). */
   routineBatch: 20,
+  /**
+   * E54 PR 3: Trigger.dev runs the routine every `routineEveryMinutes` (apps/jobs, domain-orders).
+   * A run holds the lock for at most `routineLockMinutes`; with no good run for
+   * `routineStaleMinutes` while orders wait, "Hoje" warns the team.
+   */
+  routineEveryMinutes: 15,
+  routineLockMinutes: 10,
+  routineStaleMinutes: 60,
   backoffMinutes: { first: 5, max: 12 * 60 },
   /** Attempts with an error before an order counts as stuck and the team is told. */
   maxAttemptsBeforeAlert: 6,
