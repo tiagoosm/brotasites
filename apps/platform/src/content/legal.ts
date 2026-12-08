@@ -1,3 +1,4 @@
+import { offeredEndingsText } from "@/config/domains";
 import { limits } from "@/config/limits";
 import {
   adjustmentsList,
@@ -171,118 +172,131 @@ export const privacySections: LegalSection[] = [
   },
 ];
 
-export const termsSections: LegalSection[] = [
-  {
-    id: "sobre",
-    title: "Sobre estes termos",
-    blocks: [
-      "Estes termos explicam as regras para usar o BrotaSites. Ao usar a plataforma, você concorda com eles.",
-      `Responsável pelo serviço: ${PENDING}. Contato: ${CONTACT_EMAIL ?? PENDING}.`,
-    ],
-  },
-  {
-    id: "servico",
-    title: "O serviço",
-    blocks: [
-      "O BrotaSites ajuda você a criar o site do seu negócio em 5 passos. Com as respostas, criamos 3 direções para o visual; você escolhe uma e confere o site pronto antes de publicar.",
-      `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento. O pagamento, com cartão ou Pix, é feito na página da Stripe, que o processa; o pagamento só é considerado feito quando a Stripe confirma.`,
-      `Cada site tem ${limits.freeDirectionRounds} rodadas de direções grátis: a primeira e mais ${freeRedos} refazeres. Depois, você pode pedir mais 1 rodada a cada ${limits.extraRoundWaitMinutes} minutos.`,
-      `Cada conta tem ${limits.openSitesPerAccount} site não pago em andamento por vez. Para criar outro, publique o que está em andamento ou descarte-o.`,
-      `Um site não pago, sem nenhuma ação sua por ${idleDays} dias, é apagado. Avisamos em Meus sites ${warnDays}.`,
-      "O serviço está em desenvolvimento: funções podem mudar, ser incluídas ou retiradas.",
-    ],
-  },
-  {
-    id: "preco",
-    title: "Preço, renovação e reembolso",
-    blocks: [
-      `Texto ${LEGAL_REVIEW_PENDING}.`,
-      {
-        list: [
-          `O pagamento para publicar inclui ${hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites por um tempo que depende do plano: ${adjustmentsList()}. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes. O que cada plano inclui aparece na página inicial e na tela de pagamento.`,
-          `O site passa a ser seu depois de ${pricing.guaranteeDays} dias da confirmação do pagamento, quando termina o prazo para desistir com devolução. Nos planos Completo e Premium, a partir dessa data você pode baixar uma cópia do site pronto e hospedá-la onde quiser; antes dela, a cópia não fica disponível. O plano Essencial não inclui a cópia para baixar.`,
-          `Depois dos ${hostingMonths} meses, manter o site no ar é opcional e custa, por ano, conforme o plano: ${renewalList()}. Se não houver renovação, o site sai do ar; nos planos com cópia, você pode baixá-la antes.`,
-          `Nos planos Completo e Premium, conectar um domínio próprio está incluído e é opcional; o plano Essencial usa o endereço seunegocio.${EXAMPLE_SITES_DOMAIN}. O registro e a renovação do domínio são feitos e pagos por você, direto ao registrador. A BrotaSites não vende nem registra domínios e não responde por domínio vencido nem por falha do registrador; o site continua no endereço seunegocio.${EXAMPLE_SITES_DOMAIN}.`,
-          `Direito de arrependimento: em até ${pricing.guaranteeDays} dias depois da confirmação do pagamento, você pode desistir da compra, sem precisar dizer o motivo, e recebe de volta o valor integral pago, pelo mesmo meio de pagamento (Código de Defesa do Consumidor, art. 49).`,
-          `Como desistir: em Meus sites, na página do site, use “Desistir da compra” (o mesmo lugar onde você comprou), ou escreva para ${CONTACT_EMAIL ?? PENDING}. Confirmamos o recebimento na hora, na própria página, e pedimos a devolução ao banco ou à administradora do cartão logo em seguida. O prazo para o valor aparecer depende do banco ou do cartão.`,
-          `Ao desistir, o site sai do ar e é excluído em ${pricing.guaranteeDays} dias. Como a desistência desfaz a compra dentro da garantia, o site não passa a ser seu e não há cópia para baixar.`,
-          `Depois desse prazo, excluir o site ou parar de usá-lo não gera devolução do valor pago, porque o site já foi criado, publicado e entregue. Isso é informado antes de você confirmar a exclusão.`,
-        ],
-      },
-    ],
-  },
-  {
-    id: "tirar-do-ar",
-    title: "Tirar o site do ar e excluir",
-    blocks: [
-      {
-        list: [
-          "Tirar do ar: em Meus sites, você pode tirar o seu site do ar e recolocá-lo quando quiser. Nada é apagado; quem visitar vê a página “Site fora do ar”.",
-          `Excluir: você pede a exclusão na página do site, digitando o endereço para confirmar. O site sai do ar na hora e é excluído depois de ${limits.deletionWaitDays} dias; até lá, dá para cancelar e, se o site já for seu e o plano incluir a cópia, baixá-la.`,
-          `Ao excluir, apagamos o site, os textos, as fotos, as direções e o histórico dele. Ficam guardados os registros de pagamento e um registro da exclusão (quem pediu e quando), pelos prazos da seção “Por quanto tempo guardamos” da Política de Privacidade.`,
-          `O endereço do site excluído fica reservado para você por ${limits.subdomainHoldDays} dias, para que ninguém se passe pelo seu negócio. Depois disso, outra pessoa pode usá-lo.`,
-          "A nossa equipe pode tirar do ar, suspender ou excluir um site que desrespeite estes termos ou a lei, ou por ordem de autoridade. Quando for possível, avisamos o motivo na página do site.",
-        ],
-      },
-    ],
-  },
-  {
-    id: "conta",
-    title: "Sua conta",
-    blocks: [
-      "Você cria a conta com seu nome, seu e-mail e uma senha, e confirma o e-mail pelo link que enviamos. Depois, entra com o e-mail e a senha. Use um e-mail que seja seu e cuide do acesso a ele e da sua senha, porque quem acessa o e-mail consegue entrar na conta.",
-      "Você pode baixar seus dados e excluir a conta a qualquer momento, na página Conta.",
-    ],
-  },
-  {
-    id: "conteudo",
-    title: "Seu conteúdo",
-    blocks: [
-      "Você é responsável pelas informações, textos e fotos que coloca no site. Ao enviar, você declara que as informações são verdadeiras e que tem o direito de usar as fotos.",
-      "O conteúdo continua sendo seu. Você nos autoriza a guardá-lo, processá-lo e exibi-lo apenas para prestar o serviço: criar as direções, montar o site, guardar o rascunho e publicar o site quando você pedir.",
-      "O BrotaSites não inventa informações sobre o seu negócio. Preços, horários, endereço, contatos e depoimentos vêm só do que você informar.",
-    ],
-  },
-  {
-    id: "proibido",
-    title: "O que não é permitido",
-    blocks: [
-      {
-        list: [
-          "Publicar conteúdo ilegal, enganoso ou que viole direitos de outras pessoas, como fotos e marcas sem autorização.",
-          "Usar o site para aplicar golpes ou enganar consumidores.",
-          "Publicar conteúdo discriminatório, violento ou que incentive o ódio.",
-          "Tentar acessar dados de outras contas ou atrapalhar o funcionamento da plataforma.",
-        ],
-      },
-      "Podemos remover conteúdo ou suspender contas que descumpram estas regras.",
-      `Viu um site feito no BrotaSites que descumpre estas regras? Denuncie por e-mail para ${ABUSE_EMAIL ?? PENDING}, com o endereço do site e o motivo.`,
-    ],
-  },
-  {
-    id: "disponibilidade",
-    title: "Disponibilidade",
-    blocks: [
-      "Trabalhamos para que o BrotaSites funcione sempre, mas, por estar em desenvolvimento, ele pode ficar fora do ar ou apresentar falhas. Recomendamos guardar uma cópia dos textos importantes.",
-    ],
-  },
-  {
-    id: "encerramento",
-    title: "Encerramento",
-    blocks: [
-      "Você pode parar de usar o BrotaSites quando quiser e pedir a exclusão da sua conta. A exclusão também retira do ar os sites publicados pela conta. A devolução do valor pago segue a seção “Preço, renovação e reembolso”.",
-    ],
-  },
-  {
-    id: "responsabilidade",
-    title: "Responsabilidade",
-    blocks: [
-      "Respondemos pelo serviço na forma da lei. Nada nestes termos limita os direitos garantidos pelo Código de Defesa do Consumidor.",
-    ],
-  },
-  {
-    id: "lei",
-    title: "Lei aplicável",
-    blocks: ["Estes termos seguem as leis do Brasil."],
-  },
-];
+/**
+ * The terms, with the domain text that depends on what is on now: `domainAutomated` says whether
+ * BrotaSites registers the plans' `.com` itself (lib/domains/automated.ts), like the FAQ.
+ */
+export function termsSectionsFor(domainAutomated: boolean): LegalSection[] {
+  return [
+    {
+      id: "sobre",
+      title: "Sobre estes termos",
+      blocks: [
+        "Estes termos explicam as regras para usar o BrotaSites. Ao usar a plataforma, você concorda com eles.",
+        `Responsável pelo serviço: ${PENDING}. Contato: ${CONTACT_EMAIL ?? PENDING}.`,
+      ],
+    },
+    {
+      id: "servico",
+      title: "O serviço",
+      blocks: [
+        "O BrotaSites ajuda você a criar o site do seu negócio em 5 passos. Com as respostas, criamos 3 direções para o visual; você escolhe uma e confere o site pronto antes de publicar.",
+        `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento. O pagamento, com cartão ou Pix, é feito na página da Stripe, que o processa; o pagamento só é considerado feito quando a Stripe confirma.`,
+        `Cada site tem ${limits.freeDirectionRounds} rodadas de direções grátis: a primeira e mais ${freeRedos} refazeres. Depois, você pode pedir mais 1 rodada a cada ${limits.extraRoundWaitMinutes} minutos.`,
+        `Cada conta tem ${limits.openSitesPerAccount} site não pago em andamento por vez. Para criar outro, publique o que está em andamento ou descarte-o.`,
+        `Um site não pago, sem nenhuma ação sua por ${idleDays} dias, é apagado. Avisamos em Meus sites ${warnDays}.`,
+        "O serviço está em desenvolvimento: funções podem mudar, ser incluídas ou retiradas.",
+      ],
+    },
+    {
+      id: "preco",
+      title: "Preço, renovação e reembolso",
+      blocks: [
+        `Texto ${LEGAL_REVIEW_PENDING}.`,
+        {
+          list: [
+            `O pagamento para publicar inclui ${hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites por um tempo que depende do plano: ${adjustmentsList()}. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes. O que cada plano inclui aparece na página inicial e na tela de pagamento.`,
+            `O site passa a ser seu depois de ${pricing.guaranteeDays} dias da confirmação do pagamento, quando termina o prazo para desistir com devolução. Nos planos Completo e Premium, a partir dessa data você pode baixar uma cópia do site pronto e hospedá-la onde quiser; antes dela, a cópia não fica disponível. O plano Essencial não inclui a cópia para baixar.`,
+            `Depois dos ${hostingMonths} meses, manter o site no ar é opcional e custa, por ano, conforme o plano: ${renewalList()}. A renovação é um pagamento único por ano, feito na página do site em Meus sites; não é assinatura nem cobrança automática. Ela pode ser paga a partir de ${limits.renewal.opensDaysBefore} dias antes do fim da hospedagem, e cada renovação soma ${limits.renewal.months} meses a partir desse fim, sem perder dias.`,
+            `Se não houver renovação, o site entra numa carência de ${limits.renewal.graceDays} dias: continua no ar, com aviso em Meus sites, e, nos planos com cópia, você pode baixá-la. Depois, o site sai do ar; nada é apagado por isso.`,
+            domainAutomated
+              ? `Nos planos Completo e Premium, um domínio ${offeredEndingsText()} está incluído e é opcional; o plano Essencial usa o endereço seunegocio.${EXAMPLE_SITES_DOMAIN}. O domínio é registrado em nome do BrotaSites depois dos ${pricing.guaranteeDays} dias de garantia, e o BrotaSites cuida da renovação, do endereço e do HTTPS enquanto a hospedagem do site estiver paga. Se quiser levá-lo para outro lugar, é só pedir. Você também pode conectar um domínio que já tem; esse é registrado e renovado por você, direto ao registrador.`
+              : `Nos planos Completo e Premium, conectar um domínio próprio está incluído e é opcional; o plano Essencial usa o endereço seunegocio.${EXAMPLE_SITES_DOMAIN}. O registro e a renovação do domínio são feitos e pagos por você, direto ao registrador. A BrotaSites não vende nem registra domínios e não responde por domínio vencido nem por falha do registrador; o site continua no endereço seunegocio.${EXAMPLE_SITES_DOMAIN}.`,
+            `Direito de arrependimento: em até ${pricing.guaranteeDays} dias depois da confirmação do pagamento, você pode desistir da compra, sem precisar dizer o motivo, e recebe de volta o valor integral pago, pelo mesmo meio de pagamento (Código de Defesa do Consumidor, art. 49).`,
+            `Como desistir: em Meus sites, na página do site, use “Desistir da compra” (o mesmo lugar onde você comprou), ou escreva para ${CONTACT_EMAIL ?? PENDING}. Confirmamos o recebimento na hora, na própria página, e pedimos a devolução ao banco ou à administradora do cartão logo em seguida. O prazo para o valor aparecer depende do banco ou do cartão.`,
+            `Ao desistir, o site sai do ar e é excluído em ${pricing.guaranteeDays} dias. Como a desistência desfaz a compra dentro da garantia, o site não passa a ser seu e não há cópia para baixar.`,
+            `Renovação: em até ${pricing.guaranteeDays} dias depois de pagar uma renovação, você também pode desistir dela e receber o valor integral de volta. Escreva para ${CONTACT_EMAIL ?? PENDING}; a devolução é feita pela Stripe. A hospedagem volta a terminar na data paga antes dessa renovação. Se o domínio do plano já tiver sido renovado nesse período, o domínio já renovado no registrador não volta.`,
+            `Depois desse prazo, excluir o site ou parar de usá-lo não gera devolução do valor pago, porque o site já foi criado, publicado e entregue. Isso é informado antes de você confirmar a exclusão.`,
+          ],
+        },
+      ],
+    },
+    {
+      id: "tirar-do-ar",
+      title: "Tirar o site do ar e excluir",
+      blocks: [
+        {
+          list: [
+            "Tirar do ar: em Meus sites, você pode tirar o seu site do ar e recolocá-lo quando quiser. Nada é apagado; quem visitar vê a página “Site fora do ar”.",
+            `Excluir: você pede a exclusão na página do site, digitando o endereço para confirmar. O site sai do ar na hora e é excluído depois de ${limits.deletionWaitDays} dias; até lá, dá para cancelar e, se o site já for seu e o plano incluir a cópia, baixá-la.`,
+            `Ao excluir, apagamos o site, os textos, as fotos, as direções e o histórico dele. Ficam guardados os registros de pagamento e um registro da exclusão (quem pediu e quando), pelos prazos da seção “Por quanto tempo guardamos” da Política de Privacidade.`,
+            `O endereço do site excluído fica reservado para você por ${limits.subdomainHoldDays} dias, para que ninguém se passe pelo seu negócio. Depois disso, outra pessoa pode usá-lo.`,
+            "A nossa equipe pode tirar do ar, suspender ou excluir um site que desrespeite estes termos ou a lei, ou por ordem de autoridade. Quando for possível, avisamos o motivo na página do site.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "conta",
+      title: "Sua conta",
+      blocks: [
+        "Você cria a conta com seu nome, seu e-mail e uma senha, e confirma o e-mail pelo link que enviamos. Depois, entra com o e-mail e a senha. Use um e-mail que seja seu e cuide do acesso a ele e da sua senha, porque quem acessa o e-mail consegue entrar na conta.",
+        "Você pode baixar seus dados e excluir a conta a qualquer momento, na página Conta.",
+      ],
+    },
+    {
+      id: "conteudo",
+      title: "Seu conteúdo",
+      blocks: [
+        "Você é responsável pelas informações, textos e fotos que coloca no site. Ao enviar, você declara que as informações são verdadeiras e que tem o direito de usar as fotos.",
+        "O conteúdo continua sendo seu. Você nos autoriza a guardá-lo, processá-lo e exibi-lo apenas para prestar o serviço: criar as direções, montar o site, guardar o rascunho e publicar o site quando você pedir.",
+        "O BrotaSites não inventa informações sobre o seu negócio. Preços, horários, endereço, contatos e depoimentos vêm só do que você informar.",
+      ],
+    },
+    {
+      id: "proibido",
+      title: "O que não é permitido",
+      blocks: [
+        {
+          list: [
+            "Publicar conteúdo ilegal, enganoso ou que viole direitos de outras pessoas, como fotos e marcas sem autorização.",
+            "Usar o site para aplicar golpes ou enganar consumidores.",
+            "Publicar conteúdo discriminatório, violento ou que incentive o ódio.",
+            "Tentar acessar dados de outras contas ou atrapalhar o funcionamento da plataforma.",
+          ],
+        },
+        "Podemos remover conteúdo ou suspender contas que descumpram estas regras.",
+        `Viu um site feito no BrotaSites que descumpre estas regras? Denuncie por e-mail para ${ABUSE_EMAIL ?? PENDING}, com o endereço do site e o motivo.`,
+      ],
+    },
+    {
+      id: "disponibilidade",
+      title: "Disponibilidade",
+      blocks: [
+        "Trabalhamos para que o BrotaSites funcione sempre, mas, por estar em desenvolvimento, ele pode ficar fora do ar ou apresentar falhas. Recomendamos guardar uma cópia dos textos importantes.",
+      ],
+    },
+    {
+      id: "encerramento",
+      title: "Encerramento",
+      blocks: [
+        "Você pode parar de usar o BrotaSites quando quiser e pedir a exclusão da sua conta. A exclusão também retira do ar os sites publicados pela conta. A devolução do valor pago segue a seção “Preço, renovação e reembolso”.",
+      ],
+    },
+    {
+      id: "responsabilidade",
+      title: "Responsabilidade",
+      blocks: [
+        "Respondemos pelo serviço na forma da lei. Nada nestes termos limita os direitos garantidos pelo Código de Defesa do Consumidor.",
+      ],
+    },
+    {
+      id: "lei",
+      title: "Lei aplicável",
+      blocks: ["Estes termos seguem as leis do Brasil."],
+    },
+  ];
+}
+
+/** The terms as they read with the managed domain off (the default). */
+export const termsSections = termsSectionsFor(false);

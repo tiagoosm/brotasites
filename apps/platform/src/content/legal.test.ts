@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { limits } from "@/config/limits";
+import { pricing } from "@/config/pricing";
+import { type LegalBlock, termsSections, termsSectionsFor } from "./legal";
+
+function priceTexts(domainAutomated: boolean): string {
+  const section = termsSectionsFor(domainAutomated).find((item) => item.id === "preco");
+  if (!section) throw new Error("no preco section");
+  return section.blocks
+    .flatMap((block: LegalBlock) => (typeof block === "string" ? [block] : block.list))
+    .join("\n");
+}
+
+describe("terms (E54)", () => {
+  it("describes the renewal as a yearly one-time payment with its window and grace", () => {
+    const text = priceTexts(false);
+    expect(text).toContain("pagamento único por ano");
+    expect(text).toContain("não é assinatura");
+    expect(text).toContain(`${limits.renewal.opensDaysBefore} dias antes do fim`);
+    expect(text).toContain(`carência de ${limits.renewal.graceDays} dias`);
+    expect(text).not.toContain("Se não houver renovação, o site sai do ar;");
+  });
+
+  it("gives the guarantee on a renewal too, and says a renewed domain is not undone", () => {
+    const text = priceTexts(true);
+    expect(text).toContain(`em até ${pricing.guaranteeDays} dias depois de pagar uma renovação`);
+    expect(text).toContain("o domínio já renovado no registrador não volta");
+  });
+
+  it("with the managed domain on, says BrotaSites registers it in its name after the guarantee", () => {
+    const text = priceTexts(true);
+    expect(text).toContain("registrado em nome do BrotaSites");
+    expect(text).toContain(`depois dos ${pricing.guaranteeDays} dias de garantia`);
+    expect(text).not.toContain("não vende nem registra");
+  });
+
+  it("with the managed domain off, keeps the client's own domain at their registrar", () => {
+    const text = priceTexts(false);
+    expect(text).toContain("direto ao registrador");
+    expect(text).not.toContain("registrado em nome do BrotaSites");
+  });
+
+  it("keeps termsSections as the text with the managed domain off", () => {
+    expect(termsSections).toEqual(termsSectionsFor(false));
+  });
+});
+
+describe("FAQ (E54)", () => {
+  it("says a site without renewal stays online through the grace before it goes offline", async () => {
+    const { faqGroupsFor } = await import("./faq");
+    const text = faqGroupsFor(false)
+      .flatMap((group) => group.items.map((item) => item.answer))
+      .join("\n");
+    expect(text).toContain(`fica ${limits.renewal.graceDays} dias em carência, ainda no ar`);
+  });
+});
