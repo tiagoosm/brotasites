@@ -35,7 +35,7 @@ interface Read<T> {
 
 export interface TrendSources {
   /** Real Stripe payments paid in the window (a refunded one was paid too). */
-  payments(since: string): Promise<Read<{ at: string; cents: number }>>;
+  payments(since: string): Promise<Read<{ at: string; cents: number; purpose?: string }>>;
   /** Refunds of real Stripe payments, by the day they were made. */
   refunds(since: string): Promise<Read<{ at: string; cents: number }>>;
   aiSpend(firstDay: string): Promise<Read<{ day: string; usd: number }>>;
@@ -188,6 +188,16 @@ export async function loadTrends(
             revenueRows.map((row) => row.net / 100),
             revenueTruncated,
           ),
+          // E54: the yearly renewals, part of the gross above.
+          renewals: series(
+            sumBy(
+              list,
+              (payments?.rows ?? [])
+                .filter((row) => row.purpose === "renewal")
+                .map((row) => ({ day: spDay(row.at), value: row.cents })),
+            ).map((cents) => (cents ?? 0) / 100),
+            revenueTruncated,
+          ),
         }
       : null,
     costUsd: costUnread ? unknown(list) : series(costValues, costTruncated),
@@ -307,7 +317,7 @@ export function supabaseTrendSources(db: SupabaseClient): TrendSources {
         (from, to) =>
           db
             .from("payments")
-            .select("id, amount_cents, paid_at")
+            .select("id, amount_cents, paid_at, purpose")
             .eq("provider", "stripe")
             .eq("livemode", true)
             .in("status", ["paid", "refunded"])
@@ -315,7 +325,11 @@ export function supabaseTrendSources(db: SupabaseClient): TrendSources {
             .order("id")
             .range(from, to),
         "payments",
-        (row: Row) => ({ at: String(row.paid_at), cents: Number(row.amount_cents) }),
+        (row: Row) => ({
+          at: String(row.paid_at),
+          cents: Number(row.amount_cents),
+          purpose: String(row.purpose),
+        }),
       ),
     refunds: (since) =>
       mapped(

@@ -9,7 +9,12 @@ const at = (days: number) => new Date(new Date(end).getTime() + days * DAY);
 
 describe("renewalWindow", () => {
   it("reads its days from config/limits.ts", () => {
-    expect(limits.renewal).toEqual({ months: 12, opensDaysBefore: 60, graceDays: 30 });
+    expect(limits.renewal).toEqual({
+      months: 12,
+      opensDaysBefore: 60,
+      graceDays: 30,
+      noticeDays: [60, 30, 7],
+    });
   });
 
   it("opens 60 days before the end and covers 12 months from the end, not from today", () => {

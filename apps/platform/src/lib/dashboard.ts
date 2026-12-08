@@ -143,8 +143,10 @@ export function siteAction(site: DashboardSite): { label: string; href: string }
       return { label: "Escolher direção", href: siteHref(site.id) };
     case "awaiting_approval":
       return { label: "Publicar", href: `${siteHref(site.id)}/publicar` };
-    case "live":
     case "grace":
+      // E54: the hosting ended; renewing keeps the site online.
+      return { label: "Renovar", href: `${siteHref(site.id)}#renovacao` };
+    case "live":
       // E50: the copy only once the site is the client's, in a plan with a copy.
       return ownership(site.plan, site.paidAt).kind === "ready"
         ? { label: "Baixar o site", href: `${siteHref(site.id)}#baixar` }
@@ -350,7 +352,12 @@ export type NoticeKind =
   // E53 PR 4
   | "team_payment_refunded"
   | "team_payment_disputed"
-  | "team_dispute_closed";
+  | "team_dispute_closed"
+  // E54
+  | "renewal_due"
+  | "site_in_grace"
+  | "site_offline_unpaid"
+  | "site_renewed";
 
 export interface Notice {
   id: string;
@@ -400,6 +407,14 @@ const noticeTexts: Record<NoticeKind, (site: string, daysLeft?: number | null) =
     `Equipe: o pagamento de ${site} foi reembolsado no painel da Stripe. O site segue como estava.`,
   team_payment_disputed: (site) => `Equipe: o pagamento de ${site} foi contestado na Stripe.`,
   team_dispute_closed: (site) => `Equipe: a contestação do pagamento de ${site} terminou.`,
+  // E54: the yearly renewal, on the dashboard only (no email, owner's rule of 2026-12-01).
+  renewal_due: (site, daysLeft) =>
+    `A hospedagem de ${site} termina ${(daysLeft ?? 0) <= 1 ? "amanhã" : `em ${daysLeft} dias`}. Renove para o site continuar no ar.`,
+  site_in_grace: (site) =>
+    `A hospedagem de ${site} terminou. O site fica no ar por mais ${limits.renewal.graceDays} dias para você renovar ou baixar uma cópia.`,
+  site_offline_unpaid: (site) =>
+    `${site} saiu do ar porque a hospedagem não foi renovada. Veja na página do site o que ainda dá para fazer.`,
+  site_renewed: (site) => `A renovação de ${site} foi confirmada. O site está no ar.`,
 };
 
 /** The pt-BR sentence of a notice; the site's name is plain text (rendered escaped). */
@@ -418,6 +433,12 @@ export function noticeHref(notice: Pick<Notice, "kind" | "siteId">): string {
     ["domain_active", "domain_failed", "domain_renewal_due", "domain_expired"].includes(notice.kind)
   ) {
     return `${siteHref(notice.siteId)}#dominio`;
+  }
+  if (
+    notice.siteId &&
+    ["renewal_due", "site_in_grace", "site_offline_unpaid", "site_renewed"].includes(notice.kind)
+  ) {
+    return `${siteHref(notice.siteId)}#renovacao`;
   }
   return notice.siteId ? siteHref(notice.siteId) : "/meus-sites";
 }

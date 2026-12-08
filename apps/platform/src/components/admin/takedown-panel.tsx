@@ -366,7 +366,7 @@ function State({ site }: { site: TakedownSite }) {
       site.offline_by === "owner"
         ? "Fora do ar pelo cliente."
         : site.offline_by === "system"
-          ? "Fora do ar pela rotina diária."
+          ? "Fora do ar pela rotina diária: a hospedagem não foi renovada a tempo."
           : "Fora do ar pela equipe.",
     );
     if (site.offline_public_reason) lines.push(`O cliente vê: “${site.offline_public_reason}”.`);

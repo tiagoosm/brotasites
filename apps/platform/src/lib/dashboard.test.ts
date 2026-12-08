@@ -168,6 +168,11 @@ describe("site cards", () => {
     expect(siteAction(site({ status: "live", plan: "essencial", paidAt: longAgo })).label).toBe(
       "Abrir",
     );
+    // E54: in grace the client's move is to renew, on the site's page.
+    expect(siteAction(site({ status: "grace", plan: "completo", paidAt: longAgo }))).toEqual({
+      label: "Renovar",
+      href: "/meus-sites/7d1c1a52-2f0e-4c39-9a35-6b1f4a8e2c10#renovacao",
+    });
     expect(siteAction(site({ status: "building" })).label).toBe("Abrir");
     // A draft saved by the former 7-step form: the old slugs are ignored, nothing breaks.
     expect(
@@ -240,5 +245,33 @@ describe("domain notices (E25)", () => {
     );
     expect(noticeHref({ kind: "domain_failed", siteId: "s1" })).toBe("/meus-sites/s1#dominio");
     expect(noticeHref({ kind: "site_published", siteId: "s1" })).toBe("/meus-sites/s1");
+  });
+});
+
+describe("renewal notices (E54)", () => {
+  it("say what changes for the site and what to do, and lead to the renewal block", () => {
+    expect(noticeText("renewal_due", "Padaria do Zé", 30)).toBe(
+      "A hospedagem de Padaria do Zé termina em 30 dias. Renove para o site continuar no ar.",
+    );
+    expect(noticeText("renewal_due", "Padaria do Zé", 1)).toBe(
+      "A hospedagem de Padaria do Zé termina amanhã. Renove para o site continuar no ar.",
+    );
+    expect(noticeText("site_in_grace", "Padaria do Zé")).toBe(
+      "A hospedagem de Padaria do Zé terminou. O site fica no ar por mais 30 dias para você renovar ou baixar uma cópia.",
+    );
+    expect(noticeText("site_offline_unpaid", "Padaria do Zé")).toBe(
+      "Padaria do Zé saiu do ar porque a hospedagem não foi renovada. Veja na página do site o que ainda dá para fazer.",
+    );
+    expect(noticeText("site_renewed", "Padaria do Zé")).toBe(
+      "A renovação de Padaria do Zé foi confirmada. O site está no ar.",
+    );
+    for (const kind of [
+      "renewal_due",
+      "site_in_grace",
+      "site_offline_unpaid",
+      "site_renewed",
+    ] as const) {
+      expect(noticeHref({ kind, siteId: "s1" })).toBe("/meus-sites/s1#renovacao");
+    }
   });
 });

@@ -203,6 +203,9 @@ export interface FakeState {
   paymentRow?: Record<string, unknown>;
   /** E53: what /api/payments/<id>/checkout and /pix answer (the address to go to). */
   checkoutUrl?: string;
+  /** E54: what GET /api/sites/:id/renewal answers, and the renewal checkout's address. */
+  renewal?: Record<string, unknown>;
+  renewalCheckoutUrl?: string;
   pixUrl?: string;
   /** E50: the plans sent to /approve, in order. */
   approvedPlans?: string[];
@@ -667,6 +670,16 @@ export async function fakeSupabase(
           url: `https://previa.sites.localhost/_export/${state.site?.subdomain}?exp=1&sig=ab`,
         }),
       );
+    }
+    if (url.pathname.endsWith("/renewal/checkout") && route.request().method() === "POST") {
+      return state.renewalCheckoutUrl
+        ? route.fulfill(json({ url: state.renewalCheckoutUrl }))
+        : route.fulfill(json({ error: "Este site não pode ser renovado agora." }, 409));
+    }
+    if (url.pathname.endsWith("/renewal")) {
+      return state.renewal
+        ? route.fulfill(json(state.renewal))
+        : route.fulfill(json({ error: "Site não encontrado." }, 404));
     }
     if (url.pathname.startsWith("/api/payments/") && url.pathname.endsWith("/checkout")) {
       return state.checkoutUrl
