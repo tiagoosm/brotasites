@@ -237,7 +237,13 @@ export interface TrendsAnswer {
   period: TrendPeriod;
   buckets: Bucket[];
   /** Null until real payments exist (revenue then reads "Sem dados ainda"). */
-  revenue: { gross: TrendSeries; refunds: TrendSeries; net: TrendSeries } | null;
+  /** E54: `renewals` is the part of `gross` that came from yearly renewals. */
+  revenue: {
+    gross: TrendSeries;
+    refunds: TrendSeries;
+    net: TrendSeries;
+    renewals: TrendSeries;
+  } | null;
   costUsd: TrendSeries;
   costBrl: TrendSeries;
   aiUsd: TrendSeries;

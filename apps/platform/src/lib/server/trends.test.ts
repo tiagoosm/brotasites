@@ -84,6 +84,24 @@ describe("loadTrends", () => {
     expect(answer.marginPerSite?.values[29]).toBe(292);
   });
 
+  it("shows the renewals inside the revenue (E54)", async () => {
+    const answer = await load(
+      {
+        payments: async () => ({
+          rows: [
+            { at: "2026-12-04T15:00:00Z", cents: 29700, purpose: "publish" },
+            { at: "2026-12-04T16:00:00Z", cents: 14900, purpose: "renewal" },
+          ],
+          truncated: false,
+        }),
+      },
+      LIVE,
+    );
+    expect(answer.revenue?.gross.values[29]).toBe(446);
+    expect(answer.revenue?.renewals.values[29]).toBe(149);
+    expect(answer.revenue?.renewals.values[28]).toBe(0);
+  });
+
   it("counts the funnel and the quality numbers per bucket", async () => {
     const answer = await load();
     expect(answer.created.values[29]).toBe(1);

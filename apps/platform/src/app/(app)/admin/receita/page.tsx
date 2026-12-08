@@ -131,6 +131,16 @@ export default function RevenuePage() {
             />
             {data.revenue && (
               <TrendCard
+                id="renovacoes"
+                title="Renovações (R$)"
+                series={data.revenue.renewals}
+                format={formats.brl}
+                data={data}
+                note="Parte da receita bruta que veio das renovações anuais."
+              />
+            )}
+            {data.revenue && (
+              <TrendCard
                 id="reembolsos"
                 title="Reembolsos (R$)"
                 series={data.revenue.refunds}
