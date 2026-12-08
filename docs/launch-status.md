@@ -224,6 +224,20 @@ Run it in **test mode** once steps (a) to (c) of "Payments with Stripe" (`docs/o
 
 **Result:** not run yet (2026-12-06). It needs the owner's Stripe test keys and the webhook endpoint (steps (a) and (b)); Claude's session cannot reach Stripe's pages through its network proxy. The same flows run on every pull request with Stripe-shaped fixtures and a fake Stripe in Playwright (`apps/platform/e2e/payment*.spec.ts`, `admin-takedown.spec.ts`). When run, write here the date, the mode, and each step as passed or failed.
 
+## Launch readiness audit (2026-12-08)
+
+Read-only end-to-end check of payments and domains by Claude Code, at the owner's request, after Stripe live mode was turned on. The real payment and refund test (above) is still postponed.
+
+**Payments: ready, not yet proven with real money.**
+- Vercel Production has `PAYMENTS_MODE`, `STRIPE_LIVE=on`, a restricted live key and the live webhook secret (names and dates checked, values never read). An unsigned POST to `/api/payments/stripe/webhook` answers 400, so the live key is accepted.
+- All migrations are applied in production, including the Stripe ones. CI is green on `main`. Supabase security advisors: no errors; 24 service-only tables with RLS and no policies (by design); leaked password protection is off (Auth settings; may need a paid plan, to verify).
+- Owner checks still open: card and Pix on in live mode; payout bank and schedule; two-step verification on the Stripe account; the restricted key can read Balance transactions (the webhook expands `balance_transaction`); Vercel Pro before charging (Hobby is non-commercial); legal review (`legalReviewed: false`); NFS-e with the accountant; the team's two-step verification; `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev for the daily Stripe reconciliation.
+
+**Domains: ready for connecting the client's own domain (E25).**
+- Found `DOMAINS_REGISTRAR_MODE=sandbox` in production while real payments were on: a paying client would have been offered a registration that stops at "registered" at Cloudflare's test mirror. Set to `off` and redeployed the same day (owner-steps 9b).
+- Cloudflare: zone `brotasites.com` active, proxied `A *` and `A @`, Worker routes on `brotasites.com/*` and `*.brotasites.com/*`, SaaS fallback origin `clientes.brotasites.com` active, no custom hostnames yet. The registrar list holds only `brotasites.com`. Not tested with a real client domain yet.
+- Automated registration (`live`) stays off until the owner's explicit OK; before it: `DOMAINS_HOSTING=cloudflare`, the zone limit, a scheduler more frequent than daily and a renewal payment flow (none yet).
+
 ## Turnstile on the account pages (E44, 2026-11-17)
 
 - **What happened:** on `/entrar` the owner got "Confirme que você não é um robô e tente de novo." and no check showed. The widget runs in "interaction-only" (invisible), and when it failed (script blocked, domain not in the widget's hostnames, wrong site key) the page hid it and sent the form without a token. "Reenviar e-mail de confirmação" never sent a token at all, so it always failed with Turnstile on.
