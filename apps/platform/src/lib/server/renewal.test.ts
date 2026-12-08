@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { openRenewal, type RenewalDeps, renewalErrors } from "./renewal";
+import { openRenewal, type RenewalDeps, renewalErrors, renewalStatus } from "./renewal";
 
 const siteId = "22222222-2222-4222-8222-222222222222";
 const owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -120,6 +120,62 @@ describe("openRenewal", () => {
       }),
     });
     expect(await openRenewal(d, { siteId, userId: owner, now: inWindow })).toEqual({
+      ok: false,
+      status: 503,
+      error: renewalErrors.unavailable,
+    });
+  });
+});
+
+describe("renewalStatus", () => {
+  it("answers the window, the end of hosting and the plan's price, for the owner only", async () => {
+    const d = deps();
+    expect(await renewalStatus(d, { siteId, userId: owner, now: inWindow })).toEqual({
+      ok: true,
+      status: {
+        state: "open",
+        coveredUntil: end,
+        coversFrom: end,
+        coversUntil: "2028-01-10T12:00:00.000Z",
+        graceEndsAt: "2027-02-09T12:00:00.000Z",
+        priceCents: 14900,
+        planName: "Completo",
+      },
+    });
+    expect(await renewalStatus(d, { siteId, userId: "someone-else", now: inWindow })).toEqual({
+      ok: false,
+      status: 404,
+      error: renewalErrors.notFound,
+    });
+  });
+
+  it("says when the renewal opens, and when the time to renew is over", async () => {
+    const d = deps();
+    const early = await renewalStatus(d, {
+      siteId,
+      userId: owner,
+      now: new Date("2026-06-01T00:00:00Z"),
+    });
+    expect(early.ok && early.status).toMatchObject({
+      state: "too_early",
+      opensAt: "2026-11-11T12:00:00.000Z",
+      coveredUntil: end,
+    });
+    const late = await renewalStatus(d, {
+      siteId,
+      userId: owner,
+      now: new Date("2027-03-01T00:00:00Z"),
+    });
+    expect(late.ok && late.status).toMatchObject({ state: "too_late", coveredUntil: end });
+  });
+
+  it("never passes a database error on", async () => {
+    const d = deps({
+      loadSite: vi.fn(async () => {
+        throw new Error("relation payments secret");
+      }),
+    });
+    expect(await renewalStatus(d, { siteId, userId: owner, now: inWindow })).toEqual({
       ok: false,
       status: 503,
       error: renewalErrors.unavailable,

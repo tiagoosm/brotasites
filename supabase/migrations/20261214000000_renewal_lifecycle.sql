@@ -118,7 +118,7 @@ begin
             offline_public_reason = null
         where id = site.id;
       perform private.add_event(site.id, 'offline_unpaid',
-        'O site saiu do ar porque a hospedagem não foi renovada. Renove para ele voltar.');
+        'O site saiu do ar porque a hospedagem não foi renovada no prazo.');
       perform private.notify(site.owner_id, site.id, 'site_offline_unpaid');
       return jsonb_build_object('action', 'offline', 'status', 'offline');
     end if;

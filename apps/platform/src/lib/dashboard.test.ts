@@ -168,6 +168,11 @@ describe("site cards", () => {
     expect(siteAction(site({ status: "live", plan: "essencial", paidAt: longAgo })).label).toBe(
       "Abrir",
     );
+    // E54: in grace the client's move is to renew, on the site's page.
+    expect(siteAction(site({ status: "grace", plan: "completo", paidAt: longAgo }))).toEqual({
+      label: "Renovar",
+      href: "/meus-sites/7d1c1a52-2f0e-4c39-9a35-6b1f4a8e2c10#renovacao",
+    });
     expect(siteAction(site({ status: "building" })).label).toBe("Abrir");
     // A draft saved by the former 7-step form: the old slugs are ignored, nothing breaks.
     expect(
@@ -255,7 +260,7 @@ describe("renewal notices (E54)", () => {
       "A hospedagem de Padaria do Zé terminou. O site fica no ar por mais 30 dias para você renovar ou baixar uma cópia.",
     );
     expect(noticeText("site_offline_unpaid", "Padaria do Zé")).toBe(
-      "Padaria do Zé saiu do ar porque a hospedagem não foi renovada. Renove para ele voltar.",
+      "Padaria do Zé saiu do ar porque a hospedagem não foi renovada. Veja na página do site o que ainda dá para fazer.",
     );
     expect(noticeText("site_renewed", "Padaria do Zé")).toBe(
       "A renovação de Padaria do Zé foi confirmada. O site está no ar.",

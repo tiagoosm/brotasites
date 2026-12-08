@@ -143,8 +143,10 @@ export function siteAction(site: DashboardSite): { label: string; href: string }
       return { label: "Escolher direção", href: siteHref(site.id) };
     case "awaiting_approval":
       return { label: "Publicar", href: `${siteHref(site.id)}/publicar` };
-    case "live":
     case "grace":
+      // E54: the hosting ended; renewing keeps the site online.
+      return { label: "Renovar", href: `${siteHref(site.id)}#renovacao` };
+    case "live":
       // E50: the copy only once the site is the client's, in a plan with a copy.
       return ownership(site.plan, site.paidAt).kind === "ready"
         ? { label: "Baixar o site", href: `${siteHref(site.id)}#baixar` }
@@ -411,7 +413,7 @@ const noticeTexts: Record<NoticeKind, (site: string, daysLeft?: number | null) =
   site_in_grace: (site) =>
     `A hospedagem de ${site} terminou. O site fica no ar por mais ${limits.renewal.graceDays} dias para você renovar ou baixar uma cópia.`,
   site_offline_unpaid: (site) =>
-    `${site} saiu do ar porque a hospedagem não foi renovada. Renove para ele voltar.`,
+    `${site} saiu do ar porque a hospedagem não foi renovada. Veja na página do site o que ainda dá para fazer.`,
   site_renewed: (site) => `A renovação de ${site} foi confirmada. O site está no ar.`,
 };
 

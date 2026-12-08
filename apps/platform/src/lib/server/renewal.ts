@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { limits } from "@/config/limits";
 import { isPlanId, type PlanId, planOf } from "@/config/pricing";
 import { renewalWindow } from "@/lib/renewal";
+import type { RenewalStatus } from "@/lib/renewal-view";
 import { readSiteTerms, type SiteTerms } from "@/lib/server/domain-orders";
 import type { CheckoutResult } from "@/lib/server/stripe";
 
@@ -88,6 +89,30 @@ export async function openRenewal(
     return await deps.checkout(opened.paymentId);
   } catch {
     // The database's message can name tables or data: never passed on.
+    return { ok: false, status: 503, error: renewalErrors.unavailable };
+  }
+}
+
+export async function renewalStatus(
+  deps: Pick<RenewalDeps, "loadSite">,
+  input: { siteId: string; userId: string; now: Date },
+): Promise<{ ok: true; status: RenewalStatus } | { ok: false; status: number; error: string }> {
+  try {
+    const site = await deps.loadSite(input.siteId);
+    if (!site || site.ownerId !== input.userId) {
+      return { ok: false, status: 404, error: renewalErrors.notFound };
+    }
+    const plan = planOf(site.plan);
+    return {
+      ok: true,
+      status: {
+        ...renewalWindow(site.terms, input.now),
+        coveredUntil: site.terms.coveredUntil,
+        priceCents: plan.renewalPerYear * 100,
+        planName: plan.name,
+      },
+    };
+  } catch {
     return { ok: false, status: 503, error: renewalErrors.unavailable };
   }
 }

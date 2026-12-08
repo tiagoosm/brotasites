@@ -1,0 +1,146 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { type RenewalStatus, renewalReturn, renewalView } from "@/lib/renewal-view";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+
+// The site page's "Hospedagem" block (E54): until when the site is paid, when the yearly renewal
+// opens, the button to pay it on Stripe's page, the grace period and its end. The words come from
+// lib/renewal-view.ts; the window and the price from the server.
+
+const POLL_MS = 4000;
+const POLL_LIMIT = 30;
+
+export function RenewalSection({
+  siteId,
+  siteStatus,
+  onRenewed,
+}: {
+  siteId: string;
+  siteStatus: string;
+  /** Called once a renewal is confirmed, so the page reloads the site's status. */
+  onRenewed: () => void;
+}) {
+  const params = useSearchParams();
+  const volta = params.get("volta");
+  const paymentId = params.get("p");
+  const [status, setStatus] = useState<RenewalStatus | null>(null);
+  const [payment, setPayment] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const response = await fetch(`/api/sites/${siteId}/renewal`, { cache: "no-store" });
+    if (response.ok) setStatus((await response.json()) as RenewalStatus);
+  }, [siteId]);
+
+  useEffect(() => {
+    void load().catch(() => {});
+  }, [load]);
+
+  // Back from Stripe: read the renewal's own row until the webhook confirms it (a Pix can take
+  // a few minutes), then refresh the block and the page once.
+  useEffect(() => {
+    if (volta !== "ok" || !paymentId || !/^[0-9a-f-]{36}$/i.test(paymentId)) return;
+    const supabase = getBrowserSupabase();
+    if (!supabase) return;
+    let reads = 0;
+    let stopped = false;
+    const read = async () => {
+      const { data } = await supabase
+        .from("payments")
+        .select("status")
+        .eq("id", paymentId)
+        .eq("site_id", siteId)
+        .eq("purpose", "renewal")
+        .maybeSingle();
+      if (stopped) return;
+      const current = (data as { status: string } | null)?.status ?? null;
+      setPayment(current);
+      if (current === "paid") {
+        stopped = true;
+        await load().catch(() => {});
+        onRenewed();
+      } else if (current !== "pending" || ++reads >= POLL_LIMIT) {
+        stopped = true;
+      }
+    };
+    void read();
+    const timer = setInterval(() => {
+      if (stopped) clearInterval(timer);
+      else void read();
+    }, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [volta, paymentId, siteId, load, onRenewed]);
+
+  async function renew() {
+    setOpening(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/sites/${siteId}/renewal/checkout`, { method: "POST" });
+      const body = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!response.ok || !body.url) {
+        throw new Error(body.error ?? "Não foi possível abrir o pagamento agora. Tente de novo.");
+      }
+      window.location.assign(body.url);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Tente de novo.");
+      setOpening(false);
+    }
+  }
+
+  const view = status && renewalView(status, siteStatus);
+  const back = renewalReturn(volta, payment);
+  if (!view && !back) return null;
+  return (
+    <section
+      id="renovacao"
+      aria-labelledby="renovacao-titulo"
+      className={cn(
+        "grid scroll-mt-6 gap-3 rounded-xl border p-5",
+        view?.tone === "urgent"
+          ? "border-pollen/60 bg-pollen/10"
+          : view?.tone === "closed"
+            ? "border-input bg-muted/40"
+            : "border-input bg-card",
+      )}
+    >
+      <p className="text-sm font-semibold uppercase tracking-wide text-ink-soft">Hospedagem</p>
+      {view && (
+        <>
+          <h2 id="renovacao-titulo" className="text-[1.0625rem] font-semibold">
+            {view.title}
+          </h2>
+          <p className="text-[0.9375rem] text-ink-soft">{view.text}</p>
+        </>
+      )}
+      <p role="status" className="empty:hidden text-[0.9375rem] font-semibold text-leaf-deep">
+        {back}
+      </p>
+      {error && (
+        <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
+          {error}
+        </p>
+      )}
+      {view?.action && payment !== "paid" && (
+        <Button
+          type="button"
+          size="lg"
+          variant={view.tone === "urgent" ? "default" : "outline"}
+          className="justify-self-start"
+          aria-busy={opening || undefined}
+          disabled={opening}
+          onClick={() => void renew()}
+        >
+          {opening ? "Abrindo o pagamento…" : view.action}
+        </Button>
+      )}
+    </section>
+  );
+}
