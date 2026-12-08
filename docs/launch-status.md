@@ -236,7 +236,8 @@ Read-only end-to-end check of payments and domains by Claude Code, at the owner'
 **Domains: ready for connecting the client's own domain (E25).**
 - Found `DOMAINS_REGISTRAR_MODE=sandbox` in production while real payments were on: a paying client would have been offered a registration that stops at "registered" at Cloudflare's test mirror. Set to `off` and redeployed the same day (owner-steps 9b).
 - Cloudflare: zone `brotasites.com` active, proxied `A *` and `A @`, Worker routes on `brotasites.com/*` and `*.brotasites.com/*`, SaaS fallback origin `clientes.brotasites.com` active, no custom hostnames yet. The registrar list holds only `brotasites.com`. Not tested with a real client domain yet.
-- Automated registration (`live`) stays off until the owner's explicit OK; before it: `DOMAINS_HOSTING=cloudflare`, the zone limit, a scheduler more frequent than daily and a renewal payment flow (none yet).
+- Automated registration (`live`) stays off until the owner's explicit OK (E54 PR 4: ready, not on). Done in E54: the renewal payment flow (PRs 1 and 2), the domain routine every 15 minutes on Trigger.dev under a lock (PR 3), the launch locks (`.com` only, `registerWhen: "afterGuarantee"`, `DOMAINS_MAX_PER_DAY=2`) and the read-only checks (PR 4, `docs/hosting.md`, "Ready for `live`"). Still open: the zone limit per account (to verify), the token's minimal permission (to verify), and the owner's list in `docs/owner-steps.md`, step 10 (payment method, `DOMAIN_REGISTRANT_*`, `DOMAINS_HOSTING=cloudflare`, one real test domain).
+- New variables (E54): `DOMAINS_MAX_PER_DAY=2` (Vercel); `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev Production (set by the owner). No other variable is needed for the renewal: it uses the Stripe keys of E53.
 
 ## Turnstile on the account pages (E44, 2026-11-17)
 
