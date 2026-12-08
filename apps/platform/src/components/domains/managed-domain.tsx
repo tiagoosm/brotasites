@@ -392,7 +392,7 @@ function Progress({ order }: { order: Order }) {
   const current = STEPS.findIndex((step) => step.key === order.step);
   const text: Record<(typeof STEPS)[number]["key"], string> = {
     confirmed: order.registersFrom
-      ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia. Até lá, o site continua no endereço do BrotaSites.`
+      ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia.`
       : "Recebemos o seu pedido. O registro começa em breve.",
     registering: order.slowRegistry
       ? "Domínios .com.br passam pela conferência do registro brasileiro, que pode levar alguns dias."

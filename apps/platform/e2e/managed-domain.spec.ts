@@ -89,7 +89,6 @@ test("at launch, a confirmed order says the day the registration starts (E54)", 
   await expect(section).toContainText(
     "O registro começa em 15/12/2026, depois dos 7 dias de garantia",
   );
-  await expect(section).toContainText("o site continua no endereço do BrotaSites");
   if (shots) await section.screenshot({ path: `${shots}/espera-garantia.png` });
 });
 
