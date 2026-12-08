@@ -242,3 +242,31 @@ describe("domain notices (E25)", () => {
     expect(noticeHref({ kind: "site_published", siteId: "s1" })).toBe("/meus-sites/s1");
   });
 });
+
+describe("renewal notices (E54)", () => {
+  it("say what changes for the site and what to do, and lead to the renewal block", () => {
+    expect(noticeText("renewal_due", "Padaria do Zé", 30)).toBe(
+      "A hospedagem de Padaria do Zé termina em 30 dias. Renove para o site continuar no ar.",
+    );
+    expect(noticeText("renewal_due", "Padaria do Zé", 1)).toBe(
+      "A hospedagem de Padaria do Zé termina amanhã. Renove para o site continuar no ar.",
+    );
+    expect(noticeText("site_in_grace", "Padaria do Zé")).toBe(
+      "A hospedagem de Padaria do Zé terminou. O site fica no ar por mais 30 dias para você renovar ou baixar uma cópia.",
+    );
+    expect(noticeText("site_offline_unpaid", "Padaria do Zé")).toBe(
+      "Padaria do Zé saiu do ar porque a hospedagem não foi renovada. Renove para ele voltar.",
+    );
+    expect(noticeText("site_renewed", "Padaria do Zé")).toBe(
+      "A renovação de Padaria do Zé foi confirmada. O site está no ar.",
+    );
+    for (const kind of [
+      "renewal_due",
+      "site_in_grace",
+      "site_offline_unpaid",
+      "site_renewed",
+    ] as const) {
+      expect(noticeHref({ kind, siteId: "s1" })).toBe("/meus-sites/s1#renovacao");
+    }
+  });
+});
