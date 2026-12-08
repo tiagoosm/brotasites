@@ -291,7 +291,8 @@ async function domainRoutine({ db }: Db): Promise<TodayItem[]> {
     db
       .from("domain_orders")
       .select("id", { count: "exact", head: true })
-      .in("state", OPEN_ORDER_STATES),
+      // Plus a domain on the air whose holder email the routine still checks.
+      .or(`state.in.(${OPEN_ORDER_STATES.join(",")}),and(state.eq.active,verification.eq.pending)`),
   ]);
   if (run.error) throw run.error;
   if (open.error) throw open.error;

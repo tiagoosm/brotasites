@@ -9,8 +9,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type RoutineName = "domain_orders";
 
 export interface RoutineLockDeps {
-  start(name: RoutineName, lockMinutes: number): Promise<boolean>;
-  finish(name: RoutineName, ok: boolean, error: string | null): Promise<void>;
+  /** The run's id when it takes the lock; null while another run holds it. */
+  start(name: RoutineName, lockMinutes: number): Promise<string | null>;
+  /** Ends this run only: a late run that was taken over changes nothing. */
+  finish(name: RoutineName, runId: string, ok: boolean, error: string | null): Promise<void>;
 }
 
 export async function withRoutineLock<T>(
@@ -18,17 +20,20 @@ export async function withRoutineLock<T>(
   name: RoutineName,
   lockMinutes: number,
   run: () => Promise<T>,
+  log: (message: string) => void = (message) => console.warn(message),
 ): Promise<{ ran: true; result: T } | { ran: false }> {
-  if (!(await deps.start(name, lockMinutes))) return { ran: false };
+  const runId = await deps.start(name, lockMinutes);
+  if (!runId) return { ran: false };
   let result: T;
   try {
     result = await run();
   } catch {
     // A fixed code: the error's own message can name tables or data.
-    await deps.finish(name, false, "routine_failed").catch(() => {});
+    await deps.finish(name, runId, false, "routine_failed").catch(() => {});
     throw new Error("routine_failed");
   }
-  await deps.finish(name, true, null);
+  // The work is done: a failed record only delays the next run until the lock expires.
+  await deps.finish(name, runId, true, null).catch(() => log(`${name}: finish_failed`));
   return { ran: true, result };
 }
 
@@ -40,11 +45,12 @@ export function supabaseRoutineLock(db: SupabaseClient): RoutineLockDeps {
         p_lock_minutes: lockMinutes,
       });
       if (error) throw new Error("routine_lock_unavailable");
-      return data === true;
+      return typeof data === "string" ? data : null;
     },
-    async finish(name, ok, code) {
+    async finish(name, runId, ok, code) {
       const { error } = await db.rpc("server_routine_finish", {
         p_name: name,
+        p_run_id: runId,
         p_ok: ok,
         p_error: code,
       });

@@ -7,7 +7,8 @@ vi.mock("@/lib/server/domain-order-routine", () => ({
   runManagedDomainOrders: (...args: unknown[]) => runManagedDomainOrders(...args),
 }));
 
-const { GET } = await import("./route");
+const { GET, maxDuration } = await import("./route");
+const { domainsConfig } = await import("@/config/domains");
 
 const call = (authorization?: string) =>
   GET(
@@ -24,6 +25,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("GET /api/cron/domain-orders", () => {
+  it("is stopped by Vercel well before its lock expires", () => {
+    expect(maxDuration * 1000).toBeLessThan(domainsConfig.routineLockMinutes * 60_000);
+  });
+
   it("refuses without the cron secret", async () => {
     expect((await call()).status).toBe(401);
     expect((await call("Bearer wrong")).status).toBe(401);
@@ -31,7 +36,7 @@ describe("GET /api/cron/domain-orders", () => {
   });
 
   it("runs the orders under the lock and records a good run", async () => {
-    rpc.mockResolvedValue({ data: true, error: null });
+    rpc.mockResolvedValue({ data: "run-1", error: null });
     runManagedDomainOrders.mockResolvedValue({ moved: 2 });
     const response = await call("Bearer s3cr3t-cron");
     expect(response.status).toBe(200);
@@ -40,11 +45,15 @@ describe("GET /api/cron/domain-orders", () => {
       "server_routine_start",
       "server_routine_finish",
     ]);
-    expect(rpc.mock.calls[1]?.[1]).toMatchObject({ p_name: "domain_orders", p_ok: true });
+    expect(rpc.mock.calls[1]?.[1]).toMatchObject({
+      p_name: "domain_orders",
+      p_run_id: "run-1",
+      p_ok: true,
+    });
   });
 
   it("skips, moving nothing, while another run holds the lock", async () => {
-    rpc.mockResolvedValue({ data: false, error: null });
+    rpc.mockResolvedValue({ data: null, error: null });
     const response = await call("Bearer s3cr3t-cron");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, skipped: "locked" });
@@ -52,7 +61,7 @@ describe("GET /api/cron/domain-orders", () => {
   });
 
   it("answers 503 with a fixed code when the run fails, and records the failure", async () => {
-    rpc.mockResolvedValue({ data: true, error: null });
+    rpc.mockResolvedValue({ data: "run-1", error: null });
     runManagedDomainOrders.mockRejectedValue(new Error("relation secret_table does not exist"));
     const response = await call("Bearer s3cr3t-cron");
     expect(response.status).toBe(503);

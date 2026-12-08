@@ -20,6 +20,7 @@ describe("pingDomainOrders", () => {
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(url).toBe("https://brotasites.com.br/api/cron/domain-orders");
     expect((init?.headers as Record<string, string> | undefined)?.authorization).toBe("Bearer s3");
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("reports a run skipped because another one holds the lock", async () => {

@@ -17,7 +17,7 @@ import { waitingFor } from "@/lib/admin/today";
 const severityLabels: Record<TodaySeverity, string> = {
   urgent: "Urgente",
   attention: "Atenção",
-  routine: "Rotina",
+  routine: "Rotina de domínios",
 };
 
 const severityStyles: Record<TodaySeverity, string> = {

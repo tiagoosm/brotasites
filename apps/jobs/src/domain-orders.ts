@@ -17,6 +17,8 @@ export async function pingDomainOrders(
   if (!base || !secret) return { skipped: "not_configured" };
   const response = await fetcher(`${base}/api/cron/domain-orders`, {
     headers: { authorization: `Bearer ${secret}` },
+    // The platform's route stops at 60 s (maxDuration); never wait past that much longer.
+    signal: AbortSignal.timeout(90_000),
   });
   if (!response.ok) throw new Error(`domain-orders: http_${response.status}`);
   const body = (await response.json()) as { skipped?: string };

@@ -78,7 +78,10 @@ export async function GET(request: Request) {
     () => runManagedDomainOrders(supabase),
   )
     .then((run) => (run.ran ? run.result : { skipped: "locked" as const }))
-    .catch(() => null);
+    .catch(() => {
+      console.warn("orders: routine_failed");
+      return null;
+    });
   // E54: renewal notices, grace and offline (before the alerts, which may report on them).
   const renewals = await runRenewalRoutine(
     renewalRoutineDeps(supabase, (message) => console.warn(message)),

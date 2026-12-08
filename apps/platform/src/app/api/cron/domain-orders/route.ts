@@ -11,6 +11,13 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 // (routine_runs): a call while another run holds the lock moves nothing. Each run moves at most
 // domainsConfig.routineBatch orders.
 
+/**
+ * Vercel stops the run after this many seconds. Kept far under the lock (routineLockMinutes, 10)
+ * so a stopped run never overlaps the next one. 60 s fits the Hobby plan with or without Fluid
+ * compute (to verify on vercel.com/docs/functions/configuring-functions/duration).
+ */
+export const maxDuration = 60;
+
 export async function GET(request: Request) {
   const noStore = { "cache-control": "no-store" };
   if (!cronAuthorized(request.headers.get("authorization"))) {
