@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { CustomDomain } from "@/components/domains/custom-domain";
 import { Button } from "@/components/ui/button";
 import { LEGAL_REVIEW_PENDING, pricing } from "@/config/pricing";
+import { formatDate } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 
 // The domain on the page of a published site (E51 part 3). When BrotaSites registers domains
@@ -19,6 +20,8 @@ interface Order {
   domain: string;
   step: Step;
   slowRegistry: boolean;
+  /** At launch the registration waits the guarantee days (E54): the day it starts. */
+  registersFrom: string | null;
 }
 
 interface View {
@@ -388,7 +391,9 @@ const STEPS: { key: Exclude<Step, "failed">; title: string }[] = [
 function Progress({ order }: { order: Order }) {
   const current = STEPS.findIndex((step) => step.key === order.step);
   const text: Record<(typeof STEPS)[number]["key"], string> = {
-    confirmed: "Recebemos o seu pedido. O registro começa em breve.",
+    confirmed: order.registersFrom
+      ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia.`
+      : "Recebemos o seu pedido. O registro começa em breve.",
     registering: order.slowRegistry
       ? "Domínios .com.br passam pela conferência do registro brasileiro, que pode levar alguns dias."
       : "Estamos registrando o domínio.",

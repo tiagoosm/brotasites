@@ -352,7 +352,8 @@ export const VARIABLES = [
     target: "vercel",
     need: "optional",
     secret: false,
-    expected: "simulated until the owner turns real registrations on (E51), then live",
+    expected:
+      "off until the owner turns real registrations on (docs/owner-steps.md, Managed domains, step 10), then live",
     without: "Managed domains use the simulated registrar: nothing is registered or paid.",
     step: "managed-domains",
   },
@@ -361,8 +362,8 @@ export const VARIABLES = [
     target: "vercel",
     need: "optional",
     secret: false,
-    expected: "5",
-    without: "Default 5 domain orders in 24 hours.",
+    expected: "2 at launch (E54)",
+    without: "Default 2 domain orders in 24 hours.",
     step: "managed-domains",
   },
   {

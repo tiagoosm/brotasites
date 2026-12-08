@@ -246,7 +246,12 @@ export interface FakeState {
 export interface FakeManaged {
   automated: boolean;
   included?: boolean;
-  order?: { domain: string; step: string; slowRegistry: boolean } | null;
+  order?: {
+    domain: string;
+    step: string;
+    slowRegistry: boolean;
+    registersFrom?: string | null;
+  } | null;
   /** The names offered first (the default: three from "Padaria do Zé"). */
   available?: string[];
   /** What the client sent when confirming. */
@@ -1477,7 +1482,12 @@ function answerManaged(route: Route, url: URL, state: FakeState, json: Json) {
         ),
       );
     }
-    managed.order = { domain: String(body.domain), step: "confirmed", slowRegistry: false };
+    managed.order = {
+      domain: String(body.domain),
+      step: "confirmed",
+      slowRegistry: false,
+      registersFrom: null,
+    };
     state.managed = managed;
     return route.fulfill(json({ order: managed.order }, 201));
   }

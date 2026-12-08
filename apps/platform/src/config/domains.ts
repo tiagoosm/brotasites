@@ -37,8 +37,11 @@ export const domainsConfig = {
   maxChecksBeforeAlert: 48,
   /** Years registered at a time (renewal is yearly too, E51 part 4). */
   years: 1,
-  /** Defaults of the money locks when the environment does not set them. */
-  defaultMaxPerDay: 5,
+  /**
+   * Defaults of the money locks when the environment does not set them. Launch (owner's
+   * decision of 2026-12-08, E54): at most 2 domains a day.
+   */
+  defaultMaxPerDay: 2,
   defaultMaxPriceUsd: 20,
   /** ICANN registrant verification (.com) still pending after these days: the team is told. */
   verificationAlertDays: 3,
@@ -60,11 +63,12 @@ export const domainsConfig = {
   /** A domain's life after the order (E51 part 4). */
   lifecycle: {
     /**
-     * When the domain is registered: at the payment (the default: the site gets its address at
-     * once; a withdrawal within the guarantee loses the domain's cost) or after the guarantee
-     * days (nothing spent on a withdrawal; the address waits 7 days).
+     * When the domain is registered: at the payment (the site gets its address at once; a
+     * withdrawal within the guarantee loses the domain's cost) or after the guarantee days
+     * (nothing spent on a withdrawal; the address waits 7 days). Launch: "afterGuarantee"
+     * (owner's decision of 2026-12-08, E54).
      */
-    registerWhen: "payment" as "payment" | "afterGuarantee",
+    registerWhen: "afterGuarantee" as "payment" | "afterGuarantee",
     /** Renewed this many days before it lapses, when the site's hosting is paid past that date. */
     renewDaysBefore: 45,
     /** Notices to the client when the hosting is not paid past the domain's expiry (days before). */

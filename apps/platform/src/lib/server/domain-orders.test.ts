@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { domainsConfig } from "@/config/domains";
 import { REGISTRANT_ENV } from "@/lib/domains/fixtures/registrant";
 import { registrantFromEnv } from "@/lib/domains/registrant";
 import { type DomainRegistrar, SimulatedRegistrar } from "@/lib/domains/registrar";
@@ -22,12 +23,19 @@ import {
 // money lock, the read-back of a lost answer, backoff and the team's alerts. Simulated
 // registrar and hosting only; a real network call fails the test.
 
+// The order's flow is tested registering at the payment; the launch's "afterGuarantee" has its own
+// test below (and config/domains.test.ts pins the launch setting).
+const launchRegisterWhen = domainsConfig.lifecycle.registerWhen;
 beforeEach(() => {
   vi.stubGlobal("fetch", () => {
     throw new Error("real network call in a test");
   });
+  domainsConfig.lifecycle.registerWhen = "payment";
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  domainsConfig.lifecycle.registerWhen = launchRegisterWhen;
+});
 
 const WORKING = [
   "requested",
@@ -339,8 +347,8 @@ describe("the order routine", () => {
 });
 
 describe("money locks", () => {
-  it("default to simulated, 5 a day and USD 20", () => {
-    expect(moneyLocks({})).toEqual({ mode: "simulated", maxPerDay: 5, maxPriceUsd: 20 });
+  it("default to simulated, 2 a day and USD 20", () => {
+    expect(moneyLocks({})).toEqual({ mode: "simulated", maxPerDay: 2, maxPriceUsd: 20 });
     expect(
       moneyLocks({
         DOMAINS_REGISTRAR_MODE: "live",
@@ -352,7 +360,7 @@ describe("money locks", () => {
       maxPerDay: 1,
       maxPriceUsd: 12.5,
     });
-    expect(moneyLocks({ DOMAINS_MAX_PER_DAY: "muitos" }).maxPerDay).toBe(5);
+    expect(moneyLocks({ DOMAINS_MAX_PER_DAY: "muitos" }).maxPerDay).toBe(2);
   });
 
   it("back off exponentially, capped at 12 hours", () => {
@@ -426,7 +434,7 @@ describe("creating an order", () => {
       p_price_usd: 11,
       p_renewal_usd: 11,
       p_plans_with_domain: ["completo", "premium"],
-      p_max_per_day: 5,
+      p_max_per_day: 2,
       p_max_price_usd: 20,
     });
   });
@@ -569,7 +577,6 @@ describe("a domain's life (E51 part 4)", () => {
   });
 
   it("with registerWhen afterGuarantee, waits the guarantee days before spending", async () => {
-    const { domainsConfig } = await import("@/config/domains");
     const was = domainsConfig.lifecycle.registerWhen;
     domainsConfig.lifecycle.registerWhen = "afterGuarantee";
     try {
@@ -616,6 +623,13 @@ describe("a domain's life (E51 part 4)", () => {
 });
 
 describe("siteTermsOf", () => {
+  it("counts from the newest paid publishing, like the withdrawal does (E54)", () => {
+    const older = { purpose: "publish", plan: "completo", paid_at: "2026-12-01T12:00:00.000Z" };
+    const newer = { purpose: "publish", plan: "completo", paid_at: "2026-12-03T12:00:00.000Z" };
+    expect(siteTermsOf([older, newer], false).paidAt).toBe(newer.paid_at);
+    expect(siteTermsOf([newer, older], false).paidAt).toBe(newer.paid_at);
+  });
+
   it("counts the plan's hosting from the payment, plus a year per paid renewal", () => {
     const publish = { purpose: "publish", plan: "completo", paid_at: "2026-01-10T12:00:00.000Z" };
     expect(siteTermsOf([publish], false)).toEqual({
