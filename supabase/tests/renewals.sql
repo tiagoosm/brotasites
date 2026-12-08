@@ -15,6 +15,7 @@ declare
   result jsonb;
   row_ public.payments%rowtype;
   n int;
+  published int;
   end_1 timestamptz := '2027-01-10 12:00:00+00';
 begin
   insert into auth.users (id, email, aud, role, email_confirmed_at) values
@@ -90,6 +91,7 @@ begin
 
   -- In grace, paid: the site is back to live, with an event; paid once.
   update public.sites set status = 'grace' where id = site_a;
+  select count(*) into published from public.notifications where site_id = site_a and kind = 'site_published';
   perform public.server_record_checkout(renewal, 'cs_test_ren1', now() + interval '1 hour', false);
   result := public.server_stripe_settle(renewal, 'cs_test_ren1', 'paid', 14900, 'brl', false,
     'pi_test_ren1', 'pix', null, null, null, null);
@@ -103,6 +105,11 @@ begin
   if n <> 1 then raise exception 'FAIL: % renewal events', n; end if;
   select count(*) into n from public.jobs where site_id = site_a and kind = 'publish';
   if n <> 1 then raise exception 'FAIL: a renewal queued a publish job'; end if;
+  -- The notice is the renewal's, never "site published" again.
+  select count(*) into n from public.notifications where site_id = site_a and kind = 'site_renewed';
+  if n <> 1 then raise exception 'FAIL: % renewed notices after grace', n; end if;
+  select count(*) into n from public.notifications where site_id = site_a and kind = 'site_published';
+  if n <> published then raise exception 'FAIL: a renewal from grace said "published"'; end if;
 
   -- A stale request for the period already paid: refused, nothing new.
   result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1);
@@ -123,6 +130,8 @@ begin
   if (select status from public.sites where id = site_a) <> 'live' then
     raise exception 'FAIL: a live site changed status';
   end if;
+  select count(*) into n from public.notifications where site_id = site_a and kind = 'site_renewed';
+  if n <> 1 then raise exception 'FAIL: a renewal of a live site sent a notice'; end if;
 
   -- Refunded: the renewal no longer covers its period, which can be opened again.
   perform public.server_stripe_refunded('pi_test_ren2', 14900);
@@ -147,6 +156,8 @@ begin
      or (select offline_from from public.sites where id = site_a) <> 'live' then
     raise exception 'FAIL: owner-offline site after a renewal';
   end if;
+  select count(*) into n from public.notifications where site_id = site_a and kind = 'site_renewed';
+  if n <> 1 then raise exception 'FAIL: a site kept offline by its owner was told it is back'; end if;
 
   -- Offline for want of renewal (the system), then paid: back online.
   update public.sites set offline_by = 'system', offline_from = 'grace' where id = site_a;
@@ -160,6 +171,10 @@ begin
      or (select offline_by from public.sites where id = site_a) is not null then
     raise exception 'FAIL: a renewal did not bring the site back online';
   end if;
+  select count(*) into n from public.notifications where site_id = site_a and kind = 'site_renewed';
+  if n <> 2 then raise exception 'FAIL: % renewed notices after system offline', n; end if;
+  select count(*) into n from public.notifications where site_id = site_a and kind = 'site_published';
+  if n <> published then raise exception 'FAIL: a renewal from system offline said "published"'; end if;
 
   -- A pending renewal paid after the team took the site offline: recorded, and the team is told.
   result := public.server_renewal_open(site_a, a, 'completo', 14900, end_1 + interval '36 months');
