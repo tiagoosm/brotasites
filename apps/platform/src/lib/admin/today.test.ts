@@ -5,6 +5,7 @@ import {
   disputeItem,
   reconcileItem,
   refundContext,
+  refundTitle,
   routineStaleItem,
   serviceAlerts,
   sortToday,
@@ -65,6 +66,14 @@ describe("today's queue", () => {
     expect(waitingFor("2026-12-03T09:00:00Z", now)).toBe("há 3 h");
     expect(waitingFor("2026-12-02T11:00:00Z", now)).toBe("há 1 dia");
     expect(waitingFor("2026-12-01T11:00:00Z", now)).toBe("há 2 dias");
+  });
+
+  it("titles a renewal's withdrawal apart from the purchase's (E55)", () => {
+    expect(refundTitle("renewal", "padaria-do-ze")).toBe(
+      "Desistência da renovação · padaria-do-ze",
+    );
+    expect(refundTitle("withdrawal", "padaria-do-ze")).toBe("Desistência · padaria-do-ze");
+    expect(refundTitle(undefined, null)).toBe("Desistência");
   });
 
   it("describes a withdrawal by its amount; the age shows once, beside the kind", () => {

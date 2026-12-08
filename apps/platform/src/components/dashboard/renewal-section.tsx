@@ -3,7 +3,12 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { type RenewalStatus, renewalReturn, renewalView } from "@/lib/renewal-view";
+import {
+  type RenewalStatus,
+  renewalReturn,
+  renewalView,
+  renewalWithdrawalView,
+} from "@/lib/renewal-view";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +38,9 @@ export function RenewalSection({
   const [gaveUp, setGaveUp] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/sites/${siteId}/renewal`, { cache: "no-store" });
@@ -100,9 +108,34 @@ export function RenewalSection({
     }
   }
 
+  // E55: withdrawing from the last renewal, on the page where it was bought.
+  async function withdraw() {
+    setWithdrawing(true);
+    setWithdrawError(null);
+    try {
+      const response = await fetch(`/api/sites/${siteId}/renewal/withdraw`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        throw new Error(
+          body.error ?? "Não foi possível enviar a desistência agora. Tente de novo.",
+        );
+      }
+      setConfirming(false);
+      await load();
+    } catch (caught) {
+      setWithdrawError(caught instanceof Error ? caught.message : "Tente de novo.");
+    }
+    setWithdrawing(false);
+  }
+
   const view = status && renewalView(status, siteStatus);
   const back = renewalReturn(volta, payment, gaveUp);
-  if (!view && !back) return null;
+  const giveBack = renewalWithdrawalView(status?.withdrawal);
+  if (!view && !back && !giveBack) return null;
   return (
     <section
       id="renovacao"
@@ -145,6 +178,53 @@ export function RenewalSection({
         >
           {opening ? "Abrindo o pagamento…" : view.action}
         </Button>
+      )}
+      {giveBack && (
+        <div className="grid gap-3 border-t border-line pt-3">
+          <p role={giveBack.action ? undefined : "status"} className="text-[0.9375rem]">
+            {confirming && giveBack.confirm ? giveBack.confirm : giveBack.text}
+          </p>
+          {withdrawError && (
+            <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
+              {withdrawError}
+            </p>
+          )}
+          {giveBack.action && !confirming && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="justify-self-start"
+              onClick={() => setConfirming(true)}
+            >
+              {giveBack.action}
+            </Button>
+          )}
+          {giveBack.confirmAction && confirming && (
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="destructive"
+                size="lg"
+                className="h-auto min-h-12 py-3 text-center whitespace-normal"
+                aria-busy={withdrawing || undefined}
+                disabled={withdrawing}
+                onClick={() => void withdraw()}
+              >
+                {withdrawing ? "Enviando…" : giveBack.confirmAction}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                disabled={withdrawing}
+                onClick={() => setConfirming(false)}
+              >
+                Voltar
+              </Button>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

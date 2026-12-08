@@ -18,8 +18,11 @@ const PIX_REFUND_DAYS = 90;
 
 export interface RefundRow {
   id: string;
-  /** "withdrawal": the client withdrew; "team": refunded in Stripe's dashboard. */
-  kind?: "withdrawal" | "team";
+  /**
+   * "withdrawal": the client withdrew from the purchase; "renewal": from a renewal (E55);
+   * "team": refunded in Stripe's dashboard.
+   */
+  kind?: "withdrawal" | "team" | "renewal";
   amount_cents: number;
   status: "requested" | "refunded";
   requested_at: string;
@@ -28,6 +31,25 @@ export interface RefundRow {
   provider?: string | null;
   method?: string | null;
   paid_at?: string | null;
+}
+
+/** What the row is, in the team's words. */
+export function refundKindLabel(kind: RefundRow["kind"]): string {
+  if (kind === "team") return "reembolso feito no painel da Stripe";
+  if (kind === "renewal") return "desistência da renovação";
+  return "desistência";
+}
+
+/** The line above the list while a refund waits: what the client withdrew from. */
+export function pendingRefundText(refunds: RefundRow[]): string | null {
+  const waiting = refunds.filter((row) => row.status === "requested");
+  if (waiting.length === 0) return null;
+  const what = waiting.every((row) => row.kind === "renewal")
+    ? "da renovação"
+    : waiting.some((row) => row.kind === "renewal")
+      ? "da compra e da renovação"
+      : "da compra";
+  return `O cliente desistiu ${what} dentro dos 7 dias (direito de arrependimento). Devolva o valor integral`;
 }
 
 /** "stripe" when the refund button applies, "pix_too_old" past Stripe's window, else "manual". */
@@ -108,8 +130,7 @@ export function RefundRequests({
       </h2>
       {pending && (
         <p className="text-[0.9375rem]">
-          O cliente desistiu dentro dos 7 dias (direito de arrependimento). Devolva o valor integral{" "}
-          <strong>agora</strong>.
+          {pendingRefundText(refunds)} <strong>agora</strong>.
         </p>
       )}
       <ul className="grid gap-3">
@@ -120,8 +141,7 @@ export function RefundRequests({
             <li key={row.id} className="grid gap-3 rounded-lg border border-line p-4">
               <p className="text-[0.9375rem]">
                 <span className="font-semibold">{money(row.amount_cents)}</span> ·{" "}
-                {row.kind === "team" ? "reembolso feito no painel da Stripe" : "desistência"} ·
-                pedido em {when(row.requested_at)} ·{" "}
+                {refundKindLabel(row.kind)} · pedido em {when(row.requested_at)} ·{" "}
                 {row.status === "refunded"
                   ? `devolvido em ${row.resolved_at ? when(row.resolved_at) : "–"}`
                   : "a devolver"}

@@ -62,6 +62,13 @@ export function waitingFor(since: string, now: Date = new Date()): string {
   return `há ${days} ${days === 1 ? "dia" : "dias"}`;
 }
 
+/** A withdrawal of a renewal (E55) reads apart from one of the purchase, so the team knows
+ *  which payment to refund. */
+export function refundTitle(kind: string | undefined, subdomain: string | null): string {
+  const base = kind === "renewal" ? "Desistência da renovação" : "Desistência";
+  return subdomain ? `${base} · ${subdomain}` : base;
+}
+
 export function refundContext(amountCents: number): string {
   return `${formatBRL(Math.round(amountCents) / 100)} a devolver no provedor de pagamento. Depois, registre na página do site.`;
 }

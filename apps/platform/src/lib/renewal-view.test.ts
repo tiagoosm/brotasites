@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatBRL } from "@/config/pricing";
-import { renewalReturn, renewalView } from "./renewal-view";
+import { renewalReturn, renewalView, renewalWithdrawalView } from "./renewal-view";
 
 const R149 = formatBRL(149);
 
@@ -83,5 +83,39 @@ describe("renewalReturn", () => {
     expect(renewalReturn("ok", "pending", true)).toBe(
       "A confirmação está demorando mais que o normal. Atualize a página daqui a pouco para ver o resultado.",
     );
+  });
+});
+
+describe("renewalWithdrawalView (E55)", () => {
+  it("offers the withdrawal with its last day and the amount, and says what changes", () => {
+    const view = renewalWithdrawalView({
+      state: "available",
+      until: "2026-12-25T12:00:00.000Z",
+      amountCents: 14900,
+    });
+    expect(view?.text).toBe(
+      `Mudou de ideia? Até 25/12/2026 às 09:00 você pode desistir desta renovação e receber ${R149} de volta.`,
+    );
+    expect(view?.action).toBe("Desistir da renovação");
+    expect(view?.confirm).toContain(`Desistir da renovação e receber de volta ${R149}?`);
+    expect(view?.confirm).toContain("O site continua no ar");
+    expect(view?.confirm).toContain("ele continua renovado");
+    expect(view?.confirmAction).toBe(`Sim, desistir e receber ${R149}`);
+  });
+
+  it("confirms a request received, with no button", () => {
+    const view = renewalWithdrawalView({
+      state: "requested",
+      requestedAt: "2026-12-19T10:00:00.000Z",
+      amountCents: 14900,
+    });
+    expect(view).toEqual({
+      text: `Desistência da renovação recebida em 19/12/2026. Vamos devolver ${R149} pelo mesmo meio de pagamento.`,
+    });
+  });
+
+  it("shows nothing without a withdrawal to offer", () => {
+    expect(renewalWithdrawalView(null)).toBeNull();
+    expect(renewalWithdrawalView(undefined)).toBeNull();
   });
 });

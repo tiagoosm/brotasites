@@ -1,6 +1,6 @@
 import { formatBRL } from "@/config/pricing";
 import { brazilDate } from "@/lib/ownership";
-import type { RenewalWindow } from "@/lib/renewal";
+import type { RenewalWindow, RenewalWithdrawal } from "@/lib/renewal";
 
 // The words of the renewal block on the site's page (E54 PR 2), from what the server answered
 // (GET /api/sites/[id]/renewal). One title, one or two sentences, and the button when there is
@@ -10,6 +10,8 @@ export type RenewalStatus = RenewalWindow & {
   coveredUntil: string | null;
   priceCents: number;
   planName: string;
+  /** Withdrawing from the last renewal paid (E55); null when there is nothing to offer. */
+  withdrawal?: RenewalWithdrawal | null;
 };
 
 export interface RenewalViewModel {
@@ -78,4 +80,43 @@ export function renewalReturn(
     return "Recebemos o seu pagamento e estamos confirmando. Com Pix pode levar alguns minutos.";
   }
   return "O pagamento não foi aprovado. Nada foi cobrado. Tente de novo.";
+}
+
+const time = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+
+export interface RenewalWithdrawalViewModel {
+  text: string;
+  /** The button that opens the confirmation. */
+  action?: string;
+  /** What withdrawing does, said before the client confirms. */
+  confirm?: string;
+  confirmAction?: string;
+}
+
+/**
+ * Withdrawing from the last renewal (E55): within the guarantee days of paying it, on the same
+ * page where it was bought (Decreto 7.962/2013 art. 5 § 1). The site stays online: once the
+ * team refunds it, the hosting ends where it ended before this renewal.
+ */
+export function renewalWithdrawalView(
+  withdrawal: RenewalWithdrawal | null | undefined,
+): RenewalWithdrawalViewModel | null {
+  if (!withdrawal) return null;
+  const amount = formatBRL(withdrawal.amountCents / 100);
+  if (withdrawal.state === "requested") {
+    return {
+      text: `Desistência da renovação recebida em ${day(withdrawal.requestedAt)}. Vamos devolver ${amount} pelo mesmo meio de pagamento.`,
+    };
+  }
+  return {
+    text: `Mudou de ideia? Até ${day(withdrawal.until)} às ${time(withdrawal.until)} você pode desistir desta renovação e receber ${amount} de volta.`,
+    action: "Desistir da renovação",
+    confirm: `Desistir da renovação e receber de volta ${amount}? O site continua no ar, e a hospedagem volta a terminar na data paga antes desta renovação. Se o domínio do plano já tiver sido renovado, ele continua renovado.`,
+    confirmAction: `Sim, desistir e receber ${amount}`,
+  };
 }

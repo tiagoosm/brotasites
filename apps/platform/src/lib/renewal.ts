@@ -18,6 +18,11 @@ export type RenewalWindow =
   | { state: "too_early"; opensAt: string }
   | { state: "not_paid" | "withdrawn" | "too_late" };
 
+/** Withdrawing from the last renewal (E55), as the site's page shows it. */
+export type RenewalWithdrawal =
+  | { state: "available"; until: string; amountCents: number }
+  | { state: "requested"; requestedAt: string; amountCents: number };
+
 const DAY = 24 * 3600_000;
 
 /**

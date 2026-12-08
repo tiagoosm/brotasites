@@ -357,7 +357,10 @@ export type NoticeKind =
   | "renewal_due"
   | "site_in_grace"
   | "site_offline_unpaid"
-  | "site_renewed";
+  | "site_renewed"
+  // E55
+  | "renewal_withdrawal_received"
+  | "team_renewal_withdrawal_requested";
 
 export interface Notice {
   id: string;
@@ -415,6 +418,11 @@ const noticeTexts: Record<NoticeKind, (site: string, daysLeft?: number | null) =
   site_offline_unpaid: (site) =>
     `${site} saiu do ar porque a hospedagem não foi renovada. Veja na página do site o que ainda dá para fazer.`,
   site_renewed: (site) => `A renovação de ${site} foi confirmada. O site está no ar.`,
+  // E55: withdrawing from a renewal; the site stays online.
+  renewal_withdrawal_received: (site) =>
+    `Recebemos sua desistência da renovação de ${site}. O valor pago será devolvido.`,
+  team_renewal_withdrawal_requested: (site) =>
+    `Equipe: o cliente desistiu da renovação de ${site}. Devolva o valor agora.`,
 };
 
 /** The pt-BR sentence of a notice; the site's name is plain text (rendered escaped). */
@@ -436,7 +444,13 @@ export function noticeHref(notice: Pick<Notice, "kind" | "siteId">): string {
   }
   if (
     notice.siteId &&
-    ["renewal_due", "site_in_grace", "site_offline_unpaid", "site_renewed"].includes(notice.kind)
+    [
+      "renewal_due",
+      "site_in_grace",
+      "site_offline_unpaid",
+      "site_renewed",
+      "renewal_withdrawal_received",
+    ].includes(notice.kind)
   ) {
     return `${siteHref(notice.siteId)}#renovacao`;
   }

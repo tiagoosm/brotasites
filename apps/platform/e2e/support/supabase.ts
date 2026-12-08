@@ -553,7 +553,12 @@ export async function fakeSupabase(
     if (/\/api\/sites\/[^/]+\/domain/.test(url.pathname))
       return answerDomain(route, url, state, json);
     // E43: the withdrawal, as the route handler answers after server_withdraw.
-    if (url.pathname.endsWith("/withdraw") && route.request().method() === "POST" && state.site) {
+    if (
+      url.pathname.endsWith("/withdraw") &&
+      !url.pathname.endsWith("/renewal/withdraw") &&
+      route.request().method() === "POST" &&
+      state.site
+    ) {
       const body = (route.request().postDataJSON() ?? {}) as { confirm?: boolean };
       if (body.confirm !== true) return route.fulfill(json({ error: "Confirme." }, 400));
       const paid = state.payments?.[0];
@@ -680,6 +685,26 @@ export async function fakeSupabase(
       return state.renewalCheckoutUrl
         ? route.fulfill(json({ url: state.renewalCheckoutUrl }))
         : route.fulfill(json({ error: "Este site não pode ser renovado agora." }, 409));
+    }
+    // E55: withdrawing from the renewal turns its block into "requested", as the server would.
+    if (url.pathname.endsWith("/renewal/withdraw") && route.request().method() === "POST") {
+      const withdrawal = state.renewal?.withdrawal as { amountCents?: number } | undefined;
+      if (!state.renewal || !withdrawal) {
+        return route.fulfill(json({ error: "O prazo de 7 dias para desistir já passou." }, 409));
+      }
+      const requestedAt = "2026-12-08T12:00:00.000Z";
+      state.renewal = {
+        ...state.renewal,
+        withdrawal: { state: "requested", requestedAt, amountCents: withdrawal.amountCents },
+      };
+      return route.fulfill(
+        json({
+          requestId: "r1",
+          requestedAt,
+          amountCents: withdrawal.amountCents,
+          status: "requested",
+        }),
+      );
     }
     if (url.pathname.endsWith("/renewal")) {
       return state.renewal

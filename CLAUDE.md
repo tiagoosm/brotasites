@@ -29,11 +29,12 @@ Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (U
 - TypeScript everywhere. Monorepo with pnpm + Turborepo.
 - Platform (form, client dashboard, admin, API): Next.js (App Router), Tailwind and shadcn/ui, hosted on Vercel. The Hobby plan is limited to non-commercial, personal use: move to Pro before charging clients.
 - Database, auth (email and password with email confirmation; the sign-in link by email was removed on 2026-11-05) and file storage: Supabase, for platform data only. RLS on every table.
+- Account emails (confirmation, password reset, email change): Supabase Auth through a custom SMTP at Resend (owner's choice of 2026-11-12, `docs/owner-steps.md`).
 - Validation: Zod in `packages/schema`, the single source of truth for the form, API, AI, engine and generator. Spec: `docs/schema-1.2.md`.
 - Generated sites: Astro + Tailwind, static HTML, no database, no external requests.
 - Site hosting: one Cloudflare Worker + R2 + KV, on a base domain separate from the platform's (`BASE_DOMAIN`). Client custom domains through Cloudflare for SaaS. See "Site hosting: options and limits" and `docs/hosting.md`.
 - AI: Claude through the Anthropic SDK, behind an `AiProvider` interface. The model comes from an environment variable.
-- Job queue: Inngest or Trigger.dev (owner's choice in step E10).
+- Job queue: Trigger.dev (owner's choice in step E10).
 - Tests: Vitest, Playwright, axe, Lighthouse. CI on GitHub Actions.
 - Payments: Stripe (hosted Checkout, Pix and card; decision of 2026-12-04, replaces Asaas), confirmed only by its signed webhook. Test keys until the owner turns live mode on (`docs/owner-steps.md`). Confirm Stripe fees in the account before fixing final prices.
 
@@ -43,7 +44,7 @@ Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (U
 - Included in every plan: 12 months of hosting. Changes through the dashboard: 7 days (Essencial), 30 days (Completo), 12 months (Premium); after that, changes are paid separately, with the price stated up front. The static export of the site (Completo and Premium) opens after the 7 guarantee days, when the site becomes the client's.
 - After 12 months: optional yearly renewal at the plan's price (`renewalPerYear`: Essencial R$ 79, Completo R$ 149, Premium R$ 249; E54). It is a one-time payment from the site's page (Stripe, card or Pix), never a subscription; it opens 60 days before the end, each one adds 12 months from the current end, and only one ahead at a time. Without renewal the site goes into a 30-day grace period (still online, notices on the dashboard, the copy to download in the plans with one) and then offline, taken by the system; nothing is deleted, but the renewal closes when the grace ends. Values in `config/limits.ts` (`renewal`).
 - Domain (Completo and Premium): a managed `.com` domain registered by BrotaSites at the Cloudflare Registrar (E51, E54), with no price of its own, registered only after the 7 guarantee days (`registerWhen: "afterGuarantee"`) and renewed with the hosting. Automatic registration stays off (`DOMAINS_REGISTRAR_MODE=off`) until the owner turns it on (`docs/owner-steps.md`, step 10). The client can instead connect a domain they already have (E25): that one they register, pay and renew at their registrar. Essencial uses `seunegocio.<BASE_DOMAIN>`.
-- 7-day withdrawal (direito de arrependimento, decision of 2026-11-14): full refund within 7 days of the payment, done from the site's page; after that, no refund. It also applies to a renewal (E54), asked for by email and refunded by the team in Stripe; a domain already renewed at the registrar is not undone. Text pending legal review. Rules, sources and gaps: `docs/legal-compliance.md`.
+- 7-day withdrawal (direito de arrependimento, decision of 2026-11-14): full refund within 7 days of the payment, done from the site's page; after that, no refund. It also applies to a renewal (E54), asked for from the site's page ("Desistir da renovação", E55) or by email, and refunded by the team in Stripe; a domain already renewed at the registrar is not undone. Text pending legal review. Rules, sources and gaps: `docs/legal-compliance.md`.
 - Every value lives in `apps/platform/src/config/pricing.ts` (including each plan's optional `launchPrice`, `null` today). Never hard-code a price elsewhere.
 - Never compare prices with freelancers or competitors in product copy.
 
@@ -131,8 +132,7 @@ brotasites/
 
 ## Open questions (owner's decision)
 
-- Job queue and AI model (steps E10 and E8, with checked options).
-- SMTP provider for the account emails (suggestion to verify: Resend).
+- AI model (step E8, with checked options). The job queue is decided: Trigger.dev (E10).
 - Legal texts (Terms, Privacy, guarantee and refund) and invoicing: with a lawyer and an accountant.
 - Launch prices, if any (`launchPrice` per plan in `pricing.ts`, `null` today).
 - Stripe fees for Pix and card (confirm in the account).

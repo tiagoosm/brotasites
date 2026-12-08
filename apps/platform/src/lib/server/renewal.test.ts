@@ -140,6 +140,7 @@ describe("renewalStatus", () => {
         graceEndsAt: "2027-02-09T12:00:00.000Z",
         priceCents: 14900,
         planName: "Completo",
+        withdrawal: null,
       },
     });
     expect(await renewalStatus(d, { siteId, userId: "someone-else", now: inWindow })).toEqual({
@@ -180,5 +181,62 @@ describe("renewalStatus", () => {
       status: 503,
       error: renewalErrors.unavailable,
     });
+  });
+});
+
+describe("renewalStatus: withdrawing from the last renewal (E55)", () => {
+  const paidAt = "2026-12-18T12:00:00.000Z";
+  const withRenewal = (request: { status: "requested" | "refunded"; requestedAt: string } | null) =>
+    deps({
+      loadSite: vi.fn(async () => ({
+        ownerId: owner,
+        plan: "completo" as const,
+        terms: {
+          paidAt: "2026-01-10T12:00:00.000Z",
+          coveredUntil: "2028-01-10T12:00:00.000Z",
+          withdrawn: false,
+        },
+        lastRenewal: { paidAt, amountCents: 14900, request },
+      })),
+    });
+
+  it("offers it until 7 days after the renewal was paid, with the amount paid", async () => {
+    const result = await renewalStatus(withRenewal(null), { siteId, userId: owner, now: inWindow });
+    expect(result.ok && result.status.withdrawal).toEqual({
+      state: "available",
+      until: "2026-12-25T12:00:00.000Z",
+      amountCents: 14900,
+    });
+  });
+
+  it("stops offering it after the 7 days", async () => {
+    const result = await renewalStatus(withRenewal(null), {
+      siteId,
+      userId: owner,
+      now: new Date("2026-12-25T12:00:01Z"),
+    });
+    expect(result.ok && result.status.withdrawal).toBeNull();
+  });
+
+  it("says a request was received while it waits for the refund, and nothing once refunded", async () => {
+    const asked = await renewalStatus(
+      withRenewal({ status: "requested", requestedAt: "2026-12-19T10:00:00.000Z" }),
+      { siteId, userId: owner, now: new Date("2027-01-05T00:00:00Z") },
+    );
+    expect(asked.ok && asked.status.withdrawal).toEqual({
+      state: "requested",
+      requestedAt: "2026-12-19T10:00:00.000Z",
+      amountCents: 14900,
+    });
+    const done = await renewalStatus(
+      withRenewal({ status: "refunded", requestedAt: "2026-12-19T10:00:00.000Z" }),
+      { siteId, userId: owner, now: inWindow },
+    );
+    expect(done.ok && done.status.withdrawal).toBeNull();
+  });
+
+  it("has nothing to offer without a renewal", async () => {
+    const result = await renewalStatus(deps(), { siteId, userId: owner, now: inWindow });
+    expect(result.ok && result.status.withdrawal).toBeNull();
   });
 });

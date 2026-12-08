@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { limits } from "@/config/limits";
-import { isPlanId, type PlanId, planOf } from "@/config/pricing";
-import { renewalWindow } from "@/lib/renewal";
+import { isPlanId, type PlanId, planOf, pricing } from "@/config/pricing";
+import { type RenewalWithdrawal, renewalWindow } from "@/lib/renewal";
 import type { RenewalStatus } from "@/lib/renewal-view";
 import { readSiteTerms, type SiteTerms } from "@/lib/server/domain-orders";
 import type { CheckoutResult } from "@/lib/server/stripe";
@@ -16,6 +16,36 @@ export interface RenewalSite {
   /** The plan the publishing was paid with: the renewal keeps it. */
   plan: PlanId;
   terms: SiteTerms;
+  /**
+   * The newest renewal paid (or refunded since), with the refund request on it if any (E55):
+   * whether the owner can still withdraw from it.
+   */
+  lastRenewal?: {
+    paidAt: string;
+    amountCents: number;
+    request: { status: "requested" | "refunded"; requestedAt: string } | null;
+  } | null;
+}
+
+/**
+ * Within `guaranteeDays` of paying a renewal, the owner may withdraw from it; once asked, the page
+ * says so until the team refunds it (the refund itself is a notice). The database checks the
+ * window again (server_withdraw_renewal).
+ */
+export function renewalWithdrawalOf(
+  last: RenewalSite["lastRenewal"],
+  now: Date,
+): RenewalWithdrawal | null {
+  if (!last) return null;
+  if (last.request) {
+    return last.request.status === "requested"
+      ? { state: "requested", requestedAt: last.request.requestedAt, amountCents: last.amountCents }
+      : null;
+  }
+  const until = new Date(new Date(last.paidAt).getTime() + pricing.guaranteeDays * 86_400_000);
+  return now < until
+    ? { state: "available", until: until.toISOString(), amountCents: last.amountCents }
+    : null;
 }
 
 export interface RenewalDeps {
@@ -110,6 +140,7 @@ export async function renewalStatus(
         coveredUntil: site.terms.coveredUntil,
         priceCents: plan.renewalPerYear * 100,
         planName: plan.name,
+        withdrawal: renewalWithdrawalOf(site.lastRenewal, input.now),
       },
     };
   } catch {
@@ -144,7 +175,12 @@ export function renewalStore(db: SupabaseClient): Pick<RenewalDeps, "loadSite" |
           terms: { paidAt: null, coveredUntil: null, withdrawn: terms?.withdrawn ?? false },
         };
       }
-      return { ownerId: site.data.owner_id as string, plan, terms };
+      return {
+        ownerId: site.data.owner_id as string,
+        plan,
+        terms,
+        lastRenewal: await readLastRenewal(db, siteId),
+      };
     },
     async openPayment(input) {
       const { data, error } = await db.rpc("server_renewal_open", {
@@ -157,5 +193,46 @@ export function renewalStore(db: SupabaseClient): Pick<RenewalDeps, "loadSite" |
       if (error) throw new Error("server_renewal_open failed");
       return (data ?? {}) as Record<string, unknown>;
     },
+  };
+}
+
+/** The newest renewal paid (or refunded since) and the refund request on it (E55). */
+async function readLastRenewal(
+  db: SupabaseClient,
+  siteId: string,
+): Promise<RenewalSite["lastRenewal"]> {
+  const { data, error } = await db
+    .from("payments")
+    .select("status, paid_at, amount_cents, refund_requests(status, requested_at)")
+    .eq("site_id", siteId)
+    .eq("purpose", "renewal")
+    .in("status", ["paid", "refunded"])
+    .not("paid_at", "is", null)
+    .order("paid_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error("database");
+  if (!data) return null;
+  const row = data as {
+    status: "paid" | "refunded";
+    paid_at: string;
+    amount_cents: number;
+    refund_requests:
+      | { status: "requested" | "refunded"; requested_at: string }[]
+      | { status: "requested" | "refunded"; requested_at: string }
+      | null;
+  };
+  const request = Array.isArray(row.refund_requests)
+    ? (row.refund_requests[0] ?? null)
+    : row.refund_requests;
+  return {
+    paidAt: row.paid_at,
+    amountCents: row.amount_cents,
+    // Refunded without a request (it should not happen): never offered again.
+    request: request
+      ? { status: request.status, requestedAt: request.requested_at }
+      : row.status === "refunded"
+        ? { status: "refunded", requestedAt: row.paid_at }
+        : null,
   };
 }

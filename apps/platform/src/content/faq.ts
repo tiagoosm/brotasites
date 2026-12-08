@@ -133,7 +133,7 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
         {
           slug: "nao-quiser-mais",
           question: "E se eu não quiser mais?",
-          answer: `O site passa a ser seu depois dos ${pricing.guaranteeDays} dias de garantia; nos planos Completo e Premium, a cópia para baixar fica disponível a partir daí. Sem renovar, depois de ${hostingMonths} meses ele fica ${limits.renewal.graceDays} dias em carência, ainda no ar, e então sai do ar. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
+          answer: `O site passa a ser seu depois dos ${pricing.guaranteeDays} dias de garantia; nos planos Completo e Premium, a cópia para baixar fica disponível a partir daí. Sem renovar, depois de ${hostingMonths} meses ele fica ${limits.renewal.graceDays} dias em carência, ainda no ar, e então sai do ar. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}. O mesmo vale para uma renovação, na página do site, em até ${pricing.guaranteeDays} dias do pagamento dela.`,
         },
       ],
     },

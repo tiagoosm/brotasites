@@ -102,6 +102,44 @@ test("in grace: the urgent block with the renew button", async ({ page, context 
   expect(results.violations).toEqual([]);
 });
 
+test("just renewed: Desistir da renovação asks first, then shows the request (E55)", async ({
+  page,
+  context,
+}) => {
+  const state = await withSite(context, {
+    site: published("live"),
+    draft: padaria,
+    payments: paid,
+    renewal: {
+      ...base,
+      coveredUntil: "2028-01-10T12:00:00.000Z",
+      state: "too_early",
+      opensAt: "2027-11-11T12:00:00.000Z",
+      withdrawal: { state: "available", until: "2026-12-12T15:00:00.000Z", amountCents: 14900 },
+    },
+  });
+  await page.goto(page_);
+  await expect(block(page)).toContainText("Mudou de ideia? Até 12/12/2026");
+  if (shots) await block(page).screenshot({ path: `${shots}-desistir.png` });
+  await block(page).getByRole("button", { name: "Desistir da renovação" }).click();
+  await expect(block(page)).toContainText("O site continua no ar");
+  if (shots) await block(page).screenshot({ path: `${shots}-desistir-confirmar.png` });
+  let results = await new AxeBuilder({ page }).include("#renovacao").analyze();
+  expect(results.violations).toEqual([]);
+  // Going back sends nothing.
+  await block(page).getByRole("button", { name: "Voltar" }).click();
+  expect(state.api.some((call) => call.includes("/renewal/withdraw"))).toBe(false);
+  await block(page).getByRole("button", { name: "Desistir da renovação" }).click();
+  await block(page)
+    .getByRole("button", { name: /Sim, desistir e receber R\$\s149/ })
+    .click();
+  await expect(block(page)).toContainText("Desistência da renovação recebida em 08/12/2026");
+  await expect(block(page).getByRole("button", { name: /Desistir/ })).toHaveCount(0);
+  if (shots) await block(page).screenshot({ path: `${shots}-desistencia-recebida.png` });
+  results = await new AxeBuilder({ page }).include("#renovacao").analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("offline without renewal: says the time is over, nothing to buy", async ({
   page,
   context,
