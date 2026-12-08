@@ -357,7 +357,7 @@ PR 3 (Serviços > Uso: AI, Supabase and Cloudflare usage against their limits, 3
    9. Key `CLOUDFLARE_ANALYTICS_API_TOKEN`, value the token, environments **Production** (and **Preview** if you want it there), mark it **Sensitive**, **Save**.
    10. Check that `CLOUDFLARE_ACCOUNT_ID` is also set there (Cloudflare dashboard home > right column "Account ID"). If not, add it the same way (it is not a secret).
    11. Redeploy (Deployments > the latest > ⋯ > **Redeploy**). Then open `/admin/servicos` and click **Atualizar agora**.
-   - The query's dataset names are marked "a verificar" (the Cloudflare docs could not be read from Claude's session on 2026-12-03). If after the token the rows still read "Ainda sem coleta" or "Não foi possível ler", tell Claude: it will check the names against the docs.
+   - Done by the owner on 2026-12-08 (token `brotasites-painel-leitura`, Account Analytics: Read), redeployed by Claude Code. The query's dataset names were checked the same day: the three queries answer without errors. If after the token the rows still read "Ainda sem coleta" or "Não foi possível ler", tell Claude: it will check the names against the docs.
 2. **Second daily schedule in Trigger.dev (optional).** The Vercel cron already collects once a day (inside `/api/cron/keep-alive`). For a second run that covers a missed day:
    1. Open cloud.trigger.dev > the BrotaSites project > **Environment Variables** > **Production**.
    2. Add `PLATFORM_CRON_URL` = `https://brotasites.com.br` and `CRON_SECRET` = the same value as in Vercel (copy it from Vercel > Settings > Environment Variables; do not paste it in a chat).
