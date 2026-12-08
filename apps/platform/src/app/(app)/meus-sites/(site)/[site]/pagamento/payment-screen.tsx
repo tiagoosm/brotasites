@@ -116,6 +116,8 @@ function Payment({ mode }: { mode: Mode }) {
       .select("plan, amount_cents, status, provider, method, expires_at, failure_reason")
       .eq("id", paymentId)
       .eq("site_id", site)
+      // This screen is the publishing's; a renewal shows on the site's page (E54).
+      .eq("purpose", "publish")
       .maybeSingle();
     if (seq !== readSeq.current) return;
     setNow(new Date());

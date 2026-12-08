@@ -27,6 +27,7 @@ function deps(session: ReturnType<typeof rawSession> = rawSession()) {
     disputed: vi.fn(async () => ({ result: "disputed" }) as Record<string, unknown>),
     disputeClosed: vi.fn(async () => ({ result: "closed" }) as Record<string, unknown>),
     triggerJob: vi.fn(async () => {}),
+    afterPaid: vi.fn(async () => {}),
   } satisfies WebhookDeps;
 }
 
@@ -211,6 +212,35 @@ describe("processStripeEvent", () => {
     );
     expect(result.status).toBe(500);
     expect(d.finishEvent).toHaveBeenCalledWith(expect.any(String), false, "processing_failed");
+  });
+
+  it("brings the paid site's hosting up to date after a payment, also on a repeat (E54)", async () => {
+    const d = deps();
+    await processStripeEvent(d, event("checkout.session.completed", "cs_test_card"), false);
+    expect(d.afterPaid).toHaveBeenCalledWith(paymentId);
+    // A delivery after a failed hosting update: already paid, the update runs again.
+    const again = deps();
+    again.settle.mockResolvedValue({ result: "already_paid" });
+    await processStripeEvent(again, event("checkout.session.completed", "cs_test_card"), false);
+    expect(again.afterPaid).toHaveBeenCalledWith(paymentId);
+  });
+
+  it("does not touch the hosting when nothing was paid", async () => {
+    const d = deps(rawPixWaiting());
+    d.settle.mockResolvedValue({ result: "awaiting" });
+    await processStripeEvent(d, event("checkout.session.completed", "cs_test_pix"), false);
+    expect(d.afterPaid).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 when the hosting update fails, so Stripe delivers again", async () => {
+    const d = deps();
+    d.afterPaid.mockRejectedValue(new Error("KV down"));
+    const result = await processStripeEvent(
+      d,
+      event("checkout.session.completed", "cs_test_card"),
+      false,
+    );
+    expect(result).toEqual({ status: 500 });
   });
 
   it("records a full refund from the re-fetched charge", async () => {

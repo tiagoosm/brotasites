@@ -355,8 +355,10 @@ export async function loadWithdrawal(
       .limit(1),
     supabase
       .from("refund_requests")
-      .select("amount_cents, status, requested_at, resolved_at")
+      .select("amount_cents, status, requested_at, resolved_at, payments!inner(purpose)")
       .eq("site_id", siteId)
+      // The publishing's withdrawal; a refunded renewal is not one (E54).
+      .eq("payments.purpose", "publish")
       .order("requested_at", { ascending: false })
       .limit(1),
   ]);

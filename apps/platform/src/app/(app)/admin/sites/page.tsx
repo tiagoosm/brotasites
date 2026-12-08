@@ -37,6 +37,8 @@ interface Result {
 const filters = [
   ["", "Todos"],
   ["live", "No ar"],
+  ["grace", "Em carência"],
+  ["unpaid", "Sem renovação"],
   ["offline", "Fora do ar"],
   ["scheduled", "Exclusão agendada"],
 ] as const;
@@ -44,7 +46,7 @@ const filters = [
 const offlineBy: Record<string, string> = {
   owner: "pelo cliente",
   admin: "pela equipe",
-  system: "pela rotina",
+  system: "sem renovação",
 };
 
 function rowFacts(row: AdminSiteRow): string {

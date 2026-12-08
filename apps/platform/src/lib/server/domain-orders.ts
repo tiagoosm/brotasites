@@ -10,6 +10,7 @@ import {
   tldOf,
 } from "@/lib/domains/registrar";
 import type { DomainHosting } from "@/lib/domains/zone-hosting";
+import { addMonthsUtc } from "@/lib/renewal";
 import {
   advanceManaged,
   isStuck,
@@ -938,23 +939,8 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
       );
       return ((rows as Record<string, unknown>[] | null) ?? []).map(orderFromRow);
     },
-    async siteTerms(siteId) {
-      const site = check(await db.from("sites").select("id").eq("id", siteId).maybeSingle());
-      if (!site) return null;
-      const payments = (check(
-        await db
-          .from("payments")
-          .select("purpose, plan, paid_at")
-          .eq("site_id", siteId)
-          .eq("status", "paid")
-          .in("purpose", ["publish", "renewal"]),
-      ) ?? []) as { purpose: string; plan: unknown; paid_at: string | null }[];
-      const refunds = await db
-        .from("refund_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("site_id", siteId);
-      if (refunds.error) throw new Error("database");
-      return siteTermsOf(payments, (refunds.count ?? 0) > 0);
+    siteTerms(siteId) {
+      return readSiteTerms(db, siteId);
     },
     async notice(siteId, kind, daysLeft, deadline) {
       check(
@@ -970,19 +956,61 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
 }
 
 /**
- * The terms of a site from its paid charges: the publishing (its plan's hosting months) plus a
- * year per paid renewal, counted from the publishing's payment.
+ * A site's terms read from the database (null when the site is gone). "Withdrawn" means a refund
+ * was asked or made for the publishing (E43); a refunded renewal only stops counting (E54).
+ */
+export async function readSiteTerms(db: SupabaseClient, siteId: string): Promise<SiteTerms | null> {
+  const site = await db.from("sites").select("id").eq("id", siteId).maybeSingle();
+  if (site.error) throw new Error("database");
+  if (!site.data) return null;
+  const payments = await db
+    .from("payments")
+    .select("purpose, plan, paid_at, covers_until")
+    .eq("site_id", siteId)
+    .eq("status", "paid")
+    .in("purpose", ["publish", "renewal"]);
+  if (payments.error) throw new Error("database");
+  const refunds = await db
+    .from("refund_requests")
+    .select("id, payments!inner(purpose)", { count: "exact", head: true })
+    .eq("site_id", siteId)
+    .eq("payments.purpose", "publish");
+  if (refunds.error) throw new Error("database");
+  return siteTermsOf(
+    (payments.data ?? []) as {
+      purpose: string;
+      plan: unknown;
+      paid_at: string | null;
+      covers_until: string | null;
+    }[],
+    (refunds.count ?? 0) > 0,
+  );
+}
+
+/**
+ * The terms of a site from its paid charges: the publishing (its plan's hosting months), extended
+ * by the paid renewals. A renewal carries the period it covers (E54): the hosting ends at the
+ * latest `covers_until`. A paid renewal without a period (none in production) counts a year from
+ * the end, as before E54.
  */
 export function siteTermsOf(
-  payments: { purpose: string; plan: unknown; paid_at: string | null }[],
+  payments: {
+    purpose: string;
+    plan: unknown;
+    paid_at: string | null;
+    covers_until?: string | null;
+  }[],
   withdrawn: boolean,
 ): SiteTerms {
   const publish = payments.find((payment) => payment.purpose === "publish" && payment.paid_at);
   if (!publish?.paid_at) return { paidAt: null, coveredUntil: null, withdrawn };
+  const renewals = payments.filter((payment) => payment.purpose === "renewal" && payment.paid_at);
   const months =
     (isPlanId(publish.plan) ? planOf(publish.plan) : planOf(pricing.defaultPlan)).hostingMonths +
-    12 * payments.filter((payment) => payment.purpose === "renewal" && payment.paid_at).length;
-  const until = new Date(publish.paid_at);
-  until.setUTCMonth(until.getUTCMonth() + months);
-  return { paidAt: publish.paid_at, coveredUntil: until.toISOString(), withdrawn };
+    12 * renewals.filter((payment) => !payment.covers_until).length;
+  let end = addMonthsUtc(new Date(publish.paid_at), months).getTime();
+  for (const renewal of renewals) {
+    if (renewal.covers_until) end = Math.max(end, new Date(renewal.covers_until).getTime());
+  }
+  return { paidAt: publish.paid_at, coveredUntil: new Date(end).toISOString(), withdrawn };
 }

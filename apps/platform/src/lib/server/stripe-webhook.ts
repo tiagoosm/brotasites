@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { setHostingState } from "@/lib/server/hosting";
 import { triggerJob } from "@/lib/server/jobs";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
@@ -75,6 +76,12 @@ export interface WebhookDeps {
   disputed(paymentIntentId: string, disputeId: string): Promise<DbResult>;
   disputeClosed(paymentIntentId: string, disputeId: string, status: string): Promise<DbResult>;
   triggerJob(jobId: string): Promise<void>;
+  /**
+   * After a payment is recorded paid (also on a repeat, so a failed update runs again): a paid
+   * renewal puts a site that was in grace back to "active" in the Worker's KV (E54). Throws when
+   * the update fails: the event answers 500 and Stripe delivers it again.
+   */
+  afterPaid(paymentId: string): Promise<void>;
 }
 
 export interface StripeEventLike {
@@ -202,6 +209,9 @@ async function apply(
     }
     const result = await deps.settle(input);
     if (typeof result.jobId === "string") await deps.triggerJob(result.jobId);
+    if (result.result === "paid" || result.result === "already_paid") {
+      await deps.afterPaid(input.paymentId);
+    }
     return str(result.problem);
   }
 
@@ -325,6 +335,23 @@ export function webhookDeps(stripe: Stripe): WebhookDeps | null {
     },
     async triggerJob(jobId) {
       await triggerJob(jobId);
+    },
+    async afterPaid(paymentId) {
+      const { data, error } = await admin
+        .from("payments")
+        .select("purpose, sites(status, subdomain)")
+        .eq("id", paymentId)
+        .maybeSingle();
+      if (error) throw new Error("payments read failed");
+      const row = data as {
+        purpose: string;
+        sites: { status: string; subdomain: string | null } | null;
+      } | null;
+      // The database moved a site in grace back to live (server_confirm_payment); the Worker
+      // follows. Writing "active" again for a site already live changes nothing.
+      if (row?.purpose !== "renewal" || row.sites?.status !== "live" || !row.sites.subdomain)
+        return;
+      await setHostingState(row.sites.subdomain, "active");
     },
   };
 }

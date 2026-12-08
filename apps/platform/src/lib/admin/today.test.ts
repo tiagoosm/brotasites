@@ -240,6 +240,17 @@ describe("Stripe lines (E53 PR 2)", () => {
     ).toBe("urgent");
   });
 
+  it("tells the team, urgently, of a renewal paid for a site the team took offline (E54)", () => {
+    const item = stripeEventItem({
+      event_id: "evt_test_6",
+      type: "checkout.session.completed",
+      error: "renewal_site_unavailable",
+      received_at: "2026-12-04T10:00:00Z",
+    });
+    expect(item.severity).toBe("urgent");
+    expect(item.context).toMatch(/renovação/);
+  });
+
   it("tells the team to resend an event Stripe stopped retrying", () => {
     const row = {
       event_id: "evt_test_5",

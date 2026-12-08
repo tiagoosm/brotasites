@@ -5,6 +5,7 @@ import { runIdleCleanup } from "@/lib/server/cleanup";
 import { cronAuthorized } from "@/lib/server/cron-auth";
 import { runManagedDomainOrders } from "@/lib/server/domain-order-routine";
 import { runDomainRoutine } from "@/lib/server/domains";
+import { renewalRoutineDeps, runRenewalRoutine } from "@/lib/server/renewal-routine";
 import { collectServiceUsage } from "@/lib/server/services/run";
 import { runScheduledDeletions } from "@/lib/server/takedown";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -18,7 +19,8 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 // due (lib/server/takedown.ts), and (E51) the managed domains' orders
 // (lib/server/domain-orders.ts, also at /api/cron/domain-orders), and (E52) the services' usage
 // (lib/server/services, also at /api/cron/services), and the team's alert email
-// (lib/server/alert-email): one schedule for all.
+// (lib/server/alert-email), and (E54) the renewal's notices, grace and offline
+// (lib/server/renewal-routine.ts): one schedule for all.
 
 const TABLES = ["sites", "profiles", "notifications"] as const;
 
@@ -67,6 +69,13 @@ export async function GET(request: Request) {
   });
   // E51: managed domains (without the domain_orders table yet, it reports null).
   const orders = await runManagedDomainOrders(supabase).catch(() => null);
+  // E54: renewal notices, grace and offline (before the alerts, which may report on them).
+  const renewals = await runRenewalRoutine(
+    renewalRoutineDeps(supabase, (message) => console.warn(message)),
+  ).catch(() => {
+    console.warn("renewals: routine_failed");
+    return null;
+  });
   // E52: the day's usage of each service, for the team panel (also /api/cron/services).
   const services = await collectServiceUsage(supabase).catch(() => {
     console.warn("services: collect_failed");
@@ -87,6 +96,7 @@ export async function GET(request: Request) {
       records,
       domains,
       orders,
+      renewals,
       services,
       alerts,
     },

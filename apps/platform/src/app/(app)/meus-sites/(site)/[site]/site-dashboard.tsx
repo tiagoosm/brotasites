@@ -4,10 +4,11 @@ import { fewFacts, photoTipShort } from "@brotasites/schema/v1.2";
 import { ArrowRight, ExternalLink, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { DiscardSite } from "@/components/dashboard/discard-site";
 import { canWithdraw, ManageSite } from "@/components/dashboard/manage-site";
 import { RedoPanel } from "@/components/dashboard/redo-panel";
+import { RenewalSection } from "@/components/dashboard/renewal-section";
 import { DomainSection } from "@/components/domains/managed-domain";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
@@ -420,6 +421,16 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           <span className="sr-only">(abre em outra aba)</span>
         </a>
       )}
+
+      {(["live", "grace"].includes(site.status) ||
+        (site.status === "offline" && site.offline_by === "system")) &&
+        withdrawal &&
+        !withdrawal.request && (
+          // E54: the yearly renewal; in grace it comes before the copy, which is the way out.
+          <Suspense>
+            <RenewalSection siteId={site.id} siteStatus={site.status} onRenewed={load} />
+          </Suspense>
+        )}
 
       {["live", "grace", "offline"].includes(site.status) && withdrawal && !withdrawal.request && (
         <Ownership withdrawal={withdrawal} disabled={acting !== null} onDownload={download} />
