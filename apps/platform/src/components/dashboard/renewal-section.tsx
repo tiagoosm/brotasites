@@ -128,7 +128,7 @@ export function RenewalSection({
           {error}
         </p>
       )}
-      {view?.action && payment !== "paid" && (
+      {view?.action && payment !== "paid" && !(volta === "ok" && payment === "pending") && (
         <Button
           type="button"
           size="lg"
