@@ -116,6 +116,23 @@ BrotaSites registers the domain as the holder, with the registrar the domain's e
 - **"Seu domínio"** on the page of a published site on Completo or Premium (`components/domains/managed-domain.tsx`): 3 to 6 names checked with the registrars (`lib/domains/suggestions.ts`: the business name joined, without small words, with hyphens and with the city, in `.com.br` then `.com`; a premium or taken name is never offered), a search for other words, then the chosen name typed again to confirm (it cannot change later). The order (`/api/sites/[id]/managed-domain`) shows four steps: Pedido confirmado, Registro do domínio (a `.com.br` says it can take days), Endereço e HTTPS, No ar. After a failure: "nada muda para você" and other names. "Conectar o meu domínio" leads to the E25 flow and back. The Essencial plan keeps the BrotaSites address. The holding text (BrotaSites is the holder; transfer on request) carries "pendente de revisão jurídica".
 - **Emails:** one template only (`lib/domains/emails.ts`, a registration that failed: the client picks another name), **not sent**. Owner's rule (2026-12-01): an email only when the client must act; "no ar" and "em andamento" stay on "Meus sites".
 
+### Ready for `live` (E54 PR 4, checked 2026-12-08, read only)
+
+Read by Claude Code on 2026-12-08 through the session's Cloudflare access (read calls only; the availability check is "a read-only operation — it does not create, modify, or reserve any domains", official API schema), and in the official API schema the same day. Nothing was registered or turned on: production keeps `DOMAINS_REGISTRAR_MODE=off`.
+
+| Check | Result | Source |
+| --- | --- | --- |
+| `.com` offered by the account's Registrar API | yes: `GET /accounts/{id}/registrar/extensions/com` answers `{name: "com", tld: "com"}` | the account, 2026-12-08 |
+| Price of `.com` | USD 11.17 to register and USD 11.17 to renew (`POST .../registrar/domain-check`, test name `brotasites-teste-8421.com`, tier `standard`); under `DOMAINS_MAX_PRICE_USD` (20) | the account, 2026-12-08 |
+| Domains already registered in the account | `brotasites.com` only (the sites' own domain) | the account, 2026-12-08 |
+| Zones in the account | 2 | the account, 2026-12-08 |
+| Limit of registered domains | 500 per account, dashboard and API together | API schema, "Create Registration" |
+| Limit of zones per account | **not found** in the docs or the API schema: `maxZones` stays 100, **to verify** | — |
+| Registrar token permissions | **not found**: the API schema lists no permission group for the Registrar endpoints (it does for zones: "Zone Zone Edit"; DNS: "DNS Write"; Workers domains: "Workers Scripts Write"). The minimum for `CLOUDFLARE_REGISTRAR_API_TOKEN` is **to verify** when the owner edits the token (Cloudflare dashboard > My Profile > API Tokens) | API schema, 2026-12-08 |
+| Billing: a default payment method in the account | the session cannot read Billing (403): the owner checks | — |
+
+**Launch settings** (owner's decision of 2026-12-08, `config/domains.ts`, pinned by `config/domains.test.ts`): `.com` only; `registerWhen: "afterGuarantee"` (the order waits the 7 days of the publishing's guarantee before any spend; the client sees the day it starts); `defaultMaxPerDay: 2` (also set `DOMAINS_MAX_PER_DAY=2` in Vercel). The steps to turn it on are the owner's: `docs/owner-steps.md`, "Managed domains", step 10.
+
 ### A domain's life (E51 part 4)
 
 Rules in `config/domains.ts` (`lifecycle`), code in `lib/server/domain-orders.ts` (`lifecycleStep`), migration `20261203000000_domain_lifecycle.sql`. The routine looks at every domain on the air once a day.

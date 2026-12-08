@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clientStep, orderManagedDomain, orderRefusal, orderRefusals } from "./domain-order-client";
+import {
+  clientStep,
+  confirmedWait,
+  orderManagedDomain,
+  orderRefusal,
+  orderRefusals,
+} from "./domain-order-client";
 import { OrderRefused } from "./domain-orders";
 
 // E51 part 3: the client follows four steps in plain words, and every refusal has its own.
@@ -37,5 +43,26 @@ describe("refusals", () => {
         {},
       ),
     ).rejects.toMatchObject({ code: "registrar_unavailable" });
+  });
+});
+
+// E54 PR 4: at launch the domain is registered only after the 7-day guarantee; the client is told
+// so, with the date once the routine has set it.
+describe("confirmedWait", () => {
+  const now = new Date("2026-12-03T12:00:00Z");
+
+  it("says nothing when the domain is registered at the payment", () => {
+    expect(confirmedWait("requested", "payment", "2026-12-08T12:00:00Z", now)).toBeNull();
+  });
+
+  it("gives the date the registration starts, after the guarantee", () => {
+    expect(confirmedWait("requested", "afterGuarantee", "2026-12-08T12:00:00Z", now)).toBe(
+      "2026-12-08T12:00:00Z",
+    );
+  });
+
+  it("stops waiting once the date passed or the registration started", () => {
+    expect(confirmedWait("requested", "afterGuarantee", "2026-12-01T12:00:00Z", now)).toBeNull();
+    expect(confirmedWait("registering", "afterGuarantee", "2026-12-08T12:00:00Z", now)).toBeNull();
   });
 });

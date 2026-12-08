@@ -66,6 +66,33 @@ test("offers names, asks for the exact name, then shows the order's progress", a
   expect(axe.violations).toEqual([]);
 });
 
+test("at launch, a confirmed order says the day the registration starts (E54)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    site: live(),
+    draft: padaria,
+    managed: {
+      automated: true,
+      order: {
+        domain: "padariadoze.com",
+        step: "confirmed",
+        slowRegistry: false,
+        registersFrom: "2026-12-15T15:00:00Z",
+      },
+    },
+  });
+  await page.goto(page_);
+  const section = page.getByRole("region", { name: "Seu domínio" });
+  await expect(section.locator('[aria-current="step"]')).toContainText("Pedido confirmado");
+  await expect(section).toContainText(
+    "O registro começa em 15/12/2026, depois dos 7 dias de garantia",
+  );
+  await expect(section).toContainText("o site continua no endereço do BrotaSites");
+  if (shots) await section.screenshot({ path: `${shots}/espera-garantia.png` });
+});
+
 test("a .com.br at the registry says it can take days; an active one opens", async ({
   page,
   context,
