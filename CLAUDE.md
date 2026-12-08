@@ -39,12 +39,12 @@ Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (U
 
 ## Commercial model (decision of 2026-10-25)
 
-- Creating, editing and seeing the directions and the finished site is free. Publishing is a one-time payment of R$ 297 per site. No monthly plan. No watermark on client sites.
-- Included: 12 months of hosting, changes through the dashboard for 30 days after publishing, and a static export of the site (the site belongs to the client). After 30 days, changes are paid separately, with the price stated up front.
-- After 12 months: optional renewal at R$ 99/year. Without renewal the site goes into a grace period and then offline; the client can download it first.
-- Custom domain: included and optional (decision of 2026-11-04), no price of its own. The client registers, pays and renews the domain at the registrar; BrotaSites never sells nor registers domains. Connecting it is a flow on the site's page (E25).
-- 7-day withdrawal (direito de arrependimento, decision of 2026-11-14): full refund within 7 days of the payment, done from the site's page; after that, no refund. Text pending legal review. Rules, sources and gaps: `docs/legal-compliance.md`.
-- Every value lives in `apps/platform/src/config/pricing.ts` (including the optional `launchPrice`, undecided between 197 and 297). Never hard-code a price elsewhere.
+- Creating, editing and seeing the directions and the finished site is free. Publishing is a one-time payment per site in one of three plans (E50): Essencial R$ 197, Completo R$ 297, Premium R$ 497. No monthly plan. No watermark on client sites.
+- Included in every plan: 12 months of hosting. Changes through the dashboard: 7 days (Essencial), 30 days (Completo), 12 months (Premium); after that, changes are paid separately, with the price stated up front. The static export of the site (Completo and Premium) opens after the 7 guarantee days, when the site becomes the client's.
+- After 12 months: optional yearly renewal at the plan's price (`renewalPerYear`: Essencial R$ 79, Completo R$ 149, Premium R$ 249; E54). It is a one-time payment from the site's page (Stripe, card or Pix), never a subscription; it opens 60 days before the end, each one adds 12 months from the current end, and only one ahead at a time. Without renewal the site goes into a 30-day grace period (still online, notices on the dashboard, the copy to download in the plans with one) and then offline, taken by the system; nothing is deleted, but the renewal closes when the grace ends. Values in `config/limits.ts` (`renewal`).
+- Domain (Completo and Premium): a managed `.com` domain registered by BrotaSites at the Cloudflare Registrar (E51, E54), with no price of its own, registered only after the 7 guarantee days (`registerWhen: "afterGuarantee"`) and renewed with the hosting. Automatic registration stays off (`DOMAINS_REGISTRAR_MODE=off`) until the owner turns it on (`docs/owner-steps.md`, step 10). The client can instead connect a domain they already have (E25): that one they register, pay and renew at their registrar. Essencial uses `seunegocio.<BASE_DOMAIN>`.
+- 7-day withdrawal (direito de arrependimento, decision of 2026-11-14): full refund within 7 days of the payment, done from the site's page; after that, no refund. It also applies to a renewal (E54), asked for by email and refunded by the team in Stripe; a domain already renewed at the registrar is not undone. Text pending legal review. Rules, sources and gaps: `docs/legal-compliance.md`.
+- Every value lives in `apps/platform/src/config/pricing.ts` (including each plan's optional `launchPrice`, `null` today). Never hard-code a price elsewhere.
 - Never compare prices with freelancers or competitors in product copy.
 
 ## Product rules
@@ -134,7 +134,7 @@ brotasites/
 - Job queue and AI model (steps E10 and E8, with checked options).
 - SMTP provider for the account emails (suggestion to verify: Resend).
 - Legal texts (Terms, Privacy, guarantee and refund) and invoicing: with a lawyer and an accountant.
-- Launch price: 197 or 297 (`launchPrice` in `pricing.ts`).
+- Launch prices, if any (`launchPrice` per plan in `pricing.ts`, `null` today).
 - Stripe fees for Pix and card (confirm in the account).
 - Repository visibility: the master plan assumes a private repository; it is currently public.
 - The INPI check of the name (`brotasites.com.br` is registered at Registro.br and `brotasites.com`, the sites' domain, at Cloudflare).

@@ -256,7 +256,7 @@ test("the terms and the payment page state the withdrawal and the no-refund rule
 }) => {
   await page.goto("/termos");
   await expect(page.getByText(/Direito de arrependimento: em até 7 dias/)).toBeVisible();
-  await expect(page.getByText(/Depois desse prazo, excluir o site/)).toBeVisible();
+  await expect(page.getByText(/Depois dos 7 dias da publicação, excluir o site/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tirar o site do ar e excluir" })).toBeVisible();
   await page.goto("/privacidade");
   await expect(page.getByText(/Registros de pagamento e de devolução/)).toBeVisible();

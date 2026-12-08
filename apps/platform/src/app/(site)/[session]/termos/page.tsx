@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal-page";
-import { termsSections } from "@/content/legal";
+import { termsSectionsFor } from "@/content/legal";
+import { domainRegistrationAutomated } from "@/lib/domains/automated";
+
+// E54: the domain text follows whether BrotaSites registers domains now, like the FAQ.
+const termsSections = termsSectionsFor(domainRegistrationAutomated());
 
 export const metadata: Metadata = {
   title: "Termos de uso",

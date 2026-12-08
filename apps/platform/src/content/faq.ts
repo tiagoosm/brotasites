@@ -121,7 +121,7 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
           question: "Qual vai ser o endereço do meu site?",
           answer: `seu-negocio.${EXAMPLE_SITES_DOMAIN}, escolhido na hora de publicar. ${
             domainAutomated
-              ? `Nos planos Completo e Premium, um domínio próprio ${offeredEndingsText()} está incluído: o BrotaSites registra e cuida dele para você. Se você já tem um domínio (um .com.br, por exemplo), pode conectá-lo.`
+              ? `Nos planos Completo e Premium, um domínio próprio ${offeredEndingsText()} está incluído: o BrotaSites o registra em nome dele, depois dos ${pricing.guaranteeDays} dias de garantia, e cuida dele enquanto a hospedagem estiver paga. Se você já tem um domínio (um .com.br, por exemplo), pode conectá-lo.`
               : "Nos planos Completo e Premium, você pode usar o seu próprio domínio (seunegocio.com.br): a conexão está incluída, e o registro e a renovação do domínio são por sua conta, no registrador."
           }`,
         },
@@ -133,7 +133,7 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
         {
           slug: "nao-quiser-mais",
           question: "E se eu não quiser mais?",
-          answer: `O site passa a ser seu depois dos ${pricing.guaranteeDays} dias de garantia; nos planos Completo e Premium, a cópia para baixar fica disponível a partir daí. Sem renovar, ele sai do ar depois de ${hostingMonths} meses. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
+          answer: `O site passa a ser seu depois dos ${pricing.guaranteeDays} dias de garantia; nos planos Completo e Premium, a cópia para baixar fica disponível a partir daí. Sem renovar, depois de ${hostingMonths} meses ele fica ${limits.renewal.graceDays} dias em carência, ainda no ar, e então sai do ar. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}.`,
         },
       ],
     },
