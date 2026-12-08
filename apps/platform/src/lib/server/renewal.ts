@@ -62,7 +62,8 @@ export async function openRenewal(
         error: `A renovação abre em ${opens}, ${limits.renewal.opensDaysBefore} dias antes do fim da hospedagem.`,
       };
     }
-    if (window.state === "too_late") return { ok: false, status: 409, error: renewalErrors.tooLate };
+    if (window.state === "too_late")
+      return { ok: false, status: 409, error: renewalErrors.tooLate };
     if (window.state !== "open") {
       return { ok: false, status: 409, error: renewalErrors.notRenewable };
     }
@@ -92,9 +93,7 @@ export async function openRenewal(
 }
 
 /** The database side, with the secret key. The checkout is wired by the route. */
-export function renewalStore(
-  db: SupabaseClient,
-): Pick<RenewalDeps, "loadSite" | "openPayment"> {
+export function renewalStore(db: SupabaseClient): Pick<RenewalDeps, "loadSite" | "openPayment"> {
   return {
     async loadSite(siteId) {
       const site = await db.from("sites").select("owner_id").eq("id", siteId).maybeSingle();

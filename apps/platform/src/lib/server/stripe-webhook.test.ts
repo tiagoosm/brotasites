@@ -235,7 +235,11 @@ describe("processStripeEvent", () => {
   it("answers 500 when the hosting update fails, so Stripe delivers again", async () => {
     const d = deps();
     d.afterPaid.mockRejectedValue(new Error("KV down"));
-    const result = await processStripeEvent(d, event("checkout.session.completed", "cs_test_card"), false);
+    const result = await processStripeEvent(
+      d,
+      event("checkout.session.completed", "cs_test_card"),
+      false,
+    );
     expect(result).toEqual({ status: 500 });
   });
 

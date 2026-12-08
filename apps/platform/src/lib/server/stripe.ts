@@ -151,8 +151,7 @@ export async function createOrReuseCheckout(
         payment.id,
         input.livemode,
         payment.purpose,
-      )) ===
-      "pix_waiting"
+      )) === "pix_waiting"
     ) {
       return { ok: false, status: 409, error: checkoutErrors.otherPixWaiting };
     }

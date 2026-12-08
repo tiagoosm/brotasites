@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type RenewalDeps, openRenewal, renewalErrors } from "./renewal";
+import { openRenewal, type RenewalDeps, renewalErrors } from "./renewal";
 
 const siteId = "22222222-2222-4222-8222-222222222222";
 const owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -15,7 +15,10 @@ function deps(overrides: Partial<RenewalDeps> = {}) {
       terms: { paidAt: "2026-01-10T12:00:00.000Z", coveredUntil: end, withdrawn: false },
     })),
     openPayment: vi.fn(async () => ({ result: "opened", paymentId }) as Record<string, unknown>),
-    checkout: vi.fn(async () => ({ ok: true as const, url: "https://checkout.stripe.com/c/pay/x" })),
+    checkout: vi.fn(async () => ({
+      ok: true as const,
+      url: "https://checkout.stripe.com/c/pay/x",
+    })),
     ...overrides,
   };
 }
@@ -45,7 +48,11 @@ describe("openRenewal", () => {
   it("hides another person's site, and a site that is gone", async () => {
     const theirs = deps();
     expect(
-      await openRenewal(theirs, { siteId, userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", now: inWindow }),
+      await openRenewal(theirs, {
+        siteId,
+        userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        now: inWindow,
+      }),
     ).toEqual({ ok: false, status: 404, error: renewalErrors.notFound });
     expect(theirs.openPayment).not.toHaveBeenCalled();
     const gone = deps({ loadSite: vi.fn(async () => null) });

@@ -349,7 +349,8 @@ export function webhookDeps(stripe: Stripe): WebhookDeps | null {
       } | null;
       // The database moved a site in grace back to live (server_confirm_payment); the Worker
       // follows. Writing "active" again for a site already live changes nothing.
-      if (row?.purpose !== "renewal" || row.sites?.status !== "live" || !row.sites.subdomain) return;
+      if (row?.purpose !== "renewal" || row.sites?.status !== "live" || !row.sites.subdomain)
+        return;
       await setHostingState(row.sites.subdomain, "active");
     },
   };
