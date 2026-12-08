@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import { paymentProvider } from "./payments";
 import {
@@ -32,6 +33,7 @@ function row(overrides: Partial<CheckoutPaymentRow> = {}): CheckoutPaymentRow {
     provider: "stripe",
     status: "pending",
     plan: "completo",
+    purpose: "publish",
     amountCents: 29700,
     stripeSessionId: null,
     checkoutAttempt: 0,
@@ -254,8 +256,19 @@ describe("createOrReuseCheckout", () => {
     const d = deps(row());
     d.otherOpenSessions.mockResolvedValue(["cs_test_old_plan"]);
     await createOrReuseCheckout(d, input);
-    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId);
+    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId, "publish");
     expect(d.expireSession).toHaveBeenCalledWith("cs_test_old_plan");
+  });
+
+  it("opens a renewal's session for the renewal, leaving the publishing's alone (E54)", async () => {
+    const d = deps(row({ purpose: "renewal", amountCents: 14900 }));
+    await createOrReuseCheckout(d, input);
+    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId, "renewal");
+    const [params] = d.createSession.mock.calls[0] as unknown as [
+      Stripe.Checkout.SessionCreateParams,
+    ];
+    expect(params.metadata).toMatchObject({ purpose: "renewal" });
+    expect(params.line_items?.[0]?.price_data?.unit_amount).toBe(14900);
   });
 
   it("answers 503 in Portuguese when Stripe fails, without its message", async () => {
@@ -273,7 +286,8 @@ describe("expireOtherCheckouts (the plan switch, in the approve route)", () => {
     const d = deps(row());
     d.otherOpenSessions.mockResolvedValue(["cs_test_old_plan", "cs_live_other_mode"]);
     expect(await expireOtherCheckouts(d, siteId, paymentId, false)).toBe("expired");
-    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId);
+    // The approve route's plan switch: publishing payments only.
+    expect(d.otherOpenSessions).toHaveBeenCalledWith(siteId, paymentId, "publish");
     expect(d.expireSession).toHaveBeenCalledTimes(1);
     expect(d.expireSession).toHaveBeenCalledWith("cs_test_old_plan");
   });

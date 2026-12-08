@@ -17,6 +17,8 @@ export interface CheckoutParamsInput {
   /** The platform's address, without a trailing slash (lib/domains/hosts.ts). */
   platformUrl: string;
   now: Date;
+  /** What the payment buys: the publishing (default) or a yearly renewal (E54). */
+  purpose?: "publish" | "renewal";
   boletoEnabled?: boolean;
   checkoutExpiresAfterSeconds?: number;
 }
@@ -38,8 +40,18 @@ export function checkoutSessionParams(
       input.checkoutExpiresAfterSeconds ?? payments.checkoutExpiresAfterSeconds,
     ),
   );
-  const metadata = { payment_id: input.paymentId, site_id: input.siteId, plan: input.plan };
-  const page = `${input.platformUrl}/meus-sites/${input.siteId}/pagamento?p=${input.paymentId}`;
+  const renewal = input.purpose === "renewal";
+  const metadata = {
+    payment_id: input.paymentId,
+    site_id: input.siteId,
+    plan: input.plan,
+    ...(renewal ? { purpose: "renewal" } : {}),
+  };
+  const planName = planOf(input.plan).name;
+  // A renewal comes back to the site's page, where its block shows the outcome (E54).
+  const page = renewal
+    ? `${input.platformUrl}/meus-sites/${input.siteId}?p=${input.paymentId}`
+    : `${input.platformUrl}/meus-sites/${input.siteId}/pagamento?p=${input.paymentId}`;
   return {
     mode: "payment",
     ui_mode: "hosted_page",
@@ -52,7 +64,11 @@ export function checkoutSessionParams(
         price_data: {
           currency: payments.currency,
           unit_amount: input.amountCents,
-          product_data: { name: `Site BrotaSites — Plano ${planOf(input.plan).name}` },
+          product_data: {
+            name: renewal
+              ? `Renovação BrotaSites — Plano ${planName} — 12 meses`
+              : `Site BrotaSites — Plano ${planName}`,
+          },
         },
       },
     ],

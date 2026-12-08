@@ -17,6 +17,8 @@ export interface CheckoutPaymentRow {
   provider: string;
   status: string;
   plan: PlanId;
+  /** What the payment buys: the publishing or a yearly renewal (E54). */
+  purpose: "publish" | "renewal";
   amountCents: number;
   stripeSessionId: string | null;
   checkoutAttempt: number;
@@ -46,8 +48,15 @@ export interface CheckoutClaim {
 
 export interface CheckoutDeps {
   loadPayment(paymentId: string): Promise<CheckoutPaymentRow | null>;
-  /** Session ids of the site's other pending Stripe payments. */
-  otherOpenSessions(siteId: string, exceptPaymentId: string): Promise<string[]>;
+  /**
+   * Session ids of the site's other pending Stripe payments for the same purpose: a renewal
+   * never expires a publishing's session, nor the reverse.
+   */
+  otherOpenSessions(
+    siteId: string,
+    exceptPaymentId: string,
+    purpose: CheckoutPaymentRow["purpose"],
+  ): Promise<string[]>;
   retrieveSession(sessionId: string): Promise<StripeSessionView | null>;
   /** Expires the session if open; says how it ended. Throws when Stripe does not answer. */
   expireSession(sessionId: string): Promise<"expired" | "complete">;
@@ -136,7 +145,13 @@ export async function createOrReuseCheckout(
     // A plan switch leaves the old payment pending: its session must not take money. Fail
     // closed: nothing new opens unless every old session is confirmed expired.
     if (
-      (await expireOtherCheckouts(deps, payment.siteId, payment.id, input.livemode)) ===
+      (await expireOtherCheckouts(
+        deps,
+        payment.siteId,
+        payment.id,
+        input.livemode,
+        payment.purpose,
+      )) ===
       "pix_waiting"
     ) {
       return { ok: false, status: 409, error: checkoutErrors.otherPixWaiting };
@@ -157,6 +172,7 @@ export async function createOrReuseCheckout(
         paymentId: payment.id,
         siteId: payment.siteId,
         plan: payment.plan,
+        purpose: payment.purpose,
         amountCents: payment.amountCents,
         email: input.email,
         platformUrl: input.platformUrl,
@@ -188,8 +204,9 @@ export async function expireOtherCheckouts(
   siteId: string,
   exceptPaymentId: string,
   livemode: boolean,
+  purpose: CheckoutPaymentRow["purpose"] = "publish",
 ): Promise<"expired" | "pix_waiting"> {
-  for (const sessionId of await deps.otherOpenSessions(siteId, exceptPaymentId)) {
+  for (const sessionId of await deps.otherOpenSessions(siteId, exceptPaymentId, purpose)) {
     if (!sameMode(sessionId, livemode)) continue;
     if ((await deps.expireSession(sessionId)) === "complete") return "pix_waiting";
   }
@@ -283,7 +300,7 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
       const { data, error } = await admin
         .from("payments")
         .select(
-          "id, site_id, provider, status, plan, amount_cents, stripe_session_id, checkout_attempt, sites(owner_id)",
+          "id, site_id, purpose, provider, status, plan, amount_cents, stripe_session_id, checkout_attempt, sites(owner_id)",
         )
         .eq("id", paymentId)
         .maybeSingle();
@@ -291,6 +308,7 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
       const row = data as {
         id: string;
         site_id: string | null;
+        purpose: string;
         provider: string;
         status: string;
         plan: PlanId;
@@ -299,7 +317,9 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
         checkout_attempt: number;
         sites: { owner_id: string } | null;
       } | null;
+      // Only what this checkout knows how to charge (a domain's purpose never comes here).
       if (!row?.site_id || !row.sites) return null;
+      if (row.purpose !== "publish" && row.purpose !== "renewal") return null;
       return {
         id: row.id,
         siteId: row.site_id,
@@ -307,16 +327,18 @@ export function checkoutDeps(stripe: Stripe): CheckoutDeps | null {
         provider: row.provider,
         status: row.status,
         plan: row.plan,
+        purpose: row.purpose,
         amountCents: row.amount_cents,
         stripeSessionId: row.stripe_session_id,
         checkoutAttempt: row.checkout_attempt,
       };
     },
-    async otherOpenSessions(siteId, exceptPaymentId) {
+    async otherOpenSessions(siteId, exceptPaymentId, purpose) {
       const { data, error } = await admin
         .from("payments")
         .select("stripe_session_id")
         .eq("site_id", siteId)
+        .eq("purpose", purpose)
         .eq("provider", "stripe")
         .eq("status", "pending")
         .neq("id", exceptPaymentId)

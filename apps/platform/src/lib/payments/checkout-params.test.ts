@@ -74,6 +74,25 @@ describe("checkoutSessionParams", () => {
     expect(params.cancel_url).toBe(`${page}&volta=cancelado`);
   });
 
+  it("names a renewal for what it buys and returns to the site's page (E54)", () => {
+    const renewal = checkoutSessionParams({ ...input, amountCents: 14900, purpose: "renewal" });
+    expect(renewal.line_items?.[0]?.price_data?.product_data?.name).toBe(
+      "Renovação BrotaSites — Plano Completo — 12 meses",
+    );
+    expect(renewal.line_items?.[0]?.price_data?.unit_amount).toBe(14900);
+    const metadata = {
+      payment_id: input.paymentId,
+      site_id: input.siteId,
+      plan: "completo",
+      purpose: "renewal",
+    };
+    expect(renewal.metadata).toEqual(metadata);
+    expect(renewal.payment_intent_data?.metadata).toEqual(metadata);
+    const page = `https://brotasites.com.br/meus-sites/${input.siteId}?p=${input.paymentId}`;
+    expect(renewal.success_url).toBe(`${page}&volta=ok`);
+    expect(renewal.cancel_url).toBe(`${page}&volta=cancelado`);
+  });
+
   it("never lets a session live less than Stripe's 30 minutes", () => {
     const short = checkoutSessionParams({ ...input, checkoutExpiresAfterSeconds: 60 });
     expect(short.expires_at).toBe(Math.floor(now.getTime() / 1000) + 1800);
