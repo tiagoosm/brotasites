@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from "vitest";
+import { type RenewalDeps, openRenewal, renewalErrors } from "./renewal";
+
+const siteId = "22222222-2222-4222-8222-222222222222";
+const owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const paymentId = "33333333-3333-4333-8333-333333333333";
+const end = "2027-01-10T12:00:00.000Z";
+const inWindow = new Date("2026-12-20T12:00:00Z");
+
+function deps(overrides: Partial<RenewalDeps> = {}) {
+  return {
+    loadSite: vi.fn(async () => ({
+      ownerId: owner,
+      plan: "completo" as const,
+      terms: { paidAt: "2026-01-10T12:00:00.000Z", coveredUntil: end, withdrawn: false },
+    })),
+    openPayment: vi.fn(async () => ({ result: "opened", paymentId }) as Record<string, unknown>),
+    checkout: vi.fn(async () => ({ ok: true as const, url: "https://checkout.stripe.com/c/pay/x" })),
+    ...overrides,
+  };
+}
+
+describe("openRenewal", () => {
+  it("opens the plan's renewal for the period after the current end, then Stripe's Checkout", async () => {
+    const d = deps();
+    const result = await openRenewal(d, { siteId, userId: owner, now: inWindow });
+    expect(result).toEqual({ ok: true, url: "https://checkout.stripe.com/c/pay/x" });
+    // R$ 149 for Completo, from config/pricing.ts: never an amount from the request.
+    expect(d.openPayment).toHaveBeenCalledWith({
+      siteId,
+      ownerId: owner,
+      plan: "completo",
+      amountCents: 14900,
+      coversFrom: end,
+    });
+    expect(d.checkout).toHaveBeenCalledWith(paymentId);
+  });
+
+  it("reuses the pending renewal of the period", async () => {
+    const d = deps({ openPayment: vi.fn(async () => ({ result: "existing", paymentId })) });
+    expect((await openRenewal(d, { siteId, userId: owner, now: inWindow })).ok).toBe(true);
+    expect(d.checkout).toHaveBeenCalledWith(paymentId);
+  });
+
+  it("hides another person's site, and a site that is gone", async () => {
+    const theirs = deps();
+    expect(
+      await openRenewal(theirs, { siteId, userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", now: inWindow }),
+    ).toEqual({ ok: false, status: 404, error: renewalErrors.notFound });
+    expect(theirs.openPayment).not.toHaveBeenCalled();
+    const gone = deps({ loadSite: vi.fn(async () => null) });
+    expect((await openRenewal(gone, { siteId, userId: owner, now: inWindow })).ok).toBe(false);
+  });
+
+  it("says when the renewal opens, before the window", async () => {
+    const d = deps();
+    const result = await openRenewal(d, {
+      siteId,
+      userId: owner,
+      now: new Date("2026-10-01T12:00:00Z"),
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 409,
+      error: "A renovação abre em 11/11/2026, 60 dias antes do fim da hospedagem.",
+    });
+    expect(d.openPayment).not.toHaveBeenCalled();
+  });
+
+  it("refuses after the grace period and for a withdrawn site", async () => {
+    const late = await openRenewal(deps(), {
+      siteId,
+      userId: owner,
+      now: new Date("2027-03-01T12:00:00Z"),
+    });
+    expect(late).toEqual({ ok: false, status: 409, error: renewalErrors.tooLate });
+    const withdrawn = deps({
+      loadSite: vi.fn(async () => ({
+        ownerId: owner,
+        plan: "completo" as const,
+        terms: { paidAt: "2026-01-10T12:00:00.000Z", coveredUntil: end, withdrawn: true },
+      })),
+    });
+    expect(await openRenewal(withdrawn, { siteId, userId: owner, now: inWindow })).toEqual({
+      ok: false,
+      status: 409,
+      error: renewalErrors.notRenewable,
+    });
+  });
+
+  it("answers the database's refusals in plain words", async () => {
+    for (const [reason, error] of [
+      ["already_paid", renewalErrors.alreadyPaid],
+      ["stale", renewalErrors.alreadyPaid],
+      ["wrong_status", renewalErrors.notRenewable],
+      ["not_paid", renewalErrors.notRenewable],
+      ["plan_mismatch", renewalErrors.notRenewable],
+    ] as const) {
+      const d = deps({ openPayment: vi.fn(async () => ({ result: "refused", reason })) });
+      expect(await openRenewal(d, { siteId, userId: owner, now: inWindow })).toEqual({
+        ok: false,
+        status: 409,
+        error,
+      });
+      expect(d.checkout).not.toHaveBeenCalled();
+    }
+  });
+
+  it("answers 503 without the cause when the database fails", async () => {
+    const d = deps({
+      openPayment: vi.fn(async () => {
+        throw new Error("secret detail");
+      }),
+    });
+    expect(await openRenewal(d, { siteId, userId: owner, now: inWindow })).toEqual({
+      ok: false,
+      status: 503,
+      error: renewalErrors.unavailable,
+    });
+  });
+});

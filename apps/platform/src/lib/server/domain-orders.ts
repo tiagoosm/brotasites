@@ -938,28 +938,8 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
       );
       return ((rows as Record<string, unknown>[] | null) ?? []).map(orderFromRow);
     },
-    async siteTerms(siteId) {
-      const site = check(await db.from("sites").select("id").eq("id", siteId).maybeSingle());
-      if (!site) return null;
-      const payments = (check(
-        await db
-          .from("payments")
-          .select("purpose, plan, paid_at, covers_until")
-          .eq("site_id", siteId)
-          .eq("status", "paid")
-          .in("purpose", ["publish", "renewal"]),
-      ) ?? []) as {
-        purpose: string;
-        plan: unknown;
-        paid_at: string | null;
-        covers_until: string | null;
-      }[];
-      const refunds = await db
-        .from("refund_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("site_id", siteId);
-      if (refunds.error) throw new Error("database");
-      return siteTermsOf(payments, (refunds.count ?? 0) > 0);
+    siteTerms(siteId) {
+      return readSiteTerms(db, siteId);
     },
     async notice(siteId, kind, daysLeft, deadline) {
       check(
@@ -972,6 +952,38 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
       );
     },
   };
+}
+
+/**
+ * A site's terms read from the database (null when the site is gone). "Withdrawn" means a refund
+ * was asked or made for the publishing (E43); a refunded renewal only stops counting (E54).
+ */
+export async function readSiteTerms(db: SupabaseClient, siteId: string): Promise<SiteTerms | null> {
+  const site = await db.from("sites").select("id").eq("id", siteId).maybeSingle();
+  if (site.error) throw new Error("database");
+  if (!site.data) return null;
+  const payments = await db
+    .from("payments")
+    .select("purpose, plan, paid_at, covers_until")
+    .eq("site_id", siteId)
+    .eq("status", "paid")
+    .in("purpose", ["publish", "renewal"]);
+  if (payments.error) throw new Error("database");
+  const refunds = await db
+    .from("refund_requests")
+    .select("id, payments!inner(purpose)", { count: "exact", head: true })
+    .eq("site_id", siteId)
+    .eq("payments.purpose", "publish");
+  if (refunds.error) throw new Error("database");
+  return siteTermsOf(
+    (payments.data ?? []) as {
+      purpose: string;
+      plan: unknown;
+      paid_at: string | null;
+      covers_until: string | null;
+    }[],
+    (refunds.count ?? 0) > 0,
+  );
 }
 
 /**
