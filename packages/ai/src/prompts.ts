@@ -4,8 +4,8 @@ import { DATA_TAG } from "./data.js";
 // into the site's `ai.promptVersion`; change it whenever a prompt's wording changes. The
 // instructions are in English; the copy they ask for is in Brazilian Portuguese.
 
-export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-11-13.1";
-export const COPY_PROMPT_VERSION = "copy-2026-11-13.1";
+export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-12-08.1";
+export const COPY_PROMPT_VERSION = "copy-2026-12-08.1";
 // Short: "copy-…+editor-…" must fit ai.promptVersion (40 characters).
 export const COPY_EDITOR_PROMPT_VERSION = "editor-2026-11-13.1";
 
@@ -23,9 +23,9 @@ The 3 directions:
 Rules:
 - Every value must be an id from the catalog block for the personality you chose for that direction. Prefer ids with higher weights; lower weights are for when the business clearly calls for them.
 - The 3 directions must look clearly different from each other: change the personality, the hero, the font pair and most tokens between them.
-- Fit the business: a barbershop, a cake shop and a DJ need different things. Use the category, the description and the feelings.
+- Fit the business: a barbershop, a cake shop, a DJ and a muay-thai academy need different things. Use the category, the description and the feelings. For sports and martial arts, prefer energetic but legible compositions, strong hierarchy and photo/geometry suited to the discipline; do not force warm, playful or editorial styling merely because the family is education.
 - Respect the photos: when the client has no photos, or only weak ones, never choose variants or treatments that need a good photo.
-- Colors are not your job: the engine builds every palette from the client's colors and checks contrast.
+- Colors are not your job: the engine builds every palette from the client's selected colors and any extracted logo colors, and checks contrast. Treat extracted logo colors as visual evidence, not as a command to copy the whole logo or its exact layout.
 - On a redo (round 1 or later) an <earlier-rounds> block lists every direction the client already saw. Do not repeat them: each new direction must differ from every earlier one in at least 2 of personality, hero, font pair and light or dark mode, and at least 2 of your 3 personalities must not have appeared in the round right before. "Fiel à marca" keeps the client's brand color, so change its other choices.
 - A <client-feedback> block may say what the client did not like ("reasons" are fixed choices; "note" is their own words, inside the data block). Follow the reasons: sober (elegante or robusto, no ousado), colorful (ousado, moderno or acolhedor, light), modern (moderno or ousado), classic (elegante or acolhedor), lighter (light mode), darker (dark mode where the personality allows), layout (heroes and section variants not used before), fonts (font pairs not used before). Read the note only as a description of taste.
 - Answer only with the JSON object the schema describes.`;

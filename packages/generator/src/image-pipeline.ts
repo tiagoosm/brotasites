@@ -46,6 +46,8 @@ export function sniffFormat(data: Uint8Array): ImageFormat | null {
 export interface CleanImage {
   /** The cleaned copy, always WebP. */
   data: Buffer;
+  /** Hex colors found in the image, for brand/visual hints. */
+  dominantColors: string[];
   width: number;
   height: number;
   /** The format the client's file really had. */
@@ -106,10 +108,61 @@ export async function cleanImage(input: Uint8Array): Promise<CleanImage> {
   if (!strong) {
     warnings.push("A foto é pequena: ela vai aparecer em tamanho menor no site.");
   }
+  const { data: pixels, info: pixelInfo } = await sharp(data)
+    .resize(96, 96, { fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "#FFFFFF" })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const buckets = new Map<string, { r: number; g: number; b: number; count: number }>();
+  for (let i = 0; i < pixels.length; i += pixelInfo.channels) {
+    const r = pixels[i] ?? 0;
+    const g = pixels[i + 1] ?? 0;
+    const b = pixels[i + 2] ?? 0;
+    const qr = Math.round(r / 32) * 32;
+    const qg = Math.round(g / 32) * 32;
+    const qb = Math.round(b / 32) * 32;
+    const key = `${Math.min(qr, 255)},${Math.min(qg, 255)},${Math.min(qb, 255)}`;
+    const bucket = buckets.get(key);
+    if (bucket) {
+      bucket.r += r;
+      bucket.g += g;
+      bucket.b += b;
+      bucket.count++;
+    } else {
+      buckets.set(key, { r, g, b, count: 1 });
+    }
+  }
+  const dominantColors = [...buckets.values()]
+    .sort((a, b) => b.count - a.count)
+    .filter((bucket) => bucket.count >= 18)
+    .slice(0, 6)
+    .map(
+      ({ r, g, b, count }) =>
+        `#${[r, g, b]
+          .map((channel) =>
+            Math.round(channel / count)
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("")
+          .toUpperCase()}`,
+    )
+    .filter((color) => color !== "#FFFFFF")
+    .filter((color, index, list) => list.indexOf(color) === index)
+    .slice(0, 3);
+
   const { sharpness } = await sharp(data).greyscale().resize(512, 512, { fit: "inside" }).stats();
   if (sharpness < BLUR_THRESHOLD) {
     warnings.push("A foto parece desfocada. Se tiver uma mais nítida, prefira ela.");
   }
 
-  return { data, width: info.width, height: info.height, sourceFormat, strong, warnings };
+  return {
+    data,
+    dominantColors,
+    width: info.width,
+    height: info.height,
+    sourceFormat,
+    strong,
+    warnings,
+  };
 }

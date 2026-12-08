@@ -41,10 +41,15 @@ function playbooksDir(): URL {
 let dir: URL | undefined;
 
 /** Families with their own playbook this round; the others use general.md. */
-export const playbookFamilies: readonly Family[] = ["food", "beauty", "events-creative"];
+export const playbookFamilies: readonly Family[] = [
+  "food",
+  "beauty",
+  "education",
+  "events-creative",
+];
 
 export function parsePlaybook(source: string): Playbook {
-  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source);
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source);
   if (!match) throw new Error("Playbook without front matter");
   const meta = Object.fromEntries(
     (match[1] as string).split("\n").map((line) => {

@@ -22,7 +22,7 @@ import {
   optionsFor,
 } from "./directions.js";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, seedFor } from "./input.js";
+import { type EngineInput, effectiveBrandColors, seedFor } from "./input.js";
 import {
   avoidFor,
   lastRoundPersonalities,
@@ -198,7 +198,7 @@ export function composeDirections(
         personality: choice.personality,
         random,
         mode: options.mode,
-        brandColors: input.brandColors,
+        brandColors: effectiveBrandColors(input),
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
       }),

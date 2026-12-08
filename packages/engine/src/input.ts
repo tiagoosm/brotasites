@@ -12,6 +12,8 @@ export interface EngineInput {
   family: Family;
   feelings: readonly Feeling[];
   brandColors: readonly string[];
+  /** Optional colors extracted from the uploaded logo, not selected by the client. */
+  extractedBrandColors?: readonly string[];
   hasLogo: boolean;
   photos: PhotoQuality;
   /** Sections after the hero; the family's defaults when omitted. */
@@ -39,4 +41,16 @@ export function seedFor(
   const parts = [normalizeText(input.name), normalizeText(input.city), input.category, input.round];
   const reasons = input.feedback?.reasons ?? [];
   return [...parts, ...(reasons.length > 0 ? [reasons.join(",")] : [])].join("|");
+}
+
+export function effectiveBrandColors(
+  input: Pick<EngineInput, "brandColors" | "extractedBrandColors">,
+): string[] {
+  const selected = input.brandColors ?? [];
+  const extracted = input.extractedBrandColors ?? [];
+  return [
+    ...new Map(
+      [...selected, ...extracted].map((color) => [color.toUpperCase(), color.toUpperCase()]),
+    ).keys(),
+  ].slice(0, 3);
 }

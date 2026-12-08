@@ -96,6 +96,7 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
     family,
     feelings: site.draft.brand?.feelings ?? [],
     brandColors: site.draft.brand?.brandColors ?? [],
+    extractedBrandColors: workspace.logoColors,
     hasLogo: Boolean(
       site.draft.brand?.logoAsset && workspace.assets.has(site.draft.brand.logoAsset),
     ),

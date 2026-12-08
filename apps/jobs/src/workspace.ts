@@ -14,6 +14,8 @@ export interface Workspace {
   assets: Set<string>;
   /** Some photo is big enough to fill a wide frame (the engine picks variants by this). */
   strongPhoto: boolean;
+  /** Dominant colors extracted from the uploaded logo, ordered by prevalence. */
+  logoColors: string[];
   /** pt-BR notes about refused or weak photos. */
   warnings: string[];
   writeConfig(config: SiteConfig | object): Promise<string>;
@@ -27,12 +29,16 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
   const assets = new Set<string>();
   const warnings: string[] = [];
   let strongPhoto = false;
+  let logoColors: string[] = [];
   for (const asset of await store.listAssets(siteId)) {
     try {
       const clean = await cleanImage(await store.downloadAsset(asset));
       await writeFile(join(dir, "assets", `${asset.id}.webp`), clean.data);
       assets.add(asset.id);
       if (asset.kind === "image" && clean.strong) strongPhoto = true;
+      if (asset.kind === "logo" && clean.dominantColors.length > 0) {
+        logoColors = clean.dominantColors;
+      }
     } catch (error) {
       warnings.push(photoWarning(asset, error));
     }
@@ -41,6 +47,7 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
     dir,
     assets,
     strongPhoto,
+    logoColors,
     warnings,
     async writeConfig(config) {
       const path = join(dir, "site-config.json");

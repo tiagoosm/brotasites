@@ -335,7 +335,18 @@ export class AiDirector implements EngineProvider {
     variants: readonly Variant[],
     weights: CatalogWeights,
   ): string {
-    const { name, city, category, family, feelings, brandColors, hasLogo, photos, round } = input;
+    const {
+      name,
+      city,
+      category,
+      family,
+      feelings,
+      brandColors,
+      extractedBrandColors,
+      hasLogo,
+      photos,
+      round,
+    } = input;
     // E41: what the client already saw, as engine facts (our own data, not the client's).
     const earlier = (input.previous ?? []).map(({ round: seen, identity }) => ({
       round: seen,
@@ -379,6 +390,7 @@ ${delimit({
   family,
   feelings,
   brandColors,
+  extractedBrandColors,
   hasLogo,
   photos,
   // The client's own words about the last round: data, delimited with the rest.

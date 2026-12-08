@@ -77,6 +77,17 @@ describe("cleaning", () => {
     const blurry = await cleanImage(fixture("hero.jpg"));
     expect(blurry.warnings.join(" ")).toMatch(/desfocada/);
   });
+
+  it("extracts dominant hex colors from a solid logo", async () => {
+    const logo = await sharp({
+      create: { width: 400, height: 400, channels: 3, background: "#123456" },
+    })
+      .png()
+      .toBuffer();
+    const result = await cleanImage(logo);
+    expect(result.dominantColors).toHaveLength(1);
+    expect(result.dominantColors[0]).toMatch(/^#[0-9A-F]{6}$/);
+  });
 });
 
 describe("refusals", () => {

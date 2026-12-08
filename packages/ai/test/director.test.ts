@@ -139,7 +139,7 @@ describe("copy", () => {
     const result = await director(new SimulatedModelClient()).writeCopy(config(), caller);
     expect(result.source).toBe("ai");
     expect(result.config.ai).toMatchObject({
-      promptVersion: "copy-2026-11-13.1",
+      promptVersion: "copy-2026-12-08.1",
       playbookVersion: "food@2+common@2",
       modelId: "simulated",
     });

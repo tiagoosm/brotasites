@@ -13,8 +13,7 @@ import {
 } from "@brotasites/catalog";
 import { familyInfo, type Identity, type SectionId } from "@brotasites/schema/v1.2";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import type { EngineInput } from "./input.js";
-import { seedFor } from "./input.js";
+import { type EngineInput, effectiveBrandColors, seedFor } from "./input.js";
 import { directionPersonalities } from "./personality.js";
 import {
   avoidFor,
@@ -188,7 +187,7 @@ function drawIdentity(
       personality,
       random,
       mode: options.mode,
-      brandColors: input.brandColors,
+      brandColors: effectiveBrandColors(input),
       keepBrandColor: options.keepBrandColor,
       hueShift: options.hueShift,
     }),
