@@ -1,6 +1,6 @@
 ---
 family: education
-version: 1
+version: 2
 updated: 2026-12-08
 ---
 
@@ -33,15 +33,4 @@ Used for classes, training and sports businesses. Only the common rules, plus th
 
 - Client: "Academia de muay thai."
   - Hero: "Muay thai"
-  - Sobre: "Veja modalidades e horários antes de falar com a academia." (only if the form has that data)
-  - Not: "disciplina que muda vidas", "melhor equipe da cidade", "resultados garantidos"
-
-## Banned phrases
-
-- transforme sua vida
-- supere seus limites
-- disciplina que muda vidas
-- método exclusivo
-- resultados garantidos
-- alta performance
-- a melhor academia da cidade
+  - Sobre: use only exact facts from the form; do not infer a ranking, certification or result.
