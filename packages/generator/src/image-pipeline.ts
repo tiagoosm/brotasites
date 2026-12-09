@@ -43,6 +43,11 @@ export function sniffFormat(data: Uint8Array): ImageFormat | null {
   return null;
 }
 
+export interface CleanImageOptions {
+  /** Logos get background matting; ordinary photos keep their full frame. */
+  kind?: "logo" | "image";
+}
+
 export interface CleanImage {
   /** The cleaned copy, always WebP. */
   data: Buffer;
@@ -56,9 +61,14 @@ export interface CleanImage {
   strong: boolean;
   /** pt-BR notes for the client: small or blurry photo. */
   warnings: string[];
+  /** Whether a uniform logo background was removed and the image cropped. */
+  logoBackgroundRemoved: boolean;
 }
 
-export async function cleanImage(input: Uint8Array): Promise<CleanImage> {
+export async function cleanImage(
+  input: Uint8Array,
+  options?: CleanImageOptions,
+): Promise<CleanImage> {
   if (input.byteLength === 0) throw new ImageRejected("O arquivo está vazio.");
   if (input.byteLength > IMAGE_LIMITS.maxBytes) {
     throw new ImageRejected("Essa foto é grande demais. Envie uma com até 10 MB.");
@@ -68,10 +78,10 @@ export async function cleanImage(input: Uint8Array): Promise<CleanImage> {
     throw new ImageRejected("Esse arquivo não é uma foto em JPG, PNG ou WebP.");
   }
 
-  const options = { limitInputPixels: IMAGE_LIMITS.maxPixels, failOn: "error" as const };
+  const metadataOptions = { limitInputPixels: IMAGE_LIMITS.maxPixels, failOn: "error" as const };
   let metadata: Metadata;
   try {
-    metadata = await sharp(input, options).metadata();
+    metadata = await sharp(input, metadataOptions).metadata();
   } catch {
     throw new ImageRejected("Não foi possível abrir essa foto. Tente outra, em JPG ou PNG.");
   }
@@ -89,7 +99,7 @@ export async function cleanImage(input: Uint8Array): Promise<CleanImage> {
   let info: OutputInfo;
   try {
     // sharp writes no metadata unless asked to: EXIF, GPS, XMP and ICC comments are dropped.
-    ({ data, info } = await sharp(input, options)
+    ({ data, info } = await sharp(input, metadataOptions)
       .rotate()
       .resize({
         width: IMAGE_LIMITS.maxSide,
@@ -103,8 +113,19 @@ export async function cleanImage(input: Uint8Array): Promise<CleanImage> {
     throw new ImageRejected("Não foi possível preparar essa foto. Tente outra.");
   }
 
+  let width = info.width;
+  let height = info.height;
+  let logoBackgroundRemoved = false;
+  if (options?.kind === "logo") {
+    const matte = await matteUniformLogoBackground(data);
+    data = matte.data;
+    width = matte.width;
+    height = matte.height;
+    logoBackgroundRemoved = matte.removed;
+  }
+
   const warnings: string[] = [];
-  const strong = Math.max(info.width, info.height) >= IMAGE_LIMITS.strongSide;
+  const strong = Math.max(width, height) >= IMAGE_LIMITS.strongSide;
   if (!strong) {
     warnings.push("A foto é pequena: ela vai aparecer em tamanho menor no site.");
   }
@@ -159,10 +180,155 @@ export async function cleanImage(input: Uint8Array): Promise<CleanImage> {
   return {
     data,
     dominantColors,
-    width: info.width,
-    height: info.height,
+    width,
+    height,
     sourceFormat,
     strong,
     warnings,
+    logoBackgroundRemoved,
   };
+}
+
+interface MatteResult {
+  data: Buffer;
+  width: number;
+  height: number;
+  removed: boolean;
+}
+
+const colorDistance = (a: readonly number[], r: number, g: number, b: number) =>
+  Math.abs((a[0] ?? 0) - r) + Math.abs((a[1] ?? 0) - g) + Math.abs((a[2] ?? 0) - b);
+
+/**
+ * Removes a uniform logo background only when it is connected to the four borders.
+ * It does not erase an internal color just because that color also appears in the logo.
+ */
+export async function matteUniformLogoBackground(data: Buffer): Promise<MatteResult> {
+  const { data: pixels, info } = await sharp(data)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  if (width < 40 || height < 20 || channels < 4) {
+    return { data, width, height, removed: false };
+  }
+
+  const cornerPoints: number[][] = [];
+  for (const [x, y] of [
+    [0, 0],
+    [width - 1, 0],
+    [0, height - 1],
+    [width - 1, height - 1],
+  ] as const) {
+    const offset = (y * width + x) * channels;
+    cornerPoints.push([pixels[offset] ?? 0, pixels[offset + 1] ?? 0, pixels[offset + 2] ?? 0]);
+  }
+  const medianCorner = [0, 1, 2].map((channel) => {
+    const values = cornerPoints.map((point) => point[channel] ?? 0).sort((a, b) => a - b);
+    return ((values[1] ?? 0) + (values[2] ?? 0)) / 2;
+  }) as number[];
+
+  const border: number[] = [];
+  for (let x = 0; x < width; x++) {
+    border.push(0 + x);
+    border.push((height - 1) * width + x);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    border.push(y * width);
+    border.push(y * width + width - 1);
+  }
+  const matchingBorder = border.filter((index) => {
+    const offset = index * channels;
+    return (
+      colorDistance(
+        medianCorner,
+        pixels[offset] ?? 0,
+        pixels[offset + 1] ?? 0,
+        pixels[offset + 2] ?? 0,
+      ) <= 28
+    );
+  }).length;
+  if (matchingBorder / border.length < 0.72) {
+    return { data, width, height, removed: false };
+  }
+
+  const rgba = Buffer.from(pixels);
+  const visited = new Uint8Array(width * height);
+  const queue = new Int32Array(width * height);
+  let head = 0;
+  let tail = 0;
+  let removed = 0;
+
+  const seed = (index: number) => {
+    if (visited[index]) return;
+    const offset = index * channels;
+    if (
+      colorDistance(medianCorner, rgba[offset] ?? 0, rgba[offset + 1] ?? 0, rgba[offset + 2] ?? 0) >
+      28
+    )
+      return;
+    visited[index] = 1;
+    queue[tail++] = index;
+  };
+
+  for (let x = 0; x < width; x++) {
+    seed(x);
+    seed((height - 1) * width + x);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    seed(y * width);
+    seed(y * width + width - 1);
+  }
+
+  while (head < tail) {
+    const index = queue[head++] as number;
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const offset = index * channels;
+    rgba[offset + 3] = 0;
+    removed++;
+
+    if (x > 0) seed(index - 1);
+    if (x + 1 < width) seed(index + 1);
+    if (y > 0) seed(index - width);
+    if (y + 1 < height) seed(index + width);
+  }
+
+  if (removed / (width * height) < 0.01) {
+    return { data, width, height, removed: false };
+  }
+
+  let left = width;
+  let top = height;
+  let right = 0;
+  let bottom = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const offset = (y * width + x) * channels + 3;
+      if ((rgba[offset] ?? 0) > 32) {
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x + 1);
+        bottom = Math.max(bottom, y + 1);
+      }
+    }
+  }
+  if (right <= left || bottom <= top) {
+    return { data, width, height, removed: false };
+  }
+
+  const cropWidth = right - left;
+  const cropHeight = bottom - top;
+  if (cropWidth / width > 0.98 && cropHeight / height > 0.98) {
+    const matte = await sharp(rgba, { raw: { width, height, channels } })
+      .webp({ quality: 92 })
+      .toBuffer();
+    return { data: matte, width, height, removed: true };
+  }
+
+  const matte = await sharp(rgba, { raw: { width, height, channels } })
+    .extract({ left, top, width: cropWidth, height: cropHeight })
+    .webp({ quality: 92 })
+    .toBuffer();
+  return { data: matte, width: cropWidth, height: cropHeight, removed: true };
 }

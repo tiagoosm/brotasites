@@ -88,6 +88,40 @@ describe("cleaning", () => {
     expect(result.dominantColors).toHaveLength(1);
     expect(result.dominantColors[0]).toMatch(/^#[0-9A-F]{6}$/);
   });
+
+  it("removes a uniform black logo background and crops the visible mark", async () => {
+    const logo = await sharp({
+      create: { width: 400, height: 400, channels: 3, background: "#000000" },
+    })
+      .composite([
+        {
+          input: await sharp({
+            create: { width: 200, height: 100, channels: 3, background: "#123456" },
+          })
+            .png()
+            .toBuffer(),
+          left: 100,
+          top: 150,
+        },
+      ])
+      .png()
+      .toBuffer();
+
+    const result = await cleanImage(logo, { kind: "logo" });
+    expect(result.logoBackgroundRemoved).toBe(true);
+    expect(result.width).toBe(200);
+    expect(result.height).toBe(100);
+  });
+
+  it("does not crop or remove the frame of an ordinary photo", async () => {
+    const photo = await sharp({
+      create: { width: 400, height: 300, channels: 3, background: "#123456" },
+    })
+      .png()
+      .toBuffer();
+    const result = await cleanImage(photo, { kind: "image" });
+    expect(result.logoBackgroundRemoved).toBe(false);
+  });
 });
 
 describe("refusals", () => {

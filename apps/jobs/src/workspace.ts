@@ -32,7 +32,7 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
   let logoColors: string[] = [];
   for (const asset of await store.listAssets(siteId)) {
     try {
-      const clean = await cleanImage(await store.downloadAsset(asset));
+      const clean = await cleanImage(await store.downloadAsset(asset), { kind: asset.kind });
       await writeFile(join(dir, "assets", `${asset.id}.webp`), clean.data);
       assets.add(asset.id);
       if (asset.kind === "image" && clean.strong) strongPhoto = true;
