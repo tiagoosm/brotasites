@@ -230,3 +230,61 @@ describe("brand colors", () => {
     ).toEqual(["#123456", "#ABCDEF", "#FFFFFF"]);
   });
 });
+
+describe("visual evidence", () => {
+  it("uses strong photos as a fallback palette source", async () => {
+    const { effectiveBrandColors } = await import("../src/index.js");
+    expect(
+      effectiveBrandColors({
+        brandColors: [],
+        extractedBrandColors: [],
+        photoEvidence: [
+          {
+            dominantColors: ["#123456"],
+            light: "dark",
+            saturation: "balanced",
+            orientation: "landscape",
+            strong: true,
+          },
+        ],
+      }),
+    ).toEqual(["#123456"]);
+  });
+
+  it("prefers dark or light mode from strong photos", async () => {
+    const { preferredPaletteMode } = await import("../src/index.js");
+    expect(
+      preferredPaletteMode({
+        photoEvidence: [
+          {
+            dominantColors: [],
+            light: "dark",
+            saturation: "muted",
+            orientation: "landscape",
+            strong: true,
+          },
+          {
+            dominantColors: [],
+            light: "dark",
+            saturation: "balanced",
+            orientation: "portrait",
+            strong: true,
+          },
+        ],
+      }),
+    ).toBe("dark");
+    expect(
+      preferredPaletteMode({
+        photoEvidence: [
+          {
+            dominantColors: [],
+            light: "bright",
+            saturation: "vivid",
+            orientation: "landscape",
+            strong: true,
+          },
+        ],
+      }),
+    ).toBe("light");
+  });
+});

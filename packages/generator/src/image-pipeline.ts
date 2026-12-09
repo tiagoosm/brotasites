@@ -29,6 +29,9 @@ export const IMAGE_LIMITS = {
 const BLUR_THRESHOLD = 0.5;
 
 export type ImageFormat = "jpeg" | "png" | "webp";
+export type PhotoLight = "dark" | "balanced" | "bright";
+export type PhotoSaturation = "muted" | "balanced" | "vivid";
+export type PhotoOrientation = "square" | "portrait" | "landscape";
 
 /** A refused file. The message is shown to the client (pt-BR). */
 export class ImageRejected extends Error {}
@@ -48,6 +51,14 @@ export interface CleanImageOptions {
   kind?: "logo" | "image";
 }
 
+export interface PhotoEvidence {
+  dominantColors: string[];
+  light: PhotoLight;
+  saturation: PhotoSaturation;
+  orientation: PhotoOrientation;
+  strong: boolean;
+}
+
 export interface CleanImage {
   /** The cleaned copy, always WebP. */
   data: Buffer;
@@ -63,6 +74,8 @@ export interface CleanImage {
   warnings: string[];
   /** Whether a uniform logo background was removed and the image cropped. */
   logoBackgroundRemoved: boolean;
+  /** Deterministic visual facts about a photo or a logo. */
+  evidence: PhotoEvidence;
 }
 
 export async function cleanImage(
@@ -135,10 +148,15 @@ export async function cleanImage(
     .raw()
     .toBuffer({ resolveWithObject: true });
   const buckets = new Map<string, { r: number; g: number; b: number; count: number }>();
+  let luminanceTotal = 0;
+  let saturationTotal = 0;
   for (let i = 0; i < pixels.length; i += pixelInfo.channels) {
     const r = pixels[i] ?? 0;
     const g = pixels[i + 1] ?? 0;
     const b = pixels[i + 2] ?? 0;
+    luminanceTotal += (r * 299 + g * 587 + b * 114) / 1000;
+    saturationTotal += Math.max(r, g, b) - Math.min(r, g, b);
+
     const qr = Math.round(r / 32) * 32;
     const qg = Math.round(g / 32) * 32;
     const qb = Math.round(b / 32) * 32;
@@ -153,6 +171,7 @@ export async function cleanImage(
       buckets.set(key, { r, g, b, count: 1 });
     }
   }
+
   const dominantColors = [...buckets.values()]
     .sort((a, b) => b.count - a.count)
     .filter((bucket) => bucket.count >= 18)
@@ -172,6 +191,24 @@ export async function cleanImage(
     .filter((color, index, list) => list.indexOf(color) === index)
     .slice(0, 3);
 
+  const pixelCount = Math.max(1, pixels.length / pixelInfo.channels);
+  const averageLuminance = luminanceTotal / pixelCount;
+  const averageSaturation = saturationTotal / pixelCount;
+  const light: PhotoLight =
+    averageLuminance < 85 ? "dark" : averageLuminance > 170 ? "bright" : "balanced";
+  const saturation: PhotoSaturation =
+    averageSaturation < 45 ? "muted" : averageSaturation > 105 ? "vivid" : "balanced";
+  const ratio = width / height;
+  const orientation: PhotoOrientation =
+    ratio >= 1.12 ? "landscape" : ratio <= 0.88 ? "portrait" : "square";
+  const evidence: PhotoEvidence = {
+    dominantColors,
+    light,
+    saturation,
+    orientation,
+    strong,
+  };
+
   const { sharpness } = await sharp(data).greyscale().resize(512, 512, { fit: "inside" }).stats();
   if (sharpness < BLUR_THRESHOLD) {
     warnings.push("A foto parece desfocada. Se tiver uma mais nítida, prefira ela.");
@@ -186,6 +223,7 @@ export async function cleanImage(
     strong,
     warnings,
     logoBackgroundRemoved,
+    evidence,
   };
 }
 

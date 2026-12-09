@@ -13,7 +13,7 @@ import {
 } from "@brotasites/catalog";
 import { familyInfo, type Identity, type SectionId } from "@brotasites/schema/v1.2";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, effectiveBrandColors, seedFor } from "./input.js";
+import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
 import { directionPersonalities } from "./personality.js";
 import {
   avoidFor,
@@ -279,6 +279,12 @@ export function drawDirections(
       const subSeed = `${seed}|${id}|${attempt}`;
       const random = createRandom(subSeed);
       const options = optionsFor(id, personality, random, firstMode, forcedMode);
+      if (!forcedMode) {
+        const photoMode = preferredPaletteMode(input);
+        if (photoMode && personalityPalettes[personality].modes.includes(photoMode)) {
+          options.mode = photoMode;
+        }
+      }
       // "Contraste" always explores; the others take a recommended composition part of the time.
       const recommended =
         id === "contraste" ? [] : fittingRecommended(input, variants, personality, weights);

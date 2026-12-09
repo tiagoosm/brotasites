@@ -209,3 +209,20 @@ A variant or category profile should only become the default after it improves f
 7. Admin visibility for fit findings and rejected compositions.
 
 This sequence increases quality without turning the AI into the owner of layout or brand identity.
+
+## Implementation status
+
+The first deterministic layer is implemented:
+
+- logo dominant colors;
+- uniform logo-background removal;
+- logo background-crop metadata;
+- photo dominant colors;
+- photo light, saturation and orientation;
+- photo quality and strong-photo status;
+- evidence sent to the engine and the art director;
+- strong-photo colors used as palette fallback;
+- majority photo light used as a light/dark preference;
+- explicit client feedback still overrides photo-derived mode.
+
+Photo subjects, logo typography attributes and category profile weights remain to be implemented.

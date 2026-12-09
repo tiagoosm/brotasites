@@ -343,6 +343,8 @@ export class AiDirector implements EngineProvider {
       feelings,
       brandColors,
       extractedBrandColors,
+      photoEvidence,
+      logoEvidence,
       hasLogo,
       photos,
       round,
@@ -391,6 +393,8 @@ ${delimit({
   feelings,
   brandColors,
   extractedBrandColors,
+  photoEvidence,
+  logoEvidence,
   hasLogo,
   photos,
   // The client's own words about the last round: data, delimited with the rest.

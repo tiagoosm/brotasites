@@ -87,6 +87,13 @@ describe("cleaning", () => {
     const result = await cleanImage(logo);
     expect(result.dominantColors).toHaveLength(1);
     expect(result.dominantColors[0]).toMatch(/^#[0-9A-F]{6}$/);
+    expect(result.evidence).toMatchObject({
+      dominantColors: expect.any(Array),
+      light: expect.stringMatching(/^(dark|balanced|bright)$/),
+      saturation: expect.stringMatching(/^(muted|balanced|vivid)$/),
+      orientation: expect.stringMatching(/^(square|portrait|landscape)$/),
+      strong: expect.any(Boolean),
+    });
   });
 
   it("removes a uniform black logo background and crops the visible mark", async () => {
