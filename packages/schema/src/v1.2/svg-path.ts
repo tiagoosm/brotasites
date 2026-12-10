@@ -70,11 +70,11 @@ export function pathIssues(d: string, maxCommands = MAX_PATH_COMMANDS): string[]
         return [`${command} needs ${count} numbers`];
       }
       if (command === "A") {
-        const [rx, ry, rotation, large, sweep, x, y] = values as number[];
-        if (!(rx! > 0 && rx! <= MAX && ry! > 0 && ry! <= MAX)) return ["arc radius out of range"];
-        if (Math.abs(rotation!) > 360) return ["arc rotation out of range"];
-        if (![0, 1].includes(large!) || ![0, 1].includes(sweep!)) return ["arc flags are 0 or 1"];
-        if (!inBox(x!) || !inBox(y!)) return ["a point outside the box"];
+        const [rx = 0, ry = 0, rotation = 0, large = 0, sweep = 0, x = 0, y = 0] = values;
+        if (!(rx > 0 && rx <= MAX && ry > 0 && ry <= MAX)) return ["arc radius out of range"];
+        if (Math.abs(rotation) > 360) return ["arc rotation out of range"];
+        if (![0, 1].includes(large) || ![0, 1].includes(sweep)) return ["arc flags are 0 or 1"];
+        if (!inBox(x) || !inBox(y)) return ["a point outside the box"];
       } else if (!values.every(inBox)) {
         return ["a point outside the box"];
       }

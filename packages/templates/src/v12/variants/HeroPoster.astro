@@ -16,10 +16,10 @@ const parts = heroParts(config, theme, content);
 <section id="abertura" aria-labelledby="abertura-title" class="hero-poster section-hero tone-base">
   <div class="poster gradient-bg">
     <span class="poster-ornament poster-ornament-a" data-anim="float" aria-hidden="true">
-      <Ornament set={theme.identity.ornamentSet} seed={parts.seed} />
+      <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} seed={parts.seed} />
     </span>
     <span class="poster-ornament poster-ornament-b" aria-hidden="true">
-      <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />
+      <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={1} seed={parts.seed} />
     </span>
     <div class="container poster-body">
       <p class="label" data-anim="reveal">{parts.business.name}</p>

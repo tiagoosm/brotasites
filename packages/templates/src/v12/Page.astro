@@ -5,9 +5,10 @@
 // allows files from the site itself.
 import { getImage } from "astro:assets";
 import { timeZoneForState } from "@brotasites/schema/hours";
+import type { LayoutSection } from "@brotasites/schema/v1.2";
 import { orderedSections, type SiteConfig } from "@brotasites/schema/v1.2";
 import BlockSection from "../blocks/BlockSection.astro";
-import { isBlockRecipe, recipeFor } from "../blocks/recipes";
+import { isBlockRecipe, layoutRecipe, recipeFor } from "../blocks/recipes";
 import { siteUrl12 } from "../lib/config";
 import Footer from "./components/Footer.astro";
 import Header from "./components/Header.astro";
@@ -116,8 +117,11 @@ const HeroComponent = componentFor("hero", design.identity?.heroVariant);
           const chosen = design.identity?.sectionVariants[section.id];
           const variantId = chosen && variantComponents[chosen] ? chosen : baseVariants[section.id];
           // Block recipes (E56 PR 4): the base variants of these sections are drawn as blocks.
-          if (isBlockRecipe(variantId)) {
-            const recipe = recipeFor(section, { hasAsset: (id) => Boolean(findAsset(id)) });
+          // E56 PR 6b: a layout the art director chose replaces the section's variant.
+          const layout = design.identity?.layouts?.[section.id as LayoutSection];
+          if (layout || isBlockRecipe(variantId)) {
+            const ctx = { hasAsset: (id: string) => Boolean(findAsset(id)) };
+            const recipe = layout ? layoutRecipe(section, layout, ctx) : recipeFor(section, ctx);
             return (
               recipe && (
                 <BlockSection

@@ -49,3 +49,21 @@ describe("safetyComposition", () => {
     }
   });
 });
+
+describe("the cascade's compositions drop the AI's freedoms (E56 PR 6b)", () => {
+  it("removes layouts and the generated piece", () => {
+    const config = structuredClone(fixture());
+    const identity = config.design.identity as NonNullable<typeof config.design.identity>;
+    identity.layouts = { servicos: { arrangement: "tabela", columns: 1, look: "plain" } };
+    identity.ornamentPiece = {
+      fingerprint: "0123456789abcdef",
+      motif: "espiral",
+      viewBox: "0 0 100 100",
+      parts: [{ kind: "fill", d: "M10 10L90 10L50 90Z" }],
+    };
+    for (const next of [safetyComposition(config), recompose(config, "s2", variants)]) {
+      expect(next.design.identity?.layouts).toBeUndefined();
+      expect(next.design.identity?.ornamentPiece).toBeUndefined();
+    }
+  });
+});

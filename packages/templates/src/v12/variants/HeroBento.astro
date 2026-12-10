@@ -36,7 +36,7 @@ const services = parts.services.slice(0, 3);
           <Photo image={parts.image} alt={parts.alt} treatment="none" sizes="(min-width: 900px) 40vw, 100vw" priority />
         ) : (
           <span class="bento-ornament" aria-hidden="true">
-            <Ornament set={theme.identity.ornamentSet} seed={parts.seed} />
+            <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} seed={parts.seed} />
           </span>
         )
       }

@@ -22,6 +22,14 @@ export const SAFETY_VARIANTS = {
   contato: "contato-columns",
 } as const satisfies Record<SectionId, string>;
 
+/** E56 PR 6b: the cascade's pages are the catalog's own: no layouts and no generated piece. */
+function withoutAiFreedoms<T extends { layouts?: unknown; ornamentPiece?: unknown }>(
+  identity: T,
+): Omit<T, "layouts" | "ornamentPiece"> {
+  const { layouts: _layouts, ornamentPiece: _piece, ...rest } = identity;
+  return rest;
+}
+
 function pick(seed: string, section: string, options: readonly string[]): string | undefined {
   if (options.length === 0) return undefined;
   const hash = createHash("sha256").update(`${seed}|${section}`).digest();
@@ -57,7 +65,7 @@ export function recompose(
     design: {
       ...config.design,
       identity: {
-        ...identity,
+        ...withoutAiFreedoms(identity),
         heroVariant: other("hero", identity.heroVariant) ?? identity.heroVariant,
         sectionVariants,
       },
@@ -80,7 +88,11 @@ export function safetyComposition(config: AnySiteConfig): AnySiteConfig {
     ...config,
     design: {
       ...config.design,
-      identity: { ...identity, heroVariant: SAFETY_VARIANTS.hero, sectionVariants },
+      identity: {
+        ...withoutAiFreedoms(identity),
+        heroVariant: SAFETY_VARIANTS.hero,
+        sectionVariants,
+      },
     },
   };
 }
