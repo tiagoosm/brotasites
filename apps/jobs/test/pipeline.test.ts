@@ -1,5 +1,5 @@
-import { contrastIssues, siteConfigSchema } from "@brotasites/schema/v1.2";
 import { AiDirector, SimulatedModelClient, SpendingGuard } from "@brotasites/ai";
+import { contrastIssues, siteConfigSchema } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import { BUILD_ENV, missingBuildEnv } from "../src/env.js";
 import type { MemoryStore, PipelineDeps } from "../src/index.js";

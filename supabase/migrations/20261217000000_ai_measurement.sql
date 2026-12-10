@@ -21,3 +21,16 @@ as $$
 $$;
 revoke execute on function public.ai_site_spend(uuid) from public, anon, authenticated;
 grant execute on function public.ai_site_spend(uuid) to service_role;
+
+-- The real-model evaluator's runs (the manual Trigger.dev task "ai-eval"): the report and its
+-- Markdown, copied by the team to docs/ai-evals/. Service role only; never a prompt or a key.
+create table public.ai_eval_runs (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  report jsonb not null,
+  markdown text not null,
+  spent_usd numeric(10, 4) not null check (spent_usd >= 0 and spent_usd <= 15),
+  stopped boolean not null
+);
+alter table public.ai_eval_runs enable row level security;
+revoke all on table public.ai_eval_runs from anon, authenticated;

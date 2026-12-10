@@ -473,7 +473,8 @@ ${delimit({
         editor,
         thin,
       });
-      if (this.options.copyEditor === false || copyModel.modelId === "simulated") return kept("off");
+      if (this.options.copyEditor === false || copyModel.modelId === "simulated")
+        return kept("off");
       const version = `${COPY_PROMPT_VERSION}+${COPY_EDITOR_PROMPT_VERSION}`;
       const accept = (copy: Copy): SiteConfig | undefined => {
         const result = review(copy, version);

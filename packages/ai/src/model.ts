@@ -21,7 +21,6 @@ export const MODEL_TASKS = [
 
 export type ModelTask = (typeof MODEL_TASKS)[number];
 
-
 /** A PNG or JPEG the model looks at (the reviewer's screenshots). */
 export interface ModelImage {
   mediaType: "image/png" | "image/jpeg";

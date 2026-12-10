@@ -55,7 +55,8 @@ export function modelFromEnv(env: Env): ModelClient {
   return liveClient(env, modelId);
 }
 
-function liveClient(env: Env, modelId: string): ModelClient {
+/** A live client for one model id (the evaluator builds one per model it measures). */
+export function liveClient(env: Env, modelId: string): ModelClient {
   if (!env.ANTHROPIC_API_KEY) throw new Error("AI_MODE=live needs ANTHROPIC_API_KEY");
   const effort = (env.AI_EFFORT || "medium") as Effort;
   if (!efforts.includes(effort)) throw new Error(`AI_EFFORT must be one of ${efforts.join(", ")}`);

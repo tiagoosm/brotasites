@@ -30,5 +30,22 @@ begin
     raise exception 'clients can read the AI cost of a site';
   end if;
 
+  -- The evaluator's runs: the service role only.
+  insert into public.ai_eval_runs (report, markdown, spent_usd, stopped)
+    values ('{"rows": []}', '# Real-model evaluation', 1.25, false);
+  if not (select relrowsecurity from pg_class where oid = 'public.ai_eval_runs'::regclass) then
+    raise exception 'ai_eval_runs has no RLS';
+  end if;
+  if has_table_privilege('authenticated', 'public.ai_eval_runs', 'select')
+    or has_table_privilege('anon', 'public.ai_eval_runs', 'select') then
+    raise exception 'clients can read the evaluation runs';
+  end if;
+  begin
+    insert into public.ai_eval_runs (report, markdown, spent_usd, stopped)
+      values ('{}', 'x', 15.01, false);
+    raise exception 'a run past the US$ 15 cap was accepted';
+  exception when check_violation then null;
+  end;
+
   raise exception 'ALL CHECKS PASSED';
 end $$;
