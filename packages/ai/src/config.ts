@@ -51,10 +51,65 @@ export function modelFromEnv(env: Env): ModelClient {
   if (mode !== "live") throw new Error('AI_MODE must be "simulated" or "live"');
   const modelId = env.AI_MODEL_ID;
   if (!modelId) throw new Error("AI_MODE=live needs AI_MODEL_ID");
+  return liveClient(env, modelId);
+}
+
+function liveClient(env: Env, modelId: string): ModelClient {
   if (!env.ANTHROPIC_API_KEY) throw new Error("AI_MODE=live needs ANTHROPIC_API_KEY");
   const effort = (env.AI_EFFORT || "medium") as Effort;
   if (!efforts.includes(effort)) throw new Error(`AI_EFFORT must be one of ${efforts.join(", ")}`);
   return new AnthropicModelClient({ modelId, apiKey: env.ANTHROPIC_API_KEY, effort });
+}
+
+// E56: one model per task, so each can be chosen by the evaluator's numbers. Each task reads
+// AI_MODEL_<TASK> and falls back to AI_MODEL_ID; nothing changes until a variable is set.
+
+export const MODEL_TASKS = [
+  "brief",
+  "directions",
+  "copy",
+  "assets",
+  "classify",
+  "critic_first",
+  "critic_final",
+  "compliance",
+  "repair",
+] as const;
+
+export type ModelTask = (typeof MODEL_TASKS)[number];
+
+export type TaskModels = Record<ModelTask, ModelClient>;
+
+/** The model id for a task: its own variable, else AI_MODEL_ID; blank counts as unset. */
+export function modelIdFor(task: ModelTask, env: Env): string | undefined {
+  const own = env[`AI_MODEL_${task.toUpperCase()}`]?.trim();
+  if (own) return own;
+  return env.AI_MODEL_ID?.trim() || undefined;
+}
+
+/** One client per task, shared between tasks on the same model. */
+export function modelsFromEnv(env: Env): TaskModels {
+  const mode = env.AI_MODE || "simulated";
+  if (mode === "simulated") {
+    const simulated = new SimulatedModelClient();
+    return Object.fromEntries(MODEL_TASKS.map((task) => [task, simulated])) as TaskModels;
+  }
+  if (mode !== "live") throw new Error('AI_MODE must be "simulated" or "live"');
+  const clients = new Map<string, ModelClient>();
+  const models = {} as TaskModels;
+  for (const task of MODEL_TASKS) {
+    const modelId = modelIdFor(task, env);
+    if (!modelId) {
+      throw new Error(`AI_MODE=live needs AI_MODEL_ID (or AI_MODEL_${task.toUpperCase()})`);
+    }
+    let client = clients.get(modelId);
+    if (!client) {
+      client = liveClient(env, modelId);
+      clients.set(modelId, client);
+    }
+    models[task] = client;
+  }
+  return models;
 }
 
 export interface ProviderDeps {
