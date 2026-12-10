@@ -102,4 +102,12 @@ describe("reviewerAgentFromEnv", () => {
       }),
     ).toBeInstanceOf(ModelReviewerAgent);
   });
+
+  it("uses the final critic's model (E56), else AI_MODEL_ID", async () => {
+    const { reviewerAgentFromEnv } = await import("../src/index.js");
+    const env = { AI_MODE: "live", AI_MODEL_ID: "claude-opus-5-5", ANTHROPIC_API_KEY: "k" };
+    expect((reviewerAgentFromEnv(env) as ModelReviewerAgent).modelId).toBe("claude-opus-5-5");
+    const own = reviewerAgentFromEnv({ ...env, AI_MODEL_CRITIC_FINAL: "claude-sonnet-5-5" });
+    expect((own as ModelReviewerAgent).modelId).toBe("claude-sonnet-5-5");
+  });
 });

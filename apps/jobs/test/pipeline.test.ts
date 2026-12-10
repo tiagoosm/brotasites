@@ -1,4 +1,5 @@
 import { contrastIssues, siteConfigSchema } from "@brotasites/schema/v1.2";
+import { AiDirector, SimulatedModelClient, SpendingGuard } from "@brotasites/ai";
 import { describe, expect, it } from "vitest";
 import { BUILD_ENV, missingBuildEnv } from "../src/env.js";
 import type { MemoryStore, PipelineDeps } from "../src/index.js";
@@ -128,6 +129,31 @@ describe("pipeline", { timeout: 240_000 }, () => {
     store.enqueue(siteId, "build");
     return runNext(deps, store);
   }
+
+  it("logs the reviewer agent's calls as the final critic (E56)", async () => {
+    const { store, siteId, deps } = setup();
+    deps.ai = new AiDirector({
+      model: new SimulatedModelClient(),
+      registry: store.registry,
+      cache: store.cache,
+      guard: new SpendingGuard(store.usage),
+    });
+    deps.agent = {
+      review: async () => ({
+        findings: [],
+        costUsd: 0.01,
+        source: "model",
+        call: {
+          model: "claude-opus-5-5",
+          usage: { inputTokens: 10, outputTokens: 5, cacheWriteTokens: 0, cacheReadTokens: 0 },
+        },
+      }),
+    };
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    const tasks = store.usage.calls.map((call) => call.task);
+    expect(tasks).toContain("critic_final");
+    expect(tasks).not.toContain("review");
+  });
 
   it("an agent that repeats a high note in every round still reaches the person (E46)", async () => {
     const { store, siteId, deps, uploads } = setup();

@@ -1,4 +1,4 @@
-import type { AiTask } from "./model.js";
+import type { AiTask, ModelTask } from "./model.js";
 import type { Usage } from "./prices.js";
 
 // Spending guards (docs/ai-and-reviewer.md, AI security): AI rounds per site and per account
@@ -24,8 +24,12 @@ export const defaultLimits: LimitsConfig = {
   alertRatio: 0.8,
 };
 
-/** What each model call is for, in the cost log (E24): "rewrite" is copy redone with notes. */
-export type MeteredTask = "directions" | "copy" | "review" | "rewrite";
+/**
+ * What each model call is for, in the cost log. E56: the model tasks; "review" and "rewrite"
+ * only on rows written before it (copy redone with notes is now "repair", the reviewer agent
+ * "critic_final").
+ */
+export type MeteredTask = ModelTask | "review" | "rewrite";
 
 /** One model call, as the cost log keeps it: no prompt and no answer. */
 export interface ModelCall {

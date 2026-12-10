@@ -9,7 +9,7 @@ import {
   SpendingGuard,
   type UsageStore,
 } from "./limits.js";
-import type { ModelClient } from "./model.js";
+import { MODEL_TASKS, type ModelClient, type ModelTask } from "./model.js";
 import { SimulatedModelClient } from "./simulated.js";
 
 // The AI provider from the environment (.env.example). AI_MODE=simulated (the default) never
@@ -64,20 +64,6 @@ function liveClient(env: Env, modelId: string): ModelClient {
 // E56: one model per task, so each can be chosen by the evaluator's numbers. Each task reads
 // AI_MODEL_<TASK> and falls back to AI_MODEL_ID; nothing changes until a variable is set.
 
-export const MODEL_TASKS = [
-  "brief",
-  "directions",
-  "copy",
-  "assets",
-  "classify",
-  "critic_first",
-  "critic_final",
-  "compliance",
-  "repair",
-] as const;
-
-export type ModelTask = (typeof MODEL_TASKS)[number];
-
 export type TaskModels = Record<ModelTask, ModelClient>;
 
 /** The model id for a task: its own variable, else AI_MODEL_ID; blank counts as unset. */
@@ -92,7 +78,9 @@ export function modelsFromEnv(env: Env): TaskModels {
   const mode = env.AI_MODE || "simulated";
   if (mode === "simulated") {
     const simulated = new SimulatedModelClient();
-    return Object.fromEntries(MODEL_TASKS.map((task) => [task, simulated])) as TaskModels;
+    const models = {} as TaskModels;
+    for (const task of MODEL_TASKS) models[task] = simulated;
+    return models;
   }
   if (mode !== "live") throw new Error('AI_MODE must be "simulated" or "live"');
   const clients = new Map<string, ModelClient>();
@@ -121,8 +109,10 @@ export interface ProviderDeps {
 }
 
 export function aiProviderFromEnv(env: Env, deps: ProviderDeps): AiDirector {
+  const models = modelsFromEnv(env);
   return new AiDirector({
-    model: modelFromEnv(env),
+    model: models.directions,
+    models,
     registry: deps.registry,
     cache: deps.cache,
     guard: new SpendingGuard(deps.usage, limitsFromEnv(env), deps.onBudgetAlert),

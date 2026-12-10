@@ -36,11 +36,10 @@ import {
   type Caller,
   LimitReached,
   MemoryUsageStore,
-  type MeteredTask,
   type ModelCall,
   SpendingGuard,
 } from "./limits.js";
-import { type AiTask, type ModelClient, ModelError } from "./model.js";
+import { type AiTask, type ModelClient, ModelError, type ModelTask } from "./model.js";
 import { playbookFor } from "./playbooks.js";
 import { costOf } from "./prices.js";
 import {
@@ -80,6 +79,8 @@ export interface AiDirectorOptions {
   onEvent?: (event: AiEvent) => void;
   /** E41: the editor's second pass on the copy (AI_COPY_EDITOR; on unless "false"). */
   copyEditor?: boolean;
+  /** E56: a model per task; a task without one uses `model`. */
+  models?: Partial<Record<ModelTask, ModelClient>>;
 }
 
 export interface AiDirectionsRequest extends DirectionsRequest {
@@ -155,6 +156,11 @@ export class AiDirector implements EngineProvider {
     return this.options.model.modelId;
   }
 
+  /** E56: the model of a task, or the default one. */
+  modelFor(task: ModelTask): ModelClient {
+    return this.options.models?.[task] ?? this.options.model;
+  }
+
   /**
    * A model call made outside the director (the reviewer agent), for the cost log only: it does
    * not count in the daily budget, as before (E24 keeps the AI's limits as they were).
@@ -166,7 +172,7 @@ export class AiDirector implements EngineProvider {
   /** One model call, its cost recorded; the parsed answer or the problems with it. */
   private async ask<T>(
     task: AiTask,
-    meter: { task: MeteredTask; caller: Caller },
+    meter: { task: ModelTask; caller: Caller },
     schema: z.ZodType<T>,
     system: string,
     prompt: string,
@@ -176,7 +182,7 @@ export class AiDirector implements EngineProvider {
     const jsonSchema = outputSchema(schema);
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
     try {
-      response = await this.options.model.complete({
+      response = await this.modelFor(meter.task).complete({
         task,
         system,
         prompt,
@@ -246,7 +252,7 @@ export class AiDirector implements EngineProvider {
     let costUsd = 0;
     const key = cacheKey({
       task: "art-director",
-      model: this.modelId,
+      model: this.modelFor("directions").modelId,
       prompt: ART_DIRECTOR_PROMPT_VERSION,
       input,
       ...(weighted ? { weights } : {}),
@@ -405,6 +411,9 @@ ${delimit({
     options: { notes?: string[] } = {},
   ): Promise<CopyResult> {
     const notes = (options.notes ?? []).slice(0, 20);
+    // E56: copy redone with notes (the reviewer's or the team's) is a repair, on its own model.
+    const copyTask: ModelTask = notes.length > 0 ? "repair" : "copy";
+    const copyModel = this.modelFor(copyTask);
     const input = copyInputFrom(config);
     const playbook = playbookFor(config.business.family);
     const schema = copySchema(config) as unknown as z.ZodType<Copy>;
@@ -433,7 +442,7 @@ ${delimit({
       const next = applyCopy(config, copy, {
         promptVersion,
         playbookVersion: playbook.version,
-        modelId: this.modelId,
+        modelId: copyModel.modelId,
       });
       const valid = siteConfigSchema.safeParse(next);
       if (!valid.success) {
@@ -459,7 +468,7 @@ ${delimit({
         editor,
         thin,
       });
-      if (this.options.copyEditor === false || this.modelId === "simulated") return kept("off");
+      if (this.options.copyEditor === false || copyModel.modelId === "simulated") return kept("off");
       const version = `${COPY_PROMPT_VERSION}+${COPY_EDITOR_PROMPT_VERSION}`;
       const accept = (copy: Copy): SiteConfig | undefined => {
         const result = review(copy, version);
@@ -468,7 +477,7 @@ ${delimit({
       };
       const editKey = cacheKey({
         task: "copy-editor",
-        model: this.modelId,
+        model: copyModel.modelId,
         prompt: COPY_EDITOR_PROMPT_VERSION,
         playbook: playbook.version,
         input,
@@ -483,7 +492,7 @@ ${delimit({
       const answer = await this.ask(
         "copy",
         // Metered with the copy it belongs to (ai_calls has no separate task for it).
-        { task: notes.length > 0 ? "rewrite" : "copy", caller },
+        { task: copyTask, caller },
         schema,
         copyEditorSystem(playbook.text),
         `Edit this draft. Sections in page order: ${input.pageOrder.join(", ")}.${thin ? " The data is thin: keep the text short." : ""}\n\n<draft>\n${JSON.stringify(writer)}\n</draft>\n\n${delimit(input)}`,
@@ -520,7 +529,7 @@ ${delimit({
     const key = cacheKey({
       task: "copy",
       notes,
-      model: this.modelId,
+      model: copyModel.modelId,
       prompt: COPY_PROMPT_VERSION,
       playbook: playbook.version,
       input,
@@ -550,8 +559,7 @@ ${delimit({
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
         const answer = await this.ask(
           "copy",
-          // Copy redone with the reviewer's or the team's notes is a rewrite in the cost log.
-          { task: notes.length > 0 ? "rewrite" : "copy", caller },
+          { task: copyTask, caller },
           schema,
           system,
           problems.length > 0 ? basePrompt + retryNote(problems) : basePrompt,

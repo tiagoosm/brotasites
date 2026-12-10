@@ -72,7 +72,9 @@ describe("cost log", () => {
     await ai.writeCopy(config(), caller, { notes: ["Encurtar o título."] }).catch(() => undefined);
     const tasks = store.calls.map((call) => call.task);
     expect(tasks).toContain("copy");
-    expect(tasks).toContain("rewrite");
+    // E56: copy redone with notes is a repair; "rewrite" stays only on old rows.
+    expect(tasks).toContain("repair");
+    expect(tasks).not.toContain("rewrite");
   });
 
   it("logs the reviewer's calls without counting them in the budget", async () => {

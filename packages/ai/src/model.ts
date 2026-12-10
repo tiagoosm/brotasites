@@ -6,6 +6,22 @@ import type { Usage } from "./prices.js";
 
 export type AiTask = "art-director" | "copy" | "reviewer";
 
+/** E56: the tasks that each have their own model (AI_MODEL_<TASK>, else AI_MODEL_ID). */
+export const MODEL_TASKS = [
+  "brief",
+  "directions",
+  "copy",
+  "assets",
+  "classify",
+  "critic_first",
+  "critic_final",
+  "compliance",
+  "repair",
+] as const;
+
+export type ModelTask = (typeof MODEL_TASKS)[number];
+
+
 /** A PNG or JPEG the model looks at (the reviewer's screenshots). */
 export interface ModelImage {
   mediaType: "image/png" | "image/jpeg";
