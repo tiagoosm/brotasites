@@ -69,6 +69,16 @@ A recipe is a variant written as a block tree, built from the 1.2 section conten
 The base variants are the **safety composition** of the review cascade (E56 PR 3), so the
 fallback site is drawn by blocks for every section except the hero and the contact.
 
+## Page recipes (E56 PR 5a)
+
+Schema 1.3 pages (`docs/schema-1.3.md`) are drawn by `pageRecipe(page, config)` in
+`packages/templates/src/blocks/page-recipes.ts`, with the same primitives: catalog items as
+`cartoes` (with photos) or `tabela-precos` (without), grouped by category; portfolio, team and
+courses as `cartoes`; before-and-after as a two-image `grade`; areas and brands as `lista`; the
+about page's history, numbers and values. A catalog item can carry `order: true`: with the
+business's WhatsApp it gets a "Pedir este item" button whose `wa.me` link the generator builds
+(`orderLink`), never the AI.
+
 ## Before the AI composes (PR 6)
 
 - `citacao`, `tabela-precos` and card prices carry their text today, because only recipes fill

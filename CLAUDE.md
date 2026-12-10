@@ -114,7 +114,7 @@ brotasites/
 
 - `product.md`: pricing, what is included, site statuses, payments.
 - `form-flow.md`: the 5 form steps (then choosing the look and publishing), minimum to generate, missing data.
-- `schema-1.2.md`: the configuration JSON (replaces v1.1, kept in `docs/legacy/`).
+- `schema-1.2.md`: the configuration JSON (replaces v1.1, kept in `docs/legacy/`). `schema-1.3.md`: 1.2 plus pages for multipage sites (E56), with `site-config.example.v13.json` and `site-config.schema.v13.json`; 1.2 sites keep working.
 - `site-config.example.json`: filled-in example (Padaria do Zé), v1.2. `site-config.schema.json`: JSON Schema generated from Zod (`pnpm --filter @brotasites/schema json-schema`).
 - `categories.md`: families, categories, blocked categories and per-topic rules.
 - `art-direction.md`: personalities, design tokens, typography, heroes, variant tests.
