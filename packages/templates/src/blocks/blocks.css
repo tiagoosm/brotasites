@@ -1,7 +1,7 @@
 /* Block primitives (docs/blocks.md). Every value comes from the identity's tokens and the
    section tone (--bg, --fg, --fg-muted, --card, --button-*), so contrast follows the AA-checked
    palette. Parameters map to these fixed classes only; no block writes a style. Phones get one
-   column; the column count applies from 900px. */
+   column; cards go to 2 columns from 640px and every column count applies from 900px. */
 
 .b-flow {
   display: grid;
@@ -155,16 +155,21 @@
   padding: clamp(1.5rem, 4vw, 3rem);
 }
 
+/* Cards wrap into 2 columns on tablets; grids keep one column until 900px. Only the about split
+   (a centered grid of 2) is asymmetric; other grids of 2 have equal columns. */
 @media (min-width: 640px) {
-  .b-cols-2,
-  .b-cols-3,
-  .b-cols-4 {
+  .b-cards.b-cols-2,
+  .b-cards.b-cols-3,
+  .b-cards.b-cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 900px) {
-  .b-grid.b-cols-2 {
+  .b-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .b-grid.b-cols-2.b-align-center {
     grid-template-columns: 1.2fr 1fr;
   }
   .b-cols-3 {
@@ -172,9 +177,6 @@
   }
   .b-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .b-cards.b-cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -447,7 +449,7 @@
   content: "−";
 }
 
-.b-faq-item p {
+.b-faq-answer {
   margin: 0 0 1.25rem;
   color: var(--fg-muted);
   max-width: 60ch;
@@ -455,7 +457,8 @@
 
 /* Hours */
 
-.b-hours p {
+.b-hours-line,
+.b-hours-note {
   margin: 0;
 }
 

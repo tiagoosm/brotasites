@@ -168,34 +168,47 @@ export interface BandBlock {
 }
 export type Block = LeafBlock | GridBlock | BandBlock;
 
-export const blockSchema: z.ZodType<Block> = z.lazy(() =>
-  z.union([
-    textBlock,
-    titleBlock,
-    imageBlock,
-    listBlock,
-    quoteBlock,
-    cardsBlock,
-    timelineBlock,
-    pricesBlock,
-    faqBlock,
-    hoursBlock,
-    galleryBlock,
-    callBlock,
-    z.strictObject({
-      type: z.literal("grade"),
-      columns: z.int().min(1).max(4),
-      gap: z.enum(["s", "m", "l"]),
-      align: z.enum(["start", "center"]),
-      children: z.array(blockSchema).max(MAX_BLOCKS),
-    }),
-    z.strictObject({
-      type: z.literal("faixa"),
-      tone: blockToneSchema,
-      children: z.array(blockSchema).max(MAX_BLOCKS),
-    }),
-  ]),
-);
+// The tree is built by levels, without recursion: a block at the third level can only be a leaf,
+// so depth and "no band inside a band" are part of the schema itself, and a hostile tree nested
+// a thousand levels deep fails like any invalid input instead of exhausting the stack.
+const leafBlock = z.union([
+  textBlock,
+  titleBlock,
+  imageBlock,
+  listBlock,
+  quoteBlock,
+  cardsBlock,
+  timelineBlock,
+  pricesBlock,
+  faqBlock,
+  hoursBlock,
+  galleryBlock,
+  callBlock,
+]);
+const grid = <T extends z.ZodType>(child: T) =>
+  z.strictObject({
+    type: z.literal("grade"),
+    columns: z.int().min(1).max(4),
+    gap: z.enum(["s", "m", "l"]),
+    align: z.enum(["start", "center"]),
+    children: z.array(child).min(1).max(MAX_BLOCKS),
+  });
+const band = <T extends z.ZodType>(child: T) =>
+  z.strictObject({
+    type: z.literal("faixa"),
+    tone: blockToneSchema,
+    children: z.array(child).min(1).max(MAX_BLOCKS),
+  });
+/** Second level, outside a band: a leaf, a grid of leaves or a band of leaves. */
+const secondLevel = z.union([leafBlock, grid(leafBlock), band(leafBlock)]);
+/** Second level inside a band: no other band. */
+const secondLevelInBand = z.union([leafBlock, grid(leafBlock)]);
+
+export const blockSchema = z.union([
+  leafBlock,
+  grid(secondLevel),
+  band(secondLevelInBand),
+]) as unknown as z.ZodType<Block>;
 
 const childrenOf = (block: Block): Block[] =>
   block.type === "grade" || block.type === "faixa" ? block.children : [];

@@ -130,6 +130,8 @@ test("matches the approved picture of the full state", async ({ page }) => {
     ),
   );
   await page.evaluate(() => document.fonts.ready);
+  // Sticky step numbers move with the scroll: take the picture from the top.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator('[data-state="foto-boa"]')).toHaveScreenshot("foto-boa.png", {
     maxDiffPixelRatio: 0.03,
     animations: "disabled",

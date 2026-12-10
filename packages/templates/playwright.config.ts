@@ -96,7 +96,7 @@ export default defineConfig({
   // allows one server per project and may move itself to the background.
   webServer: [
     {
-      command: `pnpm exec astro build --outDir dist-e2e && BROTASITES_CONFIG=${fixtureV12} pnpm exec astro build --outDir dist-e2e-v12 && node e2e/ready.mjs mark dist-e2e-v12 && node e2e/build-matrix.mjs && node e2e/ready.mjs mark dist-e2e-matrix && BROTASITES_LAB=1 BROTASITES_CONFIG=${fixtureV12} pnpm exec astro build --outDir dist-e2e-lab && node e2e/ready.mjs mark dist-e2e-lab && node e2e/serve.mjs dist-e2e ${PORT}`,
+      command: `pnpm exec astro build --outDir dist-e2e && BROTASITES_CONFIG=${fixtureV12} pnpm exec astro build --outDir dist-e2e-v12 && node e2e/ready.mjs mark dist-e2e-v12 && node e2e/build-matrix.mjs && node e2e/ready.mjs mark dist-e2e-matrix && node e2e/serve.mjs dist-e2e ${PORT}`,
       url: `http://localhost:${PORT}`,
       // The sites' domain the canonical address is checked against (E28: never written by hand).
       env: {
@@ -123,9 +123,15 @@ export default defineConfig({
       timeout: 360_000,
     },
     {
-      command: `node e2e/ready.mjs wait dist-e2e-lab && node e2e/serve.mjs dist-e2e-lab ${PORT_LAB}`,
+      // Builds the Blocks Lab after the matrix (Astro builds of one project never overlap).
+      command: `node e2e/ready.mjs wait dist-e2e-matrix && pnpm exec astro build --outDir dist-e2e-lab && node e2e/serve.mjs dist-e2e-lab ${PORT_LAB}`,
       url: `http://localhost:${PORT_LAB}/blocos-lab/`,
-      env: { ASTRO_TELEMETRY_DISABLED: "1", E2E_RUN },
+      env: {
+        BROTASITES_CONFIG: fixtureV12,
+        BROTASITES_LAB: "1",
+        ASTRO_TELEMETRY_DISABLED: "1",
+        E2E_RUN,
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 420_000,
     },

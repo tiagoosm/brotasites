@@ -159,7 +159,7 @@ const cta: Cta | undefined =
     {block.items.map((item) => (
       <details class="b-faq-item">
         <summary>{item.question}</summary>
-        <p>{item.answer}</p>
+        <p class="b-faq-answer">{item.answer}</p>
       </details>
     ))}
   </div>
@@ -167,9 +167,9 @@ const cta: Cta | undefined =
 
 {block.type === "horarios" && (
   <div class="b-hours" data-anim="reveal">
-    <p class="open-status" data-open-status hidden />
+    <p class="open-status b-hours-line" data-open-status hidden />
     {block.compact || summary ? (
-      <p>{summary ?? rows.map((row) => `${row.label}: ${row.hours}`).join(" · ")}</p>
+      <p class="b-hours-line">{summary ?? rows.map((row) => `${row.label}: ${row.hours}`).join(" · ")}</p>
     ) : (
       <dl class="b-hours-list">
         {rows.map((row) => (

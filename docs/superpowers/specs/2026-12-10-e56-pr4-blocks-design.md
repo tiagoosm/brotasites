@@ -20,7 +20,7 @@ one place.
   `linha-do-tempo`, `tabela-precos`, `faq`, `horarios`, `galeria`, `chamada`.
 - A closed Zod schema in `@brotasites/schema/blocks`: strict objects, enums and bounded integers
   only. No URL, CSS, class name, HTML or script field exists, so none can be produced.
-- Tree limits: containers are `grade` and `faixa`; depth at most 3; at most 60 blocks per
+- Tree limits: containers are `grade` and `faixa`, never empty; depth at most 3, enforced by a level-by-level schema (no recursion, so a hostile tree fails instead of exhausting the stack); at most 60 blocks per
   composition; a `faixa` cannot hold another `faixa`.
 - A renderer in `packages/templates/src/blocks/` that maps every parameter to a fixed class name,
   builds links only from the business contact (wa.me, tel:, mailto:, the maps search, in-page
@@ -61,7 +61,7 @@ one place.
   normal|strong, `size` for titles (2–5, mapped to `--step-*`), `ratio` for images
   (square|landscape|portrait|free), and `tone` for `faixa` (base|surface|inverse|brand). Text has
   maximum lengths matching the 1.2 content limits.
-- **Links.** `chamada` and `tabela-precos` items carry an `action`: whatsapp, phone, email,
+- **Links.** `chamada` carries an `action`: whatsapp, phone, email,
   directions or section, plus a section id. The renderer resolves it with `ctaLink` from
   `v12/lib/links.ts`.
 - **Images.** These are referenced by `assetId`. A missing file renders nothing, and an image

@@ -104,8 +104,38 @@ describe("block schema", () => {
     expect(parse(many.slice(1)).success).toBe(true);
   });
 
+  it("fails, without throwing, on a tree nested a thousand levels deep", () => {
+    let block: unknown = { type: "texto", text: "fundo", emphasis: "normal" };
+    for (let depth = 0; depth < 1000; depth++) {
+      block = { type: "grade", columns: 1, gap: "s", align: "start", children: [block] };
+    }
+    expect(() => parse([block])).not.toThrow();
+    expect(parse([block]).success).toBe(false);
+  });
+
+  it("rejects an empty grid or band", () => {
+    expect(
+      parse([{ type: "grade", columns: 1, gap: "s", align: "start", children: [] }]).success,
+    ).toBe(false);
+    expect(parse([{ type: "faixa", tone: "base", children: [] }]).success).toBe(false);
+  });
+
+  it("rejects a band inside a grid inside a band", () => {
+    const inner = {
+      type: "faixa",
+      tone: "brand",
+      children: [{ type: "texto", text: "Oi", emphasis: "normal" }],
+    };
+    const grid = { type: "grade", columns: 1, gap: "s", align: "start", children: [inner] };
+    expect(parse([{ type: "faixa", tone: "base", children: [grid] }]).success).toBe(false);
+  });
+
   it("rejects a band inside a band", () => {
-    const inner = { type: "faixa", tone: "brand", children: [] };
+    const inner = {
+      type: "faixa",
+      tone: "brand",
+      children: [{ type: "texto", text: "Oi", emphasis: "normal" }],
+    };
     expect(parse([{ type: "faixa", tone: "base", children: [inner] }]).success).toBe(false);
   });
 

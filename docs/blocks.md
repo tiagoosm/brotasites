@@ -35,8 +35,10 @@ lives in one place.
 - **Closed.** Every object is strict, and every parameter is an enum or a bounded number. No block
   has a URL, CSS, class, HTML or script field, so none can be produced. A tree with an unknown
   field is rejected.
-- **Tree limits.** Only `grade` and `faixa` hold children. A tree nests at most 3 levels
-  (`MAX_DEPTH`) and holds at most 60 blocks (`MAX_BLOCKS`). A `faixa` cannot hold another `faixa`.
+- **Tree limits.** Only `grade` and `faixa` hold children, never zero of them. A tree nests at most 3
+  levels (`MAX_DEPTH`) and holds at most 60 blocks (`MAX_BLOCKS`). A `faixa` cannot hold another
+  `faixa`, even through a grid. The schema is built level by level, without recursion, so a hostile
+  tree nested a thousand levels deep fails like any invalid input.
 - **Links** are built only from the business contact by `v12/lib/links.ts`: wa.me, `tel:`,
   `mailto:`, the "Como chegar" map search, and in-page anchors. An action whose contact is
   missing falls back to the main contact, never to an empty link.
@@ -49,7 +51,8 @@ lives in one place.
   (`docs/default-motion.md`), so reduced motion and the CSP hold.
 - **Contrast.** Every color comes from the section tone variables (`--bg`, `--fg`, `--fg-muted`,
   `--card`, `--button-*`) of the AA-checked palette.
-- **Mobile.** Phones get one column, and the column count applies from 640/900px. Long words
+- **Mobile.** Phones get one column. Cards go to 2 columns from 640px, and every column count
+  applies from 900px. Long words
   wrap. Links, buttons and questions keep 44px targets.
 - **Validation.** `BlockSection` parses every tree before drawing it. An invalid tree fails the
   build; it never ships.
@@ -65,6 +68,16 @@ A recipe is a variant written as a block tree, built from the 1.2 section conten
 
 The base variants are the **safety composition** of the review cascade (E56 PR 3), so the
 fallback site is drawn by blocks for every section except the hero and the contact.
+
+## Before the AI composes (PR 6)
+
+- `citacao`, `tabela-precos` and card prices carry their text today, because only recipes fill
+  them from the form. Before AI output reaches the renderer, these must point at form items (a
+  testimonial or service by index) instead of carrying free text. Otherwise an invented
+  testimonial or price could only be caught by the page gates. The psychology "no testimonials"
+  gate, for one, is keyed to the testimonials section.
+- The base-variant list lives in three places: `variants/index.ts` (`baseVariants`), the
+  reviewer's `SAFETY_VARIANTS` and `recipes.ts`. Keep them equal until one derives from another.
 
 ## Tests
 
