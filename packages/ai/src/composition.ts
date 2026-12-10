@@ -17,7 +17,17 @@ import {
   directionIds,
   type EngineInput,
 } from "@brotasites/engine";
-import { familyInfo, type SectionId, type Tuning } from "@brotasites/schema/v1.2";
+import {
+  familyInfo,
+  type LayoutSection,
+  type Layouts,
+  layoutArrangements,
+  layoutSections,
+  type Motif,
+  motifs,
+  type SectionId,
+  type Tuning,
+} from "@brotasites/schema/v1.2";
 import { z } from "zod";
 
 // The art director's answer (docs/ai-and-reviewer.md, Art director): the 3 directions as
@@ -45,6 +55,15 @@ export function movableSections(input: EngineInput): SectionId[] {
   );
 }
 
+/** E56 PR 6b: the page's sections whose blocks the art director may arrange. */
+export function layoutSectionsOf(input: EngineInput): LayoutSection[] {
+  const page = input.sections ?? familyInfo[input.family].defaultSections;
+  return layoutSections.filter((section) => page.includes(section));
+}
+
+/** "nenhum": the direction keeps its set's ornaments. */
+export const NO_MOTIF = "nenhum";
+
 // The schema holds the outer bounds; each personality's narrower range is checked by the engine.
 const tuningFields = {
   density: z.number().min(0.8).max(1.2),
@@ -61,6 +80,7 @@ export function compositionSchema(input: EngineInput, variants: readonly Variant
   if (forSection("hero").length === 0) throw new Error(`No hero variant for ${input.family}`);
   const sections = pageSections(input, variants);
   const movable = movableSections(input);
+  const arrangeable = layoutSectionsOf(input);
   const tokens = (pick: (personality: Personality) => readonly (readonly [string, number])[]) =>
     enumOf(unique(personalities.flatMap((p) => pick(p).map(([id]) => id))));
   const direction = z.strictObject({
@@ -88,6 +108,25 @@ export function compositionSchema(input: EngineInput, variants: readonly Variant
           ? z.array(enumOf(movable)).max(movable.length)
           : z.array(z.string()).max(0),
     }),
+    // E56 PR 6b: a motif the direction's ornaments should show, and block arrangements for the
+    // sections the art director wants laid out differently (a section left out keeps its variant).
+    motif: z.enum([...motifs, NO_MOTIF]),
+    layouts: z
+      .strictObject(
+        Object.fromEntries(
+          arrangeable.map((section) => [
+            section,
+            z
+              .strictObject({
+                arrangement: enumOf(layoutArrangements[section]),
+                columns: z.int().min(1).max(4),
+                look: z.enum(["card", "plain"]),
+              })
+              .optional(),
+          ]),
+        ),
+      )
+      .optional(),
   });
   return z.strictObject(
     Object.fromEntries(directionIds.map((id) => [id, direction])) as Record<
@@ -118,8 +157,23 @@ export function choicesOf(composition: Composition): DirectionChoice[] {
       markStyle: item.markStyle,
       harmony: item.harmony,
       tuning: tuningOf(item.tuning),
+      ...layoutsOf(item.layouts),
     };
   });
+}
+
+function layoutsOf(layouts: Composition[DirectionId]["layouts"]): { layouts?: Layouts } {
+  const entries = Object.entries(layouts ?? {}).filter(([, layout]) => layout !== undefined);
+  return entries.length > 0 ? { layouts: Object.fromEntries(entries) as Layouts } : {};
+}
+
+/** E56 PR 6b: the motif each direction asked for, when it asked for one. */
+export function motifsOf(composition: Composition): Partial<Record<DirectionId, Motif>> {
+  return Object.fromEntries(
+    directionIds
+      .map((id) => [id, composition[id].motif] as const)
+      .filter(([, motif]) => motif !== NO_MOTIF),
+  ) as Partial<Record<DirectionId, Motif>>;
 }
 
 function tuningOf(tuning: Composition[DirectionId]["tuning"]): Tuning {
@@ -138,10 +192,13 @@ const neutralTuning: Tuning = {
 };
 
 /** The inverse of choicesOf, for the simulated model and the tests. */
-export function compositionOf(choices: readonly DirectionChoice[]): Record<string, unknown> {
+export function compositionOf(
+  choices: readonly DirectionChoice[],
+  motifFor: Partial<Record<DirectionId, Motif>> = {},
+): Record<string, unknown> {
   return Object.fromEntries(
     choices.map((choice) => {
-      const { id, markStyle, harmony, tuning, ...rest } = choice;
+      const { id, markStyle, harmony, tuning, ornamentPiece: _piece, ...rest } = choice;
       const { sectionOrder = [], ...values } = tuning ?? neutralTuning;
       return [
         id,
@@ -150,6 +207,7 @@ export function compositionOf(choices: readonly DirectionChoice[]): Record<strin
           markStyle: markStyle ?? "monogram-circle",
           harmony: harmony ?? "analoga",
           tuning: { ...values, sectionOrder },
+          motif: motifFor[id] ?? NO_MOTIF,
         },
       ];
     }),

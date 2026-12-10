@@ -16,6 +16,7 @@ import {
   zipSchema,
 } from "./primitives.js";
 import { type Section, sectionsSchema } from "./sections.js";
+import { layoutSchema, pieceSchema } from "./svg-path.js";
 import {
   categoryIds,
   categoryInfo,
@@ -230,6 +231,10 @@ export const identitySchema = z.strictObject({
   rhythm: catalogIdSchema,
   motionPreset: catalogIdSchema,
   tuning: tuningSchema.optional(),
+  /** E56 PR 6b: a generated ornament piece, drawn in place of the set's first ornament. */
+  ornamentPiece: pieceSchema.optional(),
+  /** E56 PR 6b: block arrangements per section; one replaces that section's variant. */
+  layouts: layoutSchema.optional(),
   fingerprint: z.string().regex(/^[0-9a-f]{16,64}$/),
 });
 

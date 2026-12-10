@@ -52,13 +52,13 @@ const sideOrnament = frame.ornament && !band;
     </div>
     {sideOrnament && (
       <span class="b-ornament" data-anim="float">
-        <Ornament set={theme.identity.ornamentSet} index={index + 1} seed={config.design.seed} />
+        <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={index + 1} seed={config.design.seed} />
       </span>
     )}
   </div>
   {band && frame.ornament && (
     <span class="b-ornament-float" data-anim="float">
-      <Ornament set={theme.identity.ornamentSet} index={index + 2} seed={config.design.seed} />
+      <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={index + 2} seed={config.design.seed} />
     </span>
   )}
 </SectionShell>

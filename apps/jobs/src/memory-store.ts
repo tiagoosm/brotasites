@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { MemoryCache, MemoryUsageStore } from "@brotasites/ai";
+import { MemoryAssetBank, MemoryCache, MemoryUsageStore } from "@brotasites/ai";
 import { type CatalogWeights, MemoryRegistry, NO_WEIGHTS } from "@brotasites/engine";
 import type {
   AssetRecord,
@@ -37,6 +37,7 @@ export class MemoryStore implements PipelineStore {
   });
   readonly usage = new MemoryUsageStore();
   readonly cache = new MemoryCache();
+  readonly pieceBank = new MemoryAssetBank();
 
   async claimPurge() {
     const purge = this.purges.find((item) => !item.done && item.attempts < 5);

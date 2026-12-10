@@ -1,4 +1,9 @@
-import { variants as catalogVariants, type Variant } from "@brotasites/catalog";
+import {
+  variants as catalogVariants,
+  type Personality,
+  setHasMotif,
+  type Variant,
+} from "@brotasites/catalog";
 import {
   activeVariants,
   type CatalogWeights,
@@ -6,6 +11,7 @@ import {
   composeDirections,
   DeterministicEngine,
   type Direction,
+  type DirectionChoice,
   type DirectionsRequest,
   type DirectionsResponse,
   type EngineInput,
@@ -14,6 +20,7 @@ import {
   NO_WEIGHTS,
   type UniquenessRegistry,
 } from "@brotasites/engine";
+import type { Motif, Piece } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
   blockedTopic,
@@ -23,6 +30,13 @@ import {
 } from "@brotasites/schema/v1.3";
 import type { z } from "zod";
 import { outputSchema } from "./anthropic.js";
+import {
+  type AssetBank,
+  assetsAnswerSchema,
+  type BankPiece,
+  MemoryAssetBank,
+  pieceFromAnswer,
+} from "./assets.js";
 import { type Brief, briefPrompt, briefSchema, briefSystem, engineBrief } from "./brief.js";
 import { type AiCache, cacheKey, MemoryCache } from "./cache.js";
 import {
@@ -34,7 +48,7 @@ import {
   classifySystem,
   resolveClassification,
 } from "./classify.js";
-import { catalogMenu, choicesOf, compositionSchema } from "./composition.js";
+import { catalogMenu, choicesOf, compositionSchema, motifsOf } from "./composition.js";
 import {
   applyCopy,
   type Copy,
@@ -60,7 +74,10 @@ import { playbookFor } from "./playbooks.js";
 import { costOf } from "./prices.js";
 import {
   ART_DIRECTOR_PROMPT_VERSION,
+  ASSETS_PROMPT_VERSION,
   artDirectorSystem,
+  assetsPrompt,
+  assetsSystem,
   BRIEF_PROMPT_VERSION,
   COPY_EDITOR_PROMPT_VERSION,
   COPY_PROMPT_VERSION,
@@ -98,6 +115,17 @@ export interface AiDirectorOptions {
   copyEditor?: boolean;
   /** E56: a model per task; a task without one uses `model`. */
   models?: Partial<Record<ModelTask, ModelClient>>;
+  /** E56 PR 6b: the bank of generated pieces (in memory when omitted). */
+  assets?: AssetBank;
+}
+
+/** E56 PR 6b: at most this many new pieces are drawn in one round of directions. */
+export const MAX_NEW_PIECES_PER_ROUND = 1;
+
+/** One round's generated pieces: drawn so far, and those waiting for the round to be accepted. */
+interface PieceRound {
+  drawn: Map<string, BankPiece | null>;
+  costUsd: number;
 }
 
 export interface AiDirectionsRequest extends DirectionsRequest {
@@ -160,6 +188,7 @@ export class AiDirector implements EngineProvider {
   private readonly cache: AiCache;
   private readonly guard: SpendingGuard;
   private readonly emit: (event: AiEvent) => void;
+  private readonly assets: AssetBank;
 
   constructor(private readonly options: AiDirectorOptions) {
     this.variants = options.variants ?? catalogVariants;
@@ -167,6 +196,7 @@ export class AiDirector implements EngineProvider {
     this.cache = options.cache ?? new MemoryCache();
     this.guard = options.guard ?? new SpendingGuard(new MemoryUsageStore());
     this.emit = options.onEvent ?? (() => {});
+    this.assets = options.assets ?? new MemoryAssetBank();
   }
 
   get modelId(): string {
@@ -337,15 +367,30 @@ export class AiDirector implements EngineProvider {
     }
 
     type Answer = z.infer<ReturnType<typeof compositionSchema>>;
-    const tryCompose = (value: Answer) =>
-      composeDirections(input, this.variants, choicesOf(value), neighbors, weights);
+    const pieces: PieceRound = { drawn: new Map(), costUsd: 0 };
+    const tryCompose = async (value: Answer) => {
+      const plain = choicesOf(value);
+      // The engine checks the composition first: a refused answer never pays for a piece.
+      const checked = composeDirections(input, this.variants, plain, neighbors, weights);
+      const choices = await this.withPieces(plain, motifsOf(value), caller, pieces);
+      if (choices.every((choice) => !choice.ornamentPiece)) return checked;
+      try {
+        const result = composeDirections(input, this.variants, choices, neighbors, weights);
+        await this.keepPieces(result.directions, pieces, siteId);
+        return result;
+      } catch (error) {
+        if (!(error instanceof CompositionRejected)) throw error;
+        // The piece itself was refused: the directions keep their sets' ornaments.
+        return checked;
+      }
+    };
 
     const cached = schema ? ((await this.cache.get(key)) as Answer | undefined) : undefined;
     if (cached) {
       try {
-        const result = tryCompose(cached);
+        const result = await tryCompose(cached);
         this.emit({ type: "cache-hit", task: "art-director", siteId });
-        return { ...result, source: "ai", costUsd: 0 };
+        return { ...result, source: "ai", costUsd: pieces.costUsd };
       } catch (error) {
         if (!(error instanceof CompositionRejected)) throw error;
         // A neighbor appeared since: ask again.
@@ -380,9 +425,9 @@ export class AiDirector implements EngineProvider {
         problems = answer.problems;
         if (answer.value) {
           try {
-            const result = tryCompose(answer.value);
+            const result = await tryCompose(answer.value);
             await this.cache.set(key, answer.value);
-            return { ...result, source: "ai", costUsd };
+            return { ...result, source: "ai", costUsd: costUsd + pieces.costUsd };
           } catch (error) {
             if (!(error instanceof CompositionRejected)) throw error;
             problems = error.reasons;
@@ -406,12 +451,127 @@ export class AiDirector implements EngineProvider {
         ...result,
         warnings: [...result.warnings, "Direções feitas só pelo motor (a IA não foi usada)."],
         source: "engine",
-        costUsd,
+        costUsd: costUsd + pieces.costUsd,
       };
     } catch (error) {
       throw new NeedsAttention(
         `Nem a IA nem o motor conseguiram gerar as direções: ${(error as Error).message}`,
       );
+    }
+  }
+
+  /**
+   * E56 PR 6b: a piece for each direction that asked for a motif its set does not have. The bank
+   * first (no cost); then, at most MAX_NEW_PIECES_PER_ROUND per round, a new drawing. Any failure
+   * (a bad drawing twice, a retired fingerprint, the bank unreachable, a limit) leaves the
+   * direction with its set's ornaments: a piece is never worth losing the directions.
+   */
+  private async withPieces(
+    choices: DirectionChoice[],
+    motifs: Partial<Record<DirectionChoice["id"], Motif>>,
+    caller: Caller,
+    round: PieceRound,
+  ): Promise<DirectionChoice[]> {
+    const result: DirectionChoice[] = [];
+    for (const choice of choices) {
+      const motif = motifs[choice.id];
+      if (!motif || setHasMotif(choice.ornamentSet, motif)) {
+        result.push(choice);
+        continue;
+      }
+      let piece: Piece | undefined;
+      try {
+        piece = await this.pieceFor(motif, choice.personality, caller, round);
+      } catch (error) {
+        this.emit({
+          type: "fallback",
+          task: "assets",
+          siteId: caller.siteId,
+          reason: error instanceof Error ? error.message : String(error),
+        });
+      }
+      result.push(piece ? { ...choice, ornamentPiece: piece } : choice);
+    }
+    return result;
+  }
+
+  private async pieceFor(
+    motif: Motif,
+    personality: Personality,
+    caller: Caller,
+    round: PieceRound,
+  ): Promise<Piece | undefined> {
+    const key = `${motif}|${personality}`;
+    if (round.drawn.has(key)) return round.drawn.get(key)?.piece;
+    const banked = await this.assets.find(motif, personality);
+    if (banked && !(await this.assets.isRetired(banked.piece.fingerprint))) return banked.piece;
+    const fresh = [...round.drawn.values()].length;
+    if (fresh >= MAX_NEW_PIECES_PER_ROUND) return undefined;
+    round.drawn.set(key, null);
+    const skipped = await this.admitted("assets", caller);
+    if (skipped) {
+      this.emit({ type: "fallback", task: "assets", siteId: caller.siteId, reason: skipped });
+      return undefined;
+    }
+    const prompt = assetsPrompt(motif, personality);
+    let problems: string[] = [];
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+      const answer = await this.ask(
+        "assets",
+        { task: "assets", caller },
+        assetsAnswerSchema,
+        assetsSystem,
+        problems.length > 0 ? prompt + retryNote(problems) : prompt,
+        { task: "assets", motif, personality },
+        2000,
+      );
+      round.costUsd += answer.costUsd;
+      problems = answer.problems;
+      if (answer.value) {
+        const drawn = pieceFromAnswer(answer.value, motif);
+        problems = drawn.problems;
+        if (drawn.piece && (await this.assets.isRetired(drawn.piece.fingerprint))) {
+          problems = ["this drawing was retired by the team; draw a different one"];
+        } else if (drawn.piece) {
+          round.drawn.set(key, {
+            piece: drawn.piece,
+            personality,
+            model: this.modelFor("assets").modelId,
+            promptVersion: ASSETS_PROMPT_VERSION,
+            siteId: caller.siteId,
+          });
+          return drawn.piece;
+        }
+      }
+      this.emit({ type: "rejected", task: "assets", siteId: caller.siteId, attempt, problems });
+    }
+    this.emit({
+      type: "fallback",
+      task: "assets",
+      siteId: caller.siteId,
+      reason: `rejected twice: ${problems.slice(0, 3).join("; ")}`,
+    });
+    return undefined;
+  }
+
+  /** The round was accepted: the new pieces its directions use go into the bank. */
+  private async keepPieces(directions: readonly Direction[], round: PieceRound, siteId: string) {
+    const used = new Set(
+      directions.map((direction) => direction.identity.ornamentPiece?.fingerprint),
+    );
+    for (const item of round.drawn.values()) {
+      if (!item || !used.has(item.piece.fingerprint)) continue;
+      try {
+        await this.assets.add(item);
+      } catch (error) {
+        // The site keeps its piece; only the reuse is lost.
+        this.emit({
+          type: "fallback",
+          task: "assets",
+          siteId,
+          reason: `the bank did not store the piece: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
     }
   }
 

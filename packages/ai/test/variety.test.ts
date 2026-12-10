@@ -38,3 +38,26 @@ describe("variety report (E56 PR 6a)", () => {
     expect(before.distinct.tunings).toBe(1);
   });
 });
+
+describe("variety report: layouts and pieces (E56 PR 6b)", () => {
+  it("counts layouts and generated pieces from the simulated art director", async () => {
+    const { AiDirector, MemoryAssetBank, SimulatedModelClient } = await import("../src/index.js");
+    const { MemoryRegistry } = await import("@brotasites/engine");
+    const { drawnSitesAsync } = await import("../src/evals/variety.js");
+    const bank = new MemoryAssetBank();
+    const sites = await drawnSitesAsync(
+      facts.slice(0, 6).map((item) => engineInputOf(item)),
+      (input) =>
+        new AiDirector({
+          model: new SimulatedModelClient(),
+          registry: new MemoryRegistry(),
+          assets: bank,
+        }).generateDirections({ siteId: input.name, input }),
+    );
+    const report = varietyReport(sites);
+    expect(report.layouts.directions).toBeGreaterThan(0);
+    expect(report.layouts.arrangements).toBeGreaterThan(1);
+    expect(report.pieces.distinct).toBeLessThanOrEqual(report.pieces.directions);
+    expect(report.pieces.distinct).toBe(bank.pieces.size);
+  });
+});

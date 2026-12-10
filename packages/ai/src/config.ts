@@ -1,5 +1,6 @@
 import type { UniquenessRegistry } from "@brotasites/engine";
 import { AnthropicModelClient, type Effort } from "./anthropic.js";
+import type { AssetBank } from "./assets.js";
 import type { AiCache } from "./cache.js";
 import { AiDirector, type AiEvent } from "./director.js";
 import {
@@ -115,6 +116,8 @@ export interface ProviderDeps {
   registry: UniquenessRegistry;
   usage: UsageStore;
   cache?: AiCache;
+  /** E56 PR 6b: the bank of generated pieces (in memory when omitted). */
+  assets?: AssetBank;
   onBudgetAlert?: BudgetAlert;
   onEvent?: (event: AiEvent) => void;
 }
@@ -126,6 +129,7 @@ export function aiProviderFromEnv(env: Env, deps: ProviderDeps): AiDirector {
     models,
     registry: deps.registry,
     cache: deps.cache,
+    assets: deps.assets,
     guard: new SpendingGuard(deps.usage, limitsFromEnv(env), deps.onBudgetAlert),
     onEvent: deps.onEvent,
     // E41: on unless "false"; the simulated model always skips it.

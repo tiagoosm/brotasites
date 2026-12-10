@@ -79,13 +79,30 @@ about page's history, numbers and values. A catalog item can carry `order: true`
 business's WhatsApp it gets a "Pedir este item" button whose `wa.me` link the generator builds
 (`orderLink`), never the AI.
 
-## Before the AI composes (PR 6)
+## Layouts chosen by the art director (E56 PR 6b)
 
-- `citacao`, `tabela-precos` and card prices carry their text today, because only recipes fill
-  them from the form. Before AI output reaches the renderer, these must point at form items (a
-  testimonial or service by index) instead of carrying free text. Otherwise an invented
-  testimonial or price could only be caught by the page gates. The psychology "no testimonials"
-  gate, for one, is keyed to the testimonials section.
+The AI never writes a block tree. It picks, per section, an arrangement from a closed list and two
+bounded knobs (`identity.layouts`, `layoutSchema` in `packages/schema/src/v1.2/svg-path.ts`):
+
+| Section | Arrangements |
+| --- | --- |
+| `sobre` | `split`, `split-invertido`, `empilhado` |
+| `servicos` | `cartoes`, `tabela`, `lista` |
+| `como-funciona` | `linha-do-tempo`, `cartoes`, `lista` |
+| `diferenciais` | `cartoes`, `lista` |
+| `galeria` | `mosaico`, `grade` |
+| `depoimentos` | `cartoes` |
+
+`columns` is 1 to 4 (clamped to the number of items) and `look` is `card` or `plain`.
+`layoutRecipe` (`packages/templates/src/blocks/recipes.ts`) builds the tree from the section's
+own content, as the base recipes do, so every text, price and testimonial still comes from the
+form: `tabela` lists the services with their prices, `lista` their names, `citacao` only the
+client's real testimonials. A layout takes the place of the section's variant on the page. The
+engine refuses a layout for a section that is not on the page or an arrangement the section does
+not have; the reviewer's cascade drops every layout in its other and safety compositions.
+
+This settles the concern recorded in PR 4: `citacao`, `tabela-precos` and card prices carry text,
+but only recipes fill them, from the form, and the AI's output holds no text at all.
 - The base-variant list lives in three places: `variants/index.ts` (`baseVariants`), the
   reviewer's `SAFETY_VARIANTS` and `recipes.ts`. Keep them equal until one derives from another.
 

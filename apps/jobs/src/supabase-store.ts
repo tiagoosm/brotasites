@@ -14,6 +14,7 @@ import {
   reclassifyLegacyCategory,
 } from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabasePieceBank } from "./piece-bank.js";
 import type {
   AssetRecord,
   DirectionRecord,
@@ -154,6 +155,7 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
     registry,
     usage,
     cache,
+    pieceBank: supabasePieceBank(db),
 
     async claimPurge() {
       const rows = check(await db.rpc("claim_site_purge"), "claim purge") as Record<

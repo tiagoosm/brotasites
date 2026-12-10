@@ -12,5 +12,6 @@ export * from "./reserved.js";
 export * from "./sections.js";
 export * from "./site-config.js";
 export * from "./social.js";
+export * from "./svg-path.js";
 export * from "./taxonomy.js";
 export * from "./writing-tips.js";

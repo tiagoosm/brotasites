@@ -284,9 +284,18 @@ test("the catalog shows the metrics and records recommendations and requests", a
   await page.getByRole("combobox", { name: /^Seção/ }).selectOption("galeria");
   await page.getByRole("button", { name: "Registrar pedido" }).click();
   await expect(page.getByText("Pedido registrado.")).toBeVisible();
+
+  // E56 PR 6b: a generated piece, drawn in the list and retired by the team.
+  const pieces = page.getByRole("region", { name: "Peças geradas" });
+  const row = pieces.getByRole("row", { name: /0a1b2c3d4e5f6a7b/ });
+  await expect(row).toContainText("espiral");
+  await expect(row.locator("svg path")).toHaveCount(2);
+  await row.getByRole("button", { name: "Aposentar peça 0a1b2c3d4e5f6a7b" }).click();
+  await expect(page.getByText("Peça aposentada. Ela não aparece em novas direções.")).toBeVisible();
   expect(state.adminPosts.map((post) => post.body)).toEqual([
     { kind: "composition", ref: "c0ffee00c0ffee00", state: "retired" },
     { family: "food", section: "galeria", note: "Uma galeria em mosaico para padarias." },
+    { fingerprint: "0a1b2c3d4e5f6a7b", status: "retired" },
   ]);
 });
 

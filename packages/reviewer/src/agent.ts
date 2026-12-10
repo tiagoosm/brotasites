@@ -239,6 +239,8 @@ ${delimit({
         personality: config.design.identity.personality,
         hero: config.design.identity.heroVariant,
         sections: config.design.identity.sectionVariants,
+        // E56 PR 6b: a section with a layout is drawn by it, not by its variant.
+        ...(config.design.identity.layouts ? { layouts: config.design.identity.layouts } : {}),
       }
     : null,
   clientAnswers: copyInputFrom(form),

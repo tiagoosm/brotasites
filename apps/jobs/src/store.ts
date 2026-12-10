@@ -1,4 +1,4 @@
-import type { AiCache, UsageStore } from "@brotasites/ai";
+import type { AiCache, AssetBank, UsageStore } from "@brotasites/ai";
 import type {
   CatalogWeights,
   DesignFeatures,
@@ -137,4 +137,6 @@ export interface PipelineStore {
   registry: UniquenessRegistry & { markApproved(siteId: string): Promise<void> };
   usage: UsageStore;
   cache: AiCache;
+  /** E56 PR 6b: the bank of generated ornament pieces. */
+  pieceBank: AssetBank;
 }

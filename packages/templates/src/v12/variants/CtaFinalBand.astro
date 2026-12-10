@@ -16,7 +16,7 @@ const { config, theme, content, tone, previousTone, divider, index } = Astro.pro
     <Button link={ctaLink(content.cta, config.business)} label={content.cta.label} />
   </div>
   <span class="cta-ornament" data-anim="float">
-    <Ornament set={theme.identity.ornamentSet} index={index + 2} seed={config.design.seed} />
+    <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={index + 2} seed={config.design.seed} />
   </span>
 </SectionShell>
 

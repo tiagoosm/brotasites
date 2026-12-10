@@ -4,11 +4,12 @@
 // kind is drawn here (the new kinds with block recipes), a hidden kind is left out. The navbar
 // and the footer's site map come from the same plan.
 import { timeZoneForState } from "@brotasites/schema/hours";
+import type { LayoutSection } from "@brotasites/schema/v1.2";
 import { orderedSections, type Section } from "@brotasites/schema/v1.2";
 import { type PageId, planPages, type SiteConfig13 } from "@brotasites/schema/v1.3";
 import BlockSection from "../blocks/BlockSection.astro";
 import { pageRecipe, pageTitle } from "../blocks/page-recipes";
-import { isBlockRecipe, type Recipe, recipeFor } from "../blocks/recipes";
+import { isBlockRecipe, layoutRecipe, type Recipe, recipeFor } from "../blocks/recipes";
 import { siteUrl12 } from "../lib/config";
 import Footer from "../v12/components/Footer.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
@@ -131,8 +132,10 @@ const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1))
           const section = item.section;
           const chosen = design.identity?.sectionVariants[section.id];
           const variantId = chosen && variantComponents[chosen] ? chosen : baseVariants[section.id];
-          if (isBlockRecipe(variantId)) {
-            const recipe = recipeFor(section, { hasAsset });
+          // E56 PR 6b: a layout the art director chose replaces the section's variant.
+          const layout = design.identity?.layouts?.[section.id as LayoutSection];
+          if (layout || isBlockRecipe(variantId)) {
+            const recipe = layout ? layoutRecipe(section, layout, { hasAsset }) : recipeFor(section, { hasAsset });
             return recipe && <BlockSection recipe={recipe} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
           }
           const Component = componentFor(section.id, chosen);
