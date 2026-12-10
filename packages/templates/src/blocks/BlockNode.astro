@@ -1,0 +1,203 @@
+---
+// One block of a composition (docs/blocks.md). Every parameter becomes a fixed class; links come
+// only from the business contact (v12/lib/links.ts); images only from the site's own files, and a
+// missing file draws nothing. Motion is the default choreography's data-anim attributes, so the
+// sites' CSP and reduced motion hold for every block.
+import type { Block } from "@brotasites/schema/blocks";
+import type { Cta, SiteConfig } from "@brotasites/schema/v1.2";
+import Icon from "../components/Icon.astro";
+import Button from "../v12/components/Button.astro";
+import Photo from "../v12/components/Photo.astro";
+import Words from "../v12/components/Words.astro";
+import { findAsset } from "../v12/lib/assets";
+import { hoursRows, hoursSummary } from "../v12/lib/hours";
+import { ctaLink } from "../v12/lib/links";
+import type { Theme } from "../v12/lib/theme";
+
+interface Props {
+  block: Block;
+  config: SiteConfig;
+  theme: Theme;
+}
+
+const { block, config, theme } = Astro.props;
+const treatment = theme.identity.imageTreatment;
+const business = config.business;
+
+const photosOf = (images: { assetId: string; alt: string }[]) =>
+  images.flatMap((image) => {
+    const file = findAsset(image.assetId);
+    return file ? [{ file, alt: image.alt }] : [];
+  });
+
+const hours = block.type === "horarios" ? business.openingHours : undefined;
+const summary = hours ? hoursSummary(hours) : null;
+const rows = hours ? hoursRows(hours) : [];
+const image = block.type === "imagem" ? findAsset(block.assetId) : undefined;
+const gallery = block.type === "galeria" ? photosOf(block.images) : [];
+const cta: Cta | undefined =
+  block.type === "chamada"
+    ? { label: block.label, action: block.action, section: block.section }
+    : undefined;
+---
+
+{block.type === "titulo" && (
+  <div class="b-heading" data-anim="reveal">
+    {block.label && <p class="label">{block.label}</p>}
+    <h3 class:list={["b-title", `b-size-${block.size}`]}>{block.text}</h3>
+  </div>
+)}
+
+{block.type === "texto" && (
+  block.emphasis === "lead" ? (
+    <Words text={block.text} anim="words-lit" class="b-lead" />
+  ) : (
+    <p class:list={["b-text", block.emphasis === "strong" && "b-strong"]} data-anim="reveal">{block.text}</p>
+  )
+)}
+
+{block.type === "imagem" && image && (
+  <div class:list={["b-image", `b-ratio-${block.ratio}`]} data-anim="reveal">
+    <Photo image={image} alt={block.alt} treatment={treatment} sizes="(min-width: 900px) 40vw, 100vw" />
+  </div>
+)}
+
+{block.type === "grade" && (
+  <div class:list={["b-grid", `b-cols-${block.columns}`, `b-gap-${block.gap}`, `b-align-${block.align}`]}>
+    {block.children.map((child) => <Astro.self block={child} config={config} theme={theme} />)}
+  </div>
+)}
+
+{block.type === "faixa" && (
+  <div class:list={["b-band", `tone-${block.tone}`]}>
+    {block.children.map((child) => <Astro.self block={child} config={config} theme={theme} />)}
+  </div>
+)}
+
+{block.type === "lista" && (
+  block.marker === "number" ? (
+    <ol class="b-list b-marker-number" data-anim="stagger">
+      {block.items.map((item) => <li>{item}</li>)}
+    </ol>
+  ) : (
+    <ul class:list={["b-list", `b-marker-${block.marker}`]} data-anim="stagger">
+      {block.items.map((item) => (
+        <li>
+          {block.marker === "check" && <Icon name="check" class="b-list-icon" />}
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  )
+)}
+
+{block.type === "citacao" && (
+  <figure class="b-quote" data-anim="reveal">
+    <blockquote>
+      <p>{block.text}</p>
+    </blockquote>
+    <figcaption class="b-quote-author">
+      {block.author}
+      {block.context && <span class="b-quote-context">, {block.context}</span>}
+    </figcaption>
+  </figure>
+)}
+
+{block.type === "cartoes" && (
+  <ul class:list={["b-cards", `b-cards-${block.look}`, `b-cols-${block.columns}`]} data-anim="stagger">
+    {block.items.map((item) => {
+      const photo = item.image ? findAsset(item.image.assetId) : undefined;
+      return (
+        <li class="b-card">
+          {photo && item.image && (
+            <Photo image={photo} alt={item.image.alt} treatment={treatment} sizes="(min-width: 900px) 30vw, 100vw" class="b-card-photo" />
+          )}
+          {item.icon && (block.look === "plain" ? (
+            <span class="b-badge"><Icon name={item.icon} class="b-badge-icon" /></span>
+          ) : (
+            <Icon name={item.icon} class="b-card-icon" />
+          ))}
+          <h3 class="b-card-title">{item.title}</h3>
+          {item.text && <p class="b-card-text">{item.text}</p>}
+          {item.price && <p class="b-card-price">{item.price}</p>}
+        </li>
+      );
+    })}
+  </ul>
+)}
+
+{block.type === "linha-do-tempo" && (
+  <ol class="b-steps">
+    {block.items.map((item, index) => (
+      <li class="b-step" data-anim="reveal">
+        <span class="b-step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        <div>
+          <h3 class="b-step-title">{item.title}</h3>
+          {item.text && <p class="b-step-text">{item.text}</p>}
+        </div>
+      </li>
+    ))}
+  </ol>
+)}
+
+{block.type === "tabela-precos" && (
+  <ul class="b-prices" data-anim="stagger">
+    {block.items.map((item) => (
+      <li class="b-price-row">
+        <div class="b-price-head">
+          <h3 class="b-price-name">{item.name}</h3>
+          {item.price && <p class="b-price-value">{item.price}</p>}
+        </div>
+        {item.description && <p class="b-price-text">{item.description}</p>}
+      </li>
+    ))}
+  </ul>
+)}
+
+{block.type === "faq" && (
+  <div class="b-faq" data-anim="reveal">
+    {block.items.map((item) => (
+      <details class="b-faq-item">
+        <summary>{item.question}</summary>
+        <p class="b-faq-answer">{item.answer}</p>
+      </details>
+    ))}
+  </div>
+)}
+
+{block.type === "horarios" && (
+  <div class="b-hours" data-anim="reveal">
+    <p class="open-status b-hours-line" data-open-status hidden />
+    {block.compact || summary ? (
+      <p class="b-hours-line">{summary ?? rows.map((row) => `${row.label}: ${row.hours}`).join(" · ")}</p>
+    ) : (
+      <dl class="b-hours-list">
+        {rows.map((row) => (
+          <div class="b-hours-row" data-days={row.days.join(",")}>
+            <dt>{row.label}</dt>
+            <dd>{row.hours}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    {business.openingHours.note && <p class="b-hours-note">{business.openingHours.note}</p>}
+  </div>
+)}
+
+{block.type === "galeria" && gallery.length > 0 && (
+  <ul class:list={["b-gallery", `b-gallery-${block.layout}`]} data-anim="stagger">
+    {gallery.map((photo, index) => (
+      <li class:list={["b-tile", block.layout === "mosaic" && index === 0 && gallery.length > 2 && "b-tile-big"]}>
+        <Photo image={photo.file} alt={photo.alt} treatment="none" sizes="(min-width: 900px) 33vw, 100vw" />
+      </li>
+    ))}
+  </ul>
+)}
+
+{block.type === "chamada" && cta && (
+  <div class="b-call">
+    {block.title && <h3 class="b-call-title" data-anim="reveal">{block.title}</h3>}
+    {block.text && <p class="b-call-text" data-anim="reveal">{block.text}</p>}
+    <Button link={ctaLink(cta, business)} label={block.label} />
+  </div>
+)}

@@ -15,6 +15,22 @@ describe("our variants", () => {
   });
 });
 
+// The block renderer (E56 PR 4) draws the base variants of 8 sections, so it keeps the same
+// dialect: no transitions, animations, external url() or inline styles.
+const blocksDir = new URL("../../templates/src/blocks/", import.meta.url);
+const blockFiles = readdirSync(blocksDir).filter((file) => file.endsWith(".astro"));
+
+describe("the block renderer", () => {
+  it.each(blockFiles)("%s is in the dialect", (file) => {
+    expect(checkAstroVariant(readFileSync(new URL(file, blocksDir), "utf8"))).toEqual([]);
+  });
+
+  it("blocks.css is in the dialect", () => {
+    const css = readFileSync(new URL("blocks.css", blocksDir), "utf8");
+    expect(checkVariant({ markup: "", css })).toEqual([]);
+  });
+});
+
 describe("the dialect refuses", () => {
   const markup = (html: string) =>
     checkVariant({ markup: html, css: "" }).map((issue) => issue.rule);

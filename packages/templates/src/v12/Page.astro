@@ -6,6 +6,8 @@
 import { getImage } from "astro:assets";
 import { timeZoneForState } from "@brotasites/schema/hours";
 import type { SiteConfig } from "@brotasites/schema/v1.2";
+import BlockSection from "../blocks/BlockSection.astro";
+import { isBlockRecipe, recipeFor } from "../blocks/recipes";
 import { siteUrl12 } from "../lib/config";
 import Footer from "./components/Footer.astro";
 import Header from "./components/Header.astro";
@@ -14,8 +16,9 @@ import { findAsset } from "./lib/assets";
 import { weekSchedule } from "./lib/hours";
 import { facebookHref, instagramHref } from "./lib/links";
 import { dividerFor, resolveTheme, tonesFor } from "./lib/theme";
-import { componentFor } from "./variants";
+import { baseVariants, componentFor, variantComponents } from "./variants";
 import "./site.css";
+import "../blocks/blocks.css";
 import "./motion/motion.css";
 
 interface Props {
@@ -107,7 +110,26 @@ const HeroComponent = componentFor("hero", design.identity?.heroVariant);
       {hero ? <HeroComponent config={config} theme={theme} content={hero.content} tone="base" week={week} /> : <h1 class="sr-only">{business.name}</h1>}
       {
         rest.map((section, index) => {
-          const Component = componentFor(section.id, design.identity?.sectionVariants[section.id]);
+          const chosen = design.identity?.sectionVariants[section.id];
+          const variantId = chosen && variantComponents[chosen] ? chosen : baseVariants[section.id];
+          // Block recipes (E56 PR 4): the base variants of these sections are drawn as blocks.
+          if (isBlockRecipe(variantId)) {
+            const recipe = recipeFor(section, { hasAsset: (id) => Boolean(findAsset(id)) });
+            return (
+              recipe && (
+                <BlockSection
+                  recipe={recipe}
+                  config={config}
+                  theme={theme}
+                  tone={tones[index] ?? "base"}
+                  previousTone={index === 0 ? "base" : (tones[index - 1] ?? "base")}
+                  divider={divider}
+                  index={index}
+                />
+              )
+            );
+          }
+          const Component = componentFor(section.id, chosen);
           return (
             <Component
               config={config}
