@@ -5,6 +5,13 @@ import { useEffect, useState } from "react";
 import { Bars } from "@/components/admin/bars";
 import { BudgetNotice, PanelSection, Stat } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
+import {
+  aiTaskLabels,
+  monthProjectionUsd,
+  perSiteAlert,
+  type TaskModelCost,
+  taskModelRows,
+} from "@/lib/admin/ai-costs";
 import type { AiBudget } from "@/lib/admin/budget";
 import { adminGet } from "@/lib/admin/client";
 import {
@@ -18,11 +25,15 @@ import {
 import { infoFor } from "@/lib/site-status";
 
 // Team panel, costs of the last 30 days (E24): per day, task and model, the sites and accounts
-// that cost most, paid versus unpaid, and how long the jobs take.
+// that cost most, paid versus unpaid, and how long the jobs take. E56: cost per task and model
+// with the prompt cache's saving, the month projected from the last 7 days, and a warning when
+// the average per site passes the target (limits.ai.alertAveragePerSiteUsd).
 
 interface Costs {
   byDay: { day: string; usd: number; calls: number }[];
   byTask: { task: string; usd: number; calls: number }[];
+  byTaskModel: TaskModelCost[];
+  last7Usd: number;
   byModel: {
     model: string;
     usd: number;
@@ -45,12 +56,6 @@ interface Costs {
   jobs: { kind: string; runs: number; averageSeconds: number; maxSeconds: number }[];
 }
 
-const taskLabels: Record<string, string> = {
-  directions: "Direções",
-  copy: "Texto",
-  rewrite: "Texto refeito",
-  review: "Revisor",
-};
 const jobLabels: Record<string, string> = {
   directions: "Direções",
   build: "Montagem",
@@ -76,11 +81,22 @@ export default function CostsPage() {
   const spent = Number(data.today?.spentUsd ?? 0);
   const ratio = budget.dailyBudgetUsd > 0 ? spent / budget.dailyBudgetUsd : 0;
   const empty = costs.byDay.length === 0;
+  const alert = perSiteAlert(costs.perSite.average);
+  const taskModels = taskModelRows(costs.byTaskModel ?? []);
+  const savingUsd = taskModels.reduce((sum, row) => sum + row.savingUsd, 0);
 
   return (
     <div className="grid gap-10">
       <h1 className="font-display text-[2.5rem] leading-[1.05]">Custos dos últimos 30 dias</h1>
       <BudgetNotice ratio={ratio} alertRatio={budget.alertRatio} />
+      {alert && (
+        <p
+          role="status"
+          className="rounded-lg border border-pollen/60 bg-pollen/10 p-3 text-[0.9375rem] font-semibold"
+        >
+          Atenção: {alert}
+        </p>
+      )}
       {empty ? (
         <p className="text-ink-soft">Nenhuma chamada à IA nos últimos 30 dias: {NO_DATA}.</p>
       ) : (
@@ -128,18 +144,65 @@ export default function CostsPage() {
                 note={`${formatCount(costs.perSite.unpaidSites)} sites · ${formatBrlEstimate(costs.perSite.unpaidUsd)}`}
               />
               <Stat label="Sites já apagados" value={formatUsd(costs.removedUsd)} />
+              <Stat
+                label="Projeção do mês"
+                value={formatUsd(monthProjectionUsd(costs.last7Usd ?? 0))}
+                note={`pelos últimos 7 dias (${formatUsd(costs.last7Usd ?? 0)})`}
+              />
+              <Stat
+                label="Economia do cache"
+                value={formatUsd(savingUsd)}
+                note="partes fixas do pedido lidas do cache"
+              />
             </dl>
           </PanelSection>
 
           <PanelSection id="por-tarefa" title="Por tarefa e por modelo">
-            <ul className="grid gap-1 text-[0.9375rem]">
-              {costs.byTask.map((row) => (
-                <li key={row.task}>
-                  {taskLabels[row.task] ?? row.task}: <strong>{formatUsd(row.usd)}</strong> (
-                  {formatCount(row.calls)} chamadas)
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[36rem] text-left text-[0.9375rem]">
+                <caption className="sr-only">
+                  Custo por tarefa e modelo, do maior para o menor
+                </caption>
+                <thead className="text-[0.8125rem] text-ink-soft">
+                  <tr>
+                    <th scope="col" className="py-2 font-normal">
+                      Tarefa
+                    </th>
+                    <th scope="col" className="py-2 font-normal">
+                      Modelo
+                    </th>
+                    <th scope="col" className="py-2 text-right font-normal">
+                      Custo
+                    </th>
+                    <th scope="col" className="py-2 text-right font-normal">
+                      Chamadas
+                    </th>
+                    <th scope="col" className="py-2 text-right font-normal">
+                      Por chamada
+                    </th>
+                    <th scope="col" className="py-2 text-right font-normal">
+                      Economia do cache
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {taskModels.map((row) => (
+                    <tr key={`${row.task}|${row.model}`} className="border-t border-line">
+                      <td className="py-2">{aiTaskLabels[row.task] ?? row.task}</td>
+                      <td className="py-2">
+                        <span className="tag">{row.model}</span>
+                      </td>
+                      <td className="py-2 text-right font-semibold tabular-nums">
+                        {formatUsd(row.usd)}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">{formatCount(row.calls)}</td>
+                      <td className="py-2 text-right tabular-nums">{formatUsd(row.perCallUsd)}</td>
+                      <td className="py-2 text-right tabular-nums">{formatUsd(row.savingUsd)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <ul className="grid gap-1 text-[0.9375rem]">
               {costs.byModel.map((row) => (
                 <li key={row.model}>

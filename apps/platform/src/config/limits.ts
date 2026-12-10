@@ -52,6 +52,11 @@ export const limits = {
    * dashboard warns `noticeDays` before the end (dashboard only: no email, owner's rule).
    */
   renewal: { months: 12, opensDaysBefore: 60, graceDays: 30, noticeDays: [60, 30, 7] },
+  /**
+   * E56: the costs panel warns when the average AI cost per site passes this (USD). The hard
+   * ceiling per site is AI_MAX_COST_PER_SITE_USD in the jobs (default 2).
+   */
+  ai: { alertAveragePerSiteUsd: 1.2 },
 } as const;
 
 export const extraRoundWaitSeconds = limits.extraRoundWaitMinutes * 60;
