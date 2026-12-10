@@ -113,6 +113,7 @@ describe("art director", () => {
       roundsPerAccountPerDay: 10,
       dailyBudgetUsd: 10,
       alertRatio: 0.8,
+      maxCostPerSiteUsd: 2,
     });
     const model = new SimulatedModelClient();
     const ai = director(model, [], guard);

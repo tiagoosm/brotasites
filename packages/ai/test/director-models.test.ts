@@ -5,6 +5,7 @@ import { engineInputOf } from "../src/evals/businesses.js";
 import {
   AiDirector,
   compositionOf,
+  defaultLimits,
   MemoryCache,
   MemoryUsageStore,
   ScriptedModelClient,
@@ -84,5 +85,31 @@ describe("model per task", () => {
       input,
     });
     expect(second.requests).toHaveLength(1);
+  });
+});
+
+describe("per-site ceiling in the director (E56)", () => {
+  it("gives the engine's directions, with the reason, once the site reached the ceiling", async () => {
+    const store = new MemoryUsageStore();
+    const model = new ScriptedModelClient([composition()], "claude-opus-5-5");
+    const events: { type: string; reason?: string }[] = [];
+    const ai = new AiDirector({
+      model,
+      registry: new MemoryRegistry(),
+      guard: new SpendingGuard(store, { ...defaultLimits, maxCostPerSiteUsd: 2 }),
+      onEvent: (event) => events.push(event),
+    });
+    await ai.logCall({
+      task: "copy",
+      model: "claude-opus-5-5",
+      usage: { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 },
+      costUsd: 2.1,
+      ...caller,
+    });
+    const result = await ai.generateDirections({ siteId: "s1", accountId: "a1", input });
+    expect(result.source).toBe("engine");
+    expect(result.directions).toHaveLength(3);
+    expect(model.requests).toHaveLength(0);
+    expect(events.find((event) => event.type === "fallback")?.reason).toMatch(/teto de custo/);
   });
 });

@@ -42,6 +42,7 @@ export function limitsFromEnv(env: Env): LimitsConfig {
     ),
     dailyBudgetUsd: number(env, "AI_DAILY_BUDGET_USD", defaultLimits.dailyBudgetUsd),
     alertRatio: number(env, "AI_BUDGET_ALERT_RATIO", defaultLimits.alertRatio),
+    maxCostPerSiteUsd: number(env, "AI_MAX_COST_PER_SITE_USD", defaultLimits.maxCostPerSiteUsd),
   };
 }
 

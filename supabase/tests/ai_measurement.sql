@@ -5,7 +5,13 @@
 do $$
 declare
   task text;
+  owner uuid := 'a5611111-1111-4111-8111-111111111111';
+  site uuid;
 begin
+  insert into auth.users (id, email, aud, role, email_confirmed_at)
+    values (owner, 'ai-measure@brotasites.test', 'authenticated', 'authenticated', now());
+  insert into public.sites (owner_id, subdomain, status) values (owner, 'medida', 'draft')
+    returning id into site;
   foreach task in array array['brief', 'directions', 'copy', 'assets', 'classify', 'critic_first',
     'critic_final', 'compliance', 'repair', 'review', 'rewrite'] loop
     insert into public.ai_calls (task, model, cost_usd) values (task, 'claude-opus-5-5', 0.01);
@@ -15,5 +21,14 @@ begin
     raise exception 'an unknown task was accepted';
   exception when check_violation then null;
   end;
+  -- The per-site total.
+  if public.ai_site_spend(site) <> 0 then raise exception 'a new site has spent something'; end if;
+  insert into public.ai_calls (site_id, task, model, cost_usd) values
+    (site, 'directions', 'claude-opus-5-5', 0.4), (site, 'copy', 'claude-sonnet-5-5', 0.25);
+  if public.ai_site_spend(site) <> 0.65 then raise exception 'wrong site total'; end if;
+  if has_function_privilege('authenticated', 'public.ai_site_spend(uuid)', 'execute') then
+    raise exception 'clients can read the AI cost of a site';
+  end if;
+
   raise exception 'ALL CHECKS PASSED';
 end $$;
