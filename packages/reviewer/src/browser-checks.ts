@@ -96,7 +96,9 @@ async function layoutFindings(page: Page): Promise<PageFinding[]> {
         rect.width >= 2 &&
         rect.height >= 2 &&
         style.visibility !== "hidden" &&
-        style.display !== "none"
+        style.display !== "none" &&
+        // Inside a closed <details> (the phone menu) Chromium keeps a box but shows nothing.
+        (el as Element & { checkVisibility?: () => boolean }).checkVisibility?.() !== false
       );
     };
     const describe = (el: Element) =>
