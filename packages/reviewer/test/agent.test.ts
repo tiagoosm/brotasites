@@ -19,21 +19,27 @@ describe("SimulatedReviewerAgent", () => {
     expect((await new SimulatedReviewerAgent().review(input())).findings).toEqual([]);
   });
 
-  it("finds invented facts against the client's answers, not against the site", async () => {
+  it("leaves invented facts to the gates and scores the page (E56 PR 3)", async () => {
+    const clean = await new SimulatedReviewerAgent().review(input());
+    expect(clean.score).toBe(100);
     const result = await new SimulatedReviewerAgent().review(
       input((config) => {
         const hero = config.sections.find((s) => s.id === "hero");
         if (hero?.id === "hero") hero.content.subtitle = "Mais de 10 mil clientes desde 1985";
+        const sobre = config.sections.find((s) => s.id === "sobre");
+        const faq = config.sections.find((s) => s.id === "faq");
+        if (sobre?.id === "sobre" && faq?.id === "faq") faq.content.title = sobre.content.title;
       }),
     );
-    expect(result.findings.map((f) => f.check)).toContain("agent:invented-fact");
-    expect(result.findings[0]).toMatchObject({ where: "hero", fix: { type: "rewrite-copy" } });
+    expect(result.findings.map((f) => f.check)).toEqual(["agent:repetition"]);
+    expect(result.score).toBe(90);
   });
 });
 
 describe("ModelReviewerAgent", () => {
   it("sends the screenshots and the delimited material, and maps the answer", async () => {
     const answer = {
+      score: 72,
       findings: [
         {
           severity: "medium",
@@ -69,6 +75,7 @@ describe("ModelReviewerAgent", () => {
       },
       { check: "agent:fit", severity: "low", where: "page", message: "Tom formal demais." },
     ]);
+    expect(result.score).toBe(72);
   });
 
   it("turns a bad or missing answer into a finding for a person, never a pass", async () => {
