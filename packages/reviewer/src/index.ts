@@ -8,6 +8,8 @@ export * from "./code-variants.js";
 export * from "./config-checks.js";
 export * from "./dialect.js";
 export * from "./findings.js";
+export * from "./gates.js";
 export * from "./html-checks.js";
+export * from "./policy.js";
 export * from "./review.js";
 export * from "./serve.js";
