@@ -5,6 +5,7 @@ import {
   type FormDraft,
   familyInfo,
   formToSiteConfig,
+  riskOf,
   sectionIds,
   siteConfigSchema,
 } from "@brotasites/schema/v1.2";
@@ -98,15 +99,18 @@ describe("every category works end to end (E38)", { timeout: 240_000 }, () => {
       const copy = await ai.writeCopy(config, { siteId: `site-${category.id}`, accountId: "a" });
       expect(siteConfigSchema.safeParse(copy.config).success).toBe(true);
 
-      // Reinforced and mandatory review always wait for a person, even with REVIEW_SKIP_HUMAN.
-      expect(needsHumanReview(category.id, true)).toBe(category.review !== "standard");
-      expect(needsHumanReview(category.id, false)).toBe(true);
+      // E56 PR 3: the policy table. "automatic" never waits, whatever the risk; "hybrid" only
+      // for high risk; "human" always.
+      expect(needsHumanReview(category.id, "automatic")).toBe(false);
+      expect(needsHumanReview(category.id, "hybrid")).toBe(riskOf(category.id) === "high");
+      expect(needsHumanReview(category.id, "human")).toBe(true);
     });
   }
 
-  it("keeps 'outro' and unknown categories with a person", () => {
-    expect(needsHumanReview("outro", true)).toBe(true);
-    expect(needsHumanReview(undefined, true)).toBe(true);
+  it("treats 'outro' and unknown categories as medium risk", () => {
+    expect(needsHumanReview("outro", "automatic")).toBe(false);
+    expect(needsHumanReview(undefined, "hybrid")).toBe(false);
+    expect(needsHumanReview(undefined, "human")).toBe(true);
   });
 });
 
