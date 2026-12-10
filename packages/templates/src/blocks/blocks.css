@@ -157,7 +157,7 @@
 
 /* Cards wrap into 2 columns on tablets; grids keep one column until 900px. Only the about split
    (a centered grid of 2) is asymmetric; other grids of 2 have equal columns. */
-@media (min-width: 640px) {
+@media (min-width: 640px) and (max-width: 899px) {
   .b-cards.b-cols-2,
   .b-cards.b-cols-3,
   .b-cards.b-cols-4 {

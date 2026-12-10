@@ -97,6 +97,25 @@ test("never scrolls sideways", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("lays cards and grids in their columns: one on a phone, all of them on a desktop", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/blocos-lab/");
+  const tracks = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-state="foto-boa"] .b-cards, [data-state="foto-boa"] .b-grid',
+      ),
+    ].map((el) => ({
+      cols: Number(/b-cols-(\d)/.exec(el.className)?.[1] ?? 1),
+      tracks: getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    })),
+  );
+  expect(tracks.length).toBeGreaterThan(2);
+  const desktop = testInfo.project.name === "blocks-desktop";
+  for (const { cols, tracks: n } of tracks) expect(n).toBe(desktop ? cols : 1);
+});
+
 test("keeps links and questions at least 44 px tall and reachable by keyboard", async ({
   page,
 }) => {
