@@ -5,7 +5,7 @@ import { DATA_TAG } from "./data.js";
 // instructions are in English; the copy they ask for is in Brazilian Portuguese.
 
 export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-12-10.1";
-export const COPY_PROMPT_VERSION = "copy-2026-12-10.1";
+export const COPY_PROMPT_VERSION = "copy-2026-12-10.2";
 // Short: "copy-…+editor-…" must fit ai.promptVersion (40 characters).
 export const COPY_EDITOR_PROMPT_VERSION = "editor-2026-11-13.1";
 
@@ -42,6 +42,7 @@ Hard rules (an answer that breaks any of them is thrown away):
 - Never write a link, a URL, an @handle or any code.
 - Never write testimonials or reviews, and never quote customers.
 - Keep the lists the data gives: one description per service, in the same order; one rewrite per step, highlight and FAQ item, in the same order. Service names and prices are not yours to change and are not in the answer.
+- "pages" holds the site's other pages: write a title and an intro for each one the schema asks for. The items of a page (names, prices, schedules, brands, people, numbers, history) are the client's facts: they are not in the answer, and the intro may only name what the items or the business data already say.
 - Fields listed in "userEditedFields" were written by the client: they will be kept as they are, so write the rest of the site to fit them.
 - Respect the length limits of the schema. Short beats long.
 - The hero must mention at least one concrete fact of this business: its name, its city or neighborhood, a product or service by name, the year it opened or its hours.

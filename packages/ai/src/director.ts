@@ -15,11 +15,11 @@ import {
   type UniquenessRegistry,
 } from "@brotasites/engine";
 import {
+  type AnySiteConfig,
   blockedTopic,
   type Family,
-  type SiteConfig,
-  siteConfigSchema,
-} from "@brotasites/schema/v1.2";
+  safeParseAnySiteConfig,
+} from "@brotasites/schema/v1.3";
 import type { z } from "zod";
 import { outputSchema } from "./anthropic.js";
 import { type AiCache, cacheKey, MemoryCache } from "./cache.js";
@@ -108,7 +108,7 @@ export interface AiDirectionsResponse extends DirectionsResponse {
 }
 
 export interface CopyResult {
-  config: SiteConfig;
+  config: AnySiteConfig;
   source: "ai" | "engine";
   costUsd: number;
   warnings: string[];
@@ -471,7 +471,7 @@ ${delimit({
    * the reviewer's findings to address (our own text, never the client's).
    */
   async writeCopy(
-    config: SiteConfig,
+    config: AnySiteConfig,
     caller: Caller,
     options: { notes?: string[] } = {},
   ): Promise<CopyResult> {
@@ -491,7 +491,7 @@ ${delimit({
     const review = (
       copy: Copy,
       promptVersion = COPY_PROMPT_VERSION,
-    ): { config?: SiteConfig; problems: string[] } => {
+    ): { config?: AnySiteConfig; problems: string[] } => {
       const fields = copyFields(copy);
       const problems = [
         ...checkFacts(fields, sources).map(
@@ -509,7 +509,7 @@ ${delimit({
         playbookVersion: playbook.version,
         modelId: copyModel.modelId,
       });
-      const valid = siteConfigSchema.safeParse(next);
+      const valid = safeParseAnySiteConfig(next);
       if (!valid.success) {
         return {
           problems: valid.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
@@ -522,7 +522,7 @@ ${delimit({
     // plus a length check; on any problem the writer's text stays. Never blocks the site.
     const edited = async (
       writer: Copy,
-      writerConfig: SiteConfig,
+      writerConfig: AnySiteConfig,
       spent: number,
     ): Promise<CopyResult> => {
       const kept = (editor: CopyResult["editor"], cost = spent): CopyResult => ({
@@ -536,7 +536,7 @@ ${delimit({
       if (this.options.copyEditor === false || copyModel.modelId === "simulated")
         return kept("off");
       const version = `${COPY_PROMPT_VERSION}+${COPY_EDITOR_PROMPT_VERSION}`;
-      const accept = (copy: Copy): SiteConfig | undefined => {
+      const accept = (copy: Copy): AnySiteConfig | undefined => {
         const result = review(copy, version);
         if (!result.config) return undefined;
         return editorGrowthOk(copyFields(writer), copyFields(copy)) ? result.config : undefined;
@@ -661,7 +661,7 @@ ${delimit({
       playbookVersion: playbook.version,
       modelId: "engine",
     });
-    const valid = siteConfigSchema.safeParse(next);
+    const valid = safeParseAnySiteConfig(next);
     if (!valid.success) {
       throw new NeedsAttention(
         `Nem a IA nem o motor conseguiram montar os textos: ${valid.error.issues[0]?.path.join(".")} ${valid.error.issues[0]?.message ?? ""}`,

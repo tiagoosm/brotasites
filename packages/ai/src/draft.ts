@@ -124,5 +124,13 @@ export function draftCopy(input: CopyInput): Copy {
       ),
     };
   }
+  if (input.pages) {
+    copy.pages = Object.fromEntries(
+      Object.entries(input.pages).map(([id, page]) => [
+        id,
+        { title: clip(page?.title ?? "", 60), intro: clip(page?.intro ?? "", 300) },
+      ]),
+    );
+  }
   return copy;
 }
