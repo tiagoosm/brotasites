@@ -182,3 +182,11 @@ export function shortJobError(text: string | null | undefined, max = 120): strin
       ?.trim() ?? "";
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
+
+/**
+ * E56 PR 3: what the client reads when the review cascade could not finish the site on its own
+ * (gates, another composition and the safety composition all failed). The jobs set it as the
+ * status message; the platform shows "Finalizando" instead of a problem, and no "Tentar de novo".
+ */
+export const REVIEW_INCIDENT_MESSAGE =
+  "Estamos finalizando o seu site. Nossa equipe já está cuidando disso e avisa por aqui quando estiver pronto.";

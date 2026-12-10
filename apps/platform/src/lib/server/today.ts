@@ -1,3 +1,4 @@
+import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import { categoryInfo } from "@brotasites/schema/v1.2";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { aiBudget, budgetLevel } from "@/lib/admin/budget";
@@ -102,7 +103,7 @@ async function suspended({ db }: Db): Promise<TodayItem[]> {
 async function failed({ db }: Db): Promise<TodayItem[]> {
   const { data, error } = await db
     .from("sites")
-    .select("id, subdomain, updated_at, site_configs(name:draft->business->>name)")
+    .select("id, subdomain, updated_at, status_message, site_configs(name:draft->business->>name)")
     .eq("status", "needs_attention")
     .order("updated_at", { ascending: true })
     .limit(LIMIT);
@@ -127,7 +128,9 @@ async function failed({ db }: Db): Promise<TodayItem[]> {
       title: siteName(row),
       context: failure
         ? `${failure.step}: ${failure.summary}`
-        : "Precisa de atenção; sem falha registrada.",
+        : row.status_message === REVIEW_INCIDENT_MESSAGE
+          ? "A revisão automática não fechou o site depois da cascata; veja o relatório."
+          : "Precisa de atenção; sem falha registrada.",
       since: failure?.at ?? (row.updated_at as string),
       severity: "urgent",
       href: siteHref(row.id as string),

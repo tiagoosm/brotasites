@@ -1,3 +1,4 @@
+import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import { describe, expect, it } from "vitest";
 import { adjustmentsDaysOf, pricing } from "@/config/pricing";
 import {
@@ -127,6 +128,13 @@ describe("each site's card (E26: what needs the person, inside its own card)", (
     expect(problem.badge).toEqual({ label: "Precisa de atenção", tone: "problem" });
     expect(problem.sentence).toBe("Falta uma foto da fachada.");
     expect(problem.action.label).toBe("Abrir");
+    // E56 PR 3: the review cascade's incident is the team's work, not a problem for the client.
+    const finishing = siteCard(
+      site({ status: "needs_attention", statusMessage: REVIEW_INCIDENT_MESSAGE }),
+    );
+    expect(finishing.badge).toEqual({ label: "Finalizando", tone: "working" });
+    expect(finishing.sentence).toBe(REVIEW_INCIDENT_MESSAGE);
+    expect(finishing.yourTurn).toBe(false);
     expect(siteCard(site({ status: "building" })).badge).toEqual({
       label: "Gerando",
       tone: "working",
