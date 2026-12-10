@@ -103,6 +103,8 @@ function aboutMode(config: SiteConfig13): PageMode | undefined {
   const section = config.sections.find((item) => item.id === "sobre");
   const extras = config.pages.find((item) => item.id === "sobre");
   if (!section && !extras) return undefined;
+  // A section the client switched off hides the extras too: the home page draws neither.
+  if (section && !section.enabled) return "hidden";
   const text = section?.enabled && section.id === "sobre" ? section.content.text : "";
   const more = extras?.enabled && extras.id === "sobre" ? extras.content : undefined;
   const history = more?.history ?? "";

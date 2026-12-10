@@ -2605,7 +2605,7 @@
                         },
                         "bio": {
                           "type": "string",
-                          "maxLength": 200
+                          "maxLength": 130
                         },
                         "image": {
                           "type": "object",
@@ -2690,11 +2690,11 @@
                         },
                         "description": {
                           "type": "string",
-                          "maxLength": 200
+                          "maxLength": 130
                         },
                         "schedule": {
                           "type": "string",
-                          "maxLength": 80
+                          "maxLength": 60
                         },
                         "price": {
                           "type": "string",

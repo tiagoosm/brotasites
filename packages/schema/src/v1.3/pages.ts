@@ -95,7 +95,8 @@ export const teamContentSchema = z.strictObject({
       z.strictObject({
         name: z.string().trim().min(1).max(60),
         role: z.string().trim().max(60).optional(),
-        bio: z.string().trim().max(200).optional(),
+        // Role and bio share one card text of 200 (blocks.ts): 60 + ". " + 130 fits.
+        bio: z.string().trim().max(130).optional(),
         image: imageSchema.optional(),
       }),
     )
@@ -109,8 +110,9 @@ export const coursesContentSchema = z.strictObject({
     .array(
       z.strictObject({
         name: z.string().trim().min(1).max(60),
-        description: z.string().trim().max(200).optional(),
-        schedule: z.string().trim().max(80).optional(),
+        // Schedule and description share one card text of 200: 60 + " · " + 130 fits.
+        description: z.string().trim().max(130).optional(),
+        schedule: z.string().trim().max(60).optional(),
         price,
       }),
     )

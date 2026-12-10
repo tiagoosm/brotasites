@@ -105,6 +105,13 @@ describe("planPages", () => {
     page(config, "sobre").content.history = "Uma história longa. ".repeat(30);
     expect(modes(config).sobre).toBe("page");
   });
+
+  it("hides the about page when the client switched its section off, extras or not", () => {
+    const config = clone();
+    page(config, "sobre").content.history = "Uma história longa. ".repeat(30);
+    config.sections.find((s: Json) => s.id === "sobre").enabled = false;
+    expect(modes(config).sobre).toBe("hidden");
+  });
 });
 
 describe("recommended pages", () => {

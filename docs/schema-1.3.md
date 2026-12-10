@@ -24,8 +24,8 @@ The ids are the page's address (`/cardapio/`) and stay in pt-BR.
 | `contato` | `sections.contato` | always an anchor on the home page, never its own page |
 | `produtos`, `cardapio`, `precos`, `pacotes`, `promocoes` | `pages` (catalog) | `title` (≤60), `intro` (≤300), `items` (≤48): `name` (≤60), `description` (≤200), `price` (≤30, form only), `category` (≤40), `image` |
 | `portfolio` | `pages` | `items` (≤24, image required), at least 3 when enabled |
-| `equipe` | `pages` | `members` (≤16): `name`, `role`, `bio`, `image` |
-| `cursos-turmas` | `pages` | `items` (≤24): `name`, `description`, `schedule` (≤80), `price` |
+| `equipe` | `pages` | `members` (≤16): `name` (≤60), `role` (≤60), `bio` (≤130, so role and bio fit one card), `image` |
+| `cursos-turmas` | `pages` | `items` (≤24): `name` (≤60), `schedule` (≤60), `description` (≤130), `price` |
 | `antes-depois` | `pages` | `items` (≤12): `before`, `after` (both photos), `caption`. Only in the home-services, automotive and events-creative families; never in beauty or health |
 | `areas-atendidas` | `business.serviceArea` | `pages` holds only its title and intro |
 | `marcas` | `pages` | names only (≤30, 40 each), at least 3; a brand's logo is never drawn |
@@ -52,12 +52,13 @@ Each family lists its recommended pages in `familyInfo[family].recommendedPages`
 | marcas | 3 | 13 |
 | areas-atendidas | 2 places | 8 |
 
-The about page becomes its own page with a history of 400 characters or more, or with 4 or more values and numbers together; with only a short text it is an anchor. A disabled section or page is hidden. Values in `pageRules` and `aboutRules` (`plan.ts`).
+The about page is hidden when its section is switched off, extras included. It becomes its own page with a history of 400 characters or more, or with 4 or more values and numbers together; with only a short text it is an anchor. A disabled section or page is hidden. Values in `pageRules` and `aboutRules` (`plan.ts`).
 
 Order: the home page, then the sections in the client's order, then the own pages, contact last. The navbar shows at most 6 items; every page is in the footer's site map.
 
 ## What the generator does with it
 
+- A catalog with more than 12 categories is drawn as one list, so no item is cut by the 60-block limit; a history longer than one text block is split into paragraphs.
 - One folder per page (`/sobre/index.html`), each with its own title, description, canonical and structured data (BreadcrumbList; ItemList on list pages). A kind that became a page leaves a short teaser on the home page.
 - Catalog items with WhatsApp get a "Pedir este item" button that opens `wa.me` with the item's name. The generator builds the link; the AI never writes one.
 - `sitemap.xml` and a `Sitemap:` line in `robots.txt`. The Worker serves the sitemap only on the published site (`docs/hosting.md`).

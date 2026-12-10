@@ -14,9 +14,26 @@ function chunks<T>(list: readonly T[], size: number): T[][] {
   return out;
 }
 
+/** Long client text as paragraphs of at most `max` characters, cut between words. */
+function paragraphs(text: string, max = 800): string[] {
+  const out: string[] = [];
+  let rest = text.trim();
+  while (rest.length > max) {
+    const cut = rest.lastIndexOf(" ", max);
+    const at = cut > max / 2 ? cut : max;
+    out.push(rest.slice(0, at).trim());
+    rest = rest.slice(at).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
 function intro(text: string | undefined): Block[] {
   return text ? [{ type: "texto", text, emphasis: "lead" }] : [];
 }
+
+/** Above this many categories, one list: every heading costs a block (at most 60 per page). */
+const MAX_CATEGORIES = 12;
 
 /** Catalog items grouped by category, in the order the client listed them. */
 function groups(items: readonly CatalogItem[]): [string | undefined, CatalogItem[]][] {
@@ -26,7 +43,7 @@ function groups(items: readonly CatalogItem[]): [string | undefined, CatalogItem
     list.push(item);
     map.set(item.category, list);
   }
-  return [...map.entries()];
+  return map.size > MAX_CATEGORIES ? [[undefined, [...items]]] : [...map.entries()];
 }
 
 /**
@@ -93,7 +110,9 @@ function aboutBlocks(
     ...(photo
       ? [{ type: "imagem", assetId: photo.assetId, alt: photo.alt, ratio: "landscape" } as Block]
       : []),
-    ...(history ? [{ type: "texto", text: history, emphasis: "normal" } as Block] : []),
+    ...paragraphs(history ?? "").map(
+      (text): Block => ({ type: "texto", text, emphasis: "normal" }),
+    ),
     ...(numbers.length
       ? [
           {
@@ -169,19 +188,21 @@ export function pageRecipe(page: Page, config: SiteConfig13, ctx: RecipeContext)
       blocks = members.length
         ? [
             ...intro(page.content.intro),
-            {
-              type: "cartoes",
-              columns: columnsFor(members.length),
-              look: "card",
-              items: members.map((member) => ({
-                title: member.name,
-                text: [member.role, member.bio].filter(Boolean).join(". ") || undefined,
-                image:
-                  member.image && has(member.image)
-                    ? { assetId: member.image.assetId, alt: member.image.alt }
-                    : undefined,
-              })),
-            },
+            ...chunks(members, 12).map(
+              (part): Block => ({
+                type: "cartoes",
+                columns: columnsFor(part.length),
+                look: "card",
+                items: part.map((member) => ({
+                  title: member.name,
+                  text: [member.role, member.bio].filter(Boolean).join(". ") || undefined,
+                  image:
+                    member.image && has(member.image)
+                      ? { assetId: member.image.assetId, alt: member.image.alt }
+                      : undefined,
+                })),
+              }),
+            ),
           ]
         : [];
       break;

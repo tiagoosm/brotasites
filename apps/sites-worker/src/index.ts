@@ -251,7 +251,9 @@ async function serveFile(
  * A 1.3 site's sitemap (E56 PR 5a) is served only on the published host. The preview and the
  * testing address are never indexed, so they answer 404 for it.
  */
-const isSitemap = (pathname: string) => pathname === "/sitemap.xml";
+const isSitemap = (pathname: string) =>
+  // Gated on the R2 key the path resolves to, so "//sitemap.xml" or "%73itemap.xml" match too.
+  candidateKeys(pathname)?.includes("sitemap.xml") ?? false;
 
 /** A file of a private preview: "/<site id>/<token>/<path>", or null. */
 export async function servePreview(

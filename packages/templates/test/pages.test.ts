@@ -134,4 +134,89 @@ describe("page recipes", () => {
     const recipe = pageRecipe(samples[10] as Page, config, everyAsset);
     expect(JSON.stringify(recipe)).toContain("Vila Nova");
   });
+
+  it("draws every page at the schema's maximums as a valid composition, losing no item", () => {
+    const word = (n: number) => "a".repeat(n);
+    const long = (n: number) =>
+      Array.from({ length: n / 10 }, () => "palavra.. ")
+        .join("")
+        .slice(0, n);
+    const catalogItems = Array.from({ length: 48 }, (_, i) => ({
+      name: `Item ${i} ${word(50)}`.slice(0, 60),
+      description: word(200),
+      price: word(30),
+      category: `Categoria ${i}`,
+      image,
+    }));
+    const maxed: Page[] = [
+      {
+        id: "sobre",
+        enabled: true,
+        content: {
+          history: long(1200),
+          values: Array.from({ length: 6 }, () => word(80)),
+          numbers: Array.from({ length: 4 }, () => ({ value: word(12), label: word(40) })),
+        },
+      },
+      {
+        id: "cardapio",
+        enabled: true,
+        content: { title: word(60), intro: word(300), items: catalogItems },
+      },
+      {
+        id: "equipe",
+        enabled: true,
+        content: {
+          title: word(60),
+          members: Array.from({ length: 16 }, (_, i) => ({
+            name: `Pessoa ${i}`,
+            role: word(60),
+            bio: word(130),
+            image,
+          })),
+        },
+      },
+      {
+        id: "cursos-turmas",
+        enabled: true,
+        content: {
+          title: word(60),
+          items: Array.from({ length: 24 }, (_, i) => ({
+            name: `Curso ${i}`,
+            schedule: word(60),
+            description: word(130),
+            price: word(30),
+          })),
+        },
+      },
+    ];
+    for (const page of maxed) {
+      const recipe = pageRecipe(page, config, everyAsset);
+      const parsed = compositionSchema.safeParse(recipe?.composition);
+      expect(parsed.success, `${page.id}: ${parsed.error?.message}`).toBe(true);
+    }
+    const menu = JSON.stringify(pageRecipe(maxed[1] as Page, config, everyAsset));
+    for (let i = 0; i < 48; i++) expect(menu).toContain(`Item ${i} `);
+    const team = JSON.stringify(pageRecipe(maxed[2] as Page, config, everyAsset));
+    expect(team).toContain("Pessoa 15");
+    const about = JSON.stringify(pageRecipe(maxed[0] as Page, config, everyAsset));
+    expect(about.replace(/[^a-z]/g, "").length).toBeGreaterThanOrEqual(
+      long(1200).replace(/[^a-z]/g, "").length,
+    );
+  });
+
+  it("refuses team and course texts longer than a card holds", () => {
+    const team = structuredClone(example);
+    team.pages = [
+      {
+        id: "equipe",
+        enabled: true,
+        content: {
+          title: "Equipe",
+          members: [{ name: "Zé", role: "Padeiro", bio: "a".repeat(131) }],
+        },
+      },
+    ];
+    expect(siteConfig13Schema.safeParse(team).success).toBe(false);
+  });
 });

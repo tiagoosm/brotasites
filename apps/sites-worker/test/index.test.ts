@@ -483,5 +483,18 @@ describe("sitemap.xml (E56 PR 5a)", () => {
     expect((await get(`${test}/padaria-do-ze/sitemap.xml`)).status).toBe(404);
     const cookie = { headers: { cookie: "brotasites_site=padaria-do-ze" } };
     expect((await get(`${test}/sitemap.xml`, cookie)).status).toBe(404);
+    // Other spellings of the same file are refused too.
+    const twin = `/${PREVIEW_SITE}/${PREVIEW_TOKEN}`;
+    for (const url of [
+      `https://previa.brotasites.com${twin}//sitemap.xml`,
+      `https://previa.brotasites.com${twin}/sitem%61p.xml`,
+      `${test}/padaria-do-ze//sitemap.xml`,
+      `${test}/padaria-do-ze/%73itemap.xml`,
+    ]) {
+      expect((await get(url)).status, url).toBe(404);
+    }
+    for (const path of ["//sitemap.xml", "/%73itemap.xml"]) {
+      expect((await get(`${test}${path}`, cookie)).status, path).toBe(404);
+    }
   });
 });

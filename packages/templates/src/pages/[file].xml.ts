@@ -5,7 +5,8 @@ import { pageHref } from "../v13/nav";
 
 // sitemap.xml of a 1.3 site (E56 PR 5a): every page on the site's canonical address. The build
 // writes it for every 1.3 site; the Worker serves it only on the published host, never on the
-// preview or the export (docs/hosting.md). Other versions get no file.
+// preview or the testing address. The .zip export keeps it (docs/hosting.md). Other versions
+// get no file.
 
 export function getStaticPaths() {
   return loadAnyConfig().version === "1.3" ? [{ params: { file: "sitemap" } }] : [];

@@ -233,7 +233,7 @@ export function checkBuild(distDir: string, options: StaticCheckOptions = {}): F
         } else if (href.startsWith("/")) {
           const target = pageFile(href);
           const hash = href.split("#")[1];
-          if (!target.startsWith(root) || !existsSync(target)) {
+          if (!target.startsWith(root + sep) || !existsSync(target)) {
             pageAdd({
               check: "broken-link",
               severity: "medium",
