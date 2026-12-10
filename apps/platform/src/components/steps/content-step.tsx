@@ -4,6 +4,7 @@ import {
   contentAnswersSchema,
   type FormDraft,
   type PhotoAnswer,
+  pagesOf,
   photoTip,
   sectionsOf,
 } from "@brotasites/schema/v1.2";
@@ -12,6 +13,7 @@ import { Tip } from "@/components/shared/tip";
 import { useForm12 } from "@/lib/form-store";
 import { PickFiles, Thumb, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
 import { ItemList, SectionCard, TextField } from "./fields";
+import { cleanPageContent, PageContentCards } from "./page-content";
 import { StepForm } from "./step-form";
 
 // Step 4: what the business offers, in the client's words. Prices and facts go to the site as
@@ -35,6 +37,7 @@ export function cleanContent(content: Content) {
     faq: (content.faq ?? []).filter((q) => filled(q.question, q.answer)),
     testimonials: (content.testimonials ?? []).filter((t) => filled(t.name, t.text, t.context)),
     photos: content.photos ?? [],
+    ...cleanPageContent(content),
   };
 }
 
@@ -203,16 +206,24 @@ export function ContentStep() {
         </SectionCard>
       )}
 
-      <PhotosCard photos={content.photos ?? []} onChange={(photos) => set({ photos })} />
+      <PageContentCards draft={draft} set={set} />
+
+      <PhotosCard
+        photos={content.photos ?? []}
+        pages={pagesOf(draft)}
+        onChange={(photos) => set({ photos })}
+      />
     </StepForm>
   );
 }
 
 function PhotosCard({
   photos,
+  pages,
   onChange,
 }: {
   photos: PhotoAnswer[];
+  pages: string[];
   onChange: (photos: PhotoAnswer[]) => void;
 }) {
   const uploader = useUploader("image");
@@ -267,7 +278,11 @@ function PhotosCard({
                   hint="Ajuda quem usa leitor de tela. Ex.: Balcão com pães e bolos."
                   onChange={(alt) => update(index, { alt })}
                 />
-                <UseField value={photo.use} onChange={(use) => update(index, { use })} />
+                <UseField
+                  value={photo.use}
+                  pages={pages}
+                  onChange={(use) => update(index, { use })}
+                />
                 <Confirm
                   checked={photo.showsPeople === true}
                   onChange={(showsPeople) => update(index, { showsPeople })}
@@ -327,15 +342,26 @@ function PhotosCard({
 const uses: { value: PhotoAnswer["use"] | ""; label: string }[] = [
   { value: "", label: "A gente escolhe" },
   { value: "hero", label: "Topo do site" },
-  { value: "sobre", label: "Seção Sobre" },
+  { value: "sobre", label: "Sobre" },
   { value: "galeria", label: "Galeria" },
+  // E56 PR 5b: only offered when the page is on.
+  { value: "portfolio", label: "Portfólio" },
+  { value: "antes", label: "Antes (de um antes e depois)" },
+  { value: "depois", label: "Depois (de um antes e depois)" },
 ];
+const pageOfUse: Record<string, string> = {
+  portfolio: "portfolio",
+  antes: "antes-depois",
+  depois: "antes-depois",
+};
 
 function UseField({
   value,
+  pages,
   onChange,
 }: {
   value: PhotoAnswer["use"];
+  pages: string[];
   onChange: (use: PhotoAnswer["use"]) => void;
 }) {
   const id = useId();
@@ -350,11 +376,16 @@ function UseField({
         onChange={(event) => onChange((event.target.value || undefined) as PhotoAnswer["use"])}
         className="h-12 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base text-ink outline-none focus-visible:border-leaf focus-visible:ring-4 focus-visible:ring-leaf/15"
       >
-        {uses.map((use) => (
-          <option key={use.label} value={use.value}>
-            {use.label}
-          </option>
-        ))}
+        {uses
+          .filter((use) => {
+            const page = pageOfUse[use.value ?? ""];
+            return !page || pages.includes(page) || use.value === value;
+          })
+          .map((use) => (
+            <option key={use.label} value={use.value}>
+              {use.label}
+            </option>
+          ))}
       </select>
     </div>
   );

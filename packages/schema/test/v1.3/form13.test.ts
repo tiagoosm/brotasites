@@ -196,7 +196,9 @@ describe("pages in the form (E56 PR 5b)", () => {
       pages: ["portfolio"],
       content: { photos: [photo(1, { use: "portfolio" })] },
     });
-    expect(pageTips(portfolio)).toEqual(["Adicione mais 2 trabalhos para mostrar Portfólio."]);
+    expect(pageTips(portfolio)).toEqual([
+      "Adicione mais 2 trabalhos para mostrar Portfólio no site.",
+    ]);
   });
 });
 

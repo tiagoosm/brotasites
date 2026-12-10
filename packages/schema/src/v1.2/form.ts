@@ -49,10 +49,11 @@ export const formSteps12 = [
     description: "Logo e cores são opcionais. Sem logo, criamos um monograma.",
   },
   {
+    // E56 PR 5b: the step is about pages now; the slug stays (links and saved progress).
     slug: "secoes",
-    title: "Seções",
-    question: "O que o seu site vai mostrar?",
-    description: "O essencial para o seu negócio já vem ligado.",
+    title: "Páginas",
+    question: "Quais páginas o seu site vai ter?",
+    description: "As recomendadas para o seu negócio já vêm ligadas.",
   },
   {
     slug: "conteudo",

@@ -197,12 +197,12 @@ export function pageTips(draft: FormDraft, options: ToConfigOptions = {}): strin
     if (photoKinds.has(planned.id) && photos > photoRoom) continue;
     const max = formMax[planned.id];
     if (max !== undefined && target > max) continue;
-    const what = `mais ${need} ${need === 1 ? one : many}`;
+    const what = `${count > 0 ? "mais " : ""}${need} ${need === 1 ? one : many}`;
     tips.push({
       need,
       text:
         count < rule.min
-          ? `Adicione ${what} para mostrar ${planned.label}.`
+          ? `Adicione ${what} para mostrar ${planned.label} no site.`
           : `Adicione ${what} para ganhar a página ${planned.label}.`,
     });
   }
