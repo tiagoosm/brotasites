@@ -1,0 +1,812 @@
+[
+  {
+    "slug": "padaria-do-ze",
+    "name": "Padaria do Zé",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "doce-lar-confeitaria",
+    "name": "Doce Lar Confeitaria",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "marmitas-da-cida",
+    "name": "Marmitas da Cida",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "cafe-grao-mineiro",
+    "name": "Café Grão Mineiro",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "acai-tropical",
+    "name": "Açaí Tropical",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "truck-do-beto",
+    "name": "Truck do Beto",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "lanche-bom",
+    "name": "Lanche Bom",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "pizzaria-forno-a-lenha",
+    "name": "Pizzaria Forno a Lenha",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "restaurante-sabor-da-serra",
+    "name": "Restaurante Sabor da Serra",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "hortifruti-boa-safra",
+    "name": "Hortifruti Boa Safra",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "weak": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "none": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "long": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ]
+    }
+  },
+  {
+    "slug": "studio-bella",
+    "name": "Studio Bella",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "barbearia-do-tonho",
+    "name": "Barbearia do Tonho",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:robusto",
+        "evolucao:robusto",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "unhas-da-je",
+    "name": "Unhas da Jé",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "olhar-design-de-sobrancelhas",
+    "name": "Olhar Design de Sobrancelhas",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "make-by-lia",
+    "name": "Make by Lia",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "clinica-pele-leve",
+    "name": "Clínica Pele Leve",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "spa-recanto",
+    "name": "Spa Recanto",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "depil-express",
+    "name": "Depil Express",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "weak": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "none": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "long": [
+        "fiel-a-marca:moderno",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ]
+    }
+  },
+  {
+    "slug": "tinta-preta-tattoo",
+    "name": "Tinta Preta Tattoo",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:robusto",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:robusto",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:robusto",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:robusto",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "navalha-de-ouro",
+    "name": "Navalha de Ouro",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:robusto",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:robusto",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:robusto",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:robusto",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "buffet-alegria",
+    "name": "Buffet Alegria",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "espaco-jardim-das-flores",
+    "name": "Espaço Jardim das Flores",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "dj-marquinhos",
+    "name": "DJ Marquinhos",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:moderno",
+        "evolucao:ousado",
+        "contraste:acolhedor"
+      ],
+      "weak": [
+        "fiel-a-marca:moderno",
+        "evolucao:ousado",
+        "contraste:acolhedor"
+      ],
+      "none": [
+        "fiel-a-marca:moderno",
+        "evolucao:ousado",
+        "contraste:acolhedor"
+      ],
+      "long": [
+        "fiel-a-marca:moderno",
+        "evolucao:ousado",
+        "contraste:acolhedor"
+      ]
+    }
+  },
+  {
+    "slug": "atelie-laco-de-fita",
+    "name": "Ateliê Laço de Fita",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "aluga-festa",
+    "name": "Aluga Festa",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "salgadinhos-da-vo-nena",
+    "name": "Salgadinhos da Vó Nena",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "clique-eterno-fotografia",
+    "name": "Clique Eterno Fotografia",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "atelie-maos-de-barro",
+    "name": "Ateliê Mãos de Barro",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "estampa-viva",
+    "name": "Estampa Viva",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "chales-vale-verde",
+    "name": "Chalés Vale Verde",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:moderno"
+      ]
+    }
+  }
+]
