@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 4322;
 const PORT_V12 = 4323;
 const PORT_MATRIX = 4324;
+const PORT_LAB = 4325;
 const fixtureConfig = fileURLToPath(new URL("./e2e/fixture/site-config.json", import.meta.url));
 const fixtureV12 = fileURLToPath(new URL("./e2e/fixture-v12/site-config.json", import.meta.url));
 // One id per test run, shared by the servers through e2e/ready.mjs.
@@ -29,7 +30,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: /(v12|variants)\.spec\.ts/,
+      testIgnore: /(v12|variants|blocks)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
@@ -58,8 +59,28 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT_MATRIX}` },
     },
     {
+      name: "blocks-desktop",
+      testMatch: /blocks\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
+        baseURL: `http://localhost:${PORT_LAB}`,
+      },
+    },
+    {
+      name: "blocks-320",
+      testMatch: /blocks\.spec\.ts/,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 320, height: 780 },
+        isMobile: true,
+        hasTouch: true,
+        baseURL: `http://localhost:${PORT_LAB}`,
+      },
+    },
+    {
       name: "mobile",
-      testIgnore: /(v12|variants)\.spec\.ts/,
+      testIgnore: /(v12|variants|blocks)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 375, height: 812 },
@@ -75,7 +96,7 @@ export default defineConfig({
   // allows one server per project and may move itself to the background.
   webServer: [
     {
-      command: `pnpm exec astro build --outDir dist-e2e && BROTASITES_CONFIG=${fixtureV12} pnpm exec astro build --outDir dist-e2e-v12 && node e2e/ready.mjs mark dist-e2e-v12 && node e2e/build-matrix.mjs && node e2e/ready.mjs mark dist-e2e-matrix && node e2e/serve.mjs dist-e2e ${PORT}`,
+      command: `pnpm exec astro build --outDir dist-e2e && BROTASITES_CONFIG=${fixtureV12} pnpm exec astro build --outDir dist-e2e-v12 && node e2e/ready.mjs mark dist-e2e-v12 && node e2e/build-matrix.mjs && node e2e/ready.mjs mark dist-e2e-matrix && BROTASITES_LAB=1 BROTASITES_CONFIG=${fixtureV12} pnpm exec astro build --outDir dist-e2e-lab && node e2e/ready.mjs mark dist-e2e-lab && node e2e/serve.mjs dist-e2e ${PORT}`,
       url: `http://localhost:${PORT}`,
       // The sites' domain the canonical address is checked against (E28: never written by hand).
       env: {
@@ -100,6 +121,13 @@ export default defineConfig({
       env: { ASTRO_TELEMETRY_DISABLED: "1", E2E_RUN },
       reuseExistingServer: !process.env.CI,
       timeout: 360_000,
+    },
+    {
+      command: `node e2e/ready.mjs wait dist-e2e-lab && node e2e/serve.mjs dist-e2e-lab ${PORT_LAB}`,
+      url: `http://localhost:${PORT_LAB}/blocos-lab/`,
+      env: { ASTRO_TELEMETRY_DISABLED: "1", E2E_RUN },
+      reuseExistingServer: !process.env.CI,
+      timeout: 420_000,
     },
   ],
 });

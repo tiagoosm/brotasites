@@ -1,0 +1,127 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+// The Blocks Lab (src/lab/BlocksLab.astro, docs/blocks.md): every primitive in 4 states, at
+// 1280px and at 320px, under the sites' CSP. Projects "blocks-desktop" and "blocks-320".
+
+const CSP =
+  "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const states = ["completo", "minimo", "sem-fotos", "tom-escuro"];
+const blockTypes = [
+  "texto",
+  "titulo",
+  "imagem",
+  "grade",
+  "lista",
+  "citacao",
+  "faixa",
+  "cartoes",
+  "linha-do-tempo",
+  "tabela-precos",
+  "faq",
+  "horarios",
+  "galeria",
+  "chamada",
+];
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Monday 10:00 in Brasília, so "open now" and today's row never change the picture.
+  await page.clock.setFixedTime(new Date("2026-10-26T13:00:00Z"));
+  await page.route("**/*", async (route) => {
+    const url = route.request().url();
+    if (!url.startsWith(baseURL ?? "")) return route.abort();
+    if (route.request().resourceType() !== "document") return route.continue();
+    const response = await route.fetch();
+    return route.fulfill({
+      response,
+      headers: { ...response.headers(), "content-security-policy": CSP },
+    });
+  });
+});
+
+test("draws every primitive in the 4 states", async ({ page }) => {
+  await page.goto("/blocos-lab/");
+  for (const state of states) {
+    const drawn = await page
+      .locator(`[data-state="${state}"] [data-block]`)
+      .evaluateAll((items) => items.map((item) => item.getAttribute("data-block")));
+    expect(new Set(drawn), state).toEqual(new Set(blockTypes));
+  }
+});
+
+test("drops images and galleries whose files are missing", async ({ page }) => {
+  await page.goto("/blocos-lab/");
+  const missing = page.locator('[data-state="sem-fotos"]');
+  await expect(missing.locator("img")).toHaveCount(0);
+  await expect(missing.locator(".b-gallery")).toHaveCount(0);
+  await expect(page.locator('[data-state="completo"] .b-gallery img').first()).toBeVisible();
+});
+
+test("runs under the CSP with no inline style or script", async ({ page }) => {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy|Refused to/i.test(message.text())) violations.push(message.text());
+  });
+  await page.goto("/blocos-lab/");
+  expect(violations).toEqual([]);
+  await expect(page.locator("[style]")).toHaveCount(0);
+  await expect(page.locator("script:not([src]):not([type='application/ld+json'])")).toHaveCount(0);
+});
+
+test("passes axe in every state", async ({ page }) => {
+  await page.goto("/blocos-lab/");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`),
+  ).toEqual([]);
+});
+
+test("never scrolls sideways", async ({ page }) => {
+  await page.goto("/blocos-lab/");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("keeps links and questions at least 44 px tall and reachable by keyboard", async ({
+  page,
+}) => {
+  await page.goto("/blocos-lab/");
+  const small = await page
+    .locator("main a, main summary")
+    .evaluateAll((items) =>
+      items
+        .filter((item) => item.getBoundingClientRect().height < 44)
+        .map((item) => item.textContent?.trim()),
+    );
+  expect(small).toEqual([]);
+  await page.keyboard.press("Tab");
+  const focused = await page.evaluate(() => document.activeElement?.tagName);
+  expect(["A", "SUMMARY"]).toContain(focused);
+  const outline = await page.evaluate(
+    () => getComputedStyle(document.activeElement as Element).outlineStyle,
+  );
+  expect(outline).not.toBe("none");
+});
+
+test("matches the approved picture of the full state", async ({ page }) => {
+  await page.goto("/blocos-lab/");
+  // Photos load lazily: bring each into view and wait until every one has arrived.
+  for (const image of await page.locator('[data-state="completo"] img').all()) {
+    await image.scrollIntoViewIfNeeded();
+  }
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[data-state="completo"] img')].every(
+      (img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
+    ),
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('[data-state="completo"]')).toHaveScreenshot("completo.png", {
+    maxDiffPixelRatio: 0.03,
+    animations: "disabled",
+  });
+});

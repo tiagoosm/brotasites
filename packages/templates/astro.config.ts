@@ -68,12 +68,13 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     {
-      // Motion Lab: an internal page, added only on request (src/lab/MotionLab.astro).
+      // Motion Lab and Blocks Lab: internal pages, added only on request (src/lab/).
       name: "motion-lab",
       hooks: {
         "astro:config:setup": ({ injectRoute }) => {
           if (v12 && process.env.BROTASITES_LAB === "1") {
             injectRoute({ pattern: "/motion-lab", entrypoint: "./src/lab/MotionLab.astro" });
+            injectRoute({ pattern: "/blocos-lab", entrypoint: "./src/lab/BlocksLab.astro" });
           }
         },
       },
