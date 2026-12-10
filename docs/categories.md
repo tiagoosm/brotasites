@@ -1,6 +1,6 @@
 # Categories, families and rules
 
-The catalog works with 10 families. The category the client picks only selects the family and tunes the vocabulary. Anyone who does not fit goes to "Outro", with mandatory manual review.
+The catalog works with 10 families and 427 categories (E56). The category the client picks selects the family (button, default sections, review level) and gives the copy its vocabulary. Nobody hits a dead end: a client who does not find the type uses "Não achei o meu" (below), and every site ends with a family and a risk level.
 
 Category labels and button texts are product copy, so they stay in pt-BR.
 
@@ -21,7 +21,7 @@ Category labels and button texts are product copy, so they stay in pt-BR.
 
 ## Example categories per family
 
-Initial taxonomy, to be expanded in `packages/schema/src/categories.ts`:
+The full list lives in `packages/schema/src/v1.2/category-data.ts` (one row per category: id, label, synonyms, vocabulary and, when it differs from the family, review level and button). A few examples:
 
 - **Alimentação:** padaria, confeitaria e bolos por encomenda, doces por encomenda, marmitaria, cafeteria, açaí e sorveteria, food truck, lanchonete e hamburgueria, pizzaria, restaurante e self-service, hortifrúti e açougue.
 - **Beleza:** salão de beleza, barbearia, manicure e pedicure, sobrancelha e cílios, maquiadora, estética facial e corporal, massagem e spa, depilação, studio de tatuagem e piercing.
@@ -34,13 +34,28 @@ Initial taxonomy, to be expanded in `packages/schema/src/categories.ts`:
 - **Eventos e criativos:** buffet e festas infantis, espaço de eventos, DJ e sonorização, decoração e cerimonial, aluguel de mesas, cadeiras e brinquedos, salgados e doces para festas, fotógrafo de eventos e newborn, barman, artesanato e ateliê, personalizados e estamparia, oficinas, turismo local, pousada e chalé.
 - **Pet, agro e instituições:** banho e tosa, pet shop, hotel e creche pet, adestrador e passeador, agropecuária, produtor rural, feiras, igreja e templo, ONG e associações.
 
+## Catalog, search and "Não achei o meu" (E56)
+
+- **Size and fields.** 427 categories across the 10 families, covering niches (muay thai, jiu-jitsu, crossfit, yoga, pilates, escolinha de futebol and so on). Each one has a stable `id`, a pt-BR label, synonyms, vocabulary words, its family, a risk level, the button and the default sections (the family's unless the row overrides them). Ids never change: stored drafts point at them. The 118 ids of the first catalog all stay, in the same family (`packages/schema/test/v1.2/legacy-category-families.json`).
+- **Risk.** `low`, `medium` or `high`, from the review level: standard is low, reinforced is medium, mandatory is high (`riskOf` in `taxonomy.ts`).
+- **Search** (`searchCategories`, `packages/schema/src/v1.2/category-search.ts`): no accents, case-insensitive, by label and synonyms, the joined form of a name too ("jiujitsu"), one typo from 4 letters and two from 8 (Damerau-Levenshtein), common words such as "loja", "studio" and "centro" ignored. Each result shows its family; once picked, the step shows the family and three other types in it.
+- **"Não achei o meu".** The client writes the business in their own words (3 to 120 characters).
+  1. The deterministic block rule runs first. Blocked text stops there: it is not stored and never reaches the AI.
+  2. The request is stored (`category_requests`, 10 per account per day, `limits.categoryRequestsPerDay`) and the job `category-classify` asks the AI (task `classify`, a small call with the catalog as a cached reference) for family, nearest category, risk and whether the topic is blocked.
+  3. The block rule runs again on the answer. The AI can block; it can never unblock. A category outside the catalog is ignored, the risk is the higher of the AI's and the category's.
+  4. Without the jobs, or when they take more than 20 seconds (`limits.categoryClassifyWaitSeconds`), the search answers instead (`source: "search"`).
+  5. The screen shows "Entendi como: {categoria} ({família})"; the client confirms or goes back to the list. The typed words are kept as `business.categoryLabel` (up to 60 characters) and the copy uses them instead of the catalog label.
+- **"outro".** No longer offered. Old drafts on "outro" are reclassified when read (`reclassifyLegacyCategory`, from the business name and description); if nothing fits, the category is cleared and the client picks one. Old configs stay valid and still wait for a person.
+- **The team's queue** "Categorias pedidas" (`/admin/categorias`, under Sistema): the requests grouped by text, how many asked, what was understood, how many confirmed and which category. "Gerar trecho" drafts the row for `category-data.ts`, to go into a pull request after a person reviews it. The panel never changes the catalog.
+- **Tests.** `apps/jobs/test/categories.test.ts` runs every category in simulated mode and tries to open blocked topics through the free text, including prompt injection. `packages/schema/test/v1.2/category-search.test.ts` covers synonyms and typos ("muay thai", "jiujitsu").
+
 ## Blocked (the form refuses, explains kindly and charges nothing)
 
 Betting and gambling; adult content; sale of weapons and ammunition; controlled medicines and unregistered online pharmacies; e-cigarettes and tobacco; pyramid schemes, guaranteed income, miracle investments and unregistered crypto; loans, payroll loans, debt collection and "limpa nome"; get-rich-quick courses; imitation of a bank, government body, brand or well-known site; fake tech support; replicas and counterfeits; sale of followers, accounts or reviews; electoral advertising; any content sexualizing minors (block and report).
 
 ## Reinforced review (never published without human review)
 
-Chaveiro, guincho, desentupidora, mudanças e fretes, regulated health, supplements, law, consulting and coaching, alcoholic beverages, caregivers, the "Outro" category.
+Chaveiro, guincho, desentupidora, mudanças e fretes, regulated health, supplements, law, consulting and coaching, alcoholic beverages, caregivers, and old drafts still on "outro" (see below).
 
 ## Rules by topic
 
