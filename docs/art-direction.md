@@ -174,3 +174,7 @@ How variants are checked:
 - **Matrix e2e:** `e2e/variants.spec.ts` builds a matrix of fixture sites that together use every variant, each with another personality and light mode, and checks every site at 360 and 1280 px: no sideways scroll, axe (WCAG A and AA, contrast included), no CSP violation, and 44 px touch targets.
 
 Taste calibration: the food hero, "sobre" and "serviços" were rendered and sent to the owner before the rest was produced (see `docs/owner-steps.md`, "Decisions to review").
+
+## Blocks (E56 PR 4)
+
+Sections can be described as trees of primitive blocks with bounded parameters; the base variants of 8 sections are now block recipes drawn by one renderer. The catalog, the limits and the rules are in `docs/blocks.md`; the four mandatory states above are tested on every block in the Blocks Lab.

@@ -119,6 +119,7 @@ brotasites/
 - `categories.md`: families, categories, blocked categories and per-topic rules.
 - `art-direction.md`: personalities, design tokens, typography, heroes, variant tests.
 - `default-motion.md`: the single motion choreography of generated sites.
+- `blocks.md`: the block primitives, their limits, the renderer and the recipes (E56).
 - `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer.
 - `security.md`, `abuse-and-content.md`: security requirements and abuse policy.
 - `hosting.md`: Worker, R2, KV, publishing, custom domains.
