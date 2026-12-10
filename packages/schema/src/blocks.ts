@@ -83,6 +83,8 @@ const cardsBlock = z.strictObject({
         price: optionalText(30),
         icon: iconSchema.optional(),
         image: blockImageSchema.optional(),
+        /** A "Pedir este item" button; the renderer builds the WhatsApp link (E56 PR 5). */
+        order: z.boolean().optional(),
       }),
     )
     .min(1)
@@ -100,10 +102,11 @@ const pricesBlock = z.strictObject({
   items: z
     .array(
       z.strictObject({
-        name: text(50),
+        name: text(60),
         /** Copied from the form only (CLAUDE.md, AI rules); the gates check the page. */
         price: optionalText(30),
         description: optionalText(200),
+        order: z.boolean().optional(),
       }),
     )
     .min(1)

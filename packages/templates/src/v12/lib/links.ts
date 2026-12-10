@@ -17,6 +17,14 @@ export function safe(href: string): string {
 
 export const whatsappHref = (number: string) => safe(`https://wa.me/${number}`);
 
+/** "Pedir este item" (E56 PR 5): WhatsApp with the item's name, or null without WhatsApp. */
+export function orderLink(business: Business, itemName: string): string | null {
+  const { whatsapp } = business.contact;
+  if (!whatsapp) return null;
+  const text = encodeURIComponent(`Olá! Quero pedir: ${itemName}`);
+  return safe(`https://wa.me/${whatsapp}?text=${text}`);
+}
+
 /** tel: link with the country code (numbers are stored as digits, 55 optional). */
 export function phoneHref(phone: string): string {
   return safe(`tel:+${phone.length <= 11 ? `55${phone}` : phone}`);

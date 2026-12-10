@@ -11,7 +11,7 @@ import Photo from "../v12/components/Photo.astro";
 import Words from "../v12/components/Words.astro";
 import { findAsset } from "../v12/lib/assets";
 import { hoursRows, hoursSummary } from "../v12/lib/hours";
-import { ctaLink } from "../v12/lib/links";
+import { ctaLink, orderLink } from "../v12/lib/links";
 import type { Theme } from "../v12/lib/theme";
 
 interface Props {
@@ -23,6 +23,12 @@ interface Props {
 const { block, config, theme } = Astro.props;
 const treatment = theme.identity.imageTreatment;
 const business = config.business;
+
+const ORDER = "Pedir este item";
+const order = (name: string, wanted: boolean | undefined) => {
+  const href = wanted ? orderLink(business, name) : null;
+  return href ? { link: { href, external: true }, ariaLabel: `${ORDER}: ${name}` } : null;
+};
 
 const photosOf = (images: { assetId: string; alt: string }[]) =>
   images.flatMap((image) => {
@@ -120,6 +126,10 @@ const cta: Cta | undefined =
           <h3 class="b-card-title">{item.title}</h3>
           {item.text && <p class="b-card-text">{item.text}</p>}
           {item.price && <p class="b-card-price">{item.price}</p>}
+          {(() => {
+            const button = order(item.title, item.order);
+            return button && <Button link={button.link} label={ORDER} ariaLabel={button.ariaLabel} kind="ghost" class="b-order" />;
+          })()}
         </li>
       );
     })}
@@ -149,6 +159,10 @@ const cta: Cta | undefined =
           {item.price && <p class="b-price-value">{item.price}</p>}
         </div>
         {item.description && <p class="b-price-text">{item.description}</p>}
+        {(() => {
+          const button = order(item.name, item.order);
+          return button && <Button link={button.link} label={ORDER} ariaLabel={button.ariaLabel} kind="ghost" class="b-order" />;
+        })()}
       </li>
     ))}
   </ul>

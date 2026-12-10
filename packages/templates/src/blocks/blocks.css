@@ -560,3 +560,10 @@
     display: none;
   }
 }
+
+/* "Pedir este item" (E56 PR 5): a quiet button under a catalog item. */
+
+.b-order {
+  align-self: start;
+  margin-top: 0.75rem;
+}
