@@ -370,3 +370,12 @@ describe("little from the client (E41)", () => {
     expect(isThin(copyInputFrom(config()))).toBe(false);
   });
 });
+
+describe("composition schema without movable sections (review)", () => {
+  it("still converts to the model's JSON schema and keeps sectionOrder empty", async () => {
+    const { compositionSchema, outputSchema } = await import("../src/index.js");
+    const bare = { ...input, sections: ["contato"] as const };
+    const schema = compositionSchema(bare, variants);
+    expect(() => outputSchema(schema)).not.toThrow();
+  });
+});

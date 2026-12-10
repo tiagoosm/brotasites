@@ -197,9 +197,10 @@ export class AiDirector implements EngineProvider {
     maxTokens: number,
     reference?: string,
   ): Promise<{ value?: T; problems: string[]; costUsd: number }> {
-    const jsonSchema = outputSchema(schema);
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
     try {
+      // Inside the try: a schema the SDK cannot convert is a failed call (retry, then engine).
+      const jsonSchema = outputSchema(schema);
       response = await this.modelFor(meter.task).complete({
         task,
         system,
@@ -211,6 +212,9 @@ export class AiDirector implements EngineProvider {
       });
     } catch (error) {
       if (error instanceof ModelError) return { problems: [error.message], costUsd: 0 };
+      if (error instanceof Error && /JSON schema/i.test(error.message)) {
+        return { problems: [error.message], costUsd: 0 };
+      }
       throw error;
     }
     const costUsd = costOf(response.model, response.usage);
@@ -319,6 +323,8 @@ export class AiDirector implements EngineProvider {
       task: "art-director",
       model: this.modelFor("directions").modelId,
       prompt: `${ART_DIRECTOR_PROMPT_VERSION}+${BRIEF_PROMPT_VERSION}`,
+      // The brief feeds the directions' prompt, so its model is part of the key too.
+      briefModel: this.modelFor("brief").modelId,
       input,
       ...(weighted ? { weights } : {}),
     });

@@ -76,3 +76,24 @@ describe("harmonies", () => {
     expect(gap).toBeGreaterThan(180 - 35);
   });
 });
+
+describe("fixCvd's last resort (review)", () => {
+  it("never makes a palette worse, and leaves a primary/background merge alone", async () => {
+    const { fixCvd } = await import("../src/palette.js");
+    const grey = {
+      background: "#808080",
+      surface: "#8A8A8A",
+      text: "#111111",
+      textMuted: "#222222",
+      primary: "#858585",
+      onPrimary: "#111111",
+      accent: "#878787",
+    };
+    const fixed = fixCvd(grey);
+    const accentIssues = (p: typeof grey) =>
+      cvdIssues(p).filter((issue) => issue.startsWith("primary and accent")).length;
+    expect(accentIssues(fixed)).toBeLessThanOrEqual(accentIssues(grey));
+    expect(fixed.primary).toBe(grey.primary);
+    expect(fixed.background).toBe(grey.background);
+  });
+});

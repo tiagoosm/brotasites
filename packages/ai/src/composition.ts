@@ -82,7 +82,11 @@ export function compositionSchema(input: EngineInput, variants: readonly Variant
     tuning: z.strictObject({
       ...tuningFields,
       // Empty: the sections keep their usual order.
-      sectionOrder: z.array(movable.length > 0 ? enumOf(movable) : z.never()).max(movable.length),
+      // No movable section: an always-empty list (z.never() has no JSON schema type).
+      sectionOrder:
+        movable.length > 0
+          ? z.array(enumOf(movable)).max(movable.length)
+          : z.array(z.string()).max(0),
     }),
   });
   return z.strictObject(

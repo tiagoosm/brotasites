@@ -83,13 +83,16 @@ export function engineBrief(input: EngineInput): Brief {
   if (input.photos !== "good") avoid.push("fotos-escuras");
   if (first === "elegante") avoid.push("excesso-de-ornamento", "cores-saturadas");
   if (first === "acolhedor") avoid.push("layout-apertado");
-  return {
+  const brief: Brief = {
     concept: `${input.name}, ${input.category} em ${input.city}`.slice(0, 160),
     tone: tone.length > 0 ? tone : ["direto"],
     rhythm,
     highlight,
     avoid: avoid.slice(0, 4),
   };
+  // Held to the same schema as the AI's; a name with a link or code loses the concept's details.
+  const valid = briefSchema.safeParse(brief);
+  return valid.success ? valid.data : { ...brief, concept: "Site de um pequeno negócio local" };
 }
 
 export function briefPrompt(data: string): string {

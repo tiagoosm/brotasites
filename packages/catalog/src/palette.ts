@@ -288,7 +288,11 @@ function accentTone(spec: Tone, harmony: Harmony | undefined): Tone {
  * which always stands apart from the primary.
  */
 export function fixCvd(palette: Palette): Palette {
-  if (cvdIssues(palette).length === 0) return palette;
+  // Only the primary and accent pair is the accent's to fix; a primary that merges with the
+  // background is not changed here (AA already keeps them 3:1 apart).
+  const accentIssues = (candidate: Palette) =>
+    cvdIssues(candidate).filter((issue) => issue.startsWith("primary and accent"));
+  if (accentIssues(palette).length === 0) return palette;
   const accent = hexToOklch(palette.accent);
   const primaryL = hexToOklch(palette.primary).l;
   const directions = accent.l >= primaryL ? [1, -1] : [-1, 1];
@@ -300,9 +304,10 @@ export function fixCvd(palette: Palette): Palette {
         ...palette,
         accent: ensureContrast(oklchToHex({ ...accent, l }), palette.background, 3),
       };
-      if (cvdIssues(candidate).length === 0) return candidate;
+      if (accentIssues(candidate).length === 0) return candidate;
     }
   }
+  // Last resort: the text color, kept only when it does stand apart; else the palette as it was.
   const text = { ...palette, accent: palette.text };
-  return text;
+  return accentIssues(text).length < accentIssues(palette).length ? text : palette;
 }

@@ -50,11 +50,31 @@ describe("tuning in the CSS", () => {
     expect(vars["--ornament-strength"]).toBe("0.40");
     for (const [key, value] of Object.entries(tokens.shape.radius)) {
       const name = `--radius-${key}`;
-      if (value === "999px") expect(vars[name]).toBe("999px");
-      else expect(vars[name]).toBe(`calc(${value} * 0.00)`);
+      if (/^\d*\.?\d+(px|rem|em)$/.test(value) && value !== "999px") {
+        expect(vars[name]).toBe(`calc(${value} * 0.00)`);
+      } else expect(vars[name]).toBe(value);
     }
     expect(vars["--step-display"]).toMatch(/^calc\(.+ \* 1\.10\)$/);
     expect(vars["--anim-shift"]).toBe(`calc(${tokens.motion.variables["--anim-shift"]} * 0.35)`);
+  });
+});
+
+describe("tuned radii are valid lengths for every shape (review)", () => {
+  it("never multiplies a unitless 0 or a multi-value radius", () => {
+    for (const shape of shapes) {
+      const vars = tokenVariables({
+        ...tokens,
+        shape,
+        tuning: { density: 1, display: 1, radius: 1.2, asymmetry: 0, ornament: 1, motion: 1 },
+      });
+      for (const [key, value] of Object.entries(shape.radius)) {
+        const out = vars[`--radius-${key}`] as string;
+        // A calc() must wrap a single length: calc(0 * 1.2) is a number, not a length.
+        if (out.startsWith("calc("))
+          expect(out).toMatch(/^calc\(\d*\.?\d+(px|rem|em) \* \d\.\d\d\)$/);
+        else expect(out).toBe(value);
+      }
+    }
   });
 });
 
