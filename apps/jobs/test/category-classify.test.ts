@@ -31,6 +31,18 @@ describe("category-classify (E56)", () => {
     expect(model.requests).toHaveLength(0);
   });
 
+  it("answers with the search, without the model, when the site is gone", async () => {
+    const model = new ScriptedModelClient([]);
+    const deps = setup(model);
+    const id = deps.requests.add({ text: "Escolinha de futebol", siteId: null, accountId: "a1" });
+    expect(await runCategoryClassify(deps, id)).toMatchObject({
+      status: "found",
+      categoryId: "escolinha-futebol",
+      source: "search",
+    });
+    expect(model.requests).toHaveLength(0);
+  });
+
   it("does nothing for a request that is gone or already answered", async () => {
     const deps = setup();
     expect(await runCategoryClassify(deps, "missing")).toBeNull();

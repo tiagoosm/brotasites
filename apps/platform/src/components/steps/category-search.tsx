@@ -2,7 +2,7 @@
 
 import { categories, familyInfo, searchCategories } from "@brotasites/schema/v1.2";
 import { Check, Search } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { chipClass } from "@/components/shared/chip";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,16 @@ export function CategorySearch({
   const id = useId();
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState(false);
+  // Where focus goes once the panel closes: the button that opened it, or the search after a
+  // confirmed answer (the panel's buttons disappear with it).
+  const [focusAfter, setFocusAfter] = useState<"button" | "search" | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const askRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (asking || !focusAfter) return;
+    (focusAfter === "search" ? searchRef : askRef).current?.focus();
+    setFocusAfter(null);
+  }, [asking, focusAfter]);
   const selected = categories.find((category) => category.id === value);
   const matches = useMemo(() => searchCategories(query, { limit: MAX_SHOWN }), [query]);
   const examples = useMemo(
@@ -73,6 +83,7 @@ export function CategorySearch({
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-soft"
         />
         <Input
+          ref={searchRef}
           id={id}
           type="search"
           value={query}
@@ -127,15 +138,20 @@ export function CategorySearch({
       {asking ? (
         <CategoryRequest
           siteId={siteId}
-          onClose={() => setAsking(false)}
+          onClose={() => {
+            setAsking(false);
+            setFocusAfter("button");
+          }}
           onConfirm={(categoryId, typed) => {
             onChange(categoryId, typed);
             setAsking(false);
+            setFocusAfter("search");
             setQuery("");
           }}
         />
       ) : (
         <button
+          ref={askRef}
           type="button"
           className="touch-target justify-self-start text-sm font-semibold text-leaf-deep underline underline-offset-4"
           onClick={() => setAsking(true)}

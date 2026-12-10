@@ -30,6 +30,7 @@ export function BusinessStep() {
   const blocked = blockedTopic(
     business.name,
     business.description,
+    business.categoryLabel,
     ...Object.values(business.story ?? {}),
   );
   const notOpen = categoryNotOpen(business.category);

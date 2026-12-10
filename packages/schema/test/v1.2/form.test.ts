@@ -212,6 +212,52 @@ describe("categories without a dead end (E56)", () => {
     expect(config.business.family).toBe("education");
   });
 
+  it("never lets a blocked label through, nor one the config would refuse (review E56)", () => {
+    const blocked: FormDraft = {
+      ...padaria,
+      business: {
+        ...padaria.business,
+        category: "artes-marciais",
+        categoryLabel: "cassino online",
+      },
+    };
+    expect(missingToGenerate(blocked).join(" ")).toMatch(/apostas/);
+    const short: FormDraft = {
+      ...padaria,
+      business: { ...padaria.business, category: "padaria", categoryLabel: "x" },
+    };
+    expect(businessAnswersSchema.safeParse(short.business).success).toBe(false);
+    const config = siteConfigSchema.parse(formToSiteConfig(short, { availableAssets: new Set() }));
+    expect(config.business.categoryLabel).toBeUndefined();
+    const long: FormDraft = {
+      ...padaria,
+      business: { ...padaria.business, category: "padaria", categoryLabel: "y".repeat(80) },
+    };
+    expect(
+      siteConfigSchema.parse(formToSiteConfig(long, { availableAssets: new Set() })).business
+        .categoryLabel,
+    ).toBeUndefined();
+  });
+
+  it("sees through invisible characters and look-alike letters", () => {
+    expect(blockedTopic("c\u200bassino online")).toBe("apostas e jogos de azar");
+    expect(blockedTopic("c\u0430ssino")).toBe("apostas e jogos de azar");
+    expect(blockedTopic("v\u0430pe")).toBe("cigarro eletrônico e tabaco");
+  });
+
+  it("lets caregivers through and still blocks adult companions", () => {
+    for (const text of [
+      "acompanhante de idosa",
+      "acompanhante para idosos",
+      "acompanhante de crianças",
+      "acompanhante hospitalar",
+      "acompanhante terapêutico",
+    ]) {
+      expect(blockedTopic(text), text).toBeNull();
+    }
+    expect(blockedTopic("acompanhantes de luxo")).toBe("conteúdo adulto");
+  });
+
   it("limits the typed label to 60 characters", () => {
     const parsed = businessAnswersSchema.safeParse({
       ...padaria.business,

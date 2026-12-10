@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { type AiDirector, aiProviderFromEnv, type Classification } from "@brotasites/ai";
+import {
+  type AiDirector,
+  aiProviderFromEnv,
+  type Classification,
+  resolveClassification,
+} from "@brotasites/ai";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Env } from "./env.js";
 import { supabaseStore } from "./supabase-store.js";
@@ -29,11 +34,14 @@ export async function runCategoryClassify(
 ): Promise<Classification | null> {
   const request = await deps.requests.pending(id);
   if (!request) return null;
-  const result = await deps.ai.classifyCategory({
-    text: request.text,
-    siteId: request.siteId ?? request.accountId,
-    accountId: request.accountId,
-  });
+  // The cost log needs a site: without one (deleted since), the search answers for free.
+  const result = request.siteId
+    ? await deps.ai.classifyCategory({
+        text: request.text,
+        siteId: request.siteId,
+        accountId: request.accountId,
+      })
+    : resolveClassification(request.text, undefined);
   await deps.requests.finish(id, result);
   return result;
 }

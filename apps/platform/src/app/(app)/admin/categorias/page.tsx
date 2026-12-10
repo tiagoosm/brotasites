@@ -139,26 +139,28 @@ function GroupRow({ group }: { group: Group }) {
       </tr>
       {open && group.snippet && (
         <tr className="border-b border-border">
-          <td colSpan={6} className="grid gap-2 px-4 py-3">
-            <pre className="overflow-x-auto rounded-lg bg-paper p-3 text-[0.8125rem]">
-              <code>{group.snippet}</code>
-            </pre>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
-                onClick={() =>
-                  navigator.clipboard.writeText(group.snippet ?? "").then(
-                    () => setCopy("copied"),
-                    () => setCopy("failed"),
-                  )
-                }
-              >
-                Copiar o trecho
-              </button>
-              <span aria-live="polite" className="text-ink-soft">
-                {copy === "copied" ? "Copiado." : copy === "failed" ? "Não deu para copiar." : ""}
-              </span>
+          <td colSpan={6} className="px-4 py-3">
+            <div className="grid gap-2">
+              <pre className="overflow-x-auto rounded-lg bg-paper p-3 text-[0.8125rem]">
+                <code>{group.snippet}</code>
+              </pre>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                  onClick={() =>
+                    navigator.clipboard.writeText(group.snippet ?? "").then(
+                      () => setCopy("copied"),
+                      () => setCopy("failed"),
+                    )
+                  }
+                >
+                  Copiar o trecho
+                </button>
+                <span aria-live="polite" className="text-ink-soft">
+                  {copy === "copied" ? "Copiado." : copy === "failed" ? "Não deu para copiar." : ""}
+                </span>
+              </div>
             </div>
           </td>
         </tr>

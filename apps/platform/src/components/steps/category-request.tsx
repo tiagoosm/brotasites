@@ -25,7 +25,7 @@ type Answer =
 type Phase =
   | { kind: "idle" }
   | { kind: "asking" }
-  | { kind: "answered"; requestId?: string; result: Classification }
+  | { kind: "answered"; requestId?: string; result: Classification; asked: string }
   | { kind: "failed"; message: string };
 
 const FAILED =
@@ -44,8 +44,10 @@ export function CategoryRequest({
   const [text, setText] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const alive = useRef(true);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     alive.current = true;
+    input.current?.focus();
     return () => {
       alive.current = false;
     };
@@ -78,7 +80,12 @@ export function CategoryRequest({
       }
       if (!alive.current) return;
       if (answer.state !== "done") throw new Error(FAILED);
-      setPhase({ kind: "answered", requestId: answer.requestId, result: answer.result });
+      setPhase({
+        kind: "answered",
+        requestId: answer.requestId,
+        result: answer.result,
+        asked: typed,
+      });
     } catch (caught) {
       if (alive.current) {
         setPhase({ kind: "failed", message: caught instanceof Error ? caught.message : FAILED });
@@ -86,8 +93,9 @@ export function CategoryRequest({
     }
   }
 
-  function confirm(requestId: string | undefined, categoryId: string) {
-    const typed = text.trim().replace(/\s+/g, " ");
+  // The label is the text that was classified, never what the field holds now.
+  function confirm(requestId: string | undefined, categoryId: string, asked: string) {
+    const typed = asked.replace(/\s+/g, " ");
     const label = typed.length >= 2 && typed.length <= LABEL_MAX ? typed : undefined;
     onConfirm(categoryId, label);
     if (requestId) {
@@ -117,8 +125,10 @@ export function CategoryRequest({
           Que tipo de negócio é o seu?
         </label>
         <Input
+          ref={input}
           id={`${id}-text`}
           value={text}
+          readOnly={phase.kind === "asking"}
           maxLength={120}
           autoComplete="off"
           placeholder="Ex.: escola de capoeira para crianças"
@@ -131,7 +141,7 @@ export function CategoryRequest({
           }}
           onChange={(event) => {
             setText(event.target.value);
-            if (phase.kind !== "asking") setPhase({ kind: "idle" });
+            setPhase({ kind: "idle" });
           }}
         />
         <div className="flex flex-wrap gap-2">
@@ -152,25 +162,10 @@ export function CategoryRequest({
       <div role="status" aria-live="polite" className="grid gap-3 text-[0.9375rem]">
         {phase.kind === "failed" && <p className="text-destructive">{phase.message}</p>}
         {answered && found && (
-          <>
-            <p>
-              Entendi como: <strong>{found.label}</strong>{" "}
-              <span className="text-ink-soft">({familyInfo[found.family].label})</span>
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                className="h-11"
-                type="button"
-                variant="secondary"
-                onClick={() => confirm(answered.requestId, found.id)}
-              >
-                Está certo
-              </Button>
-              <Button type="button" variant="outline" className="h-11" onClick={onClose}>
-                Escolher outro
-              </Button>
-            </div>
-          </>
+          <p>
+            Entendi como: <strong>{found.label}</strong>{" "}
+            <span className="text-ink-soft">({familyInfo[found.family].label})</span>
+          </p>
         )}
         {answered?.result.status === "blocked" && (
           <p className="text-destructive">
@@ -186,6 +181,21 @@ export function CategoryRequest({
           </p>
         )}
       </div>
+      {answered && found && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            className="h-11"
+            type="button"
+            variant="secondary"
+            onClick={() => confirm(answered.requestId, found.id, answered.asked)}
+          >
+            Está certo
+          </Button>
+          <Button type="button" variant="outline" className="h-11" onClick={onClose}>
+            Escolher outro
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

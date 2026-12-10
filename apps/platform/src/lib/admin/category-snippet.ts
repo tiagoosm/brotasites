@@ -31,6 +31,6 @@ export function categorySnippet(
     "medium";
   return [
     `// categoryRows.${near.family}, perto de: ${near.label} (risco ${RISK_LABEL[risk]})`,
-    `[${quote(words.join("-").slice(0, 40))}, ${quote(label)}, "", ${quote(near.vocabulary.join("|"))}${REVIEW_MARK[risk]}],`,
+    `[${quote(words.join("-").slice(0, 40).replace(/-+$/, ""))}, ${quote(label)}, "", ${quote(near.vocabulary.join("|"))}${REVIEW_MARK[risk]}],`,
   ].join("\n");
 }

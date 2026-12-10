@@ -50,6 +50,7 @@ test("'Não achei o meu' asks, waits, and keeps the client's words", async ({ pa
   });
   await page.goto(`/criar/${SITE}/negocio`);
   await page.getByRole("button", { name: "Não achei o meu" }).click();
+  await expect(page.getByLabel("Que tipo de negócio é o seu?")).toBeFocused();
   await page.getByLabel("Que tipo de negócio é o seu?").fill("Escola de capoeira");
   await page.getByRole("button", { name: "Procurar" }).click();
   await expect(page.getByText(/Entendi como:/)).toBeVisible();
@@ -62,6 +63,7 @@ test("'Não achei o meu' asks, waits, and keeps the client's words", async ({ pa
     .getByRole("region", { name: "Conte com as suas palavras" })
     .screenshot({ path: `test-results/screens/nao-achei-${test.info().project.name}.png` });
   await page.getByRole("button", { name: "Está certo" }).click();
+  await expect(page.getByLabel("Tipo de negócio")).toBeFocused();
   await expect(page.getByText("Escola de capoeira", { exact: true })).toBeVisible();
   await expect.poll(() => confirmed.length).toBe(1);
   await expect
