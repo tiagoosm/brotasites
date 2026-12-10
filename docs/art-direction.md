@@ -181,6 +181,10 @@ Taste calibration: the food hero, "sobre" and "serviços" were rendered and sent
 
 Sections can be described as trees of primitive blocks with bounded parameters; the base variants of 8 sections are now block recipes drawn by one renderer. The catalog, the limits and the rules are in `docs/blocks.md`; the four mandatory states above are tested on every block in the Blocks Lab.
 
+## Generated pieces and block layouts (E56 PR 6b)
+
+Two more freedoms for the art director, both closed. A direction may ask for a motif for its ornaments; when its set does not have it, a piece is reused from the bank or drawn once per round, through the path grammar and the SVG sanitizer, and drawn in place of the set's first ornament (`docs/catalog-promotion.md`, "Generated pieces"). A direction may also arrange the blocks of up to six sections differently (`identity.layouts`, `docs/blocks.md`, "Layouts chosen by the art director"), so the 3 directions differ in structure and not only in color and type. Both are optional: sites without them render as before.
+
 ## Tuning, harmonies and color blindness (E56 PR 6a)
 
 Besides the catalog's ids, each direction now carries continuous values, `identity.tuning`, each inside the personality's own range (`packages/catalog/src/tuning.ts`; the schema holds the outer bounds):

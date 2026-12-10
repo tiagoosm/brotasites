@@ -27,6 +27,10 @@ export interface VarietyReport {
   tuning: Record<TuningKey, { min: number; max: number }> | null;
   /** Design distance between the first directions of different sites of the same family. */
   sameFamily: { pairs: number; mean: number; min: number };
+  /** E56 PR 6b: directions with block layouts, and distinct section arrangements among them. */
+  layouts: { directions: number; arrangements: number; structures: number };
+  /** E56 PR 6b: directions with a generated piece, and distinct pieces. */
+  pieces: { directions: number; distinct: number };
 }
 
 const count = (values: Iterable<string>) => new Set(values).size;
@@ -58,6 +62,14 @@ export function varietyReport(
       }
     }
   });
+  const layouts = identities.flatMap((identity) =>
+    Object.entries(identity.layouts ?? {}).map(
+      ([section, layout]) => `${section}|${layout?.arrangement}|${layout?.columns}|${layout?.look}`,
+    ),
+  );
+  const pieces = identities.flatMap((identity) =>
+    identity.ornamentPiece ? [identity.ornamentPiece.fingerprint] : [],
+  );
   return {
     sites: sites.length,
     directions: all.length,
@@ -84,7 +96,35 @@ export function varietyReport(
       mean: distances.length ? round2(distances.reduce((a, b) => a + b, 0) / distances.length) : 0,
       min: distances.length ? round2(Math.min(...distances)) : 0,
     },
+    layouts: {
+      directions: identities.filter((identity) => Object.keys(identity.layouts ?? {}).length > 0)
+        .length,
+      arrangements: count(layouts),
+      // The page's structure: the hero, each section's variant, and the layouts that replace them.
+      structures: count(
+        identities.map((i) => JSON.stringify([i.heroVariant, i.sectionVariants, i.layouts ?? {}])),
+      ),
+    },
+    pieces: { directions: pieces.length, distinct: count(pieces) },
   };
+}
+
+/** The same as drawnSites, for a provider that answers asynchronously (the AI director). */
+export async function drawnSitesAsync(
+  inputs: readonly EngineInput[],
+  draw: (input: EngineInput) => Promise<Pick<DirectionsResult, "directions">>,
+): Promise<{ family: string; directions: MeasuredDirection[] }[]> {
+  const sites: { family: string; directions: MeasuredDirection[] }[] = [];
+  for (const input of inputs) {
+    const previous: { round: number; identity: Direction["identity"] }[] = [];
+    for (let round = 0; round < 3; round++) {
+      const result = await draw({ ...input, round, previous: [...previous] });
+      sites.push({ family: input.family, directions: [...result.directions] });
+      for (const direction of result.directions)
+        previous.push({ round, identity: direction.identity });
+    }
+  }
+  return sites;
 }
 
 /** Draws every business's first round and two redos with `draw` (the engine, or another). */
