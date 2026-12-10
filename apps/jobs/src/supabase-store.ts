@@ -7,7 +7,12 @@ import {
   normalizeText,
 } from "@brotasites/engine";
 import { maskJobError } from "@brotasites/schema/job-error";
-import type { Family, FormDraft, SiteConfig } from "@brotasites/schema/v1.2";
+import {
+  type Family,
+  type FormDraft,
+  reclassifyLegacyCategory,
+  type SiteConfig,
+} from "@brotasites/schema/v1.2";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AssetRecord,
@@ -245,7 +250,8 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
         subdomain: (site.subdomain as string | null) ?? null,
         approvedDirection: (site.approved_direction as string | null) ?? null,
         previewToken: (site.preview_token as string | null) ?? null,
-        draft: config?.draft ?? {},
+        // E56: a draft with the former "outro" is reclassified on read.
+        draft: reclassifyLegacyCategory(config?.draft ?? {}),
         config: config?.config ?? null,
       };
     },
