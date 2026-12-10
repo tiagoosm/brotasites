@@ -76,6 +76,7 @@ export const adminSections: AdminSection[] = [
     pages: [
       { href: "/admin/sistema", label: "Saúde" },
       { href: "/admin/catalogo", label: "Catálogo" },
+      { href: "/admin/categorias", label: "Categorias pedidas" },
     ],
   },
 ];

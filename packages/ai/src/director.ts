@@ -14,10 +14,24 @@ import {
   NO_WEIGHTS,
   type UniquenessRegistry,
 } from "@brotasites/engine";
-import { type Family, type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
+import {
+  blockedTopic,
+  type Family,
+  type SiteConfig,
+  siteConfigSchema,
+} from "@brotasites/schema/v1.2";
 import type { z } from "zod";
 import { outputSchema } from "./anthropic.js";
 import { type AiCache, cacheKey, MemoryCache } from "./cache.js";
+import {
+  CATEGORY_REFERENCE,
+  type Classification,
+  type ClassifyAnswer,
+  classifyAnswerSchema,
+  classifyPrompt,
+  classifySystem,
+  resolveClassification,
+} from "./classify.js";
 import { catalogMenu, choicesOf, compositionSchema } from "./composition.js";
 import {
   applyCopy,
@@ -238,6 +252,52 @@ export class AiDirector implements EngineProvider {
       if (error instanceof LimitReached) return error.message;
       throw error;
     }
+  }
+
+  /**
+   * E56, "Não achei o meu": the client's words as a category, family and risk. Never throws and
+   * never blocks the form: blocked text stops before the model, and a refused, failed or invented
+   * answer falls back to the search (classify.ts holds the rules).
+   */
+  async classifyCategory(request: { text: string } & Caller): Promise<Classification> {
+    const { text } = request;
+    const caller = { siteId: request.siteId, accountId: request.accountId };
+    if (blockedTopic(text)) return resolveClassification(text, undefined);
+    let answer: ClassifyAnswer | undefined;
+    try {
+      if ((await this.admitted("classify", caller)) === undefined) {
+        for (let attempt = 1; attempt <= ATTEMPTS && !answer; attempt++) {
+          const result = await this.ask(
+            "classify",
+            { task: "classify", caller },
+            classifyAnswerSchema,
+            classifySystem,
+            classifyPrompt(delimit({ description: text })),
+            { task: "classify", text },
+            300,
+            CATEGORY_REFERENCE,
+          );
+          answer = result.value;
+          if (!answer) {
+            this.emit({
+              type: "rejected",
+              task: "classify",
+              siteId: caller.siteId,
+              attempt,
+              problems: result.problems,
+            });
+          }
+        }
+      }
+    } catch (error) {
+      this.emit({
+        type: "fallback",
+        task: "classify",
+        siteId: caller.siteId,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return resolveClassification(text, answer);
   }
 
   async generateDirections(request: AiDirectionsRequest): Promise<AiDirectionsResponse> {

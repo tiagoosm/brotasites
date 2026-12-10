@@ -2,6 +2,7 @@
 // family playbooks, fact and style checks, limits and budget, cache, and a simulated mode.
 export * from "./anthropic.js";
 export * from "./cache.js";
+export * from "./classify.js";
 export * from "./composition.js";
 export * from "./config.js";
 export * from "./copy.js";

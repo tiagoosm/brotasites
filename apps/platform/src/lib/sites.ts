@@ -1,4 +1,8 @@
-import type { FormDraft, RedoFeedback } from "@brotasites/schema/v1.2";
+import {
+  type FormDraft,
+  type RedoFeedback,
+  reclassifyLegacyCategory,
+} from "@brotasites/schema/v1.2";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isPlanId, type PlanId, pricing } from "@/config/pricing";
 import type { JobState } from "@/lib/stuck-job";
@@ -99,7 +103,12 @@ export async function loadSite(
       | null;
   };
   const config = Array.isArray(site_configs) ? site_configs[0] : site_configs;
-  return { ...site, draft: config?.draft ?? {}, completed: config?.completed ?? [] };
+  // E56: a draft with the former "outro" is reclassified on read.
+  return {
+    ...site,
+    draft: reclassifyLegacyCategory(config?.draft ?? {}),
+    completed: config?.completed ?? [],
+  };
 }
 
 /** Why a new site could not start: the account already has one in progress (E24). */

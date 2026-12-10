@@ -57,6 +57,12 @@ export const limits = {
    * ceiling per site is AI_MAX_COST_PER_SITE_USD in the jobs (default 2).
    */
   ai: { alertAveragePerSiteUsd: 1.2 },
+  /**
+   * E56, "Não achei o meu": classification requests per account a day, and how long the form
+   * waits for the AI before the search answers instead.
+   */
+  categoryRequestsPerDay: 10,
+  categoryClassifyWaitSeconds: 20,
 } as const;
 
 export const extraRoundWaitSeconds = limits.extraRoundWaitMinutes * 60;

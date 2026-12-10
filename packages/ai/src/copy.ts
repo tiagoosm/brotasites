@@ -138,7 +138,10 @@ export function copyInputFrom(config: SiteConfig) {
     business: {
       name: business.name,
       tagline: business.tagline,
-      category: categoryInfo(business.category)?.label ?? business.category,
+      // E56: the client's own name for the trade wins over the catalog label.
+      category:
+        business.categoryLabel ?? categoryInfo(business.category)?.label ?? business.category,
+      vocabulary: categoryInfo(business.category)?.vocabulary,
       family: familyInfo[business.family].label,
       description: business.description,
       foundedYear: business.foundedYear,

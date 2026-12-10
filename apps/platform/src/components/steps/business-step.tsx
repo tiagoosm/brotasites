@@ -23,13 +23,14 @@ import { LockedNote, StepForm } from "./step-form";
 type Business = NonNullable<FormDraft["business"]>;
 
 export function BusinessStep() {
-  const { draft, updateDraft, identityLocked } = useForm12();
+  const { siteId, draft, updateDraft, identityLocked } = useForm12();
   const business = draft.business ?? {};
   const set = (patch: Partial<Business>) =>
     updateDraft((d) => ({ ...d, business: { ...d.business, ...patch } }));
   const blocked = blockedTopic(
     business.name,
     business.description,
+    business.categoryLabel,
     ...Object.values(business.story ?? {}),
   );
   const notOpen = categoryNotOpen(business.category);
@@ -83,7 +84,12 @@ export function BusinessStep() {
           placeholder="Ex.: Padaria do Zé"
           onChange={(name) => set({ name })}
         />
-        <CategorySearch value={business.category} onChange={(category) => set({ category })} />
+        <CategorySearch
+          siteId={siteId}
+          value={business.category}
+          label={business.categoryLabel}
+          onChange={(category, categoryLabel) => set({ category, categoryLabel })}
+        />
         {notOpen && (
           <p role="status" className="text-sm font-semibold text-destructive">
             {notOpen}

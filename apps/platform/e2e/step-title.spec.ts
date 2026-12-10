@@ -28,7 +28,7 @@ for (const width of [375, 360]) {
 
     await page.getByLabel("Nome do negócio").fill("Padaria do Zé");
     await page.getByLabel("Tipo de negócio").fill("padar");
-    await page.getByText("Padaria", { exact: true }).click();
+    await page.locator("label", { has: page.getByText("Padaria", { exact: true }) }).click();
     await page.getByLabel("Cidade", { exact: true }).fill("Santa Rita do Sapucaí");
     await page.getByLabel("Estado").selectOption("MG");
     // Fill the long fields below the fold, so the page is scrolled when moving on.

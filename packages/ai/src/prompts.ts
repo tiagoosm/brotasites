@@ -5,7 +5,7 @@ import { DATA_TAG } from "./data.js";
 // instructions are in English; the copy they ask for is in Brazilian Portuguese.
 
 export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-12-10.1";
-export const COPY_PROMPT_VERSION = "copy-2026-11-13.1";
+export const COPY_PROMPT_VERSION = "copy-2026-12-10.1";
 // Short: "copy-…+editor-…" must fit ai.promptVersion (40 characters).
 export const COPY_EDITOR_PROMPT_VERSION = "editor-2026-11-13.1";
 
@@ -46,6 +46,7 @@ Hard rules (an answer that breaks any of them is thrown away):
 - Respect the length limits of the schema. Short beats long.
 - The hero must mention at least one concrete fact of this business: its name, its city or neighborhood, a product or service by name, the year it opened or its hours.
 - Never use the banned phrases of the playbook.
+- "vocabulary" lists words of this trade: use them where they fit naturally. They are not facts about this business: never turn one into a claim, a product or a service it did not list.
 - When the data is thin (the prompt says so), write less: short sentences, lean sections. Never fill the space with generic claims or invented details.
 - Answer only with the JSON object the schema describes.
 

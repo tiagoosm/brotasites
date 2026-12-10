@@ -27,6 +27,7 @@ describe("admin navigation", () => {
     expect(sectionOf("/admin/visao-geral")?.id).toBe("funil");
     expect(sectionOf("/admin/dominios")?.id).toBe("dominios");
     expect(sectionOf("/admin/catalogo")?.id).toBe("sistema");
+    expect(sectionOf("/admin/categorias")?.id).toBe("sistema");
     expect(sectionOf("/admin/sistema")?.id).toBe("sistema");
   });
 
