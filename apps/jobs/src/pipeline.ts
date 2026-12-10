@@ -16,7 +16,7 @@ import {
   reviewSite,
   waitsForPerson,
 } from "@brotasites/reviewer";
-import { maskJobError } from "@brotasites/schema/job-error";
+import { maskJobError, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import {
   familyOf,
   formToSiteConfig,
@@ -84,8 +84,7 @@ const ATTENTION_MESSAGE =
  * E56 PR 3: the cascade's incident (all three steps failed). The client reads that the site is
  * being finished; the team sees it in "Hoje" and in the alert email.
  */
-export const INCIDENT_MESSAGE =
-  "Estamos finalizando o seu site. Nossa equipe já está cuidando disso e avisa por aqui quando estiver pronto.";
+export const INCIDENT_MESSAGE = REVIEW_INCIDENT_MESSAGE;
 
 export class JobError extends Error {}
 
