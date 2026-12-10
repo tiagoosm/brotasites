@@ -287,7 +287,8 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         const result = await deps.agent.review(input);
         if (result.call) {
           await deps.ai.logCall({
-            task: "review",
+            // E56: the only review today is the final critic's.
+            task: "critic_final",
             model: result.call.model,
             usage: result.call.usage,
             costUsd: result.costUsd,

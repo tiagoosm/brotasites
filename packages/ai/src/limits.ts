@@ -1,4 +1,4 @@
-import type { AiTask } from "./model.js";
+import type { AiTask, ModelTask } from "./model.js";
 import type { Usage } from "./prices.js";
 
 // Spending guards (docs/ai-and-reviewer.md, AI security): AI rounds per site and per account
@@ -15,6 +15,8 @@ export interface LimitsConfig {
   dailyBudgetUsd: number;
   /** Share of the budget that triggers the alert (0.8 = at 80%). */
   alertRatio: number;
+  /** E56: the total AI cost of one site, all time (USD). At it the engine works alone. */
+  maxCostPerSiteUsd: number;
 }
 
 export const defaultLimits: LimitsConfig = {
@@ -22,10 +24,15 @@ export const defaultLimits: LimitsConfig = {
   roundsPerAccountPerDay: 40,
   dailyBudgetUsd: 20,
   alertRatio: 0.8,
+  maxCostPerSiteUsd: 2,
 };
 
-/** What each model call is for, in the cost log (E24): "rewrite" is copy redone with notes. */
-export type MeteredTask = "directions" | "copy" | "review" | "rewrite";
+/**
+ * What each model call is for, in the cost log. E56: the model tasks; "review" and "rewrite"
+ * only on rows written before it (copy redone with notes is now "repair", the reviewer agent
+ * "critic_final").
+ */
+export type MeteredTask = ModelTask | "review" | "rewrite";
 
 /** One model call, as the cost log keeps it: no prompt and no answer. */
 export interface ModelCall {
@@ -48,6 +55,8 @@ export interface UsageStore {
   claimAlert(day: string): Promise<boolean>;
   /** Keeps one model call in the cost log (Supabase: ai_calls). Optional: memory stores skip it. */
   logCall?(call: ModelCall): Promise<void>;
+  /** E56: the site's total AI cost so far (the cost log). Without it the ceiling is not checked. */
+  siteSpend?(siteId: string): Promise<number>;
 }
 
 export class MemoryUsageStore implements UsageStore {
@@ -59,6 +68,12 @@ export class MemoryUsageStore implements UsageStore {
 
   async logCall(call: ModelCall): Promise<void> {
     this.calls.push(call);
+  }
+
+  async siteSpend(siteId: string): Promise<number> {
+    return this.calls
+      .filter((call) => call.siteId === siteId)
+      .reduce((sum, call) => sum + call.costUsd, 0);
   }
 
   async countRound(key: string): Promise<number> {
@@ -124,6 +139,17 @@ export class SpendingGuard {
     const { day, site, account } = this.keys(task, caller);
     if ((await this.store.spend(day)) >= this.limits.dailyBudgetUsd) {
       throw new LimitReached("O orçamento diário de IA acabou; o motor trabalhou sozinho.");
+    }
+    // The ceiling never stops the AI by itself failing: an unreadable total is reported and
+    // the call goes on (the daily budget still holds).
+    let siteSpend: number | undefined;
+    try {
+      siteSpend = await this.store.siteSpend?.(caller.siteId);
+    } catch (error) {
+      this.onLogError(error);
+    }
+    if (siteSpend !== undefined && siteSpend >= this.limits.maxCostPerSiteUsd) {
+      throw new LimitReached("Este site chegou ao teto de custo de IA; o motor seguiu sozinho.");
     }
     if ((await this.store.rounds(site)) >= this.limits.roundsPerSitePerDay) {
       throw new LimitReached("Este site chegou ao limite de rodadas de IA de hoje.");

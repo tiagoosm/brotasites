@@ -6,6 +6,21 @@ import type { Usage } from "./prices.js";
 
 export type AiTask = "art-director" | "copy" | "reviewer";
 
+/** E56: the tasks that each have their own model (AI_MODEL_<TASK>, else AI_MODEL_ID). */
+export const MODEL_TASKS = [
+  "brief",
+  "directions",
+  "copy",
+  "assets",
+  "classify",
+  "critic_first",
+  "critic_final",
+  "compliance",
+  "repair",
+] as const;
+
+export type ModelTask = (typeof MODEL_TASKS)[number];
+
 /** A PNG or JPEG the model looks at (the reviewer's screenshots). */
 export interface ModelImage {
   mediaType: "image/png" | "image/jpeg";
@@ -17,6 +32,11 @@ export interface ModelRequest {
   task: AiTask;
   /** Instructions (English). Stable per prompt version, so the API can cache it. */
   system: string;
+  /**
+   * E56: fixed reference text (the catalog; later the block catalog), sent after `system` as a
+   * second cached block. Must not hold client data: it is shared between sites.
+   */
+  reference?: string;
   /** The user turn: the task and the delimited client data. */
   prompt: string;
   /** Images sent before the prompt, in order. */
@@ -40,6 +60,8 @@ export class ModelError extends Error {
   constructor(
     message: string,
     readonly retryable: boolean,
+    /** E56: an answer the API billed but that is not usable (cut off, refused). */
+    readonly billed?: { model: string; usage: Usage },
   ) {
     super(message);
   }

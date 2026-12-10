@@ -2,7 +2,7 @@
 
 ## Providers
 
-Interfaces `EngineProvider` (deterministic) and `AiProvider`. The system runs on the engine alone if the AI fails. A "simulated" mode for tests and development makes no API calls. The model comes from an environment variable (`AI_MODEL_ID`); do not pin model names without checking the official documentation.
+Interfaces `EngineProvider` (deterministic) and `AiProvider`. The system runs on the engine alone if the AI fails. A "simulated" mode for tests and development makes no API calls. The model comes from an environment variable (`AI_MODEL_ID`), and since E56 each task can have its own (`AI_MODEL_<TASK>`, falling back to `AI_MODEL_ID`); do not pin model names without checking the official documentation.
 
 ## Art director (composition)
 
@@ -14,11 +14,11 @@ A playbook per family in `packages/ai/playbooks/{family}.md`, versioned: vocabul
 
 ## AI security
 
-Client text goes in as delimited data, never as an instruction. The AI has no tools and no secrets. Its output is only validated JSON. A corpus of prompt injection tests (hidden instructions in the name, description, services, FAQ). Limit of rounds per site and per day (default 20), per account, a global budget with an alert, and the cost of each round measured.
+Client text goes in as delimited data, never as an instruction. The AI has no tools and no secrets. Its output is only validated JSON. A corpus of prompt injection tests (hidden instructions in the name, description, services, FAQ). Limit of rounds per site and per day (default 20), per account, a global budget with an alert, a ceiling on the total AI cost of one site (E56, default US$ 2), and the cost of each round measured.
 
 ## Evaluations
 
-A fixed set of 30 fictional businesses. Metrics: JSON validity, no invented facts, no banned phrases, diversity across directions, distance between sites. When a playbook or a prompt changes, CI shows the effect on the 30 cases.
+A fixed set of 30 fictional businesses. Metrics: JSON validity, no invented facts, no banned phrases, diversity across directions, distance between sites. When a playbook or a prompt changes, CI shows the effect on the 30 cases. Since E56 a capped evaluator measures real models side by side on the text tasks, and a visual contact sheet records how the directions look (`docs/ai-evals/`).
 
 ## Implementation (E8)
 
@@ -36,6 +36,16 @@ In `packages/ai`. The rest of this document is the specification; this section s
 - **Cache** (`cache.ts`). Keyed by the hash of task, model, prompt version, playbook version and input. A cached composition is checked again against the current neighbors.
 - **Prompts** (`prompts.ts`): versioned (`ART_DIRECTOR_PROMPT_VERSION`, `COPY_PROMPT_VERSION`); change the version with the wording.
 - **Evaluations** (`src/evals`). The 30 businesses (`businesses.ts`), the injection corpus (`injection.ts`) and `evaluate`, which reports JSON validity, answers with invented facts, banned phrases or a generic hero, how many results came from the AI, diversity across directions, distance between sites of the same family, and cost. CI runs it in simulated mode and prints the summary (`test/evals.test.ts`); `pnpm --filter @brotasites/ai eval` runs it with the model in the environment.
+
+## Implementation (E56): measurement and a model per task
+
+- **Model per task** (`config.ts`, `model.ts`). Tasks: `brief`, `directions`, `copy`, `assets`, `classify`, `critic_first`, `critic_final`, `compliance`, `repair` (`MODEL_TASKS`). `modelsFromEnv` reads `AI_MODEL_<TASK>` for each, else `AI_MODEL_ID`, and builds one client per distinct id. Today the writer and the editor run on `copy`; copy redone with notes (the reviewer's or the team's) on `repair`; the reviewer agent on `critic_final`. The others are reserved for E56 PRs 3 and 7. Without the new variables nothing changes.
+- **Cost log.** `ai_calls.task` accepts the 9 tasks plus `review` and `rewrite` (rows written before E56). The reviewer's calls are logged as `critic_final`, copy with notes as `repair`.
+- **Ceiling per site** (`limits.ts`). `AI_MAX_COST_PER_SITE_USD` (default 2): before a director call the guard reads the site's total in `ai_calls` (`ai_site_spend`, service role only); at the ceiling the engine works alone, with the reason "teto de custo de IA". The reviewer is never blocked, but its cost counts (so a site can pass the ceiling by one review). If the total cannot be read, the call goes on and a warning is logged: the ceiling never causes an outage.
+- **Prompt caching** (`anthropic.ts`). The system prompt is two cached blocks: the instructions, then a fixed reference (the art director's catalog for the site's family and photo state, never client data). The client data stays in the message. The panel shows the saving from `cache_read_tokens`.
+- **Evaluator** (`src/evals/models.ts`, task `ai-eval` in `apps/jobs`). The same businesses through each model on directions, copy and repair; valid JSON, invented facts, banned phrases, generic heroes and cost per model and task. Hard cap US$ 15 per run (`BudgetedModelClient` refuses any call whose worst case, the whole prompt at the cache-write price plus every output token allowed, could pass it, and counts billed errors such as cut-off answers; the run stops between businesses while there is room for a whole one, US$ 3 by default). A task moves to a cheaper model only on a tie: valid JSON within 2 points and no more problems of each kind. Manual only, where the Anthropic key already lives (Trigger.dev); the report goes to `ai_eval_runs` and is copied to `docs/ai-evals/`.
+- **Visual baseline** (`apps/jobs/src/contact-sheet`). Every evaluation business, 4 states (good photo, weak photo, no photo, long text) × 3 directions, desktop and phone, full page cut at 3000 px, simulated mode. `pnpm --filter @brotasites/jobs contact-sheet --out docs/ai-evals/baseline-YYYY-MM-DD`.
+- **Panel** (Custos). Cost per task and model with calls, cost per call and cache saving; the month projected from the last 7 days; a warning when the average per site passes US$ 1.20 (`limits.ai.alertAveragePerSiteUsd`).
 
 ## Reviewer
 

@@ -118,6 +118,27 @@ describe("AnthropicModelClient", () => {
   });
 });
 
+describe("cached fixed parts (E56)", () => {
+  it("sends the reference as a second cached system block", async () => {
+    const { fetch, calls } = fakeFetch(message());
+    const client = new AnthropicModelClient({
+      modelId: "claude-opus-5-5",
+      apiKey: "test-key",
+      fetch,
+      maxRetries: 0,
+    });
+    await client.complete({ ...request, reference: "<catalog>[]</catalog>" });
+    expect(calls[0]?.body.system).toEqual([
+      { type: "text", text: "instructions", cache_control: { type: "ephemeral" } },
+      { type: "text", text: "<catalog>[]</catalog>", cache_control: { type: "ephemeral" } },
+    ]);
+    await client.complete(request);
+    expect(calls[1]?.body.system).toEqual([
+      { type: "text", text: "instructions", cache_control: { type: "ephemeral" } },
+    ]);
+  });
+});
+
 describe("modelFromEnv", () => {
   it("is simulated unless live mode is asked for with a model id and a key", () => {
     expect(modelFromEnv({})).toBeInstanceOf(SimulatedModelClient);

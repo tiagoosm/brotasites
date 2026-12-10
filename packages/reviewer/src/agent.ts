@@ -9,7 +9,7 @@ import {
   delimit,
   type ModelClient,
   ModelError,
-  modelFromEnv,
+  modelsFromEnv,
   normalize,
   outputSchema,
   playbookFor,
@@ -213,6 +213,10 @@ export function pageText(html: string): string {
 export class ModelReviewerAgent implements ReviewerAgent {
   constructor(private readonly model: ModelClient) {}
 
+  get modelId(): string {
+    return this.model.modelId;
+  }
+
   async review({ config, form, html, screenshots }: AgentInput): Promise<AgentResult> {
     const schema = outputSchema(agentAnswerSchema);
     const prompt = `Review this site. Business: ${config.business.category} (${config.business.family}). Screenshots above, in this order: ${screenshots.map((shot) => `${shot.width} px`).join(", ")}.
@@ -287,8 +291,11 @@ ${delimit({
   }
 }
 
-/** The agent from the environment: the same AI_MODE, AI_MODEL_ID and key as the AI layer. */
+/**
+ * The agent from the environment: the same AI_MODE and key as the AI layer, on the final
+ * critic's model (E56: AI_MODEL_CRITIC_FINAL, else AI_MODEL_ID).
+ */
 export function reviewerAgentFromEnv(env: Record<string, string | undefined>): ReviewerAgent {
   if ((env.AI_MODE || "simulated") === "simulated") return new SimulatedReviewerAgent();
-  return new ModelReviewerAgent(modelFromEnv(env));
+  return new ModelReviewerAgent(modelsFromEnv(env).critic_final);
 }

@@ -150,6 +150,16 @@ begin
     raise exception 'FAIL: per site %', result -> 'perSite';
   end if;
   if (result ->> 'removedUsd')::numeric <> 0.20 then raise exception 'FAIL: removed cost'; end if;
+  -- E56: cost per task and model, with the cached tokens, and the last 7 days for the projection.
+  if (result -> 'byTaskModel' -> 0 ->> 'task') is distinct from 'directions'
+     or (result -> 'byTaskModel' -> 0 ->> 'model') is distinct from 'claude-opus-5-5'
+     or (result -> 'byTaskModel' -> 0 ->> 'usd')::numeric is distinct from 1.00
+     or (result -> 'byTaskModel' -> 0 ->> 'calls')::int is distinct from 3
+     or (result -> 'byTaskModel' -> 0 ->> 'cacheReadTokens')::bigint is distinct from 0
+     or coalesce(jsonb_array_length(result -> 'byTaskModel'), 0) <> 2 then
+    raise exception 'FAIL: by task and model %', result -> 'byTaskModel';
+  end if;
+  if (result ->> 'last7Usd')::numeric is distinct from 1.70 then raise exception 'FAIL: last 7 days %', result ->> 'last7Usd'; end if;
   if (result -> 'jobs' -> 0 ->> 'averageSeconds')::numeric <> 50.0 or (result -> 'jobs' -> 0 ->> 'runs')::int <> 2 then
     raise exception 'FAIL: job times %', result -> 'jobs';
   end if;

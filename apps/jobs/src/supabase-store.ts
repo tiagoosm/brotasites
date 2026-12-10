@@ -110,6 +110,10 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
     async claimAlert(day) {
       return check(await db.rpc("ai_claim_alert", { p_day: day }), "AI alert") === true;
     },
+    // E56: the site's total AI cost, for the per-site ceiling.
+    async siteSpend(siteId) {
+      return Number(check(await db.rpc("ai_site_spend", { p_site: siteId }), "AI site spend") ?? 0);
+    },
     // The cost log (E24): tokens and cost, never the prompt or the answer.
     async logCall(call) {
       check(

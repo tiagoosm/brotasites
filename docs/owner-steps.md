@@ -241,6 +241,15 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 4. **Email warning (future):** the deletion warning is in-site only, because this round sends no notification emails. When an email provider is chosen, a warning email 7 days before is the natural next step.
 5. **Daily AI budget:** the panel reads `AI_DAILY_BUDGET_USD` (default US$ 20) and `AI_BUDGET_ALERT_RATIO` (default 0.8). Set them in Vercel and in the jobs' environment if you want other values.
 
+## AI measurement and a model per task (E56)
+
+1. **Migration** `20261217000000_ai_measurement.sql`: applied by Claude Code right after the merge, before you approve the jobs deploy. If the jobs run first, the per-site ceiling is simply skipped (it logs a warning) until the migration is in.
+   Merging turns the per-site ceiling on (US$ 2 by default); the models per task change nothing until you set their variables.
+2. **Run the evaluator once** (costs real money, at most US$ 15): in the Trigger.dev dashboard, open the task `ai-eval`, "Test", and run it with the payload `{}` (the three current models, every business, cap US$ 15). For a cheaper trial use `{"businesses": 3, "capUsd": 3}`. It takes about 30 to 60 minutes. Nothing runs on its own: the task has no schedule.
+3. **Read the result:** tell Claude Code it finished; it reads the report from `ai_eval_runs` and commits it to `docs/ai-evals/`, with the recommendation per task.
+4. **Set the models** in the jobs' environment (Trigger.dev, production) as the report recommends, for example `AI_MODEL_DIRECTIONS`, `AI_MODEL_COPY`, `AI_MODEL_REPAIR`, `AI_MODEL_CRITIC_FINAL`. Unset variables keep using `AI_MODEL_ID`, so you can set one at a time. Redeploy the jobs after changing them.
+5. **Ceiling per site:** `AI_MAX_COST_PER_SITE_USD` (default 2) in the jobs' environment, if you want another value. The Custos panel warns when the average per site passes US$ 1.20.
+
 ## Decisions to review
 
 Since 2026-10-27 the owner does not approve each task. Choices the plan reserved for the owner are taken with the recommended option and listed here; any of them can be reversed.

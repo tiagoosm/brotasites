@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@brotasites/ai": "workspace:*",
     "@brotasites/schema": "workspace:*",
     "@hookform/resolvers": "5.9.2",
     "@supabase/ssr": "0.12.7",
