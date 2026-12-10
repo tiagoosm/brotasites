@@ -17,6 +17,10 @@
       "types": "./dist/evals/models.d.ts",
       "default": "./dist/evals/models.js"
     },
+    "./evals/variety": {
+      "types": "./dist/evals/variety.d.ts",
+      "default": "./dist/evals/variety.js"
+    },
     "./classify": {
       "types": "./dist/classify.d.ts",
       "default": "./dist/classify.js"

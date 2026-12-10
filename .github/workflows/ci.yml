@@ -73,6 +73,46 @@ jobs:
           path: apps/platform/test-results
           retention-days: 7
 
+  # E56 PR 7: every evaluation business and niche through the directions job in simulated mode
+  # (no API call), each direction built, measured in the browser and scored by the simulated
+  # critic, against docs/ai-evals/taste-baseline.json. A drop in taste or variety fails the run;
+  # an intended change updates the baseline with --update in the same pull request.
+  taste:
+    name: Taste regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable pnpm
+        run: corepack enable pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm turbo run build --filter=@brotasites/jobs...
+
+      - name: Install Playwright browser
+        run: |
+          timeout 180 pnpm --filter @brotasites/templates exec playwright install --with-deps chromium \
+            || pnpm --filter @brotasites/templates exec playwright install chromium
+
+      - name: Taste regression
+        run: pnpm --filter @brotasites/jobs taste-regression --out "$GITHUB_WORKSPACE/taste-report"
+
+      - name: Upload the taste report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taste-report
+          path: taste-report
+          retention-days: 14
+
   security:
     name: Dependency audit and secret scan
     runs-on: ubuntu-latest
