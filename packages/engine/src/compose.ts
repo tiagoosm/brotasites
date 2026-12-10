@@ -13,6 +13,10 @@ import {
   contrastIssues,
   familyInfo,
   type Identity,
+  type Layouts,
+  layoutSchema,
+  type Piece,
+  pieceSchema,
   type SectionId,
   type Tuning,
 } from "@brotasites/schema/v1.2";
@@ -67,6 +71,10 @@ export interface DirectionChoice {
   /** E56 PR 6a: drawn from the seed when the composition leaves them out. */
   harmony?: Harmony;
   tuning?: Tuning;
+  /** E56 PR 6b: block arrangements per section, only for sections on the page. */
+  layouts?: Layouts;
+  /** E56 PR 6b: a generated piece drawn in place of the set's first ornament. */
+  ornamentPiece?: Piece;
 }
 
 export class CompositionRejected extends EngineError {
@@ -132,6 +140,24 @@ function checkChoice(
   }
   if (choice.tuning && !inTuningRange(personality, choice.tuning)) {
     reasons.push(`${where}: tuning out of range for ${personality}`);
+  }
+  if (choice.layouts) {
+    for (const section of Object.keys(choice.layouts)) {
+      if (!sections.includes(section as SectionId)) {
+        reasons.push(`${where}: layout for ${section}, which is not on the page`);
+      }
+    }
+    const parsed = layoutSchema.safeParse(choice.layouts);
+    if (!parsed.success) {
+      reasons.push(
+        ...parsed.error.issues.map(
+          (issue) => `${where}: layout ${issue.path.join(".")} ${issue.message}`,
+        ),
+      );
+    }
+  }
+  if (choice.ornamentPiece && !pieceSchema.safeParse(choice.ornamentPiece).success) {
+    reasons.push(`${where}: the generated piece is not valid`);
   }
   const fixed: readonly SectionId[] = ["hero", "cta-final", "contato"];
   if (choice.tuning?.sectionOrder?.some((id) => fixed.includes(id))) {
@@ -234,6 +260,10 @@ export function composeDirections(
       rhythm: choice.rhythm,
       motionPreset: "default",
       tuning: choice.tuning ?? style.tuning,
+      ...(choice.layouts && Object.keys(choice.layouts).length > 0
+        ? { layouts: structuredClone(choice.layouts) }
+        : {}),
+      ...(choice.ornamentPiece ? { ornamentPiece: structuredClone(choice.ornamentPiece) } : {}),
     };
     if (contrastIssues(identity.palette).length > 0) {
       throw new CompositionRejected([`${id}: palette below AA`]);
@@ -296,5 +326,7 @@ export function choiceOf(direction: Direction): DirectionChoice {
     markStyle: identity.markStyle === "logo" ? undefined : identity.markStyle,
     ...(identity.tuning ? { tuning: identity.tuning } : {}),
     ...(direction.harmony ? { harmony: direction.harmony } : {}),
+    ...(identity.layouts ? { layouts: identity.layouts } : {}),
+    ...(identity.ornamentPiece ? { ornamentPiece: identity.ornamentPiece } : {}),
   };
 }
