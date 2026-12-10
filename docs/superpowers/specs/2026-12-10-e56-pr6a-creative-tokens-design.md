@@ -74,7 +74,7 @@ rule.
      background;
    - when the check fails, moves the accent's lightness away from the primary, step by step,
      keeping 3:1 against the background;
-   - when nothing passes, falls back to the monochromatic accent.
+   - when nothing passes, uses the text color as the accent (it always stands apart from the primary).
 
    Every palette that leaves `generatePalette` passes this check, and a test runs it over
    thousands of seeds.

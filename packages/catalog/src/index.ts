@@ -4,6 +4,7 @@
 export * from "./backgrounds.js";
 export * from "./catalog.js";
 export * from "./css.js";
+export * from "./cvd.js";
 export * from "./dividers.js";
 export * from "./fonts.js";
 export * from "./grammar.js";

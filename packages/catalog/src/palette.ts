@@ -1,5 +1,6 @@
 import { contrastRatio } from "@brotasites/schema";
 import type { Palette } from "@brotasites/schema/v1.2";
+import { cvdIssues } from "./cvd.js";
 import { ensureContrast, hexToOklch, type Oklch, oklchToHex } from "./oklch.js";
 import type { Personality } from "./personality.js";
 import type { Random } from "./random.js";
@@ -12,6 +13,57 @@ import type { Random } from "./random.js";
 // - primary and accent against the background: 3:1 (buttons and ornaments, WCAG 1.4.11).
 
 export type PaletteMode = "light" | "dark";
+
+/**
+ * E56 PR 6a: how the accent's hue relates to the primary's. Recipes whose accent has a fixed hue
+ * (a gold, a charcoal) keep it whatever the harmony: the hue is the personality's signature.
+ */
+export const harmonies = [
+  "analoga",
+  "complementar",
+  "triade",
+  "dividida",
+  "monocromatica",
+] as const;
+export type Harmony = (typeof harmonies)[number];
+
+const harmonyShift: Record<Harmony, number> = {
+  analoga: 30,
+  complementar: 180,
+  triade: 120,
+  dividida: 150,
+  monocromatica: 0,
+};
+
+/** How often each personality uses each harmony (engine draws; the art director sees them). */
+export const harmonyWeights: Record<Personality, readonly (readonly [Harmony, number])[]> = {
+  acolhedor: [
+    ["analoga", 3],
+    ["dividida", 1],
+    ["monocromatica", 1],
+  ],
+  elegante: [
+    ["monocromatica", 3],
+    ["analoga", 2],
+    ["complementar", 1],
+  ],
+  moderno: [
+    ["complementar", 2],
+    ["dividida", 2],
+    ["triade", 1],
+    ["analoga", 1],
+  ],
+  robusto: [
+    ["monocromatica", 2],
+    ["analoga", 2],
+    ["complementar", 1],
+  ],
+  ousado: [
+    ["triade", 2],
+    ["complementar", 2],
+    ["dividida", 2],
+  ],
+};
 
 type Tone = { l: number; c: number; hueShift?: number; fixedHue?: number };
 
@@ -156,6 +208,8 @@ export interface PaletteOptions {
   hueShift?: number;
   /** Keep the first brand color exactly as the primary ("Fiel à marca"). */
   keepBrandColor?: boolean;
+  /** E56 PR 6a: the accent's relation to the primary; the recipe's own shift when omitted. */
+  harmony?: Harmony;
 }
 
 const wrap = (hue: number) => ((hue % 360) + 360) % 360;
@@ -213,12 +267,42 @@ export function generatePalette(options: PaletteOptions): Palette {
     textMuted: tone(recipe.textMuted, hue),
     primary: tone(recipe.primary, hue),
     onPrimary: "#FFFFFF",
-    accent: tone(recipe.accent, hue),
+    accent: tone(accentTone(recipe.accent, options.harmony), hue),
   };
   if (brand && options.keepBrandColor && !options.hueShift) {
     palette.primary = brand.toUpperCase();
     const second = options.brandColors?.[1];
     if (second) palette.accent = second.toUpperCase();
   }
-  return enforceContrast(palette);
+  return fixCvd(enforceContrast(palette));
+}
+
+function accentTone(spec: Tone, harmony: Harmony | undefined): Tone {
+  if (!harmony || spec.fixedHue !== undefined) return spec;
+  return { ...spec, hueShift: harmonyShift[harmony] };
+}
+
+/**
+ * E56 PR 6a: moves the accent's lightness away from the primary until a color-blind visitor
+ * tells them apart, keeping 3:1 on the background; then a same-hue accent; then the text color,
+ * which always stands apart from the primary.
+ */
+export function fixCvd(palette: Palette): Palette {
+  if (cvdIssues(palette).length === 0) return palette;
+  const accent = hexToOklch(palette.accent);
+  const primaryL = hexToOklch(palette.primary).l;
+  const directions = accent.l >= primaryL ? [1, -1] : [-1, 1];
+  for (const direction of directions) {
+    for (let step = 1; step <= 12; step++) {
+      const l = accent.l + direction * step * 0.04;
+      if (l <= 0.02 || l >= 0.99) break;
+      const candidate = {
+        ...palette,
+        accent: ensureContrast(oklchToHex({ ...accent, l }), palette.background, 3),
+      };
+      if (cvdIssues(candidate).length === 0) return candidate;
+    }
+  }
+  const text = { ...palette, accent: palette.text };
+  return text;
 }
