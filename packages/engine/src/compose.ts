@@ -208,6 +208,7 @@ export function composeDirections(
     const random = createRandom(subSeed);
     const options = optionsFor(id, choice.personality, random, firstMode, forcedMode);
     const style = drawStyle(subSeed, input, choice.personality);
+    const harmony = choice.harmony ?? style.harmony;
     const marks = grammar[choice.personality].marks;
     const identity: Omit<Identity, "fingerprint"> = {
       personality: choice.personality,
@@ -221,7 +222,7 @@ export function composeDirections(
         brandColors: input.brandColors,
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
-        harmony: choice.harmony ?? style.harmony,
+        harmony,
       }),
       shape: choice.shape,
       ornamentSet: choice.ornamentSet,
@@ -245,6 +246,7 @@ export function composeDirections(
       seed: subSeed,
       identity: { ...identity, fingerprint: fingerprintOf(features) },
       features,
+      harmony,
     });
   }
 
@@ -293,5 +295,6 @@ export function choiceOf(direction: Direction): DirectionChoice {
     rhythm: identity.rhythm,
     markStyle: identity.markStyle === "logo" ? undefined : identity.markStyle,
     ...(identity.tuning ? { tuning: identity.tuning } : {}),
+    ...(direction.harmony ? { harmony: direction.harmony } : {}),
   };
 }

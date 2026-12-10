@@ -64,6 +64,8 @@ export interface Direction {
   seed: string;
   identity: Identity;
   features: DesignFeatures;
+  /** E56 PR 6a: the color harmony the palette came from (not stored in the identity). */
+  harmony?: Harmony;
 }
 
 export class EngineError extends Error {}
@@ -350,7 +352,14 @@ export function drawDirections(
       const score =
         Math.min(toDirections / MIN_DIRECTION_DISTANCE, toSites / MIN_SITE_DISTANCE, toEarlier) -
         (isRetired(identity, weights) ? 2 : 0);
-      const direction = { id, label: directionLabels[id], seed: subSeed, identity, features };
+      const direction: Direction = {
+        id,
+        label: directionLabels[id],
+        seed: subSeed,
+        identity,
+        features,
+        harmony: options.harmony,
+      };
       if (!best || score > best.score) best = { direction, score, toEarlier };
       if (score >= 1) break;
     }
