@@ -4,7 +4,7 @@ import type { Usage } from "./prices.js";
 // calls Claude (anthropic.ts); the simulated one answers without any API call (simulated.ts).
 // The model gets no tools and no secrets: only the prompt, the delimited data and the schema.
 
-export type AiTask = "art-director" | "copy" | "reviewer";
+export type AiTask = "art-director" | "copy" | "reviewer" | "classify";
 
 /** E56: the tasks that each have their own model (AI_MODEL_<TASK>, else AI_MODEL_ID). */
 export const MODEL_TASKS = [

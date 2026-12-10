@@ -49,6 +49,11 @@ const STOP_WORDS = new Set([
   "loja",
   "servico",
   "servicos",
+  // Kinds of place, not trades ("studio de crossfit" is crossfit, not a tattoo studio).
+  "studio",
+  "estudio",
+  "espaco",
+  "centro",
 ]);
 
 /** Damerau-Levenshtein distance (adjacent swaps count as one), stopping early past `max`. */

@@ -1,5 +1,6 @@
 import { variants as catalogVariants, type Variant } from "@brotasites/catalog";
 import { choiceOf, drawDirections, type EngineInput } from "@brotasites/engine";
+import { simulatedClassify } from "./classify.js";
 import { compositionOf } from "./composition.js";
 import type { CopyInput } from "./copy.js";
 import { draftCopy } from "./draft.js";
@@ -12,7 +13,8 @@ import { type ModelClient, ModelError, type ModelRequest, type ModelResponse } f
 export type SimulatedPayload =
   | { task: "art-director"; input: EngineInput }
   | { task: "copy"; input: CopyInput }
-  | { task: "copy-editor"; copy: unknown };
+  | { task: "copy-editor"; copy: unknown }
+  | { task: "classify"; text: string };
 
 export class SimulatedModelClient implements ModelClient {
   readonly modelId = "simulated";
@@ -33,6 +35,8 @@ export class SimulatedModelClient implements ModelClient {
     } else if (payload.task === "copy-editor") {
       // The editor returns the draft as it came (E41).
       answer = payload.copy;
+    } else if (payload.task === "classify") {
+      answer = simulatedClassify(payload.text);
     } else {
       // The reviewer has its own simulated agent (packages/reviewer).
       throw new ModelError(`The simulated model does not answer ${request.task}`, false);

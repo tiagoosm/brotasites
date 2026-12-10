@@ -52,4 +52,9 @@ describe("category search (E56)", () => {
     expect(bestCategoryFor("Faço bolos de aniversário por encomenda")?.id).toBe("confeitaria");
     expect(bestCategoryFor("blá blá")).toBeUndefined();
   });
+
+  it("ignores words for the kind of place", () => {
+    expect(bestCategoryFor("Studio de crossfit")?.id).toBe("crossfit");
+    expect(top("studio de pilates")).toBe("pilates-personal");
+  });
 });

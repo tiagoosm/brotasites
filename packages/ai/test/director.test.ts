@@ -13,6 +13,7 @@ import { engineInputOf } from "../src/evals/businesses.js";
 import {
   AiDirector,
   type AiEvent,
+  COPY_PROMPT_VERSION,
   compositionOf,
   copyFromConfig,
   copyInputFrom,
@@ -143,7 +144,7 @@ describe("copy", () => {
     const result = await director(new SimulatedModelClient()).writeCopy(config(), caller);
     expect(result.source).toBe("ai");
     expect(result.config.ai).toMatchObject({
-      promptVersion: "copy-2026-11-13.1",
+      promptVersion: COPY_PROMPT_VERSION,
       playbookVersion: "food@2+common@2",
       modelId: "simulated",
     });
