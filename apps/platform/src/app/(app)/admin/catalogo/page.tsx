@@ -1,6 +1,6 @@
 "use client";
 
-import { families, familyInfo, sectionIds } from "@brotasites/schema/v1.2";
+import { families, familyInfo, type Piece, sectionIds } from "@brotasites/schema/v1.2";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
@@ -27,15 +27,36 @@ interface Catalog {
 
 const stateLabels = { recommended: "Recomendada", retired: "Aposentada" } as const;
 
+/** E56 PR 6b: a piece the art director's "assets" task drew, as /api/admin/catalog/pieces lists it. */
+interface GeneratedPiece {
+  fingerprint: string;
+  motif: string;
+  personality: string;
+  model: string;
+  promptVersion: string;
+  status: "active" | "retired";
+  createdAt: string;
+  /** Null when the stored drawing no longer passes the checks (it is never drawn). */
+  piece: Piece | null;
+}
+
 export default function AdminCatalogPage() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [pieces, setPieces] = useState<GeneratedPiece[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const load = useCallback(
     () =>
-      adminGet<Catalog>("/api/admin/catalog").then(setCatalog, (caught: Error) =>
-        setError(caught.message),
-      ),
+      Promise.all([
+        adminGet<Catalog>("/api/admin/catalog").then(setCatalog, (caught: Error) =>
+          setError(caught.message),
+        ),
+        // The pieces are a section of their own: if they fail, the rest of the catalog still opens.
+        adminGet<{ pieces: GeneratedPiece[] }>("/api/admin/catalog/pieces").then(
+          (body) => setPieces(body.pieces),
+          () => setPieces(null),
+        ),
+      ]),
     [],
   );
   useEffect(() => {
@@ -53,6 +74,21 @@ export default function AdminCatalogPage() {
       await adminPost("/api/admin/catalog/weights", { kind, ref, state });
       await load();
       setMessage("Catálogo atualizado. Vale para as próximas direções.");
+    } catch (caught) {
+      setMessage((caught as Error).message);
+    }
+  }
+
+  async function setPieceStatus(fingerprint: string, status: "active" | "retired") {
+    setMessage(null);
+    try {
+      await adminPost("/api/admin/catalog/pieces", { fingerprint, status });
+      await load();
+      setMessage(
+        status === "retired"
+          ? "Peça aposentada. Ela não aparece em novas direções."
+          : "Peça reativada. Ela volta a poder aparecer em novas direções.",
+      );
     } catch (caught) {
       setMessage((caught as Error).message);
     }
@@ -91,8 +127,112 @@ export default function AdminCatalogPage() {
         stateOf={stateOf}
         onMark={mark}
       />
+      <Pieces pieces={pieces} onStatus={setPieceStatus} />
       <Requests requests={catalog.requests} onSent={load} />
     </div>
+  );
+}
+
+const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
+
+/** The piece as plain SVG elements (React escapes every value; nothing is parsed as markup). */
+function PiecePreview({ piece }: { piece: Piece }) {
+  return (
+    <svg viewBox={piece.viewBox} aria-hidden="true" focusable="false" className="size-12 text-ink">
+      {piece.parts.map((part) => (
+        <path
+          key={part.d}
+          d={part.d}
+          fill={part.kind === "fill" ? "currentColor" : "none"}
+          stroke={part.kind === "stroke" ? "currentColor" : undefined}
+          strokeWidth={part.kind === "stroke" ? (part.strokeWidth ?? 2) : undefined}
+          strokeDasharray={part.dash}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+    </svg>
+  );
+}
+
+function Pieces({
+  pieces,
+  onStatus,
+}: {
+  pieces: GeneratedPiece[] | null;
+  onStatus: (fingerprint: string, status: "active" | "retired") => void;
+}) {
+  return (
+    <section aria-label="Peças geradas" className="grid min-w-0 gap-3">
+      <h2 className="font-display text-[1.75rem]">Peças geradas</h2>
+      <p className="max-w-[60ch] text-ink-soft">
+        Ornamentos que a IA desenhou quando o catálogo não tinha o motivo pedido. Cada peça passou
+        pelas checagens antes de entrar aqui e é reaproveitada por outros sites. Aposentar tira a
+        peça de novas direções; sites já feitos continuam como estão.
+      </p>
+      {pieces === null ? (
+        <p className="text-ink-soft">Não foi possível carregar as peças agora.</p>
+      ) : pieces.length === 0 ? (
+        <p className="text-ink-soft">Nenhuma peça gerada ainda.</p>
+      ) : (
+        <div className="relative min-w-0 overflow-x-auto rounded-xl border border-input bg-card">
+          <table className="w-full min-w-[44rem] text-left text-[0.875rem]">
+            <thead className="border-b border-border text-ink-soft">
+              <tr>
+                {["Peça", "Motivo", "Personalidade", "Modelo", "Criada em", "Situação"].map(
+                  (label) => (
+                    <th key={label} scope="col" className="px-3 py-2 font-semibold">
+                      {label}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {pieces.map((item) => (
+                <tr key={item.fingerprint} className="border-b border-border last:border-0">
+                  <th scope="row" className="px-3 py-2 font-normal">
+                    <div className="flex items-center gap-3">
+                      {item.piece ? (
+                        <PiecePreview piece={item.piece} />
+                      ) : (
+                        <span className="text-ink-soft">Desenho inválido</span>
+                      )}
+                      <span className="font-mono text-[0.8125rem]">{item.fingerprint}</span>
+                    </div>
+                  </th>
+                  <td className="px-3 py-2">{item.motif}</td>
+                  <td className="px-3 py-2">{item.personality}</td>
+                  <td className="px-3 py-2 font-mono text-[0.8125rem]">{item.model}</td>
+                  <td className="px-3 py-2">{dateFormat.format(new Date(item.createdAt))}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.status === "retired" && (
+                        <span className="tag text-stem">{stateLabels.retired}</span>
+                      )}
+                      <Button
+                        size="sm"
+                        variant={item.status === "retired" ? "ghost" : "outline"}
+                        className="h-11"
+                        onClick={() =>
+                          onStatus(
+                            item.fingerprint,
+                            item.status === "retired" ? "active" : "retired",
+                          )
+                        }
+                      >
+                        {item.status === "retired" ? "Reativar" : "Aposentar"}{" "}
+                        <span className="sr-only">peça {item.fingerprint}</span>
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
