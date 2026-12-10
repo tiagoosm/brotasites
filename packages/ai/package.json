@@ -35,7 +35,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "eval": "pnpm run build && node dist/evals/run.js"
+    "eval": "pnpm run build && node dist/evals/run.js",
+    "eval:variety": "pnpm run build && node dist/evals/variety-run.js"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
