@@ -18,10 +18,12 @@ import {
   type AnySiteConfig,
   blockedTopic,
   type Family,
+  familyInfo,
   safeParseAnySiteConfig,
 } from "@brotasites/schema/v1.3";
 import type { z } from "zod";
 import { outputSchema } from "./anthropic.js";
+import { type Brief, briefPrompt, briefSchema, briefSystem, engineBrief } from "./brief.js";
 import { type AiCache, cacheKey, MemoryCache } from "./cache.js";
 import {
   CATEGORY_REFERENCE,
@@ -59,6 +61,7 @@ import { costOf } from "./prices.js";
 import {
   ART_DIRECTOR_PROMPT_VERSION,
   artDirectorSystem,
+  BRIEF_PROMPT_VERSION,
   COPY_EDITOR_PROMPT_VERSION,
   COPY_PROMPT_VERSION,
   copyEditorSystem,
@@ -194,9 +197,10 @@ export class AiDirector implements EngineProvider {
     maxTokens: number,
     reference?: string,
   ): Promise<{ value?: T; problems: string[]; costUsd: number }> {
-    const jsonSchema = outputSchema(schema);
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
     try {
+      // Inside the try: a schema the SDK cannot convert is a failed call (retry, then engine).
+      const jsonSchema = outputSchema(schema);
       response = await this.modelFor(meter.task).complete({
         task,
         system,
@@ -208,6 +212,9 @@ export class AiDirector implements EngineProvider {
       });
     } catch (error) {
       if (error instanceof ModelError) return { problems: [error.message], costUsd: 0 };
+      if (error instanceof Error && /JSON schema/i.test(error.message)) {
+        return { problems: [error.message], costUsd: 0 };
+      }
       throw error;
     }
     const costUsd = costOf(response.model, response.usage);
@@ -315,7 +322,9 @@ export class AiDirector implements EngineProvider {
     const key = cacheKey({
       task: "art-director",
       model: this.modelFor("directions").modelId,
-      prompt: ART_DIRECTOR_PROMPT_VERSION,
+      prompt: `${ART_DIRECTOR_PROMPT_VERSION}+${BRIEF_PROMPT_VERSION}`,
+      // The brief feeds the directions' prompt, so its model is part of the key too.
+      briefModel: this.modelFor("brief").modelId,
       input,
       ...(weighted ? { weights } : {}),
     });
@@ -347,7 +356,14 @@ export class AiDirector implements EngineProvider {
       ? await this.admitted("art-director", caller)
       : "O catálogo não tem variantes para este site.";
     if (schema && !skipped) {
-      const { prompt: basePrompt, reference } = this.directionsPrompt(input, variants, weights);
+      const brief = await this.brief(input, caller);
+      costUsd += brief.costUsd;
+      const { prompt: basePrompt, reference } = this.directionsPrompt(
+        input,
+        variants,
+        weights,
+        brief.brief,
+      );
       let problems: string[] = [];
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
         const answer = await this.ask(
@@ -399,10 +415,50 @@ export class AiDirector implements EngineProvider {
     }
   }
 
+  /**
+   * E56 PR 6a: the creative brief the art director reads first (brief.ts). Never throws for a
+   * bad answer: twice rejected, it is the engine's brief.
+   */
+  async brief(
+    input: EngineInput,
+    caller: Caller,
+  ): Promise<{ brief: Brief; source: "ai" | "engine"; costUsd: number }> {
+    const { name, city, category, family, feelings, photos } = input;
+    const sections = input.sections ?? familyInfo[family].defaultSections;
+    const prompt = briefPrompt(
+      delimit({ name, city, category, family, feelings, photos, sections }),
+    );
+    let costUsd = 0;
+    let problems: string[] = [];
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+      const answer = await this.ask(
+        "brief",
+        { task: "brief", caller },
+        briefSchema,
+        briefSystem,
+        problems.length > 0 ? prompt + retryNote(problems) : prompt,
+        { task: "brief", input },
+        600,
+      );
+      costUsd += answer.costUsd;
+      if (answer.value) return { brief: answer.value, source: "ai", costUsd };
+      problems = answer.problems;
+      this.emit({ type: "rejected", task: "brief", siteId: caller.siteId, attempt, problems });
+    }
+    this.emit({
+      type: "fallback",
+      task: "brief",
+      siteId: caller.siteId,
+      reason: `rejected twice: ${problems.slice(0, 3).join("; ")}`,
+    });
+    return { brief: engineBrief(input), source: "engine", costUsd };
+  }
+
   private directionsPrompt(
     input: EngineInput,
     variants: readonly Variant[],
     weights: CatalogWeights,
+    brief?: Brief,
   ): { prompt: string; reference: string } {
     const { name, city, category, family, feelings, brandColors, hasLogo, photos, round } = input;
     // E41: what the client already saw, as engine facts (our own data, not the client's).
@@ -453,6 +509,8 @@ ${delimit({
   photos,
   // The client's own words about the last round: data, delimited with the rest.
   ...(input.feedback?.note ? { feedbackNote: input.feedback.note } : {}),
+  // The brief is written from the client's data, so it travels as data too.
+  ...(brief ? { brief } : {}),
 })}`;
     return { prompt, reference };
   }

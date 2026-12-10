@@ -10,7 +10,7 @@ Every 1.2 field, with:
 - `navigation`: the 1.2 fields (`sticky`, `ctaLabel`) plus `style` (optional): `"linha"` | `"centro"` | `"pilula"` | `"faixa"`. Without it, the personality picks one (elegante: centro; acolhedor: pilula; robusto and ousado: faixa; the rest: linha).
 - `pages[]`: content that 1.2 has no place for. At most one entry per kind.
 
-All 1.2 rules still apply (`siteConfigRules`). `parseAnySiteConfig(input)` reads either version and says which.
+The identity is 1.2's, including the optional `identity.tuning` of E56 PR 6a; in 1.3 its `sectionOrder` orders the home page's sections. All 1.2 rules still apply (`siteConfigRules`). `parseAnySiteConfig(input)` reads either version and says which.
 
 ## Page kinds
 

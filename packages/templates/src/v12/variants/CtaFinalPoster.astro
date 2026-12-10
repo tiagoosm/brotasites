@@ -26,6 +26,8 @@ const { config, content, previousTone, divider } = Astro.props;
   }
   .cta-poster :global(.section-head) {
     margin-inline: auto;
+    /* A centered head ignores the identity's asymmetry (E56 PR 6a). */
+    padding-inline-start: 0;
   }
   .cta-poster :global(.section-title) {
     font-size: var(--step-display);

@@ -108,6 +108,25 @@ describe("theme (1.2)", () => {
     config.design.overrides.colors = { primary: "#7C2D12" };
     expect(resolveTheme(config).css).toContain("--color-primary:#7C2D12");
   });
+
+  it("writes the identity's tuning as bounded numbers (E56 PR 6a)", () => {
+    const plain = resolveTheme(example).css;
+    expect(plain).toContain("--density:1;");
+    const config = structuredClone(example);
+    if (!config.design.identity) throw new Error("The example has an identity");
+    config.design.identity.tuning = {
+      density: 1.1,
+      display: 1.05,
+      radius: 0.5,
+      asymmetry: 0.4,
+      ornament: 0.6,
+      motion: 0.2,
+    };
+    const css = resolveTheme(config).css;
+    expect(css).toContain("--density:1.10;");
+    expect(css).toContain("--asymmetry:0.40;");
+    expect(css).toMatch(/--anim-enter:calc\(\d+ms \* 0\.48\)/);
+  });
 });
 
 describe("variant components", () => {

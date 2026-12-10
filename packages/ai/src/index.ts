@@ -1,6 +1,7 @@
 // AI layer (PLAN.md E8, docs/ai-and-reviewer.md): the art director, the copywriter with the
 // family playbooks, fact and style checks, limits and budget, cache, and a simulated mode.
 export * from "./anthropic.js";
+export * from "./brief.js";
 export * from "./cache.js";
 export * from "./classify.js";
 export * from "./composition.js";

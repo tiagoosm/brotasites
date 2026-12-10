@@ -24,6 +24,14 @@ describe("fonts", () => {
     }
   });
 
+  it("never ships a font whose own name is a Reserved Font Name (E56 PR 6a)", () => {
+    for (const font of fonts) {
+      const license = readFileSync(join(fontsDir, font.id, "OFL.txt"), "utf8");
+      const reserved = [...license.matchAll(/Reserved Font Names? "([^"]+)"/g)].map((m) => m[1]);
+      for (const name of reserved) expect(font.name).not.toContain(name);
+    }
+  });
+
   it("is listed in THIRD_PARTY_LICENSES.md", () => {
     const notices = readFileSync(
       new URL("../../../THIRD_PARTY_LICENSES.md", import.meta.url),
@@ -45,10 +53,12 @@ describe("fonts", () => {
     expect(new Set(fontPairs.map((pair) => pair.id)).size).toBe(fontPairs.length);
   });
 
-  it("offers at least 2 pairs to every personality", () => {
+  it("offers at least 5 pairs to every personality (E56 PR 6a)", () => {
     for (const personality of personalities) {
-      expect(compatibleFontPairs(personality).length).toBeGreaterThanOrEqual(2);
+      expect(compatibleFontPairs(personality).length).toBeGreaterThanOrEqual(5);
     }
+    expect(fonts.length).toBeGreaterThanOrEqual(23);
+    expect(fontPairs.length).toBeGreaterThanOrEqual(20);
   });
 
   it("writes @font-face rules that only point at the site", () => {

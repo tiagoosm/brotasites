@@ -16,7 +16,14 @@ import {
   zipSchema,
 } from "./primitives.js";
 import { type Section, sectionsSchema } from "./sections.js";
-import { categoryIds, categoryInfo, families, familyInfo, sectionIds } from "./taxonomy.js";
+import {
+  categoryIds,
+  categoryInfo,
+  families,
+  familyInfo,
+  type SectionId,
+  sectionIds,
+} from "./taxonomy.js";
 
 // The site configuration, schema 1.2 (docs/schema-1.2.md). Single source of truth for the
 // form, API, AI, engine and generator. Rules that tie fields together live in the final
@@ -155,6 +162,58 @@ export const requiredLocks: readonly IdentityField[] = [
   "markStyle",
 ];
 
+/**
+ * E56 PR 6a: continuous parameters of an identity, inside ranges (docs/art-direction.md,
+ * Tuning). They become bounded numbers in the site's CSS; an identity without them looks as
+ * before (every multiplier 1, no asymmetry, the stored section order).
+ */
+export const tuningSchema = z.strictObject({
+  /** Section spacing multiplier. */
+  density: z.number().min(0.8).max(1.2),
+  /** Display and hero size multiplier. */
+  display: z.number().min(0.9).max(1.15),
+  /** Multiplies the shape's radii (pills stay pills). */
+  radius: z.number().min(0).max(1.5),
+  /** Offsets the section heads on wide screens. */
+  asymmetry: z.number().min(0).max(1),
+  /** Pattern and ornament strength. */
+  ornament: z.number().min(0).max(1),
+  /** Entrance distance and duration (reduced motion still turns them off). */
+  motion: z.number().min(0).max(1),
+  /** The home's sections between the hero and the closing ones, in order. */
+  sectionOrder: z.array(z.enum(sectionIds)).max(sectionIds.length).optional(),
+});
+export type Tuning = z.infer<typeof tuningSchema>;
+
+/** Sections whose place never moves: the hero first, the closing call and contact last. */
+const fixedSections: readonly SectionId[] = ["hero", "cta-final", "contato"];
+
+/**
+ * E56 PR 6a: the sections in the identity's order. Sections the order does not name follow it
+ * in their stored order; unknown names are skipped; an order that names a fixed section is
+ * ignored. Without an order the sections come back as stored.
+ */
+export function orderedSections<T extends { id: SectionId }>(
+  sections: readonly T[],
+  order?: readonly SectionId[],
+): T[] {
+  if (!order || order.some((id) => fixedSections.includes(id))) return [...sections];
+  const rank = (id: SectionId) => {
+    const at = order.indexOf(id);
+    return at === -1 ? order.length : at;
+  };
+  const head = sections.filter((section) => section.id === "hero");
+  const middle = sections
+    .filter((section) => !fixedSections.includes(section.id))
+    .map((section, index) => ({ section, index }))
+    .sort((a, b) => rank(a.section.id) - rank(b.section.id) || a.index - b.index)
+    .map((item) => item.section);
+  const tail = sections.filter(
+    (section) => section.id !== "hero" && fixedSections.includes(section.id),
+  );
+  return [...head, ...middle, ...tail];
+}
+
 export const identitySchema = z.strictObject({
   personality: z.enum(personalities),
   heroVariant: catalogIdSchema,
@@ -170,6 +229,7 @@ export const identitySchema = z.strictObject({
   sectionVariants: z.partialRecord(z.enum(sectionIds), catalogIdSchema),
   rhythm: catalogIdSchema,
   motionPreset: catalogIdSchema,
+  tuning: tuningSchema.optional(),
   fingerprint: z.string().regex(/^[0-9a-f]{16,64}$/),
 });
 

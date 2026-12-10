@@ -37,6 +37,8 @@ Locally hosted (woff2) open-license fonts, with the license checked in the offic
 
 Chosen in E3, all SIL OFL 1.1: Fraunces, Instrument Serif, DM Serif Display, Cormorant Garamond and Young Serif (serif titles); Bricolage Grotesque and Space Grotesk (sans titles); Fredoka and Baloo 2 (rounded titles); Manrope and DM Sans (text); Caveat and Kalam (handwritten labels). Playfair Display was a candidate but its name is a Reserved Font Name, and the OFL treats a subset as a modified version, so it was left out.
 
+E56 PR 6a added ten more, all SIL OFL 1.1 from Fontsource 5.3.1 and none with a Reserved Font Name on its own name: Newsreader, EB Garamond and Bitter (serif titles, with italics); Archivo, Sora, Syne and Unbounded (sans titles); Nunito (rounded titles); Plus Jakarta Sans and Outfit (text, Outfit also titles). Lora was left out: its name is reserved. There are now 20 pairs, at least 6 per personality.
+
 Font pairs (title + text + handwritten label) and the personalities each suits are in `packages/catalog/src/fonts.ts`. A title highlights a word in italics only when the title font has a real italic; otherwise it uses color or underline, since browsers fake a slanted italic.
 
 ## First families (this round): food, beauty, events and creatives
@@ -178,3 +180,23 @@ Taste calibration: the food hero, "sobre" and "serviços" were rendered and sent
 ## Blocks (E56 PR 4)
 
 Sections can be described as trees of primitive blocks with bounded parameters; the base variants of 8 sections are now block recipes drawn by one renderer. The catalog, the limits and the rules are in `docs/blocks.md`; the four mandatory states above are tested on every block in the Blocks Lab.
+
+## Tuning, harmonies and color blindness (E56 PR 6a)
+
+Besides the catalog's ids, each direction now carries continuous values, `identity.tuning`, each inside the personality's own range (`packages/catalog/src/tuning.ts`; the schema holds the outer bounds):
+
+| Key | Schema bounds | What it changes |
+| --- | --- | --- |
+| `density` | 0.8 to 1.2 | Vertical spacing of sections. |
+| `display` | 0.9 to 1.15 | Size of the hero and display titles. |
+| `radius` | 0 to 1.5 | Multiplies the shape's corner radii (pills stay pills). |
+| `asymmetry` | 0 to 1 | Offsets the section heads on wide screens (from 900 px). |
+| `ornament` | 0 to 1 | Strength of patterns and ornaments. |
+| `motion` | 0 to 1 | Entrance distance and duration; reduced motion still turns it off. |
+| `sectionOrder` | optional | The home's sections between the hero and the closing ones, in order. |
+
+An elegant site is never dense, a bold one never still: the ranges per personality say so, and the engine refuses a tuning outside them. The values become CSS variables in the site's stylesheet (`tuningVariables`), never inline styles. A section order that moves the hero, the closing call or the contact is ignored.
+
+The accent follows a color harmony chosen per direction (`analoga`, `complementar`, `triade`, `dividida`, `monocromatica`, weighted per personality). Every palette is then checked for the three common color blindnesses (protanopia, deuteranopia, tritanopia, Machado matrices, OKLab distance): the primary must stay apart from the accent (0.08) and from the background (0.06). When the primary and accent merge, the accent's lightness is stepped until they part; as a last resort the accent becomes the text color, kept only when that helps. This also applies to a second brand color the client gave: telling the two colors apart for every visitor comes first, the hue stays. A primary close to the background is left to the AA rule (3:1). AA contrast is enforced before and after.
+
+Variety before and after: `docs/ai-evals/variety-2026-12-10.md`.

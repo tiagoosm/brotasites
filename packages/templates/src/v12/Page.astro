@@ -5,7 +5,7 @@
 // allows files from the site itself.
 import { getImage } from "astro:assets";
 import { timeZoneForState } from "@brotasites/schema/hours";
-import type { SiteConfig } from "@brotasites/schema/v1.2";
+import { orderedSections, type SiteConfig } from "@brotasites/schema/v1.2";
 import BlockSection from "../blocks/BlockSection.astro";
 import { isBlockRecipe, recipeFor } from "../blocks/recipes";
 import { siteUrl12 } from "../lib/config";
@@ -31,13 +31,16 @@ const theme = resolveTheme(config);
 const url = siteUrl12(config);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
-const enabled = config.sections.filter((section) => {
-  if (!section.enabled) return false;
-  // A gallery whose photos are all missing is left out instead of rendering empty.
-  if (section.id === "galeria")
-    return section.content.images.some((image) => findAsset(image.assetId));
-  return true;
-});
+// E56 PR 6a: the identity's section order (the stored order without one).
+const enabled = orderedSections(config.sections, design.identity?.tuning?.sectionOrder).filter(
+  (section) => {
+    if (!section.enabled) return false;
+    // A gallery whose photos are all missing is left out instead of rendering empty.
+    if (section.id === "galeria")
+      return section.content.images.some((image) => findAsset(image.assetId));
+    return true;
+  },
+);
 const hero = enabled.find((section) => section.id === "hero");
 const rest = enabled.filter((section) => section.id !== "hero");
 const tones = tonesFor(theme, rest.length);

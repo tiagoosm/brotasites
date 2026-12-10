@@ -1,9 +1,12 @@
 import {
   compatibleFontPairs,
   grammar,
+  harmonies,
+  harmonyWeights,
   imageTreatments,
   type Personality,
   personalities,
+  tuningRanges,
   type Variant,
   variantsFor,
 } from "@brotasites/catalog";
@@ -14,7 +17,7 @@ import {
   directionIds,
   type EngineInput,
 } from "@brotasites/engine";
-import { familyInfo, type SectionId } from "@brotasites/schema/v1.2";
+import { familyInfo, type SectionId, type Tuning } from "@brotasites/schema/v1.2";
 import { z } from "zod";
 
 // The art director's answer (docs/ai-and-reviewer.md, Art director): the 3 directions as
@@ -34,11 +37,30 @@ export function pageSections(input: EngineInput, variants: readonly Variant[]): 
   );
 }
 
+/** E56 PR 6a: the home's sections whose order may change (not the hero nor the closing ones). */
+export function movableSections(input: EngineInput): SectionId[] {
+  const fixed: readonly SectionId[] = ["hero", "cta-final", "contato"];
+  return (input.sections ?? familyInfo[input.family].defaultSections).filter(
+    (section) => !fixed.includes(section),
+  );
+}
+
+// The schema holds the outer bounds; each personality's narrower range is checked by the engine.
+const tuningFields = {
+  density: z.number().min(0.8).max(1.2),
+  display: z.number().min(0.9).max(1.15),
+  radius: z.number().min(0).max(1.5),
+  asymmetry: z.number().min(0).max(1),
+  ornament: z.number().min(0).max(1),
+  motion: z.number().min(0).max(1),
+};
+
 export function compositionSchema(input: EngineInput, variants: readonly Variant[]) {
   const forSection = (section: SectionId) =>
     unique(variantsFor(variants, section, input.family, undefined, input.photos).map((v) => v.id));
   if (forSection("hero").length === 0) throw new Error(`No hero variant for ${input.family}`);
   const sections = pageSections(input, variants);
+  const movable = movableSections(input);
   const tokens = (pick: (personality: Personality) => readonly (readonly [string, number])[]) =>
     enumOf(unique(personalities.flatMap((p) => pick(p).map(([id]) => id))));
   const direction = z.strictObject({
@@ -56,6 +78,16 @@ export function compositionSchema(input: EngineInput, variants: readonly Variant
     dividerStyle: tokens((p) => grammar[p].dividers),
     rhythm: tokens((p) => grammar[p].rhythms),
     markStyle: tokens((p) => grammar[p].marks),
+    harmony: z.enum(harmonies),
+    tuning: z.strictObject({
+      ...tuningFields,
+      // Empty: the sections keep their usual order.
+      // No movable section: an always-empty list (z.never() has no JSON schema type).
+      sectionOrder:
+        movable.length > 0
+          ? z.array(enumOf(movable)).max(movable.length)
+          : z.array(z.string()).max(0),
+    }),
   });
   return z.strictObject(
     Object.fromEntries(directionIds.map((id) => [id, direction])) as Record<
@@ -84,16 +116,42 @@ export function choicesOf(composition: Composition): DirectionChoice[] {
       dividerStyle: item.dividerStyle,
       rhythm: item.rhythm,
       markStyle: item.markStyle,
+      harmony: item.harmony,
+      tuning: tuningOf(item.tuning),
     };
   });
 }
+
+function tuningOf(tuning: Composition[DirectionId]["tuning"]): Tuning {
+  const { sectionOrder, ...rest } = tuning;
+  return sectionOrder.length > 0 ? { ...rest, sectionOrder: sectionOrder as SectionId[] } : rest;
+}
+
+const neutralTuning: Tuning = {
+  density: 1,
+  display: 1,
+  // Inside every personality's range (catalog tuningRanges).
+  radius: 0.8,
+  asymmetry: 0.3,
+  ornament: 0.7,
+  motion: 0.7,
+};
 
 /** The inverse of choicesOf, for the simulated model and the tests. */
 export function compositionOf(choices: readonly DirectionChoice[]): Record<string, unknown> {
   return Object.fromEntries(
     choices.map((choice) => {
-      const { id, markStyle, ...rest } = choice;
-      return [id, { ...rest, markStyle: markStyle ?? "monogram-circle" }];
+      const { id, markStyle, harmony, tuning, ...rest } = choice;
+      const { sectionOrder = [], ...values } = tuning ?? neutralTuning;
+      return [
+        id,
+        {
+          ...rest,
+          markStyle: markStyle ?? "monogram-circle",
+          harmony: harmony ?? "analoga",
+          tuning: { ...values, sectionOrder },
+        },
+      ];
     }),
   );
 }
@@ -133,6 +191,8 @@ export function catalogMenu(input: EngineInput, variants: readonly Variant[]) {
           dividers: rules.dividers,
           rhythms: rules.rhythms,
           markStyles: input.hasLogo ? [["logo", 1]] : rules.marks,
+          harmonies: harmonyWeights[personality],
+          tuning: tuningRanges[personality],
           variants: Object.fromEntries(sections.map((section) => [section, variantList(section)])),
         },
       ];
