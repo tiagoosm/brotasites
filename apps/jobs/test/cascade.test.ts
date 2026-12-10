@@ -136,4 +136,13 @@ describe("runCascade", () => {
     const result = await runCascade({ ...base(), review: review.review });
     expect(result).toMatchObject({ stage: 1, incident: false, sampled: true });
   });
+
+  it("keeps the clean first page when the other composition hits a security finding", async () => {
+    const review = scripted(
+      { status: "passed", belowBar: true, agentScore: 40 },
+      { status: "needsAttention", security: true, releasable: false },
+    );
+    const result = await runCascade({ ...base(), review: review.review });
+    expect(result).toMatchObject({ stage: 1, incident: false, sampled: true });
+  });
 });

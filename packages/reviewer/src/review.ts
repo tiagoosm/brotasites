@@ -232,7 +232,7 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
   let config = options.config;
   let costUsd = 0;
   let agentScore: number | undefined;
-  let complianceRan = options.compliance === undefined;
+  let complianceRan = false;
   // The compliance task reads the text: asked again only when the text changed.
   let complianceText: string | undefined;
   let complianceFindings: Finding[] = [];
@@ -281,7 +281,7 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
       const site = await options.build(config);
       findings.push(...checkBuild(site.distDir, { base: site.base }));
       const html = readFileSync(join(site.distDir, "index.html"), "utf8");
-      findings.push(...checkGatesHtml(html, config));
+      findings.push(...checkGatesHtml(html, config, options.form));
       const inBrowser = await browser(site);
       findings.push(...inBrowser.findings);
       if (options.compliance && !findings.some((finding) => finding.security)) {

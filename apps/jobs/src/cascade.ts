@@ -73,13 +73,14 @@ export async function runCascade(options: CascadeOptions): Promise<CascadeResult
   if (!held(first) && !first.belowBar) return done(first, 1);
 
   const second = await run(2, recompose(first.config, `${options.seed}|2`, variants), true);
-  if (terminal(second)) return done(second, 4);
   if (!held(first)) {
-    // Opinion only: keep the better-scored page that no gate held.
+    // Opinion only: keep the better-scored page that no gate held. The clean first page is never
+    // lost to a problem the second composition brought (opinion never holds a site).
     const better =
       !held(second) && (second.agentScore ?? 0) > (first.agentScore ?? 0) ? second : first;
     return done(better, better === second ? 2 : 1);
   }
+  if (terminal(second)) return done(second, 4);
   if (!held(second)) return done(second, 2);
 
   const third = await run(3, safetyComposition(options.form), false);

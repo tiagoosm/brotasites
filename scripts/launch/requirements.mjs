@@ -668,12 +668,12 @@ export const VARIABLES = [
     step: "trigger",
   },
   {
-    name: "REVIEW_SKIP_HUMAN",
+    name: "REVIEW_POLICY",
     target: "trigger",
     need: "optional",
     secret: false,
-    expected: "false (default): every site goes through a person",
-    without: "Default false.",
+    expected: "automatic (default), hybrid or human; any other value stops the jobs (E56)",
+    without: "Default automatic: the gates and the cascade decide, nobody waits for a person.",
     step: "trigger",
   },
   {

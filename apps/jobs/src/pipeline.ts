@@ -383,7 +383,8 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       // E56 PR 3: the cascade's steps, the agent's score and the sampling mark.
       cascade: { stage: cascade.stage, stages: cascade.stages },
       ...(report.agentScore !== undefined ? { agentScore: report.agentScore } : {}),
-      sampled: cascade.sampled,
+      // Sampling is for sites no person sees before the client.
+      sampled: cascade.sampled && !humanReview,
       complianceRan: report.complianceRan,
     });
 

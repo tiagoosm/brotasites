@@ -32,9 +32,22 @@ export async function GET() {
     .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(100);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error(`admin sample list: ${error.message}`);
+    return NextResponse.json(
+      { error: "Não foi possível carregar a lista agora." },
+      { status: 503 },
+    );
+  }
+  // A site built again appears once, with its newest report.
+  const seen = new Set<string>();
+  const rows = ((data ?? []) as SampleRow[]).filter((row) => {
+    if (seen.has(row.site_id)) return false;
+    seen.add(row.site_id);
+    return true;
+  });
   return NextResponse.json(
-    ((data ?? []) as SampleRow[]).map((row) => {
+    rows.map((row) => {
       const configs = row.sites?.site_configs;
       const config = Array.isArray(configs) ? configs[0] : configs;
       const draft = config?.draft as { business?: { name?: string } } | undefined;

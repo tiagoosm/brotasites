@@ -98,11 +98,96 @@ describe("automatic gates (E56 PR 3)", () => {
       },
     };
     const footer = (text: string) => `<html><body><footer>${text}</footer></body></html>`;
-    expect(checkGatesHtml(footer("Registro profissional: CREFITO-4 123456-F"), health)).toEqual([]);
-    expect(checkGatesHtml(footer("Padaria"), health)[0]).toMatchObject({
+    expect(
+      checkGatesHtml(footer("Registro profissional: CREFITO-4 123456-F"), health, health),
+    ).toEqual([]);
+    expect(checkGatesHtml(footer("Padaria"), health, health)[0]).toMatchObject({
       check: "registration-footer",
       severity: "high",
     });
-    expect(checkGatesHtml(footer("Padaria"), base)).toEqual([]);
+    expect(checkGatesHtml(footer("Padaria"), base, base)).toEqual([]);
+  });
+});
+
+describe("automatic gates: review fixes (E56 PR 3)", () => {
+  const health = (text: string, name?: string) => {
+    const config = withHero(fixture(), text, "health", "fisioterapia");
+    return name ? { ...config, business: { ...config.business, name } } : config;
+  };
+
+  it("leaves ordinary health sentences alone and catches the claims", () => {
+    for (const text of [
+      "Encontre a melhor forma de cuidar da sua postura.",
+      "Agende o melhor horário para você.",
+      "Os melhores momentos com a família começam sem dor.",
+      "Ensino superior a distância na equipe.",
+      "Cuidamos da cicatrização e da cura das feridas com calma.",
+    ]) {
+      const config = health(text);
+      expect(checks(config, config)).not.toContain("promise");
+    }
+    for (const text of [
+      "O melhor tratamento da cidade.",
+      "A melhor clínica de Santa Rita.",
+      "Cura garantida em 10 sessões.",
+      "Garantimos a cura da sua dor.",
+      "Curamos a sua dor nas costas.",
+      "Mais eficaz que qualquer outro.",
+      "Superior aos outros consultórios.",
+    ]) {
+      const config = health(text);
+      expect(checks(config, config), text).toContain("promise");
+    }
+  });
+
+  it("never checks the business name for promises (only for blocked topics)", () => {
+    const config = health("Atendimento com hora marcada.", "Clínica O Melhor Sorriso");
+    expect(checks(config, config)).toEqual([]);
+  });
+
+  it("reads look-alike letters in the promise rules too", () => {
+    const config = health("Сura garantida em 10 sessões.");
+    expect(checks(config, config)).toContain("promise");
+  });
+
+  it("does not read opening hours as a food claim, but catches whole-grain bread", () => {
+    expect(checks(withHero(fixture(), "Aberto em período integral."))).not.toContain("food-claim");
+    expect(checks(withHero(fixture(), "Pão integral todo dia."))).toContain("food-claim");
+  });
+
+  it("checks every visible text of the built page, not only the copy fields", () => {
+    const config = health("Atendimento com hora marcada.");
+    const html = `<html><body><main><section id="servicos"><h3>Tratamento com cura garantida</h3></section></main><footer>Registro profissional: ${config.business.registration?.council ?? ""} ${config.business.registration?.number ?? ""}</footer></body></html>`;
+    const withRegistration = {
+      ...config,
+      business: {
+        ...config.business,
+        registration: { council: "CREFITO-4", number: "123456-F" },
+      },
+    };
+    const page = html.replace(
+      /<footer>.*<\/footer>/,
+      "<footer>Registro profissional: CREFITO-4 123456-F</footer>",
+    );
+    const found = checkGatesHtml(page, withRegistration, withRegistration);
+    expect(found.map((f) => f.check)).toEqual(["promise"]);
+    expect(found[0]).toMatchObject({ where: "page", fix: { type: "rewrite-copy" } });
+    // Already found in the copy fields: not reported twice.
+    const inCopy = { ...withRegistration, ...health("Cura garantida.") };
+    inCopy.business = withRegistration.business;
+    const twice = checkGatesHtml(
+      page.replace("Tratamento com cura garantida", "Cura garantida."),
+      inCopy,
+      inCopy,
+    );
+    expect(twice).toEqual([]);
+  });
+
+  it("finds a blocked topic only on the built page", () => {
+    const html =
+      "<html><body><main><h3>Noite do bingo</h3></main><footer>Padaria</footer></body></html>";
+    expect(checkGatesHtml(html, fixture(), fixture()).map((f) => f.check)).toEqual([
+      "blocked-topic",
+    ]);
   });
 });

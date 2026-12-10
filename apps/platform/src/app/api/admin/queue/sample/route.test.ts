@@ -53,6 +53,12 @@ vi.mock("@/lib/server/admin", async (original) => ({
                     site_configs: { draft: { business: { name: "Padaria do Zé" } } },
                   },
                 },
+                {
+                  site_id: "s1",
+                  created_at: "2026-12-09T10:00:00Z",
+                  report: { sampled: true, agentScore: 30, findings: [] },
+                  sites: null,
+                },
               ]),
           },
         }

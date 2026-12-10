@@ -406,17 +406,24 @@ function categoryLabelOf(label: string | undefined): { categoryLabel?: string } 
 }
 
 /** A blocked topic in what the client wrote, or null. The label is shown to the client. */
-export function blockedTopic(...texts: (string | undefined)[]): string | null {
-  // Accents are removed first: JavaScript's \b only knows ASCII letters, so "armações" would
-  // otherwise read as "arma" followed by a word break (E56). Every pattern accepts both spellings.
-  // Invisible characters go too, and look-alike letters become Latin (review of E56).
-  const joined = texts
-    .filter(Boolean)
-    .join(" \n ")
+/**
+ * Text as the rule checks read it: no invisible characters, no accents (JavaScript's \b only
+ * knows ASCII letters), look-alike Cyrillic and Greek letters as Latin. Shared by blockedTopic
+ * and the reviewer's gates (E56 PR 3).
+ */
+export function foldText(text: string): string {
+  return text
     .replace(/\p{Cf}/gu, "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (char) => LOOK_ALIKES[char.toLowerCase()] ?? char);
+}
+
+export function blockedTopic(...texts: (string | undefined)[]): string | null {
+  // Accents are removed first: JavaScript's \b only knows ASCII letters, so "armações" would
+  // otherwise read as "arma" followed by a word break (E56). Every pattern accepts both spellings.
+  // Invisible characters go too, and look-alike letters become Latin (review of E56).
+  const joined = foldText(texts.filter(Boolean).join(" \n "));
   return blockedTopics.find(([pattern]) => pattern.test(joined))?.[1] ?? null;
 }
 
