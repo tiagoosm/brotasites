@@ -3,11 +3,19 @@ import {
   createRandom,
   generatePalette,
   grammar,
+  type Harmony,
+  inTuningRange,
   type PaletteMode,
   type Personality,
   type Variant,
 } from "@brotasites/catalog";
-import { contrastIssues, familyInfo, type Identity, type SectionId } from "@brotasites/schema/v1.2";
+import {
+  contrastIssues,
+  familyInfo,
+  type Identity,
+  type SectionId,
+  type Tuning,
+} from "@brotasites/schema/v1.2";
 import {
   allowedTreatments,
   allowedVariants,
@@ -16,6 +24,7 @@ import {
   type DirectionsResult,
   directionIds,
   directionLabels,
+  drawStyle,
   EngineError,
   MIN_DIRECTION_DISTANCE,
   MIN_SITE_DISTANCE,
@@ -55,6 +64,9 @@ export interface DirectionChoice {
   rhythm: string;
   /** Ignored when the client sent a logo (the mark is the logo). */
   markStyle?: string;
+  /** E56 PR 6a: drawn from the seed when the composition leaves them out. */
+  harmony?: Harmony;
+  tuning?: Tuning;
 }
 
 export class CompositionRejected extends EngineError {
@@ -117,6 +129,13 @@ function checkChoice(
   }
   if (!input.hasLogo && choice.markStyle && !allows(rules.marks, choice.markStyle)) {
     reasons.push(`${where}: markStyle ${choice.markStyle}`);
+  }
+  if (choice.tuning && !inTuningRange(personality, choice.tuning)) {
+    reasons.push(`${where}: tuning out of range for ${personality}`);
+  }
+  const fixed: readonly SectionId[] = ["hero", "cta-final", "contato"];
+  if (choice.tuning?.sectionOrder?.some((id) => fixed.includes(id))) {
+    reasons.push(`${where}: the section order moves a fixed section (hero, cta-final, contato)`);
   }
   return reasons;
 }
@@ -188,6 +207,7 @@ export function composeDirections(
     const subSeed = `${seed}|${id}|composed`;
     const random = createRandom(subSeed);
     const options = optionsFor(id, choice.personality, random, firstMode, forcedMode);
+    const style = drawStyle(subSeed, input, choice.personality);
     const marks = grammar[choice.personality].marks;
     const identity: Omit<Identity, "fingerprint"> = {
       personality: choice.personality,
@@ -201,6 +221,7 @@ export function composeDirections(
         brandColors: input.brandColors,
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
+        harmony: choice.harmony ?? style.harmony,
       }),
       shape: choice.shape,
       ornamentSet: choice.ornamentSet,
@@ -211,6 +232,7 @@ export function composeDirections(
       sectionVariants: { ...choice.sectionVariants },
       rhythm: choice.rhythm,
       motionPreset: "default",
+      tuning: choice.tuning ?? style.tuning,
     };
     if (contrastIssues(identity.palette).length > 0) {
       throw new CompositionRejected([`${id}: palette below AA`]);
@@ -270,5 +292,6 @@ export function choiceOf(direction: Direction): DirectionChoice {
     dividerStyle: identity.dividerStyle,
     rhythm: identity.rhythm,
     markStyle: identity.markStyle === "logo" ? undefined : identity.markStyle,
+    ...(identity.tuning ? { tuning: identity.tuning } : {}),
   };
 }

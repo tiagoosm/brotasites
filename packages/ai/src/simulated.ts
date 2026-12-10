@@ -1,5 +1,6 @@
 import { variants as catalogVariants, type Variant } from "@brotasites/catalog";
 import { choiceOf, drawDirections, type EngineInput } from "@brotasites/engine";
+import { engineBrief } from "./brief.js";
 import { simulatedClassify } from "./classify.js";
 import { compositionOf } from "./composition.js";
 import type { CopyInput } from "./copy.js";
@@ -12,6 +13,7 @@ import { type ModelClient, ModelError, type ModelRequest, type ModelResponse } f
 
 export type SimulatedPayload =
   | { task: "art-director"; input: EngineInput }
+  | { task: "brief"; input: EngineInput }
   | { task: "copy"; input: CopyInput }
   | { task: "copy-editor"; copy: unknown }
   | { task: "classify"; text: string };
@@ -30,6 +32,8 @@ export class SimulatedModelClient implements ModelClient {
       const shifted = { ...payload.input, name: `${payload.input.name}|simulated` };
       const drawn = drawDirections(shifted, this.variants);
       answer = compositionOf(drawn.directions.map(choiceOf));
+    } else if (payload.task === "brief") {
+      answer = engineBrief(payload.input);
     } else if (payload.task === "copy") {
       answer = draftCopy(payload.input);
     } else if (payload.task === "copy-editor") {

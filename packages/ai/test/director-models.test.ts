@@ -6,6 +6,7 @@ import {
   AiDirector,
   compositionOf,
   defaultLimits,
+  engineBrief,
   MemoryCache,
   MemoryUsageStore,
   ScriptedModelClient,
@@ -71,7 +72,10 @@ describe("model per task", () => {
 
   it("falls back to the default model for a task without its own", async () => {
     const store = new MemoryUsageStore();
-    const model = new ScriptedModelClient([composition()], "claude-opus-5-5");
+    const model = new ScriptedModelClient(
+      [JSON.stringify(engineBrief(input)), composition()],
+      "claude-opus-5-5",
+    );
     const ai = new AiDirector({
       model,
       models: { copy: new ScriptedModelClient([], "claude-sonnet-5-5") },
@@ -79,7 +83,8 @@ describe("model per task", () => {
       guard: new SpendingGuard(store),
     });
     await ai.generateDirections({ siteId: "s1", accountId: "a1", input });
-    expect(model.requests).toHaveLength(1);
+    // The brief and the directions have no model of their own here: both use the default.
+    expect(model.requests.map((request) => request.task)).toEqual(["brief", "art-director"]);
   });
 
   it("never serves one model's cached directions to another", async () => {

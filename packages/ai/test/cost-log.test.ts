@@ -6,6 +6,7 @@ import {
   AiDirector,
   compositionOf,
   costOf,
+  engineBrief,
   MemoryUsageStore,
   type ModelCall,
   ScriptedModelClient,
@@ -41,24 +42,28 @@ describe("cost log", () => {
     expect(call.costUsd).toBeCloseTo(0.014);
   });
 
-  it("logs the art director's call as 'directions', with the site and the account", async () => {
+  it("logs the brief and the art director's calls apart, with the site and the account", async () => {
     const store = new MemoryUsageStore();
-    const model = new ScriptedModelClient([composition()], "claude-opus-5-5");
+    const model = new ScriptedModelClient(
+      [JSON.stringify(engineBrief(input)), composition()],
+      "claude-opus-5-5",
+    );
     const ai = new AiDirector({
       model,
       registry: new MemoryRegistry(),
       guard: new SpendingGuard(store),
     });
     await ai.generateDirections({ siteId: "s1", accountId: "a1", input });
-    expect(store.calls).toHaveLength(1);
-    expect(store.calls[0]).toMatchObject({
+    expect(store.calls.map((call) => call.task)).toEqual(["brief", "directions"]);
+    expect(store.calls[0]).toMatchObject({ task: "brief", siteId: "s1", accountId: "a1" });
+    expect(store.calls[1]).toMatchObject({
       task: "directions",
       model: "claude-opus-5-5",
       siteId: "s1",
       accountId: "a1",
       usage,
     });
-    expect(store.calls[0]?.costUsd).toBeCloseTo(costOf("claude-opus-5-5", usage));
+    expect(store.calls[1]?.costUsd).toBeCloseTo(costOf("claude-opus-5-5", usage));
   });
 
   it("tells copy from a rewrite with notes", async () => {
