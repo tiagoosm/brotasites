@@ -105,19 +105,23 @@ export function formToSiteConfig13(
   }
 
   const about = content.about;
+  // The history already shown as the about text (no description nor story) is not repeated.
+  const aboutSection = config.sections.find((section) => section.id === "sobre");
+  const historyIsAbout =
+    Boolean(about?.history?.trim()) &&
+    (aboutSection?.content as { text?: string } | undefined)?.text ===
+      about?.history?.trim().slice(0, 800).trim();
+  const history = historyIsAbout ? undefined : trimmed(about?.history);
   const values = (about?.values ?? []).map((value) => value?.trim()).filter(Boolean) as string[];
   const numbers = (about?.numbers ?? []).filter(
     (item) => item?.value?.trim() && item.label?.trim(),
   );
-  if (
-    sectionsOf(draft).includes("sobre") &&
-    (about?.history?.trim() || values.length > 0 || numbers.length > 0)
-  ) {
+  if (sectionsOf(draft).includes("sobre") && (history || values.length > 0 || numbers.length > 0)) {
     pages.push({
       id: "sobre",
       enabled: true,
       content: {
-        history: trimmed(about?.history),
+        history,
         values: values.slice(0, 6),
         numbers: numbers.slice(0, 4).map((item) => ({
           value: item.value.trim(),

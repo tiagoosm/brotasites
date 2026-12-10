@@ -202,14 +202,16 @@ export function PageContentCards({
       )}
 
       {(pages.has("portfolio") || pages.has("antes-depois")) && (
-        <SectionCard name="Fotos das páginas" note="Use fotos reais do seu trabalho.">
+        <div className="grid gap-2 rounded-xl border border-input bg-card p-5 sm:p-6">
+          <h2 className="font-display text-[1.375rem] leading-none">Fotos das páginas</h2>
+          <p className="text-sm text-ink-soft">Use fotos reais do seu trabalho.</p>
           <p className="text-[0.9375rem] text-ink-soft">
             {pages.has("portfolio") &&
               "Na lista de fotos abaixo, marque “Portfólio” nas fotos dos seus trabalhos. A página aparece com pelo menos 3. "}
             {pages.has("antes-depois") &&
               "Para o antes e depois, marque uma foto como “Antes” e a seguinte como “Depois”. Elas formam pares na ordem em que aparecem."}
           </p>
-        </SectionCard>
+        </div>
       )}
 
       {sectionsOf(draft).includes("sobre") && (
@@ -280,21 +282,29 @@ export function PageContentCards({
 
 const filled = (...values: (string | undefined)[]) => values.some((value) => value?.trim());
 
-/** The page answers without blank rows, as the step checks them. */
-export function cleanPageContent(content: Content) {
-  const about = content.about;
+/**
+ * The page answers without blank rows, as the step checks them. Only the pages that are on (and
+ * the about extras while Sobre is on) are checked: a card the client cannot see never blocks.
+ */
+export function cleanPageContent(content: Content, draft: FormDraft) {
+  const pages = new Set<string>(pagesOf(draft));
+  const about = sectionsOf(draft).includes("sobre") ? content.about : undefined;
   return {
     catalog: Object.fromEntries(
-      Object.entries(content.catalog ?? {}).map(([id, items]) => [
-        id,
-        (items ?? []).filter((item) => filled(item.name, item.description, item.price)),
-      ]),
+      Object.entries(content.catalog ?? {})
+        .filter(([id]) => pages.has(id))
+        .map(([id, items]) => [
+          id,
+          (items ?? []).filter((item) => filled(item.name, item.description, item.price)),
+        ]),
     ),
-    team: (content.team ?? []).filter((item) => filled(item.name, item.role, item.bio)),
-    courses: (content.courses ?? []).filter((item) =>
+    team: (pages.has("equipe") ? (content.team ?? []) : []).filter((item) =>
+      filled(item.name, item.role, item.bio),
+    ),
+    courses: (pages.has("cursos-turmas") ? (content.courses ?? []) : []).filter((item) =>
       filled(item.name, item.description, item.schedule, item.price),
     ),
-    brands: (content.brands ?? []).filter((brand) => filled(brand)),
+    brands: (pages.has("marcas") ? (content.brands ?? []) : []).filter((brand) => filled(brand)),
     about: about && {
       history: about.history,
       values: (about.values ?? []).filter((value) => filled(value)),

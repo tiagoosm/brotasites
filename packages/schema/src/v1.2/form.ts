@@ -582,12 +582,13 @@ export function sectionsOf(draft: FormDraft): SectionId[] {
   const recommended = info.recommendedPages.filter((id): id is SectionId =>
     pageSections.includes(id as SectionId),
   );
-  const homeOnly = info.defaultSections.filter((id) => id !== "hero" && !pageSections.includes(id));
+  // The family's defaults stay on (about and gallery included); only services wait for items.
+  const defaults = info.defaultSections.filter((id) => id !== "hero" && id !== "servicos");
   const hasServices = (draft.content?.services ?? []).some((item) => item?.name?.trim());
   return [
     ...new Set<SectionId>([
       ...(hasServices ? (["servicos"] as const) : []),
-      ...homeOnly,
+      ...defaults,
       ...recommended,
       "cta-final",
       "contato",
@@ -638,7 +639,12 @@ export function missingToGenerate(draft: FormDraft): string[] {
   return missing;
 }
 
-const pagePhotoUses = new Set(["portfolio", "antes", "depois"]);
+/** The photo uses that belong to a page, and that page. */
+const pagePhotoUses: Record<string, FormPageId> = {
+  portfolio: "portfolio",
+  antes: "antes-depois",
+  depois: "antes-depois",
+};
 
 /** The photos a build can use: uploaded, still there, and with a guardian's consent if needed. */
 export function usablePhotos(draft: FormDraft, options: ToConfigOptions = {}): PhotoAnswer[] {
@@ -695,14 +701,20 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
           ...(photo.showsMinor ? { showsMinor: true, minorConsent: true as const } : {}),
         }
       : null;
+  // E56: a photo tagged for a page that is on belongs to that page; with the page off it is
+  // an ordinary photo again.
+  const onPages = new Set(pagesOf(draft));
+  const reserved = (photo: PhotoAnswer) => {
+    const page = pagePhotoUses[photo.use ?? ""];
+    return page !== undefined && onPages.has(page);
+  };
   const heroPhoto =
-    photos.find((photo) => photo.use === "hero") ??
-    photos.find((photo) => !pagePhotoUses.has(photo.use ?? ""));
+    photos.find((photo) => photo.use === "hero") ?? photos.find((photo) => !reserved(photo));
   const aboutPhoto = photos.find((photo) => photo.use === "sobre" && photo !== heroPhoto);
   // E56: photos tagged for the portfolio or before-and-after pages stay out of the gallery.
   const gallery = photos
     .filter((photo) => photo !== heroPhoto && photo !== aboutPhoto)
-    .filter((photo) => !pagePhotoUses.has(photo.use ?? ""))
+    .filter((photo) => !reserved(photo))
     .slice(0, 12);
 
   const action: Cta["action"] = contact.whatsapp ? "whatsapp" : contact.phone ? "phone" : "email";
@@ -711,9 +723,13 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
     .map(([key]) => business.story?.[key]?.trim())
     .filter((answer): answer is string => Boolean(answer))
     .map(sentence);
-  const aboutText = [business.description?.trim() ? sentence(business.description) : "", ...story]
-    .filter(Boolean)
-    .join(" ")
+  // E56: with no description nor story, the history the client wrote is the about text.
+  const aboutText = (
+    [business.description?.trim() ? sentence(business.description) : "", ...story]
+      .filter(Boolean)
+      .join(" ") ||
+    (content.about?.history?.trim() ?? "")
+  )
     .slice(0, 800)
     .trim();
   const services = (content.services ?? []).filter((item) => item?.name?.trim()).slice(0, 9);

@@ -44,7 +44,26 @@ describe("pages in the review (E56 PR 5b)", () => {
   it("forbids a health promise in a page item, whoever wrote it", () => {
     const site = withMenu(undefined, "Cura garantida da ansiedade.");
     const health = { ...site, business: { ...site.business, family: "health" as const } };
-    expect(checkGates(health, health).map((finding) => finding.check)).toContain("promise");
+    const promise = checkGates(health, health).find((finding) => finding.check === "promise");
+    // The copy step cannot change the client's items: no rewrite, the site waits for a person.
+    expect(promise?.security).toBe(true);
+    expect(promise?.fix).toBeUndefined();
+  });
+
+  it("sends a blocked topic typed in a page price to a person, not to a rewrite", () => {
+    const site = siteConfig13Schema.parse({
+      ...withMenu(),
+      pages: [
+        {
+          id: "cardapio",
+          enabled: true,
+          content: { title: "Cardápio", items: [{ name: "Pão", price: "R$ 5 cassino" }] },
+        },
+      ],
+    });
+    const found = checkGates(site, site).filter((finding) => finding.check === "blocked-topic");
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((finding) => finding.security === true)).toBe(true);
   });
 
   it("counts the about page's history as the client's own words", () => {

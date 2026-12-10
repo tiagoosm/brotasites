@@ -55,7 +55,7 @@ describe("pages in the form (E56 PR 5b)", () => {
     expect(pagesOf(base("padaria"))).toEqual(["cardapio"]);
     expect(pagesOf(base("eletricista"))).toEqual(["areas-atendidas", "antes-depois"]);
     // The family's section pages come on too; a food site leads with its menu, not services.
-    expect(sectionsOf(base("padaria"))).toEqual(["sobre", "galeria", "contato", "cta-final"]);
+    expect(sectionsOf(base("padaria"))).toEqual(["galeria", "contato", "sobre", "cta-final"]);
     expect(pagesOf({ ...base("padaria"), pages: ["equipe", "nada" as never] })).toEqual(["equipe"]);
     // Before and after only in its families, even if a stored draft asks for it.
     expect(pagesOf({ ...base("padaria"), pages: ["antes-depois"] })).toEqual([]);
@@ -209,5 +209,45 @@ describe("any config version", () => {
     const thirteen = safeParseAnySiteConfig(formToSiteConfig13(base("padaria")));
     expect(thirteen.success && thirteen.data.schemaVersion).toBe("1.3");
     expect(safeParseAnySiteConfig({ schemaVersion: "1.3" }).success).toBe(false);
+  });
+});
+
+describe("review fixes (E56 PR 5b)", () => {
+  it("keeps Sobre and Galeria on for families that had them by default", () => {
+    expect(sectionsOf(base("buffet-festas"))).toEqual(expect.arrayContaining(["sobre", "galeria"]));
+    expect(sectionsOf(base("reforco-escolar"))).toContain("sobre");
+  });
+
+  it("puts photos tagged for a page that is off back in the gallery", () => {
+    const draft = base("fotografo-eventos", {
+      pages: [],
+      sections: ["galeria", "contato"],
+      content: {
+        photos: [
+          photo(1, { use: "hero" }),
+          photo(2, { use: "portfolio" }),
+          photo(3, { use: "antes" }),
+        ],
+      },
+    } as Partial<FormDraft>);
+    const config = siteConfig13Schema.parse(formToSiteConfig13(draft));
+    const gallery = config.sections.find((section) => section.id === "galeria");
+    expect(gallery?.enabled).toBe(true);
+    expect(JSON.stringify(gallery)).toContain(photo(2).assetId);
+    expect(JSON.stringify(gallery)).toContain(photo(3).assetId);
+  });
+
+  it("shows the history as the about text when nothing else describes the business", () => {
+    const draft = base("eletricista", {
+      sections: ["sobre", "contato"],
+      content: { about: { history: "Começamos em 1998 numa garagem." } },
+    } as Partial<FormDraft>);
+    draft.business = { ...draft.business, description: "" };
+    const config = siteConfig13Schema.parse(formToSiteConfig13(draft));
+    const about = config.sections.find((section) => section.id === "sobre");
+    expect(about?.enabled).toBe(true);
+    expect(JSON.stringify(about)).toContain("Começamos em 1998");
+    const extras = config.pages.find((page) => page.id === "sobre");
+    expect(JSON.stringify(extras ?? {})).not.toContain("Começamos em 1998");
   });
 });

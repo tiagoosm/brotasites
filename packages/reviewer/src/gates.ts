@@ -77,8 +77,9 @@ function pageTexts(config: AnySiteConfig): Record<string, string> {
   if (config.schemaVersion !== "1.3") return out;
   const walk = (value: unknown, path: string) => {
     if (typeof value === "string") out[path] = value;
-    else if (Array.isArray(value)) value.forEach((item, index) => walk(item, `${path}.${index}`));
-    else if (value && typeof value === "object") {
+    else if (Array.isArray(value)) {
+      for (const [index, item] of value.entries()) walk(item, `${path}.${index}`);
+    } else if (value && typeof value === "object") {
       for (const [key, item] of Object.entries(value)) {
         if (key !== "assetId") walk(item, `${path}.${key}`);
       }
@@ -89,6 +90,10 @@ function pageTexts(config: AnySiteConfig): Record<string, string> {
   }
   return out;
 }
+
+/** A page text the client typed (items, people, history): the copy step writes only title and intro. */
+const clientPagePath = (path: string) =>
+  path.startsWith("pages.") && !/^pages\.[^.]+\.content\.(title|intro)$/.test(path);
 
 interface Claim {
   check: "promise" | "food-claim";
@@ -171,7 +176,7 @@ export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[
   for (const [path, text] of Object.entries(texts)) {
     const topic = blockedTopic(text);
     if (!topic) continue;
-    const fromClient = blockedTopic(...sources) !== null;
+    const fromClient = clientPagePath(path) || blockedTopic(...sources) !== null;
     findings.push({
       check: "blocked-topic",
       severity: "high",
@@ -202,7 +207,8 @@ export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[
         severity: "high",
         where: sectionOfPath(path),
         message: claim.message,
-        fix: rewrite,
+        // The client's own page items cannot be rewritten: the site waits for a person.
+        ...(clientPagePath(path) ? { security: true } : { fix: rewrite }),
       });
     }
   }

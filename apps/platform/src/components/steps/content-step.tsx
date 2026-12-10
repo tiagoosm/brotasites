@@ -30,14 +30,14 @@ const MAX_PHOTOS = 12;
 const filled = (...values: (string | undefined)[]) => values.some((value) => value?.trim());
 
 /** The answers without blank rows, as the step checks them. */
-export function cleanContent(content: Content) {
+export function cleanContent(content: Content, draft: FormDraft) {
   return {
     services: (content.services ?? []).filter((s) => filled(s.name, s.description, s.price)),
     highlights: (content.highlights ?? []).filter((h) => filled(h.title, h.text)),
     faq: (content.faq ?? []).filter((q) => filled(q.question, q.answer)),
     testimonials: (content.testimonials ?? []).filter((t) => filled(t.name, t.text, t.context)),
     photos: content.photos ?? [],
-    ...cleanPageContent(content),
+    ...cleanPageContent(content, draft),
   };
 }
 
@@ -54,7 +54,7 @@ export function ContentStep() {
     <StepForm
       step="conteudo"
       validate={() => {
-        const parsed = contentAnswersSchema.safeParse(cleanContent(content));
+        const parsed = contentAnswersSchema.safeParse(cleanContent(content, draft));
         return parsed.success ? null : (parsed.error.issues[0]?.message ?? "Confira as respostas.");
       }}
     >

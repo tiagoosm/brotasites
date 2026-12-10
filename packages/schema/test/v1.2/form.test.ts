@@ -148,9 +148,9 @@ describe("form checks", () => {
   it("suggests the family's sections until the client chooses", () => {
     // E56: the family's recommended pages decide; a food site leads with its menu page.
     expect(sectionsOf({ business: { category: "padaria" } })).toEqual([
-      "sobre",
       "galeria",
       "contato",
+      "sobre",
       "cta-final",
     ]);
     expect(sectionsOf({ sections: ["hero", "faq"] })).toEqual(["faq"]);

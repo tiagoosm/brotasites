@@ -12,6 +12,7 @@ import {
 } from "@brotasites/schema/v1.2";
 import { ChevronDown, Lock } from "lucide-react";
 import { Switch } from "radix-ui";
+import { useEffect, useState } from "react";
 import { useForm12 } from "@/lib/form-store";
 import { cn } from "@/lib/utils";
 import { StepForm } from "./step-form";
@@ -125,6 +126,13 @@ export function SectionsStep() {
     );
   };
   const moreOn = more.filter((id) => (isFormPage(id) ? pages.has(id) : sections.has(id))).length;
+  // Open at first when one of its pages is on; then only the client opens or closes it.
+  // A draft that loads later opens it too; switching a page off never closes it under the focus.
+  const [moreOpen, setMoreOpen] = useState(moreOn > 0);
+  const anyMoreOn = moreOn > 0;
+  useEffect(() => {
+    if (anyMoreOn) setMoreOpen(true);
+  }, [anyMoreOn]);
 
   return (
     <StepForm step="secoes">
@@ -145,7 +153,11 @@ export function SectionsStep() {
       </ul>
 
       {more.length > 0 && (
-        <details className="group grid gap-3" open={moreOn > 0 || undefined}>
+        <details
+          className="group grid gap-3"
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+        >
           <summary className="touch-target flex cursor-pointer list-none items-center gap-2 font-semibold text-leaf-deep">
             <ChevronDown
               aria-hidden="true"
@@ -199,6 +211,7 @@ function PageRow({
   onChange: (value: boolean) => void;
 }) {
   const switchId = `pagina-${id}`;
+  const descriptionId = `${switchId}-descricao`;
   return (
     <li
       className={cn(
@@ -210,10 +223,13 @@ function PageRow({
         <label htmlFor={switchId} className="text-[1.0625rem] font-semibold">
           {name}
         </label>
-        <p className="mt-0.5 text-sm text-ink-soft">{description}</p>
+        <p id={descriptionId} className="mt-0.5 text-sm text-ink-soft">
+          {description}
+        </p>
       </div>
       <Switch.Root
         id={switchId}
+        aria-describedby={descriptionId}
         checked={on}
         disabled={disabled}
         onCheckedChange={onChange}
