@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 const CSP =
   "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-const states = ["completo", "minimo", "sem-fotos", "tom-escuro"];
+const states = ["foto-boa", "foto-fraca", "sem-foto", "minimo", "tom-escuro"];
 const blockTypes = [
   "texto",
   "titulo",
@@ -40,7 +40,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test("draws every primitive in the 4 states", async ({ page }) => {
+test("draws every primitive in each state", async ({ page }) => {
   await page.goto("/blocos-lab/");
   for (const state of states) {
     const drawn = await page
@@ -52,10 +52,10 @@ test("draws every primitive in the 4 states", async ({ page }) => {
 
 test("drops images and galleries whose files are missing", async ({ page }) => {
   await page.goto("/blocos-lab/");
-  const missing = page.locator('[data-state="sem-fotos"]');
+  const missing = page.locator('[data-state="sem-foto"]');
   await expect(missing.locator("img")).toHaveCount(0);
   await expect(missing.locator(".b-gallery")).toHaveCount(0);
-  await expect(page.locator('[data-state="completo"] .b-gallery img').first()).toBeVisible();
+  await expect(page.locator('[data-state="foto-boa"] .b-gallery img').first()).toBeVisible();
 });
 
 test("runs under the CSP with no inline style or script", async ({ page }) => {
@@ -77,6 +77,16 @@ test("passes axe in every state", async ({ page }) => {
   expect(
     results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`),
   ).toEqual([]);
+});
+
+test("keeps the long-text state in the page, with nothing cut", async ({ page }) => {
+  await page.goto("/blocos-lab/");
+  const state = page.locator('[data-state="texto-longo"]');
+  await expect(state.locator("[data-block]")).toHaveCount(11);
+  const clipped = await state
+    .locator("h3, p, li, summary, dd, dt, blockquote")
+    .evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).length);
+  expect(clipped).toBe(0);
 });
 
 test("never scrolls sideways", async ({ page }) => {
@@ -111,16 +121,16 @@ test("keeps links and questions at least 44 px tall and reachable by keyboard", 
 test("matches the approved picture of the full state", async ({ page }) => {
   await page.goto("/blocos-lab/");
   // Photos load lazily: bring each into view and wait until every one has arrived.
-  for (const image of await page.locator('[data-state="completo"] img').all()) {
+  for (const image of await page.locator('[data-state="foto-boa"] img').all()) {
     await image.scrollIntoViewIfNeeded();
   }
   await page.waitForFunction(() =>
-    [...document.querySelectorAll('[data-state="completo"] img')].every(
+    [...document.querySelectorAll('[data-state="foto-boa"] img')].every(
       (img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
     ),
   );
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('[data-state="completo"]')).toHaveScreenshot("completo.png", {
+  await expect(page.locator('[data-state="foto-boa"]')).toHaveScreenshot("foto-boa.png", {
     maxDiffPixelRatio: 0.03,
     animations: "disabled",
   });

@@ -1,14 +1,15 @@
 ---
 import { type Block, compositionSchema } from "@brotasites/schema/blocks";
-// Blocks Lab (docs/blocks.md): every block primitive in 4 states (full, minimal, with the photos
-// missing, and on the inverse tone), for the owner to review and for the e2e (axe, 320px,
-// targets, CSP, visual snapshot). Internal: astro.config.ts only adds the route with
+// Blocks Lab (docs/blocks.md): every block primitive in the four mandatory states (good photo,
+// weak photo, no photo, long text; docs/art-direction.md), plus minimal content and the inverse
+// tone, for the owner to review and for the e2e (axe, 320px, targets, CSP, visual snapshot). Internal: astro.config.ts only adds the route with
 // BROTASITES_LAB=1 and a 1.2 config, so it never ships with a client site.
 //   BROTASITES_LAB=1 BROTASITES_CONFIG=docs/site-config.example.json pnpm --filter @brotasites/templates dev
 // then open http://localhost:4321/blocos-lab
 import { timeZoneForState } from "@brotasites/schema/hours";
 import BlockNode from "../blocks/BlockNode.astro";
 import { loadAnyConfig } from "../lib/config";
+import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
 import { resolveTheme } from "../v12/lib/theme";
 import "../v12/site.css";
@@ -36,6 +37,14 @@ const photo = (n: number) => {
     alt: image?.alt ?? "",
   };
 };
+// "Weak photo" (docs/art-direction.md, four states): the smallest file the site has, everywhere.
+const weakest = [...photos].sort(
+  (a, b) => (findAsset(a.assetId)?.width ?? 0) - (findAsset(b.assetId)?.width ?? 0),
+)[0];
+const weak = () => ({
+  assetId: weakest?.assetId ?? "00000000-0000-4000-8000-000000000000",
+  alt: weakest?.alt ?? "",
+});
 const missing = { assetId: "00000000-0000-4000-8000-000000000000", alt: "Foto que não existe" };
 
 function full(pic: (n: number) => { assetId: string; alt: string }): Block[] {
@@ -176,10 +185,55 @@ const minimal: Block[] = [
   { type: "chamada", label: "Ligar", action: "phone" },
 ];
 
+const long = (n: number) =>
+  "Padaria artesanal com fermentação natural e entrega ".repeat(20).slice(0, n).trim();
+const longest: Block[] = [
+  { type: "titulo", text: long(120), size: 5, label: long(40) },
+  { type: "texto", text: long(800), emphasis: "lead" },
+  {
+    type: "texto",
+    text: `Superpanificadoraartesanalcomfermentaçãonatural ${long(700)}`,
+    emphasis: "normal",
+  },
+  { type: "lista", items: Array.from({ length: 12 }, () => long(120)), marker: "check" },
+  { type: "citacao", text: long(300), author: long(60), context: long(60) },
+  {
+    type: "cartoes",
+    columns: 4,
+    look: "card",
+    items: Array.from({ length: 9 }, () => ({
+      title: long(60),
+      text: long(200),
+      price: "R$ 1.234.567,89",
+      icon: "bread" as const,
+    })),
+  },
+  {
+    type: "linha-do-tempo",
+    items: Array.from({ length: 8 }, () => ({ title: long(60), text: long(200) })),
+  },
+  {
+    type: "tabela-precos",
+    items: Array.from({ length: 9 }, () => ({
+      name: long(50),
+      price: "R$ 1.234.567,89",
+      description: long(200),
+    })),
+  },
+  {
+    type: "faq",
+    items: Array.from({ length: 10 }, () => ({ question: long(120), answer: long(400) })),
+  },
+  { type: "horarios", compact: false },
+  { type: "chamada", title: long(80), text: long(200), label: long(30), action: "whatsapp" },
+];
+
 const states = [
-  { id: "completo", title: "Completo", tone: "base", blocks: full(photo) },
-  { id: "minimo", title: "Mínimo", tone: "surface", blocks: minimal },
-  { id: "sem-fotos", title: "Sem fotos", tone: "base", blocks: full(() => missing) },
+  { id: "foto-boa", title: "Foto boa", tone: "base", blocks: full(photo) },
+  { id: "foto-fraca", title: "Foto fraca", tone: "surface", blocks: full(weak) },
+  { id: "sem-foto", title: "Sem foto", tone: "base", blocks: full(() => missing) },
+  { id: "texto-longo", title: "Texto longo", tone: "surface", blocks: longest },
+  { id: "minimo", title: "Mínimo", tone: "base", blocks: minimal },
   { id: "tom-escuro", title: "Tom escuro", tone: "inverse", blocks: full(photo) },
 ] as const;
 
