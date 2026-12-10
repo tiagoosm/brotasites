@@ -91,6 +91,7 @@ export function depsFromEnv(
       registry: store.registry,
       usage: store.usage,
       cache: store.cache,
+      assets: store.pieceBank,
       onBudgetAlert: (alert) =>
         console.warn(
           `AI budget alert: US$ ${alert.spentUsd.toFixed(2)} of US$ ${alert.budgetUsd} on ${alert.day}`,
