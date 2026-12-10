@@ -29,7 +29,8 @@ create table public.ai_eval_runs (
   created_at timestamptz not null default now(),
   report jsonb not null,
   markdown text not null,
-  spent_usd numeric(10, 4) not null check (spent_usd >= 0 and spent_usd <= 15),
+  -- The cap is enforced by the evaluator; a paid run's record is never refused here.
+  spent_usd numeric(10, 4) not null check (spent_usd >= 0),
   stopped boolean not null
 );
 alter table public.ai_eval_runs enable row level security;

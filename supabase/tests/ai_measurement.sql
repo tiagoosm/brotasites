@@ -26,7 +26,8 @@ begin
   insert into public.ai_calls (site_id, task, model, cost_usd) values
     (site, 'directions', 'claude-opus-5-5', 0.4), (site, 'copy', 'claude-sonnet-5-5', 0.25);
   if public.ai_site_spend(site) <> 0.65 then raise exception 'wrong site total'; end if;
-  if has_function_privilege('authenticated', 'public.ai_site_spend(uuid)', 'execute') then
+  if has_function_privilege('authenticated', 'public.ai_site_spend(uuid)', 'execute')
+    or has_function_privilege('anon', 'public.ai_site_spend(uuid)', 'execute') then
     raise exception 'clients can read the AI cost of a site';
   end if;
 
@@ -37,13 +38,16 @@ begin
     raise exception 'ai_eval_runs has no RLS';
   end if;
   if has_table_privilege('authenticated', 'public.ai_eval_runs', 'select')
-    or has_table_privilege('anon', 'public.ai_eval_runs', 'select') then
+    or has_table_privilege('anon', 'public.ai_eval_runs', 'select')
+    or has_table_privilege('authenticated', 'public.ai_eval_runs', 'insert')
+    or has_table_privilege('anon', 'public.ai_eval_runs', 'insert')
+    or has_table_privilege('authenticated', 'public.ai_eval_runs', 'update') then
     raise exception 'clients can read the evaluation runs';
   end if;
   begin
     insert into public.ai_eval_runs (report, markdown, spent_usd, stopped)
-      values ('{}', 'x', 15.01, false);
-    raise exception 'a run past the US$ 15 cap was accepted';
+      values ('{}', 'x', -1, false);
+    raise exception 'a negative spend was accepted';
   exception when check_violation then null;
   end;
 

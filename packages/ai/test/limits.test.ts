@@ -101,6 +101,32 @@ describe("per-site ceiling (E56)", () => {
     await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
   });
 
+  it("lets the AI work when the site's total cannot be read (no outage from the ceiling)", async () => {
+    const store = new MemoryUsageStore();
+    Object.assign(store, {
+      siteSpend: async () => {
+        throw new Error("Could not find the function public.ai_site_spend");
+      },
+    });
+    const warnings: unknown[] = [];
+    const guard = new SpendingGuard(
+      store,
+      { ...defaultLimits, maxCostPerSiteUsd: 0 },
+      () => {},
+      () => new Date(),
+      (error) => warnings.push(error),
+    );
+    await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("treats a blank AI_MAX_COST_PER_SITE_USD as unset and refuses 0", () => {
+    expect(limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: " " }).maxCostPerSiteUsd).toBe(2);
+    expect(() => limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: "0" })).toThrow(
+      /AI_MAX_COST_PER_SITE_USD/,
+    );
+  });
+
   it("reads AI_MAX_COST_PER_SITE_USD, 2 by default", () => {
     expect(limitsFromEnv({}).maxCostPerSiteUsd).toBe(2);
     expect(limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: "1.5" }).maxCostPerSiteUsd).toBe(1.5);

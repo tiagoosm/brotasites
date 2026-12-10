@@ -243,7 +243,8 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 
 ## AI measurement and a model per task (E56)
 
-1. **Migration** `20261217000000_ai_measurement.sql`: applied by Claude Code after the merge.
+1. **Migration** `20261217000000_ai_measurement.sql`: applied by Claude Code right after the merge, before you approve the jobs deploy. If the jobs run first, the per-site ceiling is simply skipped (it logs a warning) until the migration is in.
+   Merging turns the per-site ceiling on (US$ 2 by default); the models per task change nothing until you set their variables.
 2. **Run the evaluator once** (costs real money, at most US$ 15): in the Trigger.dev dashboard, open the task `ai-eval`, "Test", and run it with the payload `{}` (the three current models, every business, cap US$ 15). For a cheaper trial use `{"businesses": 3, "capUsd": 3}`. It takes about 30 to 60 minutes. Nothing runs on its own: the task has no schedule.
 3. **Read the result:** tell Claude Code it finished; it reads the report from `ai_eval_runs` and commits it to `docs/ai-evals/`, with the recommendation per task.
 4. **Set the models** in the jobs' environment (Trigger.dev, production) as the report recommends, for example `AI_MODEL_DIRECTIONS`, `AI_MODEL_COPY`, `AI_MODEL_REPAIR`, `AI_MODEL_CRITIC_FINAL`. Unset variables keep using `AI_MODEL_ID`, so you can set one at a time. Redeploy the jobs after changing them.

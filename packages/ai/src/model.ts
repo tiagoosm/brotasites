@@ -60,6 +60,8 @@ export class ModelError extends Error {
   constructor(
     message: string,
     readonly retryable: boolean,
+    /** E56: an answer the API billed but that is not usable (cut off, refused). */
+    readonly billed?: { model: string; usage: Usage },
   ) {
     super(message);
   }

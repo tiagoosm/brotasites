@@ -40,7 +40,52 @@ class Priced implements ModelClient {
   }
 }
 
+/** A model id that does not exist: every call fails. */
+class Broken implements ModelClient {
+  constructor(readonly modelId: string) {}
+  async complete(): Promise<never> {
+    throw new ModelError("Claude request failed (404): model not found", false);
+  }
+}
+
+const smallRequest: ModelRequest = {
+  task: "copy",
+  system: "s",
+  prompt: "p",
+  schema: {},
+  maxTokens: 1000,
+  payload: { task: "copy-editor", copy: {} },
+};
+
 describe("BudgetedModelClient", () => {
+  it("refuses a call whose worst case would pass the cap", async () => {
+    // Opus: 1,000 output tokens at most = US$ 0.02, so at US$ 0.09 of 0.10 the call could pass it.
+    const budget = { capUsd: 0.1, spentUsd: 0.09 };
+    const inner = new Priced("claude-opus-5-5");
+    const client = new BudgetedModelClient(inner, budget);
+    await expect(client.complete(smallRequest)).rejects.toBeInstanceOf(BudgetExceeded);
+    expect(inner.calls).toBe(0);
+    expect(budget.spentUsd).toBe(0.09);
+  });
+
+  it("counts what a billed error cost (cut-off answer, refusal)", async () => {
+    const budget = { capUsd: 10, spentUsd: 0 };
+    const billed: ModelClient = {
+      modelId: "claude-opus-5-5",
+      async complete() {
+        throw new ModelError("Claude's answer was cut off (max_tokens)", true, {
+          model: "claude-opus-5-5",
+          usage: { inputTokens: 0, outputTokens: 1000, cacheWriteTokens: 0, cacheReadTokens: 0 },
+        });
+      },
+    };
+    const client = new BudgetedModelClient(billed, budget);
+    await expect(client.complete(smallRequest)).rejects.toBeInstanceOf(ModelError);
+    expect(budget.spentUsd).toBeCloseTo(0.02);
+    expect(client.attempts).toBe(1);
+    expect(client.failures).toBe(1);
+  });
+
   it("adds each call's cost and refuses calls once the cap is reached", async () => {
     const budget = { capUsd: 0.1, spentUsd: 0 };
     // Opus: 10,000 input and 1,000 output tokens = US$ 0.06 a call.
@@ -114,6 +159,17 @@ describe("evaluateModels", { timeout: 120_000 }, () => {
   });
 });
 
+it("never recommends a model that failed every call", { timeout: 60_000 }, async () => {
+  const report = await evaluateModels({
+    models: [new Priced("claude-opus-5-5"), new Broken("claude-opsu-5-5")],
+    businesses: 1,
+  });
+  const broken = report.rows.filter((row) => row.model === "claude-opsu-5-5");
+  expect(broken.length).toBeGreaterThan(0);
+  for (const row of broken) expect(row.validJson).toBe(0);
+  expect(Object.values(report.recommendation)).not.toContain("claude-opsu-5-5");
+});
+
 it("drops a business the cap cut in the middle", { timeout: 60_000 }, async () => {
   const report = await evaluateModels({
     models: [new Priced("claude-opus-5-5", 200_000)],
@@ -124,7 +180,9 @@ it("drops a business the cap cut in the middle", { timeout: 60_000 }, async () =
   expect(report.stopped).toBe(true);
   expect(report.businesses).toBe(0);
   expect(report.rows).toEqual([]);
-  expect(report.spentUsd).toBe(0);
+  // What was spent on the cut business is reported; nothing of it was measured.
+  expect(report.spentUsd).toBeGreaterThan(0);
+  expect(report.measuredUsd).toBe(0);
 });
 
 describe("recommend", () => {

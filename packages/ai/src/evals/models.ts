@@ -28,17 +28,41 @@ export const REPAIR_NOTE =
 export interface EvalBudget {
   capUsd: number;
   spentUsd: number;
+  /** Set when a call was refused to stay within the cap. */
+  refused?: boolean;
 }
 
-/** The cap was reached: the call is refused and nothing is spent. */
+/** The call could pass the cap: it is refused and nothing is spent. */
 export class BudgetExceeded extends ModelError {
   constructor(capUsd: number) {
     super(`The evaluation reached its cap of US$ ${capUsd.toFixed(2)}.`, false);
   }
 }
 
-/** Counts what each answer cost and refuses calls once the cap is reached. */
+/**
+ * The most a request can cost: its text as tokens (about 3 characters each, on the safe side),
+ * all at the cache-write price, plus every output token it allows.
+ */
+export function worstCaseUsd(modelId: string, request: ModelRequest): number {
+  const chars = request.system.length + (request.reference?.length ?? 0) + request.prompt.length;
+  const tokens = Math.ceil(chars / 3);
+  return costOf(modelId, {
+    inputTokens: 0,
+    outputTokens: request.maxTokens,
+    cacheWriteTokens: tokens,
+    cacheReadTokens: 0,
+  });
+}
+
+/**
+ * Counts what each call cost, billed errors included, and refuses a call whose worst case could
+ * pass the cap, so a run never spends past it.
+ */
 export class BudgetedModelClient implements ModelClient {
+  /** Calls sent to the model, and those that gave no usable answer. */
+  attempts = 0;
+  failures = 0;
+
   constructor(
     private readonly inner: ModelClient,
     private readonly budget: EvalBudget,
@@ -49,10 +73,22 @@ export class BudgetedModelClient implements ModelClient {
   }
 
   async complete(request: ModelRequest): Promise<ModelResponse> {
-    if (this.budget.spentUsd >= this.budget.capUsd) throw new BudgetExceeded(this.budget.capUsd);
-    const answer = await this.inner.complete(request);
-    this.budget.spentUsd += costOf(answer.model, answer.usage);
-    return answer;
+    if (this.budget.spentUsd + worstCaseUsd(this.modelId, request) > this.budget.capUsd) {
+      this.budget.refused = true;
+      throw new BudgetExceeded(this.budget.capUsd);
+    }
+    this.attempts++;
+    try {
+      const answer = await this.inner.complete(request);
+      this.budget.spentUsd += costOf(answer.model, answer.usage);
+      return answer;
+    } catch (error) {
+      this.failures++;
+      if (error instanceof ModelError && error.billed) {
+        this.budget.spentUsd += costOf(error.billed.model, error.billed.usage);
+      }
+      throw error;
+    }
   }
 }
 
@@ -74,7 +110,10 @@ export interface ModelEvalReport {
   /** Where the run stopped, when it did (business name). */
   stoppedAt?: string;
   capUsd: number;
+  /** Everything the run spent, a business cut short included. */
   spentUsd: number;
+  /** What the measured (whole) businesses cost: the sum of the rows. */
+  measuredUsd: number;
   /** Whole businesses measured on every model. */
   businesses: number;
   rows: ModelRow[];
@@ -122,9 +161,9 @@ const evalLimits = {
   maxCostPerSiteUsd: Number.POSITIVE_INFINITY,
 };
 
+/** The answers' problems; calls, failures and cost come from the budgeted client. */
 function tallyPhase(events: AiEvent[], tally: Tally) {
   for (const event of events) {
-    if (event.type === "model-call") tally.calls++;
     if (event.type !== "rejected") continue;
     const has = (pattern: RegExp) => event.problems.some((problem) => pattern.test(problem));
     if (has(INVALID)) tally.invalid++;
@@ -157,8 +196,19 @@ async function runUnit(
 
   const phase = async (task: EvalTask, run: () => Promise<unknown>) => {
     const start = events.length;
+    const before = {
+      attempts: budgeted.attempts,
+      failures: budgeted.failures,
+      spent: budget.spentUsd,
+    };
     await run();
-    tallyPhase(events.slice(start), tallies[task]);
+    const tally = tallies[task];
+    tallyPhase(events.slice(start), tally);
+    // Every call sent counts, and one that gave no usable answer (API error, refusal, cut-off)
+    // counts as invalid: a model that fails every call measures 0% valid, never 100%.
+    tally.calls += budgeted.attempts - before.attempts;
+    tally.invalid += budgeted.failures - before.failures;
+    tally.costUsd += budget.spentUsd - before.spent;
   };
   await phase("directions", () =>
     director.generateDirections({ siteId, input: engineInputOf(item) }),
@@ -167,12 +217,9 @@ async function runUnit(
   await phase("copy", () => director.writeCopy(config, caller));
   await phase("repair", () => director.writeCopy(config, caller, { notes: [REPAIR_NOTE] }));
 
-  // At the cap a call was refused (the director fell back to the engine): not a measurement.
-  if (budget.spentUsd >= budget.capUsd) return null;
-  for (const call of store.calls) {
-    const task = call.task as EvalTask;
-    if (task in tallies) tallies[task].costUsd += call.costUsd;
-  }
+  // A call was refused to stay within the cap (the director fell back to the engine): this
+  // business is not a measurement.
+  if (budget.refused) return null;
   return tallies;
 }
 
@@ -232,7 +279,7 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
         task,
         businesses,
         calls: tally.calls,
-        validJson: tally.calls === 0 ? 1 : (tally.calls - tally.invalid) / tally.calls,
+        validJson: tally.calls === 0 ? 0 : Math.max(0, tally.calls - tally.invalid) / tally.calls,
         inventedFacts: tally.inventedFacts,
         bannedPhrases: tally.bannedPhrases,
         genericHeroes: tally.genericHeroes,
@@ -244,8 +291,8 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
     stopped: stoppedAt !== undefined,
     ...(stoppedAt !== undefined ? { stoppedAt } : {}),
     capUsd,
-    // What the kept businesses cost; a business cut short is spent but not measured.
-    spentUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
+    spentUsd: budget.spentUsd,
+    measuredUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
     businesses,
     rows,
     recommendation: recommend(rows),
@@ -260,7 +307,10 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
 export function recommend(rows: ModelRow[]): Partial<Record<EvalTask, string>> {
   const result: Partial<Record<EvalTask, string>> = {};
   for (const task of EVAL_TASKS) {
-    const candidates = rows.filter((row) => row.task === task);
+    // A model that never gave a usable answer is not a candidate.
+    const candidates = rows.filter(
+      (row) => row.task === task && row.calls > 0 && row.validJson > 0,
+    );
     if (candidates.length === 0) continue;
     const problems = (row: ModelRow) => row.inventedFacts + row.bannedPhrases + row.genericHeroes;
     const best = [...candidates].sort(
@@ -287,7 +337,7 @@ export function reportMarkdown(report: ModelEvalReport, date: Date = new Date())
   const lines = [
     `# Real-model evaluation, ${date.toISOString().slice(0, 10)}`,
     "",
-    `Businesses measured on every model: ${report.businesses}. Spent: ${usd(report.spentUsd)} of a US$ ${report.capUsd.toFixed(2)} cap.`,
+    `Businesses measured on every model: ${report.businesses}. Spent: ${usd(report.spentUsd)} of a US$ ${report.capUsd.toFixed(2)} cap (${usd(report.measuredUsd)} on the measured businesses).`,
     report.stopped
       ? `The run stopped before "${report.stoppedAt}" to stay within the cap.`
       : "The run finished.",

@@ -140,7 +140,14 @@ export class SpendingGuard {
     if ((await this.store.spend(day)) >= this.limits.dailyBudgetUsd) {
       throw new LimitReached("O orçamento diário de IA acabou; o motor trabalhou sozinho.");
     }
-    const siteSpend = await this.store.siteSpend?.(caller.siteId);
+    // The ceiling never stops the AI by itself failing: an unreadable total is reported and
+    // the call goes on (the daily budget still holds).
+    let siteSpend: number | undefined;
+    try {
+      siteSpend = await this.store.siteSpend?.(caller.siteId);
+    } catch (error) {
+      this.onLogError(error);
+    }
     if (siteSpend !== undefined && siteSpend >= this.limits.maxCostPerSiteUsd) {
       throw new LimitReached("Este site chegou ao teto de custo de IA; o motor seguiu sozinho.");
     }

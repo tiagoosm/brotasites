@@ -105,22 +105,8 @@ export class AnthropicModelClient implements ModelClient {
       throw error;
     }
 
-    if (message.stop_reason === "refusal") {
-      throw new ModelError(
-        `Claude declined (${message.stop_details?.category ?? "no category"})`,
-        false,
-      );
-    }
-    if (message.stop_reason === "max_tokens") {
-      throw new ModelError("Claude's answer was cut off (max_tokens)", true);
-    }
-    const text = message.content
-      .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
-      .map((block) => block.text)
-      .join("");
     const usage = message.usage;
-    return {
-      text,
+    const billed = {
       model: message.model,
       usage: {
         inputTokens: usage.input_tokens,
@@ -128,6 +114,25 @@ export class AnthropicModelClient implements ModelClient {
         cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
         cacheReadTokens: usage.cache_read_input_tokens ?? 0,
       },
+    };
+    if (message.stop_reason === "refusal") {
+      throw new ModelError(
+        `Claude declined (${message.stop_details?.category ?? "no category"})`,
+        false,
+        billed,
+      );
+    }
+    if (message.stop_reason === "max_tokens") {
+      throw new ModelError("Claude's answer was cut off (max_tokens)", true, billed);
+    }
+    const text = message.content
+      .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
+      .map((block) => block.text)
+      .join("");
+    return {
+      text,
+      model: billed.model,
+      usage: billed.usage,
     };
   }
 }
