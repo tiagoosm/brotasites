@@ -69,6 +69,7 @@ export function resolveTheme(config: Pick<SiteConfig, "design">): Theme {
         scale: find(typeScales, identity.typeScale, "type scale"),
         shape: find(shapes, identity.shape, "shape"),
         motion: find(motionPresets, identity.motionPreset, "motion preset"),
+        ...(identity.tuning ? { tuning: identity.tuning } : {}),
       },
       // Relative to /assets/site.css, so a site served under a sub-path still finds its fonts.
       "../fonts/",

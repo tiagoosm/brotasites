@@ -56,9 +56,11 @@ rule.
    Each personality has its own sub-range in the catalog (`tuningRanges`). An elegant site is
    never dense, and a vibrant one is never motionless. Values become CSS custom properties in
    `/assets/site.css`, which keeps the CSP and leaves no free CSS.
-3. **Section order.** The order is a permutation of the enabled middle sections with fixed
-   ends: hero first, then `cta-final`, then `contato` last. It is validated. An invalid order is
-   dropped, not repaired. The templates read it through one helper for 1.2 and 1.3 homes.
+3. **Section order.** The order covers the middle sections, with fixed ends: hero first, then
+   `cta-final`, then `contato` last. An order that names a fixed section is dropped. Sections it
+   does not name follow it in their stored order, and unknown names are skipped. My call: be
+   lenient, so the order survives the client switching sections on or off after approval. The
+   templates read it through one helper, `orderedSections`, for 1.2 and 1.3 homes.
 4. **Fonts.** The OFL list grows from 13 to about 23 families and from 9 to about 20 pairs:
    - files come from Fontsource on npm (the source the catalog already uses), Latin subset,
      woff2, served by the site;

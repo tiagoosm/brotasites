@@ -925,6 +925,69 @@
                   "type": "string",
                   "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
                 },
+                "tuning": {
+                  "type": "object",
+                  "properties": {
+                    "density": {
+                      "type": "number",
+                      "minimum": 0.8,
+                      "maximum": 1.2
+                    },
+                    "display": {
+                      "type": "number",
+                      "minimum": 0.9,
+                      "maximum": 1.15
+                    },
+                    "radius": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1.5
+                    },
+                    "asymmetry": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "ornament": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "motion": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "sectionOrder": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "hero",
+                          "sobre",
+                          "servicos",
+                          "como-funciona",
+                          "diferenciais",
+                          "galeria",
+                          "depoimentos",
+                          "faq",
+                          "cta-final",
+                          "contato"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "density",
+                    "display",
+                    "radius",
+                    "asymmetry",
+                    "ornament",
+                    "motion"
+                  ],
+                  "additionalProperties": false
+                },
                 "fingerprint": {
                   "type": "string",
                   "pattern": "^[0-9a-f]{16,64}$"

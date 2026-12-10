@@ -4,7 +4,7 @@
 // kind is drawn here (the new kinds with block recipes), a hidden kind is left out. The navbar
 // and the footer's site map come from the same plan.
 import { timeZoneForState } from "@brotasites/schema/hours";
-import type { Section } from "@brotasites/schema/v1.2";
+import { orderedSections, type Section } from "@brotasites/schema/v1.2";
 import { type PageId, planPages, type SiteConfig13 } from "@brotasites/schema/v1.3";
 import BlockSection from "../blocks/BlockSection.astro";
 import { pageRecipe, pageTitle } from "../blocks/page-recipes";
@@ -69,7 +69,11 @@ const placeOwn = () => {
   if (!ownPlaced) items.push(...ownItems);
   ownPlaced = true;
 };
-for (const section of config.sections) {
+// E56 PR 6a: the identity's section order (the stored order without one).
+for (const section of orderedSections(
+  config.sections,
+  config.design.identity?.tuning?.sectionOrder,
+)) {
   if (section.id === "hero" || !section.enabled) continue;
   if (section.id === "cta-final" || section.id === "contato") placeOwn();
   if (section.id === "galeria" && !section.content.images.some((image) => findAsset(image.assetId)))
