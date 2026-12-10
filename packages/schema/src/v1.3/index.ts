@@ -1,0 +1,6 @@
+// Schema 1.3 (docs/schema-1.3.md): 1.2 plus pages. Re-exports 1.2 so callers need one import.
+
+export * from "../v1.2/index.js";
+export * from "./pages.js";
+export * from "./plan.js";
+export * from "./site-config.js";
