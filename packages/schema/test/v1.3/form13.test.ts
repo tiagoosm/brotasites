@@ -1,0 +1,211 @@
+import { describe, expect, it } from "vitest";
+import {
+  contentAnswersSchema,
+  type FormDraft,
+  formPageIds,
+  formToSiteConfig13,
+  missingToGenerate,
+  ownPageIds,
+  pagesOf,
+  pageTips,
+  planPages,
+  safeParseAnySiteConfig,
+  sectionsOf,
+  siteConfig13Schema,
+} from "../../src/v1.3/index.js";
+import { example } from "../v1.2/helpers.js";
+
+const photo = (n: number, extra: object = {}) => ({
+  assetId: `0b6f2a4e-5c1d-4e8a-9f3b-2d7c6a1e4${String(n).padStart(3, "0")}`,
+  alt: `Foto ${n}`,
+  ...extra,
+});
+
+const base = (category: string, extra: Partial<FormDraft> = {}): FormDraft => ({
+  business: {
+    name: "Negócio Teste",
+    category,
+    city: "Santa Rita do Sapucaí",
+    state: "MG",
+    description: "Um negócio de bairro que atende bem quem chega, há muitos anos.",
+  },
+  brand: { logoAsset: null, brandColors: [], feelings: [] },
+  contact: {
+    whatsapp: "5535999990000",
+    hasFixedAddress: true,
+    street: "Rua das Flores",
+    serviceArea: [],
+    openingHours: { mode: "byAppointment", rules: [] },
+  },
+  ...extra,
+});
+
+const parse = (draft: FormDraft) => {
+  const parsed = siteConfig13Schema.safeParse(formToSiteConfig13(draft));
+  expect(parsed.success, parsed.error?.message).toBe(true);
+  return parsed.data as NonNullable<typeof parsed.data>;
+};
+
+describe("pages in the form (E56 PR 5b)", () => {
+  it("lists the own page kinds the form can turn on", () => {
+    expect([...formPageIds].sort()).toEqual(ownPageIds.filter((id) => id !== "sobre").sort());
+  });
+
+  it("turns the family's recommended pages on until the client chooses", () => {
+    expect(pagesOf(base("padaria"))).toEqual(["cardapio"]);
+    expect(pagesOf(base("eletricista"))).toEqual(["areas-atendidas", "antes-depois"]);
+    // The family's section pages come on too; a food site leads with its menu, not services.
+    expect(sectionsOf(base("padaria"))).toEqual(["sobre", "galeria", "contato", "cta-final"]);
+    expect(pagesOf({ ...base("padaria"), pages: ["equipe", "nada" as never] })).toEqual(["equipe"]);
+    // Before and after only in its families, even if a stored draft asks for it.
+    expect(pagesOf({ ...base("padaria"), pages: ["antes-depois"] })).toEqual([]);
+  });
+
+  it("keeps services on for an old draft that already has them", () => {
+    const draft = base("padaria", {
+      content: { services: [{ name: "Pão francês" }] },
+    });
+    expect(sectionsOf(draft)).toContain("servicos");
+  });
+
+  it("builds a 1.3 config whose pages carry the client's own items", () => {
+    const draft = base("padaria", {
+      content: {
+        catalog: {
+          cardapio: [
+            { name: "Pão de queijo", price: "R$ 2,50", category: "Salgados" },
+            { name: " ", price: "R$ 1" },
+            { name: "Bolo de fubá", description: "Receita da avó" },
+          ],
+        },
+      },
+    });
+    const config = parse(draft);
+    expect(config.schemaVersion).toBe("1.3");
+    const menu = config.pages.find((page) => page.id === "cardapio");
+    expect(menu?.enabled).toBe(true);
+    expect(menu?.id === "cardapio" && menu.content.items.map((item) => item.name)).toEqual([
+      "Pão de queijo",
+      "Bolo de fubá",
+    ]);
+    expect(menu?.id === "cardapio" && menu.content.items[0]?.price).toBe("R$ 2,50");
+    expect(planPages(config).find((item) => item.id === "cardapio")?.mode).toBe("anchor");
+    // A menu is enough to send: the client does not need a service as well.
+    expect(
+      missingToGenerate({ ...draft, business: { ...draft.business, description: "" } }),
+    ).toEqual([]);
+  });
+
+  it("keeps a page under its minimum off, so the config still parses", () => {
+    const config = parse(
+      base("roupas", {
+        pages: ["marcas", "equipe"],
+        content: { brands: ["Marca A", "Marca B"], team: [{ name: "" }] },
+      }),
+    );
+    expect(config.pages.find((page) => page.id === "marcas")?.enabled).toBe(false);
+    expect(config.pages.find((page) => page.id === "equipe")?.enabled).toBe(false);
+  });
+
+  it("takes portfolio and before-and-after photos out of the gallery", () => {
+    const draft = base("eletricista", {
+      sections: ["galeria", "contato"],
+      pages: ["antes-depois", "portfolio"],
+      content: {
+        photos: [
+          photo(1, { use: "hero" }),
+          photo(2, { use: "antes" }),
+          photo(3, { use: "depois" }),
+          photo(4, { use: "portfolio", alt: "Quadro de luz novo" }),
+          photo(5, { use: "portfolio" }),
+          photo(6, { use: "portfolio" }),
+          photo(7),
+        ],
+      },
+    });
+    const config = parse(draft);
+    const gallery = config.sections.find((section) => section.id === "galeria");
+    expect(gallery?.id === "galeria" && gallery.content.images.map((image) => image?.alt)).toEqual([
+      "Foto 7",
+    ]);
+    const pairs = config.pages.find((page) => page.id === "antes-depois");
+    expect(pairs?.enabled).toBe(true);
+    expect(pairs?.id === "antes-depois" && pairs.content.items[0]?.before.alt).toBe("Foto 2");
+    const work = config.pages.find((page) => page.id === "portfolio");
+    expect(work?.enabled).toBe(true);
+    expect(work?.id === "portfolio" && work.content.items[0]?.title).toBe("Quadro de luz novo");
+  });
+
+  it("adds the about extras and the areas served from the answers", () => {
+    const config = parse(
+      base("eletricista", {
+        sections: ["sobre", "contato"],
+        content: {
+          about: { history: "Começamos em 2001.", values: ["Pontualidade"], numbers: [] },
+        },
+        contact: {
+          whatsapp: "5535999990000",
+          hasFixedAddress: false,
+          serviceArea: ["Centro", "Fernandes"],
+          openingHours: { mode: "byAppointment", rules: [] },
+        },
+      }),
+    );
+    const about = config.pages.find((page) => page.id === "sobre");
+    expect(about?.id === "sobre" && about.content.history).toBe("Começamos em 2001.");
+    expect(config.pages.find((page) => page.id === "areas-atendidas")?.enabled).toBe(true);
+  });
+
+  it("checks the new answers with the content step's schema", () => {
+    expect(
+      contentAnswersSchema.safeParse({
+        services: [],
+        highlights: [],
+        faq: [],
+        testimonials: [],
+        photos: [],
+        catalog: { cardapio: [{ name: "x".repeat(61) }] },
+      }).success,
+    ).toBe(false);
+    expect(
+      contentAnswersSchema.safeParse({
+        services: [],
+        highlights: [],
+        faq: [],
+        testimonials: [],
+        photos: [],
+        about: { numbers: [{ value: "25 anos", label: "de bairro" }], values: [] },
+        team: [{ name: "Ana", role: "Confeiteira" }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("tells the client what would earn a page, closest first", () => {
+    const draft = base("padaria", {
+      content: {
+        photos: [photo(1, { use: "hero" }), ...[2, 3, 4, 5, 6, 7].map((n) => photo(n))],
+        catalog: { cardapio: [{ name: "Pão de queijo" }] },
+      },
+    });
+    expect(pageTips(draft)).toEqual([
+      "Adicione mais 3 fotos para ganhar a página Galeria.",
+      "Adicione mais 6 itens para ganhar a página Cardápio.",
+    ]);
+    const portfolio = base("fotografo-eventos", {
+      sections: ["contato"],
+      pages: ["portfolio"],
+      content: { photos: [photo(1, { use: "portfolio" })] },
+    });
+    expect(pageTips(portfolio)).toEqual(["Adicione mais 2 trabalhos para mostrar Portfólio."]);
+  });
+});
+
+describe("any config version", () => {
+  it("reads the 1.2 example and a 1.3 config alike", () => {
+    const twelve = safeParseAnySiteConfig(example());
+    expect(twelve.success && twelve.data.schemaVersion).toBe("1.2");
+    const thirteen = safeParseAnySiteConfig(formToSiteConfig13(base("padaria")));
+    expect(thirteen.success && thirteen.data.schemaVersion).toBe("1.3");
+    expect(safeParseAnySiteConfig({ schemaVersion: "1.3" }).success).toBe(false);
+  });
+});

@@ -101,13 +101,51 @@ const text = (max: number, message?: string) =>
 export const photoAnswerSchema = z.object({
   assetId: assetIdSchema,
   alt: text(160),
-  use: z.enum(["hero", "sobre", "galeria"]).optional(),
+  // E56: "portfolio", "antes" and "depois" feed those pages (before and after pair in order).
+  use: z.enum(["hero", "sobre", "galeria", "portfolio", "antes", "depois"]).optional(),
   showsPeople: z.boolean().optional(),
   peopleConsent: z.boolean().optional(),
   showsMinor: z.boolean().optional(),
   minorConsent: z.boolean().optional(),
 });
 export type PhotoAnswer = z.infer<typeof photoAnswerSchema>;
+
+/**
+ * E56: the page kinds the form can turn on (schema 1.3 own pages; the about page's extras ride
+ * the "sobre" section). Kept here as plain ids so 1.2's form does not import 1.3.
+ */
+export const formPageIds = [
+  "produtos",
+  "cardapio",
+  "precos",
+  "pacotes",
+  "promocoes",
+  "portfolio",
+  "equipe",
+  "cursos-turmas",
+  "antes-depois",
+  "areas-atendidas",
+  "marcas",
+] as const;
+export type FormPageId = (typeof formPageIds)[number];
+export const catalogPageIds = ["produtos", "cardapio", "precos", "pacotes", "promocoes"] as const;
+export type CatalogPageId = (typeof catalogPageIds)[number];
+/** Before-and-after only shows real jobs, never in beauty or health (schema 1.3). */
+export const beforeAfterFormFamilies: readonly Family[] = [
+  "home-services",
+  "automotive",
+  "events-creative",
+];
+
+const named = (max: number, message: string) =>
+  z.string().trim().min(1, message).max(max, `Use até ${max} caracteres.`);
+
+export const catalogAnswerSchema = z.object({
+  name: named(60, "Dê um nome ao item."),
+  description: text(200).optional(),
+  price: text(30).optional(),
+  category: text(40).optional(),
+});
 
 export const businessAnswersSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome do negócio.").max(80, "Use até 80 caracteres."),
@@ -210,6 +248,51 @@ export const contentAnswersSchema = z
       )
       .max(6, "Use até 6 depoimentos."),
     photos: z.array(photoAnswerSchema).max(12, "Use até 12 fotos."),
+    // E56: what the pages need. Optional so drafts from before pages still pass.
+    catalog: z
+      .partialRecord(
+        z.enum(catalogPageIds),
+        z.array(catalogAnswerSchema).max(48, "Use até 48 itens por página."),
+      )
+      .optional(),
+    team: z
+      .array(
+        z.object({
+          name: named(60, "Escreva o nome da pessoa."),
+          role: text(60).optional(),
+          bio: text(130).optional(),
+        }),
+      )
+      .max(16, "Use até 16 pessoas.")
+      .optional(),
+    courses: z
+      .array(
+        z.object({
+          name: named(60, "Dê um nome ao curso ou à turma."),
+          description: text(130).optional(),
+          schedule: text(60).optional(),
+          price: text(30).optional(),
+        }),
+      )
+      .max(24, "Use até 24 cursos ou turmas.")
+      .optional(),
+    brands: z.array(named(40, "Escreva o nome da marca.")).max(30, "Use até 30 marcas.").optional(),
+    about: z
+      .object({
+        history: text(1200).optional(),
+        values: z.array(named(80, "Escreva o valor.")).max(6, "Use até 6 valores.").optional(),
+        // Numbers only from the client ("25 anos"), never written by the AI.
+        numbers: z
+          .array(
+            z.object({
+              value: named(12, "Escreva o número, como 25 anos."),
+              label: named(40, "Diga o que o número conta."),
+            }),
+          )
+          .max(4, "Use até 4 números.")
+          .optional(),
+      })
+      .optional(),
   })
   .superRefine((content, ctx) => {
     content.photos.forEach((photo, index) => {
@@ -293,6 +376,8 @@ export interface FormDraft {
   brand?: Partial<z.input<typeof brandAnswersSchema>>;
   /** Sections after the hero the client left on; the family's defaults until they choose. */
   sections?: SectionId[];
+  /** E56: the own pages the client left on; the family's recommended ones until they choose. */
+  pages?: FormPageId[];
   content?: Partial<z.input<typeof contentAnswersSchema>>;
   contact?: Partial<z.input<typeof contactAnswersSchema>>;
   /** The address, and a domain the client means to connect after publishing (E25, only a note). */
@@ -310,6 +395,8 @@ export const formDraftSchema = z
     business: z.record(z.string(), z.unknown()).optional(),
     brand: z.record(z.string(), z.unknown()).optional(),
     sections: z.array(z.enum(sectionIds)).optional(),
+    // Plain strings: an id a later version drops must not stop the draft from opening.
+    pages: z.array(z.string()).optional(),
     content: z.record(z.string(), z.unknown()).optional(),
     contact: z.record(z.string(), z.unknown()).optional(),
     site: z
@@ -470,14 +557,51 @@ export function reclassifyLegacyCategory(draft: FormDraft): FormDraft {
   return { ...draft, business: found ? { ...rest, category: found.id } : rest };
 }
 
-/** The sections after the hero: the client's choice, or the family's defaults. */
+/** Sections that are also page kinds (schema 1.3): the pages step shows them as pages. */
+const pageSections: readonly SectionId[] = [
+  "sobre",
+  "servicos",
+  "galeria",
+  "depoimentos",
+  "faq",
+  "contato",
+];
+
+/**
+ * The sections after the hero: the client's choice, or the family's defaults. E56: the
+ * family's recommended pages decide which page-like sections start on (a food site leads with
+ * its menu, not with services); home-only sections (how it works, highlights) keep the
+ * family's defaults. Services stay on for a draft that already lists some.
+ */
 export function sectionsOf(draft: FormDraft): SectionId[] {
   if (draft.sections) return draft.sections.filter((id) => id !== "hero");
   const family = familyOf(draft.business?.category);
-  const defaults = family ? familyInfo[family].defaultSections : ["servicos", "sobre", "contato"];
-  return [...new Set([...defaults, "cta-final", "contato"] as SectionId[])].filter(
-    (id) => id !== "hero",
+  if (!family) return ["servicos", "sobre", "cta-final", "contato"];
+  const info = familyInfo[family];
+  const recommended = info.recommendedPages.filter((id): id is SectionId =>
+    pageSections.includes(id as SectionId),
   );
+  const homeOnly = info.defaultSections.filter((id) => id !== "hero" && !pageSections.includes(id));
+  const hasServices = (draft.content?.services ?? []).some((item) => item?.name?.trim());
+  return [
+    ...new Set<SectionId>([
+      ...(hasServices ? (["servicos"] as const) : []),
+      ...homeOnly,
+      ...recommended,
+      "cta-final",
+      "contato",
+    ]),
+  ];
+}
+
+/** E56: the own pages the client left on, or the family's recommended ones. */
+export function pagesOf(draft: FormDraft): FormPageId[] {
+  const family = familyOf(draft.business?.category);
+  const allowed = (id: string): id is FormPageId =>
+    (formPageIds as readonly string[]).includes(id) &&
+    (id !== "antes-depois" || (family !== undefined && beforeAfterFormFamilies.includes(family)));
+  if (draft.pages) return [...new Set(draft.pages)].filter(allowed);
+  return family ? familyInfo[family].recommendedPages.filter(allowed) : [];
 }
 
 /** What is still missing before the answers can be sent (docs/form-flow.md, minimum). */
@@ -493,12 +617,36 @@ export function missingToGenerate(draft: FormDraft): string[] {
   if (!contact.whatsapp && !contact.phone && !contact.email)
     missing.push("um contato (WhatsApp, telefone ou e-mail)");
   const services = (draft.content?.services ?? []).filter((item) => item?.name?.trim());
-  if (services.length === 0 && (business.description?.trim().length ?? 0) < 60) {
+  // E56: items on a page the client left on count as what the business offers.
+  const pages = new Set(pagesOf(draft));
+  const pageItems = [
+    ...catalogPageIds
+      .filter((id) => pages.has(id))
+      .flatMap((id) => draft.content?.catalog?.[id] ?? []),
+    ...(pages.has("cursos-turmas") ? (draft.content?.courses ?? []) : []),
+  ].filter((item) => item?.name?.trim());
+  if (
+    services.length === 0 &&
+    pageItems.length === 0 &&
+    (business.description?.trim().length ?? 0) < 60
+  ) {
     missing.push("um serviço ou uma descrição com pelo menos 60 caracteres");
   }
   const blocked = blockedTopic(business.name, business.description, business.categoryLabel);
   if (blocked) missing.push(`um tipo de negócio que a gente atende (${blocked} não é aceito)`);
   return missing;
+}
+
+const pagePhotoUses = new Set(["portfolio", "antes", "depois"]);
+
+/** The photos a build can use: uploaded, still there, and with a guardian's consent if needed. */
+export function usablePhotos(draft: FormDraft, options: ToConfigOptions = {}): PhotoAnswer[] {
+  return (draft.content?.photos ?? []).filter(
+    (photo) =>
+      Boolean(photo.assetId) &&
+      (!options.availableAssets || options.availableAssets.has(photo.assetId)) &&
+      (!photo.showsMinor || photo.minorConsent),
+  );
 }
 
 const ctaLabels: Record<Cta["action"], string> = {
@@ -537,9 +685,7 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
   const has = (assetId: string | null | undefined): assetId is string =>
     Boolean(assetId) &&
     (!options.availableAssets || options.availableAssets.has(assetId as string));
-  const photos = (content.photos ?? []).filter(
-    (photo) => has(photo.assetId) && (!photo.showsMinor || photo.minorConsent),
-  );
+  const photos = usablePhotos(draft, options);
   const image = (photo: PhotoAnswer | undefined) =>
     photo
       ? {
@@ -548,10 +694,14 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
           ...(photo.showsMinor ? { showsMinor: true, minorConsent: true as const } : {}),
         }
       : null;
-  const heroPhoto = photos.find((photo) => photo.use === "hero") ?? photos[0];
+  const heroPhoto =
+    photos.find((photo) => photo.use === "hero") ??
+    photos.find((photo) => !pagePhotoUses.has(photo.use ?? ""));
   const aboutPhoto = photos.find((photo) => photo.use === "sobre" && photo !== heroPhoto);
+  // E56: photos tagged for the portfolio or before-and-after pages stay out of the gallery.
   const gallery = photos
     .filter((photo) => photo !== heroPhoto && photo !== aboutPhoto)
+    .filter((photo) => !pagePhotoUses.has(photo.use ?? ""))
     .slice(0, 12);
 
   const action: Cta["action"] = contact.whatsapp ? "whatsapp" : contact.phone ? "phone" : "email";
