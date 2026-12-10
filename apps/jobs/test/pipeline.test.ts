@@ -211,7 +211,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
 
   it("a measured problem that survives the cascade becomes an incident: 'estamos finalizando' (E56 PR 3)", async () => {
     const { store, siteId, deps, uploads } = setup();
-    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [] });
+    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [], metrics: [] });
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     const site = await store.loadSite(siteId);
     expect(site.status).toBe("needs_attention");
@@ -224,7 +224,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
 
   it("the team releases a site the review held: the preview, no new copy nor review (E46)", async () => {
     const { store, siteId, deps, uploads } = setup();
-    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [] });
+    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [], metrics: [] });
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     expect((await store.loadSite(siteId)).status).toBe("needs_attention");
     const held = (await store.loadSite(siteId)).config;

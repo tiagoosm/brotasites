@@ -10,7 +10,7 @@ const input = (change?: (config: ReturnType<typeof fixture>) => void) => {
     config,
     form: fixture(),
     html: cleanHtml,
-    screenshots: [{ width: 360, png: Buffer.from("png") }],
+    screenshots: [{ width: 360, path: "/", png: Buffer.from("png") }],
   };
 };
 

@@ -29,12 +29,77 @@ export interface BrowserCheckOptions {
 
 export interface Screenshot {
   width: number;
+  /** E56 PR 7: the page photographed, "/" for the home ("/sobre/" for an inner page). */
+  path: string;
   png: Buffer;
+}
+
+/**
+ * E56 PR 7: what the simulated critic measures on one page at one width (the model critic sees
+ * the screenshots instead). Read in the page with one evaluate.
+ */
+export interface PageMetrics {
+  path: string;
+  width: number;
+  /** Font size of the first h1 (px), 0 without one. */
+  h1Px: number;
+  /** The most common paragraph font size (px). */
+  bodyPx: number;
+  /** The longest paragraph line, in characters, estimated from its width and font size. */
+  maxLineChars: number;
+  /** Height of each top-level section of the main content (px). */
+  sectionHeights: number[];
+  /** Images that loaded at a useful size (natural width >= 200) out of all images. */
+  images: { real: number; total: number };
+  /** The first primary button of the content starts above the first 900 px. */
+  ctaAboveFold: boolean;
 }
 
 export interface BrowserResult {
   findings: Finding[];
   screenshots: Screenshot[];
+  metrics: PageMetrics[];
+}
+
+type MeasuredPage = Omit<PageMetrics, "path" | "width">;
+
+async function measure(page: Page): Promise<MeasuredPage> {
+  return page.evaluate(() => {
+    const px = (el: Element) => Number.parseFloat(getComputedStyle(el).fontSize) || 0;
+    const h1 = document.querySelector("h1");
+    const sizes = new Map<number, number>();
+    let maxLineChars = 0;
+    for (const p of Array.from(document.querySelectorAll("p"))) {
+      const text = (p.textContent ?? "").trim();
+      if (!text) continue;
+      const size = px(p);
+      sizes.set(size, (sizes.get(size) ?? 0) + text.length);
+      // An average character is about half the font size wide.
+      const chars = Math.min(
+        text.length,
+        Math.round(p.getBoundingClientRect().width / (size * 0.5)),
+      );
+      if (chars > maxLineChars) maxLineChars = chars;
+    }
+    const bodyPx = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 16;
+    const sections = Array.from(document.querySelectorAll("main section")).filter(
+      (section) => !section.parentElement?.closest("main section"),
+    );
+    const images = Array.from(document.images);
+    const cta =
+      document.querySelector("main a.btn-primary") ?? document.querySelector("a.btn-primary");
+    return {
+      h1Px: h1 ? px(h1) : 0,
+      bodyPx,
+      maxLineChars,
+      sectionHeights: sections.map((section) => Math.round(section.getBoundingClientRect().height)),
+      images: {
+        real: images.filter((img) => img.complete && img.naturalWidth >= 200).length,
+        total: images.length,
+      },
+      ctaAboveFold: cta ? cta.getBoundingClientRect().top + window.scrollY < 900 : false,
+    };
+  });
 }
 
 /**
@@ -245,6 +310,7 @@ export async function checkInBrowser(
     }));
   const findings: Finding[] = [];
   const screenshots: Screenshot[] = [];
+  const metrics: PageMetrics[] = [];
   const origin = new URL(server.url).origin;
   try {
     for (const width of options.widths ?? REVIEW_WIDTHS) {
@@ -273,7 +339,7 @@ export async function checkInBrowser(
         if (request.url().startsWith(origin))
           broken.add(`falhou ${request.url().slice(origin.length)}`);
       });
-      for (const [index, sitePage] of pages.entries()) {
+      for (const sitePage of pages) {
         // Page findings name the page, except on the home (1.2 sites have only that one).
         const label = sitePage.path ? ` (página /${sitePage.path})` : "";
         const push = (item: Finding) =>
@@ -306,10 +372,14 @@ export async function checkInBrowser(
           });
         }
 
-        if (index === 0 && (options.screenshotWidths ?? [360, 1280]).includes(width)) {
+        const path = `/${sitePage.path}`;
+        metrics.push({ path, width, ...(await measure(page)) });
+        // E56 PR 7: every page is photographed for the critic, not only the home.
+        if ((options.screenshotWidths ?? [360, 1280]).includes(width)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           screenshots.push({
             width,
+            path,
             png: await page.screenshot({ fullPage: height <= 7000, type: "png" }),
           });
         }
@@ -341,7 +411,7 @@ export async function checkInBrowser(
     if (own) await browser.close();
     await server.close();
   }
-  return { findings: dedupe(findings), screenshots };
+  return { findings: dedupe(findings), screenshots, metrics };
 }
 
 /** One finding per check and place, keeping the widths it happened at in the message. */

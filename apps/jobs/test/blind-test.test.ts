@@ -210,7 +210,7 @@ describe("generating the BrotaSites half", { timeout: 240_000 }, () => {
         }),
         agent: new SimulatedReviewerAgent(),
         screenshot: async () => [],
-        browserChecks: async () => ({ findings: [], screenshots: [] }),
+        browserChecks: async () => ({ findings: [], screenshots: [], metrics: [] }),
       }),
     });
     expect(sites).toEqual([

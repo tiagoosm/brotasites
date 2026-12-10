@@ -14,6 +14,7 @@ const browserSequence = (...rounds: Finding[][]) => {
   return async (): Promise<BrowserResult> => ({
     findings: rounds[Math.min(call++, rounds.length - 1)] ?? [],
     screenshots: [],
+    metrics: [],
   });
 };
 const overflow: Finding = {
