@@ -988,6 +988,130 @@
                   ],
                   "additionalProperties": false
                 },
+                "ornamentPiece": {
+                  "type": "object",
+                  "properties": {
+                    "fingerprint": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{16}$"
+                    },
+                    "motif": {
+                      "type": "string",
+                      "enum": [
+                        "estrela",
+                        "flor",
+                        "onda",
+                        "arco",
+                        "grade",
+                        "circulo",
+                        "gota",
+                        "espiral",
+                        "folha",
+                        "losango",
+                        "raio",
+                        "trama"
+                      ]
+                    },
+                    "viewBox": {
+                      "type": "string",
+                      "const": "0 0 100 100"
+                    },
+                    "parts": {
+                      "minItems": 1,
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "fill",
+                              "stroke"
+                            ]
+                          },
+                          "d": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1200
+                          },
+                          "strokeWidth": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 6
+                          },
+                          "dash": {
+                            "type": "string",
+                            "pattern": "^\\d{1,2}(?: \\d{1,2}){0,3}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "d"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "fingerprint",
+                    "motif",
+                    "viewBox",
+                    "parts"
+                  ],
+                  "additionalProperties": false
+                },
+                "layouts": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "enum": [
+                      "sobre",
+                      "servicos",
+                      "como-funciona",
+                      "diferenciais",
+                      "galeria",
+                      "depoimentos"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "arrangement": {
+                        "type": "string",
+                        "enum": [
+                          "split",
+                          "split-invertido",
+                          "empilhado",
+                          "cartoes",
+                          "tabela",
+                          "lista",
+                          "linha-do-tempo",
+                          "mosaico",
+                          "grade"
+                        ]
+                      },
+                      "columns": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4
+                      },
+                      "look": {
+                        "type": "string",
+                        "enum": [
+                          "card",
+                          "plain"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "arrangement",
+                      "columns",
+                      "look"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "fingerprint": {
                   "type": "string",
                   "pattern": "^[0-9a-f]{16,64}$"
