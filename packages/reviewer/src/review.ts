@@ -7,6 +7,7 @@ import {
   type Variant,
 } from "@brotasites/catalog";
 import { allowedVariants, applyOverrides, type EngineInput } from "@brotasites/engine";
+import { riskOf } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
   type SectionId,
@@ -16,6 +17,7 @@ import { AGENT_SCORE_THRESHOLD, type ReviewerAgent } from "./agent.js";
 import { type BrowserResult, checkInBrowser } from "./browser-checks.js";
 import type { ComplianceChecker } from "./compliance.js";
 import { checkConfig } from "./config-checks.js";
+import { belowBarCriteria, type Criteria } from "./critic.js";
 import { type Finding, findingKey, isAgentFinding, originOf } from "./findings.js";
 import { checkGates, checkGatesHtml } from "./gates.js";
 import { checkBuild, sitePages } from "./html-checks.js";
@@ -86,6 +88,10 @@ export interface ReviewReport {
   releasable: boolean;
   /** E56 PR 3: the agent's last overall score (0-100), when it answered. */
   agentScore?: number;
+  /** E56 PR 7: the critic's criteria behind the score (the last ones it gave). */
+  criteria?: Criteria;
+  /** E56 PR 7: the final critic was asked in some round. */
+  escalated?: boolean;
   /** E56 PR 3: the agent's opinion is below the bar (score under the threshold, or a high note). */
   belowBar: boolean;
   /** E56 PR 3: whether the compliance task answered; false means the gates decided alone. */
@@ -243,6 +249,8 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
   let config = options.config;
   let costUsd = 0;
   let agentScore: number | undefined;
+  let agentCriteria: Criteria | undefined;
+  let escalated = false;
   let complianceRan = false;
   // The compliance task reads the text: asked again only when the text changed.
   let complianceText: string | undefined;
@@ -274,8 +282,11 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
       costUsd,
       releasable,
       ...(agentScore !== undefined ? { agentScore } : {}),
+      ...(agentCriteria ? { criteria: agentCriteria } : {}),
+      escalated,
       belowBar:
         (agentScore !== undefined && agentScore < AGENT_SCORE_THRESHOLD) ||
+        (agentCriteria !== undefined && belowBarCriteria(agentCriteria)) ||
         notes.some((finding) => finding.check.startsWith("agent:") && finding.severity === "high"),
       complianceRan,
     };
@@ -293,7 +304,11 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
       findings.push(...checkBuild(site.distDir, { base: site.base }));
       // The text gates read every page (E56: 1.3 sites have more than one); one finding each.
       // The reviewer agent reads the home page, as before.
-      const htmls = sitePages(site.distDir).map((page) => readFileSync(page.file, "utf8"));
+      const builtPages = sitePages(site.distDir).map((page) => ({
+        path: `/${page.path}`,
+        html: readFileSync(page.file, "utf8"),
+      }));
+      const htmls = builtPages.map((page) => page.html);
       const html = htmls[0] ?? "";
       const gateKeys = new Set<string>();
       for (const pageHtml of htmls) {
@@ -323,10 +338,16 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
           form: options.form,
           html,
           screenshots: inBrowser.screenshots,
+          // E56 PR 7: the critic sees every page, what the browser measured and the risk.
+          pages: builtPages,
+          metrics: inBrowser.metrics,
+          risk: riskOf(config.business.category ?? "outro"),
         });
         findings.push(...agent.findings);
         roundCost += agent.costUsd;
         if (agent.score !== undefined) agentScore = agent.score;
+        if (agent.criteria) agentCriteria = agent.criteria;
+        if (agent.escalated) escalated = true;
         agentRan = true;
       }
     }

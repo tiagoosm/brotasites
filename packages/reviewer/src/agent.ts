@@ -19,8 +19,6 @@ import type { Finding } from "./findings.js";
 // with the business, facts that are not in the form, odd Portuguese. It is a filter and a
 // prioritizer, not the final judge, and security never depends on it.
 
-export const REVIEWER_PROMPT_VERSION = "reviewer-2026-12-10.1";
-
 /**
  * E56 PR 3: below this overall score (0-100), or with a high note, the agent's opinion is "below
  * the bar": the cascade tries another composition once and keeps the better score. Opinion never

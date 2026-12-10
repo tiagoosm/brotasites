@@ -312,13 +312,13 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     const agent: ReviewerAgent = {
       review: async (input) => {
         const result = await deps.agent.review(input);
-        if (result.call) {
+        // E56 PR 7: the first pass and the final critic, each on its own task and model.
+        for (const call of result.calls ?? []) {
           await deps.ai.logCall({
-            // E56: the only review today is the final critic's.
-            task: "critic_final",
-            model: result.call.model,
-            usage: result.call.usage,
-            costUsd: result.costUsd,
+            task: call.task,
+            model: call.model,
+            usage: call.usage,
+            costUsd: call.costUsd,
             ...caller,
           });
         }
@@ -396,6 +396,9 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       // E56 PR 3: the cascade's steps, the agent's score and the sampling mark.
       cascade: { stage: cascade.stage, stages: cascade.stages },
       ...(report.agentScore !== undefined ? { agentScore: report.agentScore } : {}),
+      // E56 PR 7: the critic's criteria and whether the final critic was asked.
+      ...(report.criteria ? { criteria: report.criteria } : {}),
+      escalated: report.escalated ?? false,
       // Sampling is for sites no person sees before the client.
       sampled: cascade.sampled && !humanReview,
       complianceRan: report.complianceRan,
