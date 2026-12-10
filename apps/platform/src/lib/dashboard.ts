@@ -1,3 +1,4 @@
+import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
 import { type PlanId, planOf, pricing } from "@/config/pricing";
@@ -243,8 +244,14 @@ export interface SiteCard {
   yourTurn: boolean;
 }
 
-function badgeFor(status: string): SiteCard["badge"] {
+/** E56 PR 3: the review cascade's incident: the team finishes the site, nothing for the client. */
+export function isFinishing(status: string, statusMessage: string | null | undefined): boolean {
+  return status === "needs_attention" && statusMessage === REVIEW_INCIDENT_MESSAGE;
+}
+
+function badgeFor(status: string, statusMessage?: string | null): SiteCard["badge"] {
   const info = infoFor(status);
+  if (isFinishing(status, statusMessage)) return { label: "Finalizando", tone: "working" };
   if (status === "needs_attention" || status === "failed") {
     return { label: "Precisa de atenção", tone: "problem" };
   }
@@ -260,7 +267,7 @@ function badgeFor(status: string): SiteCard["badge"] {
 /** Everything a site's card shows above its details. Texts come from lib/site-status.ts. */
 export function siteCard(site: DashboardSite): SiteCard {
   const info = infoFor(site.status);
-  const badge = badgeFor(site.status);
+  const badge = badgeFor(site.status, site.statusMessage);
   const sentence =
     site.status === "draft"
       ? `Continue de onde parou: ${resumeLabel(site.completed)}.`

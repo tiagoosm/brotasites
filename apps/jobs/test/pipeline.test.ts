@@ -31,7 +31,8 @@ describe("pipeline", { timeout: 240_000 }, () => {
     store.enqueue(siteId, "build");
     expect(await runNext(deps, store)).toBe("done");
     site = await store.loadSite(siteId);
-    expect(site.status).toBe("in_review");
+    // E56 PR 3: REVIEW_POLICY "automatic" (the default): no person before the client.
+    expect(site.status).toBe("awaiting_approval");
     expect(site.previewToken).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(store.registry.approved.has(siteId)).toBe(true);
     const config = siteConfigSchema.parse(site.config);
@@ -119,6 +120,14 @@ describe("pipeline", { timeout: 240_000 }, () => {
     }),
   });
 
+  /** A measured problem no composition fixes (whole page, no fix). */
+  const stuck = {
+    check: "page-weight",
+    severity: "high" as const,
+    where: "page" as const,
+    message: "A página passou do limite de peso.",
+  };
+
   async function buildChosen(deps: PipelineDeps, store: MemoryStore, siteId: string) {
     store.enqueue(siteId, "directions");
     expect(await runNext(deps, store)).toBe("done");
@@ -155,33 +164,63 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(tasks).not.toContain("review");
   });
 
-  it("an agent that repeats a high note in every round still reaches the person (E46)", async () => {
+  it("an agent that repeats a high note never holds the site: it reaches the client, sampled (E56 PR 3)", async () => {
     const { store, siteId, deps, uploads } = setup();
     deps.agent = stubbornAgent();
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     const site = await store.loadSite(siteId);
-    expect(site.status).toBe("in_review");
+    expect(site.status).toBe("awaiting_approval");
     expect(uploads).toHaveLength(1);
     expect(store.reports[0]?.status).toBe("changesNeeded");
+    expect(store.reports[0]?.report).toMatchObject({ sampled: true });
     expect(store.events.at(-1)?.kind).toBe("site_built");
   });
 
-  it("holds the agent's high note when nobody reviews the site (E46)", async () => {
+  it("with REVIEW_POLICY human, every site waits for a person", async () => {
+    const { store, siteId, deps } = setup();
+    deps.reviewPolicy = "human";
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    expect((await store.loadSite(siteId)).status).toBe("in_review");
+  });
+
+  it("a high-risk category goes to the client without a person under 'automatic', and waits under 'hybrid'", async () => {
+    const change = (draft: Parameters<NonNullable<Parameters<typeof setup>[0]>>[0]) => {
+      if (draft.business) {
+        draft.business.name = "Clínica Pele Viva";
+        draft.business.category = "dermatologia";
+        draft.business.description = "Consultório de dermatologia no centro, com hora marcada.";
+      }
+      if (draft.content) draft.content.services = [{ name: "Consulta dermatológica" }];
+      if (draft.contact) draft.contact.registration = { council: "CRM-MG", number: "123456" };
+    };
+    const automatic = setup(change);
+    expect(await buildChosen(automatic.deps, automatic.store, automatic.siteId)).toBe("done");
+    const site = await automatic.store.loadSite(automatic.siteId);
+    expect(site.status).toBe("awaiting_approval");
+    expect(automatic.uploads[0]?.html).toContain("CRM-MG");
+
+    const hybrid = setup(change);
+    hybrid.deps.reviewPolicy = "hybrid";
+    expect(await buildChosen(hybrid.deps, hybrid.store, hybrid.siteId)).toBe("done");
+    expect((await hybrid.store.loadSite(hybrid.siteId)).status).toBe("in_review");
+  });
+
+  it("a measured problem that survives the cascade becomes an incident: 'estamos finalizando' (E56 PR 3)", async () => {
     const { store, siteId, deps, uploads } = setup();
-    deps.agent = stubbornAgent();
-    deps.skipHumanReview = true;
+    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [] });
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     const site = await store.loadSite(siteId);
     expect(site.status).toBe("needs_attention");
-    expect(site.statusMessage).toMatch(/problema técnico/);
+    expect(site.statusMessage).toMatch(/Estamos finalizando o seu site/);
     expect(uploads).toHaveLength(0);
-    expect(store.reports[0]?.status).toBe("needsAttention");
+    expect(store.reports[0]?.report).toMatchObject({
+      cascade: { stage: 4, stages: [{ stage: 1 }, { stage: 2 }, { stage: 3 }] },
+    });
   });
 
   it("the team releases a site the review held: the preview, no new copy nor review (E46)", async () => {
     const { store, siteId, deps, uploads } = setup();
-    deps.agent = stubbornAgent();
-    deps.skipHumanReview = true;
+    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [] });
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     expect((await store.loadSite(siteId)).status).toBe("needs_attention");
     const held = (await store.loadSite(siteId)).config;

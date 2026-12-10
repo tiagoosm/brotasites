@@ -49,11 +49,11 @@ Included and optional in the Completo and Premium plans (E50); the Essencial pla
 | `generating_directions` | "Criando as 3 direções" | System |
 | `awaiting_direction_choice` | 3 cards to choose from | Client |
 | `building` | "Montando seu site" | System |
-| `in_review` | "Dando uma última olhada" | Reviewer + admin |
+| `in_review` | "Dando uma última olhada" (only when `REVIEW_POLICY` makes a person look first, E56) | Reviewer + admin |
 | `awaiting_approval` | Finished site: request changes, or approve and pay | Client |
 | `publishing` | "Colocando no ar" | System |
 | `live` | Link to the site | |
-| `needs_attention` | A clear message about what is missing | Client or admin |
+| `needs_attention` | A clear message about what is missing; after the review cascade's incident (E56), "Finalizando o seu site" with no action for the client | Client or admin |
 | `suspended` | Notice and reason; cannot undo it | Admin (disciplinary: reports, terms) |
 | `grace` (E54) | "Hospedagem vencida": renewal button, the end of the grace and the copy to download (plans with a copy) | Client (renewal) or system |
 | `offline` (E42) | "Fora do ar (por você) · Recolocar no ar", or the team's reason when it chose to show it; with a scheduled deletion, "Exclusão em N dias · Cancelar exclusão" | Client (their own take-offline and deletion), admin, or the system (E54: after the grace without renewal) |

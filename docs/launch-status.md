@@ -42,7 +42,7 @@ No value here is a secret. Secrets go only in Vercel, Trigger.dev, GitHub's `pro
 
 ### Todas as categorias abertas (2026-11-12)
 
-Since E38 the three launch waves are open (owner's decision). The legal validation of the advertising rules of the wave 3 professions (health councils, OAB) is still pending. The rules of those categories stay on (`docs/categories.md`, "Launch waves"), and reinforced or mandatory review now always waits for a person, even with `REVIEW_SKIP_HUMAN=true`.
+Since E38 the three launch waves are open (owner's decision). The legal validation of the advertising rules of the wave 3 professions (health councils, OAB) is still pending. The rules of those categories stay on (`docs/categories.md`, "Launch waves"), and since E56 `REVIEW_POLICY` decides who waits for a person (`automatic` by default: nobody; `hybrid`: high-risk categories), while the automatic gates check every site.
 
 ### Build: `__name is not defined` (2026-11-12, E39)
 
@@ -181,7 +181,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `CLOUDFLARE_KV_API_TOKEN` | jobs (`apps/jobs`) | Trigger.dev, prod env (secret) | required | Same as above. | secret (never in the repo) |
 | `BASE_DOMAIN` | jobs (`apps/jobs`) | Trigger.dev, prod env | required | Sites are built for sites.localhost. | brotasites.com |
 | `PLATFORM_CRON_URL` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Service usage is collected only by the daily Vercel cron (E52). | https://brotasites.com.br (with CRON_SECRET, the same as Vercel's) |
-| `REVIEW_SKIP_HUMAN` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Default false. | false (default): every site goes through a person |
+| `REVIEW_POLICY` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | `automatic` (default), `hybrid` or `human`; anything else stops the jobs. Replaces `REVIEW_SKIP_HUMAN` (E56). | automatic: no person before the client; hybrid: high-risk categories wait; human: every site waits |
 | `AI_CODE_VARIANTS` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Default false. | false (default) |
 
 ### worker

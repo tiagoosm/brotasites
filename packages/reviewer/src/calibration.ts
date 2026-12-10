@@ -23,6 +23,7 @@ import { SimulatedReviewerAgent } from "./agent.js";
 import { checkInBrowser } from "./browser-checks.js";
 import { checkConfig } from "./config-checks.js";
 import type { Finding } from "./findings.js";
+import { checkGates, checkGatesHtml } from "./gates.js";
 import { checkBuild } from "./html-checks.js";
 
 // The calibration set (docs/ai-and-reviewer.md, Reviewer 4): 20 sites with one known defect
@@ -89,7 +90,8 @@ export const defects: CalibrationCase[] = [
   },
   {
     id: "invented-fact",
-    expect: ["agent:invented-fact"],
+    // E56: the mandatory gates catch an invented fact, not the agent's opinion.
+    expect: ["invented-fact"],
     config: (config) => {
       (section(config, "hero") as { content: { subtitle: string } }).content.subtitle =
         "Desde 1985, com mais de 10 mil clientes atendidos.";
@@ -268,7 +270,7 @@ export interface CalibrationReport {
 
 const matches = (check: string, list: readonly string[]) => list.includes(check);
 
-/** Builds and reviews every case with the deterministic checks and the simulated agent. */
+/** Builds and reviews every case with the deterministic checks, the gates and the simulated agent. */
 export async function runCalibration(
   options: { browser?: Browser; executablePath?: string } = {},
 ): Promise<CalibrationReport> {
@@ -298,6 +300,7 @@ export async function runCalibration(
       const checked = checkConfig(raw);
       const findings = [...checked.findings];
       if (checked.config) {
+        findings.push(...checkGates(checked.config, form));
         const base = await buildConfig(item.config ? item.id : "base", checked.config);
         let distDir = base;
         if (item.dist) {
@@ -315,6 +318,7 @@ export async function runCalibration(
         });
         findings.push(...browser.findings);
         const html = readFileSync(join(distDir, "index.html"), "utf8");
+        findings.push(...checkGatesHtml(html, checked.config, form));
         findings.push(
           ...(await agent.review({ config: checked.config, form, html, screenshots: [] })).findings,
         );

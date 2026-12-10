@@ -1,5 +1,4 @@
 import {
-  checkFacts,
   checkStyle,
   copyFields,
   copyFromConfig,
@@ -13,7 +12,6 @@ import {
   normalize,
   outputSchema,
   playbookFor,
-  sourceTexts,
   type Usage,
 } from "@brotasites/ai";
 import { type SectionId, type SiteConfig, sectionIds } from "@brotasites/schema/v1.2";
@@ -27,7 +25,14 @@ import type { Finding } from "./findings.js";
 // with the business, facts that are not in the form, odd Portuguese. It is a filter and a
 // prioritizer, not the final judge, and security never depends on it.
 
-export const REVIEWER_PROMPT_VERSION = "reviewer-2026-10-28.1";
+export const REVIEWER_PROMPT_VERSION = "reviewer-2026-12-10.1";
+
+/**
+ * E56 PR 3: below this overall score (0-100), or with a high note, the agent's opinion is "below
+ * the bar": the cascade tries another composition once and keeps the better score. Opinion never
+ * holds a site on its own; the site goes on with the score recorded for sampling.
+ */
+export const AGENT_SCORE_THRESHOLD = 60;
 
 export const agentCategories = [
   "hierarchy",
@@ -43,6 +48,8 @@ export const agentCategories = [
 const where = z.enum([...sectionIds, "page"] as [SectionId | "page", ...(SectionId | "page")[]]);
 
 export const agentAnswerSchema = z.strictObject({
+  /** E56 PR 3: the page as a whole, 0 (embarrassing) to 100 (ready to show). */
+  score: z.int().min(0).max(100),
   findings: z
     .array(
       z.strictObject({
@@ -72,6 +79,8 @@ export interface AgentResult {
   findings: Finding[];
   costUsd: number;
   source: "simulated" | "model";
+  /** E56 PR 3: the overall score (0-100); absent when the agent did not answer. */
+  score?: number;
   /** The model and its token counts, for the cost log (E24); absent when no call was made. */
   call?: { model: string; usage: Usage };
 }
@@ -92,6 +101,15 @@ export function findingsFromAnswer(answer: AgentAnswer): Finding[] {
         ? { fix: { type: "swap-variant" as const, section: item.where } }
         : {}),
   }));
+}
+
+/** The simulated agent's score: 100 less a weight per note. */
+export function scoreOf(findings: readonly Finding[]): number {
+  const weight = { high: 30, medium: 10, low: 2 } as const;
+  return Math.max(
+    0,
+    findings.reduce((score, finding) => score - weight[finding.severity], 100),
+  );
 }
 
 /** The section of a copy field path ("sections.sobre.content.text" -> "sobre"). */
@@ -116,7 +134,7 @@ const notBrazilian = [
 
 /** Rules in place of the model, for tests, development and CI. */
 export class SimulatedReviewerAgent implements ReviewerAgent {
-  async review({ config, form }: AgentInput): Promise<AgentResult> {
+  async review({ config }: AgentInput): Promise<AgentResult> {
     const findings: Finding[] = [];
     const fields = copyFields(copyFromConfig(config));
 
@@ -139,16 +157,6 @@ export class SimulatedReviewerAgent implements ReviewerAgent {
       }
     }
 
-    const sources = { texts: sourceTexts(copyInputFrom(form)) };
-    for (const issue of checkFacts(fields, sources)) {
-      findings.push({
-        check: "agent:invented-fact",
-        severity: "high",
-        where: sectionOfPath(issue.field),
-        message: `"${issue.value}" não está nas respostas do cliente.`,
-        fix: { type: "rewrite-copy" },
-      });
-    }
     for (const issue of checkStyle(fields, playbookFor(config.business.family).banned, [], [])) {
       if (issue.kind !== "banned") continue;
       findings.push({
@@ -171,7 +179,7 @@ export class SimulatedReviewerAgent implements ReviewerAgent {
         });
       }
     }
-    return { findings, costUsd: 0, source: "simulated" };
+    return { findings, costUsd: 0, source: "simulated", score: scoreOf(findings) };
   }
 }
 
@@ -190,6 +198,8 @@ Judge only what a careful human art director and editor would catch:
 - other: anything else that would embarrass the client.
 
 Do not report things automated checks already measure: color contrast, sideways scrolling, touch target size, broken links or images, page weight.
+
+Also give the page an overall score from 0 to 100: 90 or more when it is ready to show the client as it is, 60 to 89 when it is good with small problems, below 60 when an art director would not show it yet.
 
 Severity: high for anything that is false, offensive or would embarrass the client; medium for clear quality problems; low for polish. Only report real problems; an empty list is a good answer. Write each message in Brazilian Portuguese, short and concrete, naming what to change. For "fix", say whether rewriting the text or switching that section's layout would solve it, or "none".
 
@@ -287,7 +297,13 @@ ${delimit({
         call,
       };
     }
-    return { findings: findingsFromAnswer(parsed.data), costUsd, source: "model", call };
+    return {
+      findings: findingsFromAnswer(parsed.data),
+      costUsd,
+      source: "model",
+      score: parsed.data.score,
+      call,
+    };
   }
 }
 

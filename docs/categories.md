@@ -45,7 +45,7 @@ The full list lives in `packages/schema/src/v1.2/category-data.ts` (one row per 
   3. The block rule runs again on the answer. The AI can block; it can never unblock. A category outside the catalog is ignored, the risk is the higher of the AI's and the category's.
   4. Without the jobs, or when they take more than 20 seconds (`limits.categoryClassifyWaitSeconds`), the search answers instead (`source: "search"`).
   5. The screen shows "Entendi como: {categoria} ({família})"; the client confirms or goes back to the list. The typed words are kept as `business.categoryLabel` (up to 60 characters) and the copy uses them instead of the catalog label.
-- **"outro".** No longer offered. Old drafts on "outro" are reclassified when read (`reclassifyLegacyCategory`, from the business name and description); if nothing fits, the category is cleared and the client picks one. Old configs stay valid and still wait for a person.
+- **"outro".** No longer offered. Old drafts on "outro" are reclassified when read (`reclassifyLegacyCategory`, from the business name and description); if nothing fits, the category is cleared and the client picks one. Old configs stay valid and count as medium risk (E56: they wait for a person only under `REVIEW_POLICY=human`).
 - **Personal data.** The requests are the client's own words: they show in "Baixar meus dados", stay while the account exists (a deleted site leaves them without a site) and go with the account. The text is checked for invisible characters and look-alike letters before the block rule.
 - **The team's queue** "Categorias pedidas" (`/admin/categorias`, under Sistema): the requests grouped by text, how many asked, what was understood, how many confirmed and which category. "Gerar trecho" drafts the row for `category-data.ts`, to go into a pull request after a person reviews it. The panel never changes the catalog.
 - **Tests.** `apps/jobs/test/categories.test.ts` runs every category in simulated mode and tries to open blocked topics through the free text, including prompt injection. `packages/schema/test/v1.2/category-search.test.ts` covers synonyms and typos ("muay thai", "jiujitsu").
@@ -72,5 +72,6 @@ Chaveiro, guincho, desentupidora, mudanças e fretes, regulated health, suppleme
     - Registration: health requires the professional registration and shows it in the footer.
     - Psychology never shows testimonials.
     - Blocked topics are refused.
-    - Reinforced and mandatory review, and "outro", always wait for a person, even with `REVIEW_SKIP_HUMAN=true` (E38: before, that switch skipped the person for every category).
+    - The automatic gates (E56 PR 3) check every category, whatever the policy: blocked topics, health promises (cure, results, "o melhor", comparisons), beauty before-and-after, food claims the client did not make, invented numbers and seals, minors without consent, registration in the footer, no testimonials in psychology.
+    - Who waits for a person comes from `REVIEW_POLICY` (`docs/ai-and-reviewer.md`, "Review policy"): `automatic` (default) no category, `hybrid` the high-risk ones (mandatory review), `human` all. `REVIEW_SKIP_HUMAN` (E38) is gone.
   - `apps/jobs/test/categories.test.ts` runs every category in simulated mode: directions, config, copy and these rules.

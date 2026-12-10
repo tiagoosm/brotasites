@@ -47,6 +47,8 @@ describe("what production needs (E34)", () => {
       "E2E_RUN",
       // Set by Next.js itself (instrumentation.ts runs only on the Node.js runtime).
       "NEXT_RUNTIME",
+      // Retired in E56: read only to warn that REVIEW_POLICY now decides.
+      "REVIEW_SKIP_HUMAN",
     ]);
     const read = new Set();
     const walk = (dir) => {
