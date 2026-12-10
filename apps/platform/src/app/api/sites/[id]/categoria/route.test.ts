@@ -71,7 +71,7 @@ const send = (_kind: "POST" | "confirm", body: unknown) =>
       body: JSON.stringify(body),
     }),
     params,
-  );
+  ) as Promise<Response>;
 
 beforeEach(() => {
   state.owned = true;
@@ -137,7 +137,8 @@ describe("POST /api/sites/[id]/categoria", () => {
 });
 
 describe("GET /api/sites/[id]/categoria?pedido=", () => {
-  const get = (id = REQUEST) => GET(new Request(`${url}?pedido=${id}`), params);
+  const get = (id = REQUEST) =>
+    GET(new Request(`${url}?pedido=${id}`), params) as Promise<Response>;
 
   it("returns the answer once the jobs wrote it", async () => {
     state.row = {

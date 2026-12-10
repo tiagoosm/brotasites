@@ -1,41 +1,49 @@
 "use client";
 
-import { type CategoryInfo, categories, familyInfo } from "@brotasites/schema/v1.2";
+import { categories, familyInfo, searchCategories } from "@brotasites/schema/v1.2";
 import { Check, Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { chipClass } from "@/components/shared/chip";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { CategoryRequest } from "./category-request";
 
-// The searchable category list of step 1 (docs/categories.md): type part of the name and pick
-// from the matches. Native radio buttons, so keyboards and screen readers work as expected.
-
-const normalize = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// The searchable category list of step 1 (docs/categories.md): type part of the name, a synonym
+// or a near miss, and pick from the matches. Native radio buttons, so keyboards and screen
+// readers work as expected. "Não achei o meu" (E56) opens the free-text request.
 
 const MAX_SHOWN = 12;
+const EXAMPLES = 3;
 
 export function CategorySearch({
+  siteId,
   value,
+  label,
   onChange,
   invalid,
 }: {
+  siteId: string;
   value: string | undefined;
-  onChange: (id: string) => void;
+  /** The client's own words for the type, kept from "Não achei o meu". */
+  label?: string;
+  onChange: (id: string, label?: string) => void;
   invalid?: boolean;
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
+  const [asking, setAsking] = useState(false);
   const selected = categories.find((category) => category.id === value);
-  const matches = useMemo(() => {
-    const words = normalize(query).split(/\s+/).filter(Boolean);
-    if (words.length === 0) return [] as CategoryInfo[];
-    return categories
-      .filter((category) => {
-        const text = normalize(`${category.label} ${familyInfo[category.family].label}`);
-        return words.every((word) => text.includes(word));
-      })
-      .slice(0, MAX_SHOWN);
-  }, [query]);
+  const matches = useMemo(() => searchCategories(query, { limit: MAX_SHOWN }), [query]);
+  const examples = useMemo(
+    () =>
+      selected
+        ? categories
+            .filter((c) => c.family === selected.family && c.id !== selected.id)
+            .slice(0, EXAMPLES)
+            .map((c) => c.label)
+        : [],
+    [selected],
+  );
 
   return (
     <div className="grid gap-3">
@@ -43,13 +51,21 @@ export function CategorySearch({
         Tipo de negócio
       </label>
       {selected && (
-        <p className="flex flex-wrap items-center gap-2 text-[0.9375rem]">
-          <span className={chipClass({ checked: true })}>
-            <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
-            {selected.label}
-          </span>
-          <span className="text-ink-soft">{familyInfo[selected.family].label}</span>
-        </p>
+        <div className="grid gap-1 text-[0.9375rem]">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className={chipClass({ checked: true })}>
+              <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
+              {label ?? selected.label}
+            </span>
+            <span className="text-ink-soft">
+              {label ? `${selected.label} · ` : ""}
+              {familyInfo[selected.family].label}
+            </span>
+          </p>
+          {examples.length > 0 && (
+            <p className="text-sm text-ink-soft">Na mesma família: {examples.join(", ")}.</p>
+          )}
+        </div>
       )}
       <div className="relative">
         <Search
@@ -60,19 +76,22 @@ export function CategorySearch({
           id={id}
           type="search"
           value={query}
-          placeholder={selected ? "Buscar outro tipo" : "Ex.: padaria, barbearia, buffet"}
+          placeholder={selected ? "Buscar outro tipo" : "Ex.: padaria, barbearia, muay thai"}
           autoComplete="off"
           aria-invalid={invalid || undefined}
           className="pl-9"
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setAsking(false);
+          }}
         />
       </div>
-      {query.trim() !== "" && (
+      {query.trim() !== "" && !asking && (
         <fieldset className="grid gap-2">
           <legend className="sr-only">Resultados da busca</legend>
           {matches.length === 0 ? (
             <p className="text-sm text-ink-soft">
-              Nenhum tipo com esse nome. Tente outra palavra ou escolha "Outro".
+              Nenhum tipo com esse nome. Tente outra palavra ou use "Não achei o meu".
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -95,12 +114,34 @@ export function CategorySearch({
                     }}
                     className="sr-only"
                   />
-                  {category.label}
+                  <span>{category.label}</span>
+                  <span className="text-xs font-normal text-ink-soft">
+                    {familyInfo[category.family].label}
+                  </span>
                 </label>
               ))}
             </div>
           )}
         </fieldset>
+      )}
+      {asking ? (
+        <CategoryRequest
+          siteId={siteId}
+          onClose={() => setAsking(false)}
+          onConfirm={(categoryId, typed) => {
+            onChange(categoryId, typed);
+            setAsking(false);
+            setQuery("");
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="touch-target justify-self-start text-sm font-semibold text-leaf-deep underline underline-offset-4"
+          onClick={() => setAsking(true)}
+        >
+          Não achei o meu
+        </button>
       )}
     </div>
   );
