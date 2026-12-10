@@ -17,6 +17,10 @@
       "types": "./dist/evals/models.d.ts",
       "default": "./dist/evals/models.js"
     },
+    "./classify": {
+      "types": "./dist/classify.d.ts",
+      "default": "./dist/classify.js"
+    },
     "./prices": {
       "types": "./dist/prices.d.ts",
       "default": "./dist/prices.js"

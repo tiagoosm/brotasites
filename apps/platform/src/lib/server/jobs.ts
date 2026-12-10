@@ -24,3 +24,15 @@ export async function triggerPurge(): Promise<boolean> {
     return false;
   }
 }
+
+/** E56: classifies one "Não achei o meu" request; without Trigger.dev the search answers. */
+export async function triggerCategoryClassify(requestId: string): Promise<boolean> {
+  if (!process.env.TRIGGER_SECRET_KEY) return false;
+  try {
+    const { tasks } = await import("@trigger.dev/sdk");
+    await tasks.trigger("category-classify", { requestId });
+    return true;
+  } catch {
+    return false;
+  }
+}
