@@ -64,6 +64,6 @@ Order: the home page, then the sections in the client's order, then the own page
 - `sitemap.xml` and a `Sitemap:` line in `robots.txt`. The Worker serves the sitemap only on the published site (`docs/hosting.md`).
 - The reviewer reads every page; the browser checks open up to 8 (`MAX_BROWSER_PAGES`).
 
-## Still on 1.2
+## From the form (E56 PR 5b)
 
-The form, the AI and the engine write 1.2 until E56 PR 5b. The reviewer's config checks and copy gates read 1.2; page content reaches them with the form in 5b.
+`formToSiteConfig13` (`packages/schema/src/v1.3/form13.ts`) builds every new site as 1.3: the 1.2 builder makes the sections, then one page entry per page the client left on (`pagesOf`), switched off while under its minimum so the strict schema never refuses the config, plus the about extras when given. `pageTips` reads the same config and `pageRules` to tell the client what would earn a page. The jobs, the AI copy step and the reviewer read both versions (`AnySiteConfig`, `safeParseAnySiteConfig`); a stored 1.2 config keeps rendering as 1.2 until the site is rebuilt. The engine still chooses no navbar style.

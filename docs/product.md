@@ -29,6 +29,10 @@ Creating, editing and seeing the directions and the finished site: free. Charged
 
 **The site belongs to the client after the guarantee days (E50, owner's decision of 2026-11-30).** Ownership and the copy to download start `guaranteeDays` (7) after the payment is confirmed (`payments.paid_at`), when withdrawing with a full refund is no longer possible; before that the site is online but the purchase can still be undone. The rule lives in `apps/platform/src/lib/ownership.ts`: the export route answers 409 with the day it opens ("A cópia fica disponível a partir de 12/12/2026, depois dos 7 dias de garantia."), the Essencial plan never has a copy (409 that says so, never that a payment is missing), and a withdrawal (desistência) never gives a copy. The site's page shows the copy's button off with that day during the guarantee ("O site passa a ser seu em …"), then on ("O site é seu."). A deletion asked for after the 7 days keeps the copy available until the site is deleted. The Terms say the same, marked as pending legal review. In Completo and Premium the domain is either the managed `.com` BrotaSites registers in its own name (E51, E54; off until the owner turns it on) or one the client already has, which the client registers, pays and renews at their registrar; without one, the site stays at `seunegocio.<BASE_DOMAIN>`.
 
+## Pages (E56)
+
+Every plan builds the same site: a home page plus the pages the client's content earns (schema 1.3, `docs/schema-1.3.md`). The client turns pages on in step 3 of the form; the content decides, the same for every plan: at or above a page's threshold it is its own page with a navbar item, from its minimum up it is a part of the home page, below it it does not show. Nothing shows up empty. The site's page in Meus sites lists what would earn a page ("Adicione mais 3 fotos para ganhar a página Galeria"). Changes after approval (in the plan's change period) include turning pages on or off and editing their items.
+
 ## Limits (E24)
 
 All values live in `apps/platform/src/config/limits.ts`; the database enforces them.

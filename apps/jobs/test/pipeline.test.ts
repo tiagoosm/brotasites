@@ -1,5 +1,5 @@
 import { AiDirector, SimulatedModelClient, SpendingGuard } from "@brotasites/ai";
-import { contrastIssues, siteConfigSchema } from "@brotasites/schema/v1.2";
+import { contrastIssues, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import { BUILD_ENV, missingBuildEnv } from "../src/env.js";
 import type { MemoryStore, PipelineDeps } from "../src/index.js";
@@ -35,7 +35,11 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(site.status).toBe("awaiting_approval");
     expect(site.previewToken).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(store.registry.approved.has(siteId)).toBe(true);
-    const config = siteConfigSchema.parse(site.config);
+    const config = siteConfig13Schema.parse(site.config);
+    // E56 PR 5b: the stored config is 1.3 and keeps the client's menu, prices as typed.
+    const menu = config.pages.find((page) => page.id === "cardapio");
+    expect(menu?.enabled).toBe(true);
+    expect(menu?.id === "cardapio" && menu.content.items[0]?.price).toBe("R$ 2,50");
     expect(config.design.identity?.personality).toBe(directions[1]?.identity.personality);
     expect(config.design.directionStatus).toBe("approved");
     expect(config.ai.modelId).toBe("simulated");
@@ -70,7 +74,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
     if (record) record.approvedDirection = chosen?.id ?? null;
     store.enqueue(siteId, "build");
     expect(await runNext(deps, store)).toBe("done");
-    const config = siteConfigSchema.parse((await store.loadSite(siteId)).config);
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
     const identity = config.design.identity;
     expect(identity?.palette).toEqual(chosen?.identity.palette);
     expect(config.design.overrides.colors).toBeDefined();

@@ -1,6 +1,6 @@
 import { variants as catalogVariants, type Variant } from "@brotasites/catalog";
 import { type ReviewReport, recompose, safetyComposition } from "@brotasites/reviewer";
-import type { SiteConfig } from "@brotasites/schema/v1.2";
+import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 
 // E56 PR 3, the cascade (docs/ai-and-reviewer.md, "Review policy"). When a gate or a measured
 // check fails, the site is not handed to a person at once:
@@ -15,13 +15,13 @@ export type CascadeStage = 1 | 2 | 3 | 4;
 
 export interface CascadeOptions {
   /** The site after the AI copy step. */
-  copyConfig: SiteConfig;
+  copyConfig: AnySiteConfig;
   /** The client's own answers with the locked identity: the safety composition's text. */
-  form: SiteConfig;
+  form: AnySiteConfig;
   /** Base of the new seeds (the site and its round): the same input gives the same page. */
   seed: string;
   /** One review loop; `rewrite` false means no AI rewrite (the safety composition). */
-  review: (config: SiteConfig, options: { rewrite: boolean }) => Promise<ReviewReport>;
+  review: (config: AnySiteConfig, options: { rewrite: boolean }) => Promise<ReviewReport>;
   variants?: readonly Variant[];
   log?: (message: string) => void;
 }
@@ -48,7 +48,7 @@ export async function runCascade(options: CascadeOptions): Promise<CascadeResult
   const variants = options.variants ?? catalogVariants;
   const stages: CascadeResult["stages"] = [];
   let costUsd = 0;
-  const run = async (stage: CascadeStage, config: SiteConfig, rewrite: boolean) => {
+  const run = async (stage: CascadeStage, config: AnySiteConfig, rewrite: boolean) => {
     const report = await options.review(config, { rewrite });
     costUsd += report.costUsd;
     stages.push({

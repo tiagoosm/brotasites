@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Variant } from "@brotasites/catalog";
 import { allowedVariants } from "@brotasites/engine";
-import type { SectionId, SiteConfig } from "@brotasites/schema/v1.2";
+import type { AnySiteConfig, SectionId } from "@brotasites/schema/v1.3";
 import { engineInputOf } from "./review.js";
 
 // E56 PR 3, the cascade's other compositions (docs/ai-and-reviewer.md, "Review policy").
@@ -33,10 +33,10 @@ function pick(seed: string, section: string, options: readonly string[]): string
  * seed gives the same page). A section with no other option keeps its own.
  */
 export function recompose(
-  config: SiteConfig,
+  config: AnySiteConfig,
   seed: string,
   variants: readonly Variant[],
-): SiteConfig {
+): AnySiteConfig {
   const identity = config.design.identity;
   if (!identity) return config;
   const input = engineInputOf(config);
@@ -69,7 +69,7 @@ export function recompose(
  * Cascade step 3: the base variant of every section. The caller passes the client's own text
  * (the form, no AI copy), so nothing on the page was generated.
  */
-export function safetyComposition(config: SiteConfig): SiteConfig {
+export function safetyComposition(config: AnySiteConfig): AnySiteConfig {
   const identity = config.design.identity;
   if (!identity) return config;
   const sectionVariants: typeof identity.sectionVariants = {};

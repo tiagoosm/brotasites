@@ -54,3 +54,14 @@ export function parseAnySiteConfig(input: unknown): AnyParse {
     ? { success: true, version: "1.2", config: result.data }
     : { success: false, error: result.error };
 }
+
+/** A config of either version, for the stages that read both (E56 PR 5b). */
+export type AnySiteConfig = SiteConfig12 | SiteConfig13;
+
+/** `safeParse` for either version: the version decides the schema. */
+export function safeParseAnySiteConfig(
+  input: unknown,
+): { success: true; data: AnySiteConfig } | { success: false; error: z.ZodError } {
+  const result = parseAnySiteConfig(input);
+  return result.success ? { success: true, data: result.config } : result;
+}

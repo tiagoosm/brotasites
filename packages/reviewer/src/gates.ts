@@ -1,11 +1,11 @@
 import { checkFacts, copyFields, copyFromConfig, copyInputFrom, sourceTexts } from "@brotasites/ai";
 import {
+  type AnySiteConfig,
   blockedTopic,
   familyInfo,
   foldText,
   type SectionId,
-  type SiteConfig,
-} from "@brotasites/schema/v1.2";
+} from "@brotasites/schema/v1.3";
 import { pageText } from "./agent.js";
 import type { Finding } from "./findings.js";
 
@@ -60,9 +60,40 @@ const foodClaims: RegExp[] = [
 ];
 
 /** The text fields of the site, by path, plus the business name. */
-function textsOf(config: SiteConfig): Record<string, string> {
-  return { "business.name": config.business.name, ...copyFields(copyFromConfig(config)) };
+function textsOf(config: AnySiteConfig): Record<string, string> {
+  return {
+    "business.name": config.business.name,
+    ...copyFields(copyFromConfig(config)),
+    ...pageTexts(config),
+  };
 }
+
+/**
+ * E56 PR 5b: every text of the enabled pages (items, people, history, values), by path. The
+ * client typed them, but the health promises and blocked topics hold whoever wrote them.
+ */
+function pageTexts(config: AnySiteConfig): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (config.schemaVersion !== "1.3") return out;
+  const walk = (value: unknown, path: string) => {
+    if (typeof value === "string") out[path] = value;
+    else if (Array.isArray(value)) {
+      for (const [index, item] of value.entries()) walk(item, `${path}.${index}`);
+    } else if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) {
+        if (key !== "assetId") walk(item, `${path}.${key}`);
+      }
+    }
+  };
+  for (const page of config.pages) {
+    if (page.enabled) walk(page.content, `pages.${page.id}.content`);
+  }
+  return out;
+}
+
+/** A page text the client typed (items, people, history): the copy step writes only title and intro. */
+const clientPagePath = (path: string) =>
+  path.startsWith("pages.") && !/^pages\.[^.]+\.content\.(title|intro)$/.test(path);
 
 interface Claim {
   check: "promise" | "food-claim";
@@ -71,7 +102,7 @@ interface Claim {
 }
 
 /** The family's promise and claim rules on one text. `clientText` is the client's own words. */
-function claimsIn(value: string, family: SiteConfig["business"]["family"], clientText: string) {
+function claimsIn(value: string, family: AnySiteConfig["business"]["family"], clientText: string) {
   const claims: Claim[] = [];
   const first = (patterns: RegExp[], exempt: boolean) =>
     patterns
@@ -136,7 +167,7 @@ function minorsWithoutConsent(value: unknown): number {
  * food claims, minors and psychology. `form` is the client's own answers, the only source of
  * facts and of claims the client may make.
  */
-export function checkGates(config: SiteConfig, form: SiteConfig): Finding[] {
+export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[] {
   const findings: Finding[] = [];
   const texts = textsOf(config);
   const sources = sourceTexts(copyInputFrom(form));
@@ -145,7 +176,7 @@ export function checkGates(config: SiteConfig, form: SiteConfig): Finding[] {
   for (const [path, text] of Object.entries(texts)) {
     const topic = blockedTopic(text);
     if (!topic) continue;
-    const fromClient = blockedTopic(...sources) !== null;
+    const fromClient = clientPagePath(path) || blockedTopic(...sources) !== null;
     findings.push({
       check: "blocked-topic",
       severity: "high",
@@ -176,7 +207,8 @@ export function checkGates(config: SiteConfig, form: SiteConfig): Finding[] {
         severity: "high",
         where: sectionOfPath(path),
         message: claim.message,
-        fix: rewrite,
+        // The client's own page items cannot be rewritten: the site waits for a person.
+        ...(clientPagePath(path) ? { security: true } : { fix: rewrite }),
       });
     }
   }
@@ -209,7 +241,11 @@ export function checkGates(config: SiteConfig, form: SiteConfig): Finding[] {
  * once when the copy fields did not already show it. And the professional registration in the
  * footer when the family requires it.
  */
-export function checkGatesHtml(html: string, config: SiteConfig, form: SiteConfig): Finding[] {
+export function checkGatesHtml(
+  html: string,
+  config: AnySiteConfig,
+  form: AnySiteConfig,
+): Finding[] {
   const findings: Finding[] = [];
   const copy = Object.entries(textsOf(config))
     .filter(([path]) => path !== "business.name")

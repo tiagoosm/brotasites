@@ -211,10 +211,9 @@ test("the plan chosen on the home page is the one preselected at the payment (E5
 test("asking for changes rebuilds with the approved identity", async ({ page, context }) => {
   const state = await withSite(context, finished);
   await page.goto(dashboard);
-  await expect(page.getByRole("link", { name: "Textos, serviços e fotos" })).toHaveAttribute(
-    "href",
-    `/criar/${SITE}/conteudo`,
-  );
+  await expect(
+    page.getByRole("link", { name: "Textos, itens das páginas e fotos" }),
+  ).toHaveAttribute("href", `/criar/${SITE}/conteudo`);
   await page.getByRole("button", { name: "Montar o site de novo com as mudanças" }).click();
   await expect(page.getByRole("status").first()).toContainText("Montando seu site");
   expect(state.rpc.at(-1)?.name).toBe("request_rebuild");
@@ -288,6 +287,26 @@ test("a finished site made from few answers invites the client to tell more (E41
   await expect(page.getByRole("link", { name: "Pedir ajustes" })).toHaveAttribute(
     "href",
     "#ajustes",
+  );
+});
+
+test("a finished site says what would earn it a page (E56)", async ({ page, context }) => {
+  await withSite(context, {
+    ...finished,
+    draft: {
+      ...padaria,
+      pages: ["cardapio"],
+      content: { ...padaria.content, catalog: { cardapio: [{ name: "Pão de queijo" }] } },
+    },
+  });
+  await page.goto(dashboard);
+  await expect(page.getByText("Para ganhar páginas")).toBeVisible();
+  await expect(
+    page.getByText("Adicione mais 6 itens para ganhar a página Cardápio."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Páginas", exact: true })).toHaveAttribute(
+    "href",
+    `/criar/${SITE}/secoes`,
   );
 });
 

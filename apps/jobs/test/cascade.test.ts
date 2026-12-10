@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReviewReport } from "@brotasites/reviewer";
 import { SAFETY_VARIANTS } from "@brotasites/reviewer";
-import { type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
+import { type AnySiteConfig as SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.3";
 import { templatesRoot } from "@brotasites/templates";
 import { describe, expect, it } from "vitest";
 import { runCascade } from "../src/cascade.js";

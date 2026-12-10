@@ -1,6 +1,6 @@
 "use client";
 
-import { fewFacts, photoTipShort } from "@brotasites/schema/v1.2";
+import { fewFacts, pageTips, photoTipShort } from "@brotasites/schema/v1.3";
 import { ArrowRight, ExternalLink, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -192,6 +192,8 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       ? [{ text: photoTipShort, action: finishedPhotoAction }]
       : []),
   ];
+  // E56 PR 5b: what would earn the site a page, from the hybrid rule on the client's answers.
+  const tipsForPages = pageTips(site.draft);
   const download = () =>
     act("export", async () => {
       const response = await fetch(`/api/sites/${site.id}/export`);
@@ -489,15 +491,25 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             <p className="text-[0.9375rem] text-ink-soft">
               {site.status === "needs_attention"
                 ? "Se quiser mudar alguma resposta, mude antes de tentar de novo. O visual escolhido continua."
-                : "Mude as respostas e peça uma nova versão. O visual aprovado continua."}
+                : "Mude as respostas, ligue ou desligue páginas e peça uma nova versão. O visual aprovado continua."}
               {site.status === "live" &&
                 ` Ajustes incluídos por ${adjustmentsPeriod(withdrawal?.plan ?? pricing.defaultPlan)} depois de publicar, no seu plano.`}
             </p>
+            {tipsForPages.length > 0 && (
+              <Tip>
+                <p className="font-semibold">Para ganhar páginas</p>
+                <ul className="mt-1 grid list-disc gap-1 pl-5">
+                  {tipsForPages.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </Tip>
+            )}
             <div className="flex flex-wrap gap-x-6 gap-y-6 text-[0.9375rem]">
               {[
-                ["conteudo", "Textos, serviços e fotos"],
+                ["conteudo", "Textos, itens das páginas e fotos"],
                 ["contato", "Contato e horários"],
-                ["secoes", "Seções"],
+                ["secoes", "Páginas"],
                 ["negocio", "Sobre o negócio"],
               ].map(([slug, label]) => (
                 <Link

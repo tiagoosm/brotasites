@@ -145,7 +145,7 @@ describe("copy", () => {
     expect(result.source).toBe("ai");
     expect(result.config.ai).toMatchObject({
       promptVersion: COPY_PROMPT_VERSION,
-      playbookVersion: "food@2+common@2",
+      playbookVersion: "food@2+common@3",
       modelId: "simulated",
     });
     expect(result.config.ai.generatedFields).toContain("sections.hero.content.title");

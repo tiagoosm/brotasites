@@ -16,7 +16,7 @@ import {
   type Personality,
 } from "@brotasites/catalog";
 import { buildStaticSite } from "@brotasites/generator";
-import { type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
+import { type AnySiteConfig, type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.3";
 import { templatesRoot } from "@brotasites/templates";
 import type { Browser } from "@playwright/test";
 import { SimulatedReviewerAgent } from "./agent.js";
@@ -280,7 +280,7 @@ export async function runCalibration(
   const results: CalibrationResult[] = [];
   const builds = new Map<string, string>();
 
-  const buildConfig = async (key: string, config: SiteConfig) => {
+  const buildConfig = async (key: string, config: AnySiteConfig) => {
     const cached = builds.get(key);
     if (cached) return cached;
     const dir = join(work, key);

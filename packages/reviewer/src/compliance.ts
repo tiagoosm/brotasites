@@ -11,7 +11,12 @@ import {
   playbookFor,
   type Usage,
 } from "@brotasites/ai";
-import { familyInfo, type SectionId, type SiteConfig, sectionIds } from "@brotasites/schema/v1.2";
+import {
+  type AnySiteConfig,
+  familyInfo,
+  type SectionId,
+  sectionIds,
+} from "@brotasites/schema/v1.3";
 import { z } from "zod";
 import type { Finding } from "./findings.js";
 
@@ -51,9 +56,9 @@ export const complianceAnswerSchema = z.strictObject({
 });
 
 export interface ComplianceInput {
-  config: SiteConfig;
+  config: AnySiteConfig;
   /** The client's own answers: what the client said may be stated. */
-  form: SiteConfig;
+  form: AnySiteConfig;
 }
 
 export interface ComplianceResult {
