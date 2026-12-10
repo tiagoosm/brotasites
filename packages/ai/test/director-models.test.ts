@@ -45,6 +45,16 @@ describe("model per task", () => {
     expect(store.calls[0]).toMatchObject({ task: "directions", model: "claude-opus-5-5" });
   });
 
+  it("sends the catalog as cached reference, not in the client's turn (E56)", async () => {
+    const directions = new ScriptedModelClient([composition()], "claude-opus-5-5");
+    const { ai } = director({ directions });
+    await ai.generateDirections({ siteId: "s1", accountId: "a1", input });
+    const [request] = directions.requests;
+    expect(request?.reference).toContain("<catalog>");
+    expect(request?.prompt).not.toContain("<catalog>");
+    expect(request?.prompt).toContain(input.name);
+  });
+
   it("asks the copy model for copy and the repair model for copy with notes", async () => {
     const copy = new ScriptedModelClient(["{}", "{}"], "claude-sonnet-5-5");
     const repair = new ScriptedModelClient(["{}", "{}"], "claude-haiku-5-5");

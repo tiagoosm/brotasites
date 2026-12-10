@@ -4,7 +4,7 @@ import { DATA_TAG } from "./data.js";
 // into the site's `ai.promptVersion`; change it whenever a prompt's wording changes. The
 // instructions are in English; the copy they ask for is in Brazilian Portuguese.
 
-export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-11-13.1";
+export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-12-10.1";
 export const COPY_PROMPT_VERSION = "copy-2026-11-13.1";
 // Short: "copy-…+editor-…" must fit ai.promptVersion (40 characters).
 export const COPY_EDITOR_PROMPT_VERSION = "editor-2026-11-13.1";

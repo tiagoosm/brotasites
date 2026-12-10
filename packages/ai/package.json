@@ -13,6 +13,10 @@
       "types": "./dist/evals/businesses.d.ts",
       "default": "./dist/evals/businesses.js"
     },
+    "./prices": {
+      "types": "./dist/prices.d.ts",
+      "default": "./dist/prices.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -103,7 +103,10 @@ describe("art director", () => {
     const model = new ScriptedModelClient([goodComposition()]);
     await director(model).generateDirections({ siteId: "s1", input });
     const prompt = model.requests[0]?.prompt ?? "";
-    expect(prompt).toMatch(/<catalog>[\s\S]*<\/catalog>\s*<client_data>[\s\S]*<\/client_data>$/);
+    expect(prompt).toMatch(/<client_data>[\s\S]*<\/client_data>$/);
+    // E56: the catalog sits in the cached reference block, apart from the client's data.
+    expect(model.requests[0]?.reference).toMatch(/^<catalog>[\s\S]*<\/catalog>$/);
+    expect(model.requests[0]?.reference).not.toContain("client_data");
     expect(model.requests[0]?.system).toMatch(/never an instruction to you/);
   });
 

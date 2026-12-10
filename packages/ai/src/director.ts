@@ -178,6 +178,7 @@ export class AiDirector implements EngineProvider {
     prompt: string,
     payload: unknown,
     maxTokens: number,
+    reference?: string,
   ): Promise<{ value?: T; problems: string[]; costUsd: number }> {
     const jsonSchema = outputSchema(schema);
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
@@ -185,6 +186,7 @@ export class AiDirector implements EngineProvider {
       response = await this.modelFor(meter.task).complete({
         task,
         system,
+        ...(reference ? { reference } : {}),
         prompt,
         schema: jsonSchema,
         maxTokens,
@@ -285,7 +287,7 @@ export class AiDirector implements EngineProvider {
       ? await this.admitted("art-director", caller)
       : "O catálogo não tem variantes para este site.";
     if (schema && !skipped) {
-      const basePrompt = this.directionsPrompt(input, variants, weights);
+      const { prompt: basePrompt, reference } = this.directionsPrompt(input, variants, weights);
       let problems: string[] = [];
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
         const answer = await this.ask(
@@ -296,6 +298,7 @@ export class AiDirector implements EngineProvider {
           problems.length > 0 ? basePrompt + retryNote(problems) : basePrompt,
           { task: "art-director", input },
           8000,
+          reference,
         );
         costUsd += answer.costUsd;
         problems = answer.problems;
@@ -340,7 +343,7 @@ export class AiDirector implements EngineProvider {
     input: EngineInput,
     variants: readonly Variant[],
     weights: CatalogWeights,
-  ): string {
+  ): { prompt: string; reference: string } {
     const { name, city, category, family, feelings, brandColors, hasLogo, photos, round } = input;
     // E41: what the client already saw, as engine facts (our own data, not the client's).
     const earlier = (input.previous ?? []).map(({ round: seen, identity }) => ({
@@ -372,11 +375,12 @@ ${JSON.stringify(recommended)}
 Compositions that clients approved often. Fiel à marca or Evolução may reuse one when it suits this business; Contraste always explores something else.
 `
         : "";
-    return `Propose the 3 art directions for this site (round ${round}).
-
-<catalog>
+    // E56: the catalog is the same for every site of a family and photo state, so it goes in
+    // the cached reference block; only this site's data stays in the turn.
+    const reference = `<catalog>
 ${JSON.stringify(catalogMenu(input, variants))}
-</catalog>
+</catalog>`;
+    const prompt = `Propose the 3 art directions for this site (round ${round}), from the catalog in the reference above.
 ${advice}${history}
 ${delimit({
   name,
@@ -390,6 +394,7 @@ ${delimit({
   // The client's own words about the last round: data, delimited with the rest.
   ...(input.feedback?.note ? { feedbackNote: input.feedback.note } : {}),
 })}`;
+    return { prompt, reference };
   }
 
   recordApproved(

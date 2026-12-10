@@ -33,6 +33,11 @@ export interface ModelRequest {
   task: AiTask;
   /** Instructions (English). Stable per prompt version, so the API can cache it. */
   system: string;
+  /**
+   * E56: fixed reference text (the catalog; later the block catalog), sent after `system` as a
+   * second cached block. Must not hold client data: it is shared between sites.
+   */
+  reference?: string;
   /** The user turn: the task and the delimited client data. */
   prompt: string;
   /** Images sent before the prompt, in order. */
