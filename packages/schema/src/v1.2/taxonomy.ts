@@ -1,7 +1,10 @@
 // Families and categories of schema 1.2 (docs/categories.md). The category a client picks only
 // selects the family and tunes the vocabulary; the family drives the default sections, the
 // default call to action and how strictly the site is reviewed. Labels are product copy (pt-BR).
+// E56: the rows live in category-data.ts (about 430 categories).
 // Blocked categories are not here: the form refuses them before a category is ever set.
+
+import { categoryRows } from "./category-data.js";
 
 export const families = [
   "food",
@@ -112,157 +115,31 @@ export const familyInfo: Record<Family, FamilyInfo> = {
   },
 };
 
+/** E56: the risk a category carries, read from its review level (PR 3 builds its policy on it). */
+export type RiskLevel = "low" | "medium" | "high";
+
+const riskByReview: Record<ReviewLevel, RiskLevel> = {
+  standard: "low",
+  reinforced: "medium",
+  mandatory: "high",
+};
+
 export interface CategoryInfo {
   id: string;
   label: string;
   family: Family;
   review: ReviewLevel;
   wave: LaunchWave;
+  /** E56: other names people type for it (search only). */
+  synonyms: readonly string[];
+  /** E56: words of the trade, for the AI's copy. */
+  vocabulary: readonly string[];
+  /** E56: the default button: the family's, unless the category has its own. */
+  cta: string;
+  /** E56: the sections on by default (the family's). */
+  defaultSections: readonly SectionId[];
+  risk: RiskLevel;
 }
-
-// [id, label, review] per family; the wave follows from the family and the review level.
-type Row = [id: string, label: string, review?: ReviewLevel];
-
-const rows: Record<Family, Row[]> = {
-  food: [
-    ["padaria", "Padaria"],
-    ["confeitaria", "Confeitaria e bolos por encomenda"],
-    ["doces-encomenda", "Doces por encomenda"],
-    ["marmitaria", "Marmitaria"],
-    ["cafeteria", "Cafeteria"],
-    ["acai-sorveteria", "Açaí e sorveteria"],
-    ["food-truck", "Food truck"],
-    ["lanchonete", "Lanchonete e hamburgueria"],
-    ["pizzaria", "Pizzaria"],
-    ["restaurante", "Restaurante e self-service"],
-    ["hortifruti-acougue", "Hortifrúti e açougue"],
-  ],
-  beauty: [
-    ["salao-beleza", "Salão de beleza"],
-    ["barbearia", "Barbearia"],
-    ["manicure", "Manicure e pedicure"],
-    ["sobrancelha-cilios", "Sobrancelha e cílios"],
-    ["maquiadora", "Maquiadora"],
-    ["estetica", "Estética facial e corporal"],
-    ["massagem-spa", "Massagem e spa"],
-    ["depilacao", "Depilação"],
-    ["tatuagem-piercing", "Studio de tatuagem e piercing"],
-  ],
-  health: [
-    ["dentista", "Dentista", "mandatory"],
-    ["fisioterapia", "Fisioterapia", "mandatory"],
-    ["psicologia", "Psicologia", "mandatory"],
-    ["nutricao", "Nutrição", "mandatory"],
-    ["fonoaudiologia", "Fonoaudiologia", "mandatory"],
-    ["veterinario", "Veterinário", "mandatory"],
-    ["clinica-medica", "Clínica médica pequena", "mandatory"],
-    ["terapias-integrativas", "Terapias integrativas", "mandatory"],
-    ["pilates-personal", "Pilates e personal trainer", "mandatory"],
-  ],
-  automotive: [
-    ["oficina-mecanica", "Oficina mecânica"],
-    ["funilaria-pintura", "Funilaria e pintura"],
-    ["auto-eletrica", "Auto elétrica"],
-    ["lava-jato", "Lava-jato e estética automotiva"],
-    ["borracharia", "Borracharia e troca de óleo"],
-    ["martelinho-polimento", "Martelinho de ouro e polimento"],
-    ["som-insulfilme", "Som e insulfilme"],
-    ["vidracaria-automotiva", "Vidraçaria automotiva"],
-    ["oficina-moto", "Oficina de moto"],
-    ["autoescola", "Autoescola"],
-    ["autopecas", "Autopeças"],
-    ["guincho", "Guincho", "reinforced"],
-  ],
-  "home-services": [
-    ["eletricista", "Eletricista"],
-    ["encanador", "Encanador"],
-    ["pintor-reformas", "Pintor e reformas"],
-    ["marcenaria", "Marcenaria"],
-    ["serralheria-vidracaria", "Serralheria e vidraçaria"],
-    ["ar-condicionado", "Ar-condicionado"],
-    ["limpeza", "Limpeza"],
-    ["jardinagem", "Jardinagem e paisagismo"],
-    ["piscineiro", "Piscineiro"],
-    ["assistencia-tecnica", "Assistência técnica"],
-    ["dedetizacao", "Dedetização"],
-    ["mudancas-fretes", "Mudanças e fretes", "reinforced"],
-    ["chaveiro", "Chaveiro", "reinforced"],
-    ["desentupidora", "Desentupidora", "reinforced"],
-    ["energia-solar", "Energia solar"],
-    ["cameras-seguranca", "Câmeras e segurança"],
-  ],
-  retail: [
-    ["floricultura", "Floricultura"],
-    ["presentes", "Presentes e personalizados"],
-    ["papelaria", "Papelaria"],
-    ["roupas", "Roupas e boutique"],
-    ["calcados", "Calçados"],
-    ["joalheria", "Joalheria e semijoias"],
-    ["otica", "Ótica"],
-    ["brecho", "Brechó"],
-    ["moveis-decoracao", "Móveis e decoração"],
-    ["material-construcao", "Material de construção"],
-    ["celulares", "Celulares"],
-    ["perfumaria", "Perfumaria"],
-    ["livraria-sebo", "Livraria e sebo"],
-    ["artigos-festa", "Artigos de festa"],
-    ["adega", "Adega", "reinforced"],
-  ],
-  education: [
-    ["reforco-escolar", "Reforço escolar"],
-    ["idiomas", "Idiomas"],
-    ["musica", "Música"],
-    ["danca", "Dança"],
-    ["artes-marciais", "Artes marciais"],
-    ["escolinha-esportes", "Escolinha de esportes"],
-    ["natacao", "Natação"],
-    ["academia", "Academia pequena"],
-    ["cursos-profissionalizantes", "Cursos profissionalizantes"],
-    ["preparatorio", "Preparatório"],
-    ["creche", "Creche e berçário"],
-  ],
-  professionals: [
-    ["contador", "Contador"],
-    ["arquiteto", "Arquiteto e interiores"],
-    ["fotografo-videomaker", "Fotógrafo e videomaker"],
-    ["despachante", "Despachante"],
-    ["corretor-imoveis", "Corretor de imóveis"],
-    ["corretor-seguros", "Corretor de seguros"],
-    ["advogado", "Advogado", "reinforced"],
-    ["engenheiro", "Engenheiro e técnico"],
-    ["consultor-coach", "Consultor e coach", "reinforced"],
-    ["tradutor", "Tradutor"],
-    ["agencia-viagens", "Agência de viagens"],
-    ["personal-organizer", "Personal organizer"],
-    ["cuidadores", "Cuidadores", "reinforced"],
-  ],
-  "events-creative": [
-    ["buffet-festas", "Buffet e festas infantis"],
-    ["espaco-eventos", "Espaço de eventos"],
-    ["dj-sonorizacao", "DJ e sonorização"],
-    ["decoracao-cerimonial", "Decoração e cerimonial"],
-    ["aluguel-festas", "Aluguel de mesas, cadeiras e brinquedos"],
-    ["salgados-doces-festa", "Salgados e doces para festas"],
-    ["fotografo-eventos", "Fotógrafo de eventos e newborn"],
-    ["barman", "Barman"],
-    ["artesanato-atelie", "Artesanato e ateliê"],
-    ["estamparia", "Personalizados e estamparia"],
-    ["oficinas", "Oficinas"],
-    ["turismo-local", "Turismo local"],
-    ["pousada-chale", "Pousada e chalé"],
-  ],
-  "pet-agro-institutions": [
-    ["banho-tosa", "Banho e tosa"],
-    ["pet-shop", "Pet shop"],
-    ["hotel-creche-pet", "Hotel e creche pet"],
-    ["adestrador-passeador", "Adestrador e passeador"],
-    ["agropecuaria", "Agropecuária"],
-    ["produtor-rural", "Produtor rural"],
-    ["feiras", "Feiras"],
-    ["igreja-templo", "Igreja e templo"],
-    ["ong-associacao", "ONG e associações"],
-  ],
-};
 
 const firstWave: ReadonlySet<Family> = new Set([
   "food",
@@ -277,17 +154,35 @@ function waveOf(family: Family, review: ReviewLevel): LaunchWave {
   return firstWave.has(family) ? 1 : 2;
 }
 
-/** The "Outro" category: any family the reviewer assigns, always reviewed by a person. */
+/**
+ * The former "Outro" category. E56: the form no longer offers it; it stays a valid id only so
+ * configs written before still parse, and a stored draft with it is reclassified on read.
+ */
 export const OTHER_CATEGORY = "outro";
 
+const list = (text: string) =>
+  text
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
 export const categories: readonly CategoryInfo[] = families.flatMap((family) =>
-  rows[family].map(([id, label, review = "standard"]) => ({
-    id,
-    label,
-    family,
-    review,
-    wave: waveOf(family, review),
-  })),
+  categoryRows[family].map(([id, label, synonyms, vocabulary, options]) => {
+    const opts = typeof options === "string" ? { review: options } : (options ?? {});
+    const review = opts.review ?? "standard";
+    return {
+      id,
+      label,
+      family,
+      review,
+      wave: waveOf(family, review),
+      synonyms: list(synonyms),
+      vocabulary: list(vocabulary),
+      cta: opts.cta ?? familyInfo[family].defaultCta,
+      defaultSections: familyInfo[family].defaultSections,
+      risk: riskByReview[review],
+    };
+  }),
 );
 
 export const categoryIds: readonly string[] = [
@@ -305,4 +200,9 @@ export function categoryInfo(id: string): CategoryInfo | undefined {
 /** Review level of a category; "outro" and unknown ids are always reviewed by a person. */
 export function reviewLevel(id: string): ReviewLevel {
   return byId.get(id)?.review ?? "reinforced";
+}
+
+/** E56: the risk of a category; "outro" and unknown ids count as medium. */
+export function riskOf(id: string): RiskLevel {
+  return riskByReview[reviewLevel(id)];
 }

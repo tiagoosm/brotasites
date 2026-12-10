@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockedTopic,
   categories,
   categoryIds,
+  categoryInfo,
   familyInfo,
   isReservedSubdomain,
   reviewLevel,
+  riskOf,
 } from "../../src/v1.2/index.js";
+import legacy from "./legacy-category-families.json" with { type: "json" };
 
 describe("taxonomy 1.2", () => {
   it("has unique category ids that are valid subdomain-style slugs", () => {
@@ -34,6 +38,61 @@ describe("taxonomy 1.2", () => {
       expect(info.defaultSections[0]).toBe("hero");
       expect(info.defaultSections.at(-1)).toBe("contato");
     }
+  });
+});
+
+describe("categories without limit (E56)", () => {
+  it("offers between 400 and 600 categories", () => {
+    expect(categories.length).toBeGreaterThanOrEqual(400);
+    expect(categories.length).toBeLessThanOrEqual(600);
+  });
+
+  it("keeps every id that existed before E56 in the same family", () => {
+    for (const [id, family] of Object.entries(legacy as Record<string, string>)) {
+      expect(categoryInfo(id)?.family, id).toBe(family);
+    }
+  });
+
+  it("gives every category synonyms, vocabulary, a button, sections and a risk", () => {
+    for (const category of categories) {
+      expect(category.synonyms.length, category.id).toBeGreaterThan(0);
+      expect(category.vocabulary.length, category.id).toBeGreaterThanOrEqual(2);
+      expect(category.cta.length, category.id).toBeGreaterThan(3);
+      expect(category.defaultSections[0], category.id).toBe("hero");
+      expect(category.defaultSections.at(-1), category.id).toBe("contato");
+      expect(["low", "medium", "high"]).toContain(category.risk);
+    }
+  });
+
+  it("reads the risk from the review level", () => {
+    expect(riskOf("padaria")).toBe("low");
+    expect(riskOf("chaveiro")).toBe("medium");
+    expect(riskOf("dentista")).toBe("high");
+    expect(riskOf("outro")).toBe("medium");
+  });
+
+  it("never lists a blocked topic in a label, a synonym or the vocabulary", () => {
+    for (const category of categories) {
+      const words = [category.label, ...category.synonyms, ...category.vocabulary];
+      for (const word of words) expect(blockedTopic(word), `${category.id}: ${word}`).toBeNull();
+    }
+  });
+
+  it("does not take a caregiver for adult content", () => {
+    expect(blockedTopic("acompanhante de idosos")).toBeNull();
+    expect(blockedTopic("acompanhante hospitalar")).toBeNull();
+    expect(blockedTopic("acompanhantes")).toBe("conteúdo adulto");
+  });
+
+  it("reads accented words whole, so frames are not weapons", () => {
+    expect(blockedTopic("Vendemos armações e lentes")).toBeNull();
+    expect(blockedTopic("venda de armas")).toBe("venda de armas e munição");
+    expect(blockedTopic("Munição e acessórios")).toBe("venda de armas e munição");
+  });
+
+  it("lets a row change the family's button", () => {
+    expect(categoryInfo("creche")?.cta).toBe("Agendar visita");
+    expect(categoryInfo("padaria")?.cta).toBe(familyInfo.food.defaultCta);
   });
 });
 

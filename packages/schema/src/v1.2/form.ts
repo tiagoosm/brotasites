@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bestCategoryFor } from "./category-search.js";
 import { type OpeningHours, openingHoursSchema } from "./hours.js";
 import {
   assetIdSchema,
@@ -22,6 +23,7 @@ import {
   type Family,
   familyInfo,
   type LaunchWave,
+  OTHER_CATEGORY,
   type SectionId,
   sectionIds,
 } from "./taxonomy.js";
@@ -109,7 +111,13 @@ export type PhotoAnswer = z.infer<typeof photoAnswerSchema>;
 
 export const businessAnswersSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome do negócio.").max(80, "Use até 80 caracteres."),
-  category: z.enum(categoryIds as [string, ...string[]], "Escolha o tipo de negócio."),
+  // E56: "outro" is no longer a choice; it stays in the config schema only for old configs.
+  category: z.enum(
+    categoryIds.filter((id) => id !== OTHER_CATEGORY) as [string, ...string[]],
+    "Escolha o tipo de negócio.",
+  ),
+  /** E56: the name the client typed in "Não achei o meu"; the site's text uses it. */
+  categoryLabel: text(60, "Use até 60 caracteres.").optional(),
   city: z.string().trim().min(2, "Informe a cidade.").max(80, "Use até 80 caracteres."),
   state: stateSchema,
   description: text(500, "Use até 500 caracteres."),
@@ -321,7 +329,7 @@ const blockedTopics: [RegExp, string][] = [
     "apostas e jogos de azar",
   ],
   [
-    /\b(conte[uú]do adulto|acompanhantes?|sex ?shop|er[oó]tic[oa]s?|programas? adultos?)\b/i,
+    /\b(conte[uú]do adulto|acompanhantes?(?! (de idosos|de pacientes|hospitalar|terap[eê]utic[oa]))|sex ?shop|er[oó]tic[oa]s?|programas? adultos?)\b/i,
     "conteúdo adulto",
   ],
   [/\b(armas?( de fogo)?|muni[cç][aã]o|muni[cç][oõ]es)\b/i, "venda de armas e munição"],
@@ -356,7 +364,9 @@ const blockedTopics: [RegExp, string][] = [
 
 /** A blocked topic in what the client wrote, or null. The label is shown to the client. */
 export function blockedTopic(...texts: (string | undefined)[]): string | null {
-  const joined = texts.filter(Boolean).join(" \n ");
+  // Accents are removed first: JavaScript's \b only knows ASCII letters, so "armações" would
+  // otherwise read as "arma" followed by a word break (E56). Every pattern accepts both spellings.
+  const joined = texts.filter(Boolean).join(" \n ").normalize("NFD").replace(/\p{M}/gu, "");
   return blockedTopics.find(([pattern]) => pattern.test(joined))?.[1] ?? null;
 }
 
@@ -390,6 +400,19 @@ export function familyOf(categoryId: string | undefined): Family | undefined {
   return categoryId ? categoryInfo(categoryId)?.family : undefined;
 }
 
+/**
+ * E56: a stored draft with the former "outro" gets the category its name and description point
+ * to (the search, no AI on read), or none, so the form asks again. Any other draft comes back as
+ * it is, the same object.
+ */
+export function reclassifyLegacyCategory(draft: FormDraft): FormDraft {
+  const business = draft.business;
+  if (business?.category !== OTHER_CATEGORY) return draft;
+  const found = bestCategoryFor(`${business.name ?? ""} ${business.description ?? ""}`);
+  const { category: _old, ...rest } = business;
+  return { ...draft, business: found ? { ...rest, category: found.id } : rest };
+}
+
 /** The sections after the hero: the client's choice, or the family's defaults. */
 export function sectionsOf(draft: FormDraft): SectionId[] {
   if (draft.sections) return draft.sections.filter((id) => id !== "hero");
@@ -406,7 +429,9 @@ export function missingToGenerate(draft: FormDraft): string[] {
   const business = draft.business ?? {};
   const contact = draft.contact ?? {};
   if (!business.name?.trim()) missing.push("o nome do negócio");
-  if (!business.category) missing.push("o tipo de negócio");
+  if (!business.category || business.category === OTHER_CATEGORY) {
+    missing.push("o tipo de negócio");
+  }
   if (!business.city?.trim() || !business.state) missing.push("a cidade e o estado");
   if (!contact.whatsapp && !contact.phone && !contact.email)
     missing.push("um contato (WhatsApp, telefone ou e-mail)");
@@ -584,6 +609,9 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
     business: {
       name: business.name?.trim() ?? "",
       category,
+      ...(business.categoryLabel?.trim()
+        ? { categoryLabel: cleanText(business.categoryLabel) }
+        : {}),
       family,
       description: business.description?.trim() ?? "",
       foundedYear: business.foundedYear,

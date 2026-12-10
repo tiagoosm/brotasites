@@ -61,6 +61,8 @@ export const businessSchema = z.strictObject({
   name: z.string().trim().min(2).max(80),
   tagline: z.string().trim().max(120).optional(),
   category: z.enum(categoryIds as [string, ...string[]], "Escolha o tipo de negócio."),
+  /** E56: the client's own name for the trade ("Não achei o meu"); the copy uses it. */
+  categoryLabel: z.string().trim().min(2).max(60).optional(),
   family: z.enum(families),
   description: z.string().trim().max(500),
   foundedYear: z

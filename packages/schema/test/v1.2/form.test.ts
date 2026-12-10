@@ -10,6 +10,7 @@ import {
   formToSiteConfig,
   missingToGenerate,
   OPEN_LAUNCH_WAVE,
+  reclassifyLegacyCategory,
   sectionsOf,
   siteConfigSchema,
 } from "../../src/v1.2/index.js";
@@ -196,5 +197,55 @@ describe("form checks", () => {
     for (const issue of issues) {
       expect(issue.message, issue.path.join(".")).not.toMatch(/expected|too (big|small)|invalid/i);
     }
+  });
+});
+
+describe("categories without a dead end (E56)", () => {
+  it("keeps the label the client typed in the draft and the config", () => {
+    const draft: FormDraft = {
+      ...padaria,
+      business: { ...padaria.business, category: "muay-thai", categoryLabel: "Muay thai feminino" },
+    };
+    expect(businessAnswersSchema.safeParse({ ...draft.business }).success).toBe(true);
+    const config = siteConfigSchema.parse(formToSiteConfig(draft, { availableAssets: new Set() }));
+    expect(config.business.categoryLabel).toBe("Muay thai feminino");
+    expect(config.business.family).toBe("education");
+  });
+
+  it("limits the typed label to 60 characters", () => {
+    const parsed = businessAnswersSchema.safeParse({
+      ...padaria.business,
+      categoryLabel: "x".repeat(61),
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it("no longer accepts 'outro' from the form", () => {
+    expect(
+      businessAnswersSchema.safeParse({ ...padaria.business, category: "outro" }).success,
+    ).toBe(false);
+    expect(
+      missingToGenerate({ ...padaria, business: { ...padaria.business, category: "outro" } }),
+    ).toContain("o tipo de negócio");
+  });
+
+  it("reclassifies an old 'outro' draft from its name and description", () => {
+    const old: FormDraft = {
+      business: { name: "CT Leão", category: "outro", description: "Aulas de muay thai e boxe" },
+    };
+    const read = reclassifyLegacyCategory(old);
+    expect(read.business?.category).toBe("muay-thai");
+    expect(read.business?.categoryLabel).toBeUndefined();
+  });
+
+  it("clears an old 'outro' it cannot place, so the form asks again", () => {
+    const read = reclassifyLegacyCategory({ business: { name: "Xyz", category: "outro" } });
+    expect(read.business?.category).toBeUndefined();
+  });
+
+  it("leaves any other draft untouched", () => {
+    expect(reclassifyLegacyCategory(padaria)).toBe(padaria);
+    const empty: FormDraft = {};
+    expect(reclassifyLegacyCategory(empty)).toBe(empty);
   });
 });
