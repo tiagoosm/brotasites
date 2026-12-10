@@ -100,6 +100,7 @@ async function scoreBusiness(item: Facts) {
       cache: store.cache,
     }),
     agent: critic,
+    log: (line: string) => console.error(line),
     previews: { base: () => "/", upload: async () => {} },
     // The job hands each built direction here; it is measured instead of photographed.
     screenshot: async (distDir: string) => {
