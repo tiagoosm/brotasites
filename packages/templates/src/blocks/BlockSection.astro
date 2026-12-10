@@ -19,9 +19,10 @@ interface Props {
   previousTone: SectionTone;
   divider: Divider;
   index: number;
+  heading?: "h1" | "h2";
 }
 
-const { recipe, config, theme, tone, previousTone, divider, index } = Astro.props;
+const { recipe, config, theme, tone, previousTone, divider, index, heading } = Astro.props;
 const { frame, composition } = recipe;
 if (composition.blocks.length > 0) {
   const checked = compositionSchema.safeParse(composition);
@@ -43,6 +44,7 @@ const sideOrnament = frame.ornament && !band;
   pattern={frame.pattern && theme.identity.pattern !== "none"}
   wide={frame.wide}
   class={band ? "b-cta-band" : undefined}
+  heading={heading}
 >
   <div class:list={["b-stack", sideOrnament && "b-with-ornament"]}>
     <div class="b-flow">

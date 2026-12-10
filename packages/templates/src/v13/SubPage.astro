@@ -1,0 +1,108 @@
+---
+// A page of a 1.3 site other than the home page (E56 PR 5a): the navbar, the page's content as
+// one block section headed by the page's <h1>, the closing call and the footer with the site map.
+// Sections that became pages are drawn with their block recipe; the new kinds with theirs.
+import { timeZoneForState } from "@brotasites/schema/hours";
+import type { Section } from "@brotasites/schema/v1.2";
+import { type PageId, planPages, type SiteConfig13 } from "@brotasites/schema/v1.3";
+import BlockSection from "../blocks/BlockSection.astro";
+import { pageRecipe } from "../blocks/page-recipes";
+import { type Recipe, recipeFor } from "../blocks/recipes";
+import { siteUrl12 } from "../lib/config";
+import Footer from "../v12/components/Footer.astro";
+import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
+import { findAsset } from "../v12/lib/assets";
+import { weekSchedule } from "../v12/lib/hours";
+import { dividerFor, resolveTheme, tonesFor } from "../v12/lib/theme";
+import Head from "./Head.astro";
+import { navStyleFor, ownPage, shortText, subPageJsonLd } from "./lib";
+import Nav from "./Nav.astro";
+import { asV12, siteMapItems } from "./nav";
+import "../v12/site.css";
+import "../blocks/blocks.css";
+import "../v12/motion/motion.css";
+import "./nav.css";
+
+interface Props {
+  config: SiteConfig13;
+  page: string;
+}
+
+const { config, page: id } = Astro.props;
+const shared = asV12(config);
+const { business } = config;
+const theme = resolveTheme(shared);
+const url = siteUrl12(config);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const plan = planPages(config);
+const planned = plan.find((item) => item.id === id && item.mode === "page");
+if (!planned) throw new Error(`A página "${id}" não está no plano do site.`);
+const hasAsset = (assetId: string) => Boolean(findAsset(assetId));
+
+const own = ownPage(config, planned.id as PageId);
+const section = config.sections.find((item) => item.id === planned.id);
+const recipe: Recipe | null = own
+  ? pageRecipe(own, config, { hasAsset })
+  : section
+    ? recipeFor(section, { hasAsset })
+    : null;
+if (!recipe) throw new Error(`A página "${id}" não tem conteúdo para mostrar.`);
+const main: Recipe = { ...recipe, frame: { ...recipe.frame, ornament: false } };
+
+// The closing call; a button that pointed at a home page section opens the main contact here.
+const closing = config.sections.find((item) => item.id === "cta-final" && item.enabled);
+const closingHere: Section | undefined =
+  closing?.id === "cta-final"
+    ? {
+        ...closing,
+        content: {
+          ...closing.content,
+          cta:
+            closing.content.cta.action === "section"
+              ? { ...closing.content.cta, action: "whatsapp", section: undefined }
+              : closing.content.cta,
+        },
+      }
+    : undefined;
+const closingRecipe = closingHere ? recipeFor(closingHere, { hasAsset }) : null;
+
+const tones = tonesFor(theme, closingRecipe ? 2 : 1);
+const divider = dividerFor(theme);
+const week = weekSchedule(business.openingHours);
+const intro = own && "intro" in own.content ? own.content.intro : undefined;
+const description = shortText(
+  intro || `${planned.label} · ${business.name}. ${business.description}`.trim(),
+);
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <Head
+      config={config}
+      title={`${main.frame.title} · ${business.name}`}
+      description={description}
+      canonical={`${url}/${planned.id}/`}
+      url={url}
+      base={base}
+      themeColor={theme.palette.background}
+      jsonLd={() => subPageJsonLd(config, url, planned, own)}
+    />
+  </head>
+  <body>
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+    <Nav config={config} plan={plan} current={planned.id} markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} />
+    <main id="conteudo" class="subpage">
+      <BlockSection recipe={main} config={shared} theme={theme} tone="base" previousTone="base" divider={divider} index={0} heading="h1" />
+      {closingRecipe && <BlockSection recipe={closingRecipe} config={shared} theme={theme} tone={tones[1] ?? "surface"} previousTone="base" divider={divider} index={1} />}
+    </main>
+    <Footer config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} />
+    {config.integrations.whatsappFloatingButton && business.contact.whatsapp && <WhatsAppFloat number={business.contact.whatsapp} />}
+    <div hidden data-schedule data-week={JSON.stringify(week)} data-tz={timeZoneForState(business.address.state)}></div>
+    <script>
+      import "../v12/motion/motion";
+      import "../v12/hours-client";
+      import "./nav-client";
+    </script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, chromium, type Page } from "@playwright/test";
 import type { Finding } from "./findings.js";
+import { sitePages } from "./html-checks.js";
 import { serveDir } from "./serve.js";
 
 // Checks in a real browser (docs/ai-and-reviewer.md, Reviewer 1): content past the screen edge at
@@ -11,6 +12,8 @@ import { serveDir } from "./serve.js";
 // agent looks at.
 
 export const REVIEW_WIDTHS = [360, 768, 1280] as const;
+/** Pages opened in the browser per width, the home first (E56); the static checks read all. */
+export const MAX_BROWSER_PAGES = 8;
 const MIN_TARGET = 44;
 
 export interface BrowserCheckOptions {
@@ -227,6 +230,8 @@ export async function checkInBrowser(
   options: BrowserCheckOptions = {},
 ): Promise<BrowserResult> {
   const server = await serveDir(distDir, options.base ?? "/");
+  // The home page and up to MAX_BROWSER_PAGES - 1 more (E56): the static checks read them all.
+  const pages = sitePages(distDir).slice(0, MAX_BROWSER_PAGES);
   const own = !options.browser;
   const executablePath = options.executablePath ?? process.env.PW_CHROMIUM;
   // In a container /dev/shm is small (E37): Chromium uses /tmp instead. The sandbox stays on.
@@ -266,33 +271,46 @@ export async function checkInBrowser(
         if (request.url().startsWith(origin))
           broken.add(`falhou ${request.url().slice(origin.length)}`);
       });
-      await page.goto(server.url, { waitUntil: "load" });
-      await page.evaluate(() => document.fonts.ready);
-      await scrollThrough(page);
-      await page.waitForLoadState("networkidle");
+      for (const [index, sitePage] of pages.entries()) {
+        // Page findings name the page, except on the home (1.2 sites have only that one).
+        const label = sitePage.path ? ` (página /${sitePage.path})` : "";
+        const push = (item: Finding) =>
+          findings.push({ ...item, width, message: `${item.message}${label}` });
+        await page.goto(server.url + sitePage.path, { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        await scrollThrough(page);
+        await page.waitForLoadState("networkidle");
 
-      for (const item of await layoutFindings(page)) findings.push({ ...item, width });
-      for (const item of await hiddenContent(page)) findings.push({ ...item, width });
+        for (const item of await layoutFindings(page)) push(item);
+        for (const item of await hiddenContent(page)) push(item);
 
-      const axe = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze();
-      for (const violation of axe.violations) {
-        const where = await page
-          .locator(violation.nodes[0]?.target.join(" ") ?? "body")
-          .first()
-          .evaluate((el) =>
-            (window as unknown as { __sectionOf: (el: Element) => string }).__sectionOf(el),
-          )
-          .catch(() => "page");
-        findings.push({
-          check: `axe:${violation.id}`,
-          severity:
-            violation.impact === "critical" || violation.impact === "serious" ? "high" : "medium",
-          where: where as Finding["where"],
-          width,
-          message: `Acessibilidade: ${violation.help} (${violation.nodes.length} elemento(s)).`,
-        });
+        const axe = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        for (const violation of axe.violations) {
+          const where = await page
+            .locator(violation.nodes[0]?.target.join(" ") ?? "body")
+            .first()
+            .evaluate((el) =>
+              (window as unknown as { __sectionOf: (el: Element) => string }).__sectionOf(el),
+            )
+            .catch(() => "page");
+          push({
+            check: `axe:${violation.id}`,
+            severity:
+              violation.impact === "critical" || violation.impact === "serious" ? "high" : "medium",
+            where: where as Finding["where"],
+            message: `Acessibilidade: ${violation.help} (${violation.nodes.length} elemento(s)).`,
+          });
+        }
+
+        if (index === 0 && (options.screenshotWidths ?? [360, 1280]).includes(width)) {
+          const height = await page.evaluate(() => document.documentElement.scrollHeight);
+          screenshots.push({
+            width,
+            png: await page.screenshot({ fullPage: height <= 7000, type: "png" }),
+          });
+        }
       }
 
       for (const url of outside) {
@@ -315,13 +333,6 @@ export async function checkInBrowser(
         });
       }
 
-      if ((options.screenshotWidths ?? [360, 1280]).includes(width)) {
-        const height = await page.evaluate(() => document.documentElement.scrollHeight);
-        screenshots.push({
-          width,
-          png: await page.screenshot({ fullPage: height <= 7000, type: "png" }),
-        });
-      }
       await context.close();
     }
   } finally {

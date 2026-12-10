@@ -50,5 +50,6 @@ describe("evaluation set", () => {
     expect(summary.meanRedoDistance).toBeGreaterThanOrEqual(0.6);
     expect(summary.minRedoDistance).toBeGreaterThanOrEqual(0.3);
     expect(summary.costUsd).toBe(0);
-  });
+    // 133 simulated calls: well under a second alone, over the 5 s default on a loaded CI runner.
+  }, 30_000);
 });

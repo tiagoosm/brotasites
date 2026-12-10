@@ -9,7 +9,7 @@ export const GET: APIRoute = () => {
   let fill: string;
   let ink: string;
   let letters: string;
-  if (loaded.version === "1.2") {
+  if (loaded.version !== "1.1") {
     const { identity, overrides } = loaded.config.design;
     const palette = identity ? { ...identity.palette, ...overrides.colors } : undefined;
     fill = palette?.primary ?? "#1C1917";

@@ -50,7 +50,7 @@ const tones: Record<SectionTone, string> = {
     "--bg:var(--color-primary);--fg:var(--color-on-primary);--fg-muted:var(--color-on-primary);--ornament:var(--color-on-primary);--button-bg:var(--color-on-primary);--button-fg:var(--color-primary);--card:var(--color-primary)",
 };
 
-export function resolveTheme(config: SiteConfig): Theme {
+export function resolveTheme(config: Pick<SiteConfig, "design">): Theme {
   const { identity, overrides } = config.design;
   if (!identity) throw new Error("O site ainda não tem uma direção aprovada.");
   const palette: Palette = { ...identity.palette, ...overrides.colors };

@@ -24,6 +24,10 @@
     "./v1.2": {
       "types": "./dist/v1.2/index.d.ts",
       "default": "./dist/v1.2/index.js"
+    },
+    "./v1.3": {
+      "types": "./dist/v1.3/index.d.ts",
+      "default": "./dist/v1.3/index.js"
     }
   },
   "files": [

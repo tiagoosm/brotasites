@@ -77,10 +77,15 @@ const env: Env = {
     "sites/padaria-do-ze/d2/index.html": { body: "<h1>Padaria do Zé</h1>", type: "text/html" },
     "sites/padaria-do-ze/d2/_astro/site.abc.css": { body: "body{}", type: "text/css" },
     "sites/padaria-do-ze/d2/cardapio/index.html": { body: "cardápio", type: "text/html" },
+    "sites/padaria-do-ze/d2/sitemap.xml": { body: "<urlset/>", type: "application/xml" },
     [`previews/${PREVIEW_SITE}/${PREVIEW_TOKEN}/index.html`]: {
       body: "<h1>Prévia</h1>",
       type: "text/html",
       customMetadata: { csp: "strict" },
+    },
+    [`previews/${PREVIEW_SITE}/${PREVIEW_TOKEN}/sitemap.xml`]: {
+      body: "<urlset/>",
+      type: "application/xml",
     },
     "sites/oficina-nova/v0/index.html": { body: "versão anterior", type: "text/html" },
     "sites/casa-verde/v1/index.html": {
@@ -459,5 +464,37 @@ describe("the sites domain itself and HSTS (E28)", () => {
         "strict-transport-security",
       ),
     ).toBeNull();
+  });
+});
+
+describe("sitemap.xml (E56 PR 5a)", () => {
+  const preview = `/${PREVIEW_SITE}/${PREVIEW_TOKEN}/sitemap.xml`;
+
+  it("serves it on the published site", async () => {
+    const response = await get("https://padaria-do-ze.brotasites.com/sitemap.xml");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("<urlset/>");
+  });
+
+  it("never serves it on the preview or the testing address", async () => {
+    expect((await get(`https://previa.brotasites.com${preview}`)).status).toBe(404);
+    const test = "https://brotasites-sites.conta.workers.dev";
+    expect((await get(`${test}/previa${preview}`)).status).toBe(404);
+    expect((await get(`${test}/padaria-do-ze/sitemap.xml`)).status).toBe(404);
+    const cookie = { headers: { cookie: "brotasites_site=padaria-do-ze" } };
+    expect((await get(`${test}/sitemap.xml`, cookie)).status).toBe(404);
+    // Other spellings of the same file are refused too.
+    const twin = `/${PREVIEW_SITE}/${PREVIEW_TOKEN}`;
+    for (const url of [
+      `https://previa.brotasites.com${twin}//sitemap.xml`,
+      `https://previa.brotasites.com${twin}/sitem%61p.xml`,
+      `${test}/padaria-do-ze//sitemap.xml`,
+      `${test}/padaria-do-ze/%73itemap.xml`,
+    ]) {
+      expect((await get(url)).status, url).toBe(404);
+    }
+    for (const path of ["//sitemap.xml", "/%73itemap.xml"]) {
+      expect((await get(`${test}${path}`, cookie)).status, path).toBe(404);
+    }
   });
 });

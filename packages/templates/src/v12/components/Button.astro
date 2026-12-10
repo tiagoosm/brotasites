@@ -7,14 +7,17 @@ interface Props {
   label: string;
   kind?: "primary" | "ghost";
   class?: string;
+  /** A fuller name for screen readers; it must start with the visible label. */
+  ariaLabel?: string;
 }
 
-const { link, label, kind = "primary", class: className } = Astro.props;
+const { link, label, kind = "primary", class: className, ariaLabel } = Astro.props;
 ---
 
 <a
   href={safe(link.href)}
   class:list={["btn", `btn-${kind}`, className]}
+  aria-label={ariaLabel}
   target={link.external ? "_blank" : undefined}
   rel={link.external ? "noopener noreferrer" : undefined}
 >

@@ -1,0 +1,58 @@
+---
+// The header of a 1.3 site (E56 PR 5a): the mark, the navbar generated from the page plan, the
+// contact button. On phones the links fold into a <details> menu, which a keyboard and a screen
+// reader open natively; nav-client.ts adds Escape and closes it after a link is chosen.
+import type { NavStyle, PageId, PlannedPage, SiteConfig13 } from "@brotasites/schema/v1.3";
+import Button from "../v12/components/Button.astro";
+import Mark from "../v12/components/Mark.astro";
+import { primaryContact } from "../v12/lib/links";
+import { navItems, pageHref } from "./nav";
+
+interface Props {
+  config: SiteConfig13;
+  plan: PlannedPage[];
+  current: PageId;
+  markStyle: string;
+  navStyle: NavStyle;
+  base: string;
+}
+
+const { config, plan, current, markStyle, navStyle, base } = Astro.props;
+const { business, navigation, brand } = config;
+const items = navItems(plan, current, base);
+---
+
+<header class:list={["site-header", "tone-base", `nav-${navStyle}`, navigation.sticky && "is-sticky"]}>
+  <div class="container header-row">
+    <a href={pageHref("inicio", base)} class="header-home">
+      <Mark name={business.name} style={markStyle} logoAsset={brand.logoAsset} />
+    </a>
+    {items.length > 1 && (
+      <nav class="site-nav" aria-label="Principal">
+        <ul class="nav-list">
+          {items.map((item) => (
+            <li>
+              <a href={item.href} class="nav-link" aria-current={item.current ? "page" : undefined}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+        <details class="nav-menu" data-nav-menu>
+          <summary class="nav-toggle">
+            <svg class="nav-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <span class="sr-only">Menu</span>
+          </summary>
+          <ul class="nav-menu-list">
+            {items.map((item) => (
+              <li>
+                <a href={item.href} class="nav-link" aria-current={item.current ? "page" : undefined}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </nav>
+    )}
+    <Button link={primaryContact(business)} label={navigation.ctaLabel} class="header-cta" />
+  </div>
+</header>

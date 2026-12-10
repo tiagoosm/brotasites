@@ -1,7 +1,15 @@
-// Writes docs/site-config.schema.json from the built Zod schema. Run `pnpm json-schema`.
+// Writes the JSON Schemas of the site config from the built Zod schemas. Run `pnpm json-schema`.
 import { writeFileSync } from "node:fs";
 import { siteConfigJsonSchema } from "../dist/v1.2/index.js";
+import { siteConfig13JsonSchema } from "../dist/v1.3/index.js";
 
-const target = new URL("../../../docs/site-config.schema.json", import.meta.url);
-writeFileSync(target, `${JSON.stringify(siteConfigJsonSchema(), null, 2)}\n`);
-console.log("Wrote docs/site-config.schema.json");
+for (const [file, schema] of [
+  ["site-config.schema.json", siteConfigJsonSchema()],
+  ["site-config.schema.v13.json", siteConfig13JsonSchema()],
+]) {
+  writeFileSync(
+    new URL(`../../../docs/${file}`, import.meta.url),
+    `${JSON.stringify(schema, null, 2)}\n`,
+  );
+  console.log(`Wrote docs/${file}`);
+}

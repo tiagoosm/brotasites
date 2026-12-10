@@ -8,7 +8,7 @@ import { loadAnyConfig } from "../../../lib/config";
 // The font files a 1.2 site uses, with each family's license (OFL.txt must travel with them).
 export const getStaticPaths: GetStaticPaths = () => {
   const loaded = loadAnyConfig();
-  if (loaded.version !== "1.2" || !loaded.config.design.identity) return [];
+  if (loaded.version === "1.1" || !loaded.config.design.identity) return [];
   const { identity, overrides } = loaded.config.design;
   const pair = fontPairOf(overrides.fontPair ?? identity.fontPair);
   if (!pair) return [];

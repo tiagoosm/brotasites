@@ -49,6 +49,8 @@ export interface FamilyInfo {
   label: string;
   defaultCta: string;
   defaultSections: readonly SectionId[];
+  /** E56 PR 5: the pages a new site of this family starts with (ids of schema 1.3). */
+  recommendedPages: readonly string[];
   requiresRegistration: boolean;
 }
 
@@ -57,60 +59,70 @@ export const familyInfo: Record<Family, FamilyInfo> = {
     label: "Alimentação",
     defaultCta: "Pedir pelo WhatsApp",
     defaultSections: ["hero", "servicos", "galeria", "contato"],
+    recommendedPages: ["cardapio", "sobre", "galeria", "contato"],
     requiresRegistration: false,
   },
   beauty: {
     label: "Beleza e bem-estar",
     defaultCta: "Marcar horário",
     defaultSections: ["hero", "servicos", "galeria", "sobre", "contato"],
+    recommendedPages: ["servicos", "precos", "equipe", "galeria", "contato"],
     requiresRegistration: false,
   },
   health: {
     label: "Saúde regulada",
     defaultCta: "Agendar contato",
     defaultSections: ["hero", "servicos", "sobre", "contato"],
+    recommendedPages: ["servicos", "sobre", "equipe", "faq", "contato"],
     requiresRegistration: true,
   },
   automotive: {
     label: "Automotivo",
     defaultCta: "Pedir orçamento",
     defaultSections: ["hero", "servicos", "galeria", "contato"],
+    recommendedPages: ["servicos", "antes-depois", "galeria", "contato"],
     requiresRegistration: false,
   },
   "home-services": {
     label: "Casa e serviços técnicos",
     defaultCta: "Pedir orçamento",
     defaultSections: ["hero", "servicos", "como-funciona", "galeria", "contato"],
+    recommendedPages: ["servicos", "areas-atendidas", "antes-depois", "galeria", "contato"],
     requiresRegistration: false,
   },
   retail: {
     label: "Comércio local",
     defaultCta: "Falar com a loja",
     defaultSections: ["hero", "diferenciais", "sobre", "contato"],
+    recommendedPages: ["produtos", "marcas", "promocoes", "sobre", "contato"],
     requiresRegistration: false,
   },
   education: {
     label: "Educação e aulas",
     defaultCta: "Aula experimental",
     defaultSections: ["hero", "servicos", "sobre", "contato"],
+    recommendedPages: ["cursos-turmas", "precos", "equipe", "faq", "contato"],
     requiresRegistration: false,
   },
   professionals: {
     label: "Profissionais liberais",
     defaultCta: "Falar com o profissional",
     defaultSections: ["hero", "servicos", "sobre", "faq", "contato"],
+    recommendedPages: ["servicos", "sobre", "faq", "contato"],
     requiresRegistration: false,
   },
   "events-creative": {
     label: "Eventos e criativos",
     defaultCta: "Pedir orçamento",
     defaultSections: ["hero", "galeria", "servicos", "sobre", "contato"],
+    recommendedPages: ["portfolio", "pacotes", "depoimentos", "contato"],
     requiresRegistration: false,
   },
   "pet-agro-institutions": {
     label: "Pet, agro e instituições",
     defaultCta: "Falar pelo WhatsApp",
     defaultSections: ["hero", "servicos", "galeria", "contato"],
+    recommendedPages: ["servicos", "produtos", "galeria", "contato"],
     requiresRegistration: false,
   },
 };
