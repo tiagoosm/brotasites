@@ -8,9 +8,11 @@ interface Props {
   config: SiteConfig;
   markStyle: string;
   personality: Personality;
+  /** The pages of a 1.3 site (E56 PR 5a); 1.2 sites have none and keep their footer. */
+  siteMap?: { label: string; href: string }[];
 }
 
-const { config, markStyle, personality } = Astro.props;
+const { config, markStyle, personality, siteMap = [] } = Astro.props;
 const { business, brand } = config;
 const year = new Date().getFullYear();
 // The name huge and cut off at the bottom: a signature of the bolder personalities.
@@ -47,6 +49,19 @@ const giantName =
               </li>
             )}
           </ul>
+        )
+      }
+      {
+        siteMap.length > 1 && (
+          <nav aria-label="Mapa do site">
+            <ul class="footer-sitemap">
+              {siteMap.map((item) => (
+                <li>
+                  <a href={item.href}>{item.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )
       }
       <p class="footer-copy">© {year} {business.name}</p>

@@ -561,7 +561,12 @@
   }
 }
 
-/* "Pedir este item" (E56 PR 5): a quiet button under a catalog item. */
+/* "Pedir este item" (E56 PR 5): a quiet button under a catalog item. Catalog cards keep their
+   own height when any has a photo, so a card without one is not stretched to match. */
+
+.b-cards:has(.b-card-photo) {
+  align-items: start;
+}
 
 .b-order {
   align-self: start;

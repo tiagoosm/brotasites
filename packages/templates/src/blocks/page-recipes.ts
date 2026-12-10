@@ -79,12 +79,20 @@ function catalogBlocks(items: readonly CatalogItem[], ctx: RecipeContext): Block
   });
 }
 
-function aboutBlocks(page: Extract<Page, { id: "sobre" }>, config: SiteConfig13): Block[] {
+function aboutBlocks(
+  page: Extract<Page, { id: "sobre" }>,
+  config: SiteConfig13,
+  ctx: RecipeContext,
+): Block[] {
   const section = config.sections.find((item) => item.id === "sobre");
-  const text = section?.id === "sobre" && section.enabled ? section.content.text : "";
+  const about = section?.id === "sobre" && section.enabled ? section.content : undefined;
+  const photo = about?.image && ctx.hasAsset(about.image.assetId) ? about.image : undefined;
   const { history, values, numbers } = page.content;
   return [
-    ...intro(text || undefined),
+    ...intro(about?.text || undefined),
+    ...(photo
+      ? [{ type: "imagem", assetId: photo.assetId, alt: photo.alt, ratio: "landscape" } as Block]
+      : []),
     ...(history ? [{ type: "texto", text: history, emphasis: "normal" } as Block] : []),
     ...(numbers.length
       ? [
@@ -123,7 +131,7 @@ export function pageRecipe(page: Page, config: SiteConfig13, ctx: RecipeContext)
   let wide = false;
   switch (page.id) {
     case "sobre":
-      blocks = aboutBlocks(page, config);
+      blocks = aboutBlocks(page, config, ctx);
       break;
     case "produtos":
     case "cardapio":

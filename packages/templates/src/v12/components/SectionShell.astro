@@ -13,6 +13,8 @@ interface Props {
   pattern?: boolean;
   wide?: boolean;
   class?: string;
+  /** "h1" on a 1.3 subpage, where the section is the page's main content (E56 PR 5a). */
+  heading?: "h1" | "h2";
 }
 
 const {
@@ -25,7 +27,9 @@ const {
   pattern = false,
   wide = false,
   class: className,
+  heading = "h2",
 } = Astro.props;
+const Heading = heading;
 const showDivider = divider.height > 0 && tone !== previousTone;
 ---
 
@@ -38,7 +42,7 @@ const showDivider = divider.height > 0 && tone !== previousTone;
   <div class:list={["container", wide && "container-wide"]}>
     <header class="section-head" data-anim="reveal">
       {label && <p class="label">{label}</p>}
-      <h2 id={`${id}-title`} class="section-title">{title}</h2>
+      <Heading id={`${id}-title`} class="section-title">{title}</Heading>
     </header>
     <slot />
   </div>
