@@ -57,8 +57,9 @@
 
 **Files:** Modify `reviewer/src/html-checks.ts` (all html files), `reviewer/src/review.ts`/`browser-checks.ts` (visit pages, cap 8), `generator/src/validate.ts` (accept 1.3), `apps/sites-worker/src/index.ts` (sitemap gate); tests in each package.
 
-- [ ] Tests: broken subpage link flagged on `sobre/index.html`; `/#x` checked against home ids; worker: sitemap 200 published, 404 preview and export; zip contains subpages; generator validates 1.3.
-- [ ] Commit "Review every page and serve the sitemap only on the published site".
+- [x] Tests: broken subpage link flagged on `sobre/index.html`; `/#x` checked against home ids; worker: sitemap 200 published, 404 preview and the testing address; zip and R2 upload contain subpages. `robots.txt` of a 1.3 site names its sitemap.
+- Found while building: `generator/src/validate.ts` validates only 1.1 (the old CLI path); the jobs build through `buildStaticSite`, which reads 1.2 and 1.3 through the templates' `loadAnyConfig`, so it needs no change. The reviewer's config checks and copy gates still read 1.2: pages' content reaches them with the form in 5b.
+- [x] Commit "Review every page and serve the sitemap only on the published site".
 
 ### Task 5: Docs, JSON Schema, verification
 

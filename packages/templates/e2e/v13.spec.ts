@@ -30,6 +30,8 @@ async function sitemapPaths(page: Page): Promise<string[]> {
 
 test("lists the home page and every page the rule made in the sitemap", async ({ page }) => {
   expect(await sitemapPaths(page)).toEqual(["/", "/sobre/", "/cardapio/"]);
+  const robots = await (await page.request.get("/robots.txt")).text();
+  expect(robots).toMatch(/^Sitemap: https:\/\/padaria-do-ze\.[^/]+\/sitemap\.xml$/m);
 });
 
 test("gives every page its own title, description, canonical and one h1", async ({ page }) => {

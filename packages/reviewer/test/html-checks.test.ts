@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkBuild, WEIGHT_BUDGET } from "../src/index.js";
+import { checkBuild, sitePages, WEIGHT_BUDGET } from "../src/index.js";
 import { cleanFiles, cleanHtml, fakeDist } from "./helpers.js";
 
 const checks = (html: string, files: Record<string, string | Buffer> = cleanFiles) =>
@@ -55,6 +55,31 @@ describe("checkBuild", () => {
     ]);
   });
 
+  it("checks every page of a multipage site and the links between them", () => {
+    const sub = (body: string) =>
+      cleanHtml
+        .replace(`href="#contato"`, `href="/#contato"`)
+        .replace(/<main>[\s\S]*<\/main>/, `<main>${body}</main>`);
+    const site = (subHtml: string, home = cleanHtml) =>
+      fakeDist(home, { ...cleanFiles, "sobre/index.html": subHtml });
+    const clean = sub('<h1>Sobre</h1><a href="/">Início</a><a href="/#contato">Contato</a>');
+    expect(checkBuild(site(clean))).toEqual([]);
+    const home = cleanHtml.replace("</main>", '<a href="/sobre/">Sobre</a></main>');
+    expect(checkBuild(site(clean, home))).toEqual([]);
+
+    const broken = checkBuild(
+      site(sub('<a href="/cardapio/">Cardápio</a><a href="/#horarios">x</a>')),
+    );
+    expect(broken.map((f) => f.check)).toEqual(["broken-link", "broken-anchor"]);
+    expect(broken.every((f) => f.message.includes("/sobre/"))).toBe(true);
+    expect(checks(cleanHtml.replace("</main>", '<a href="/cardapio/">x</a></main>'))).toEqual([
+      "broken-link",
+    ]);
+    expect(checkBuild(site(sub('<p style="color:red">x</p>'))).map((f) => f.check)).toEqual([
+      "inline-style",
+    ]);
+  });
+
   it("keeps the page and its script within budget", () => {
     expect(
       checks(cleanHtml, {
@@ -68,5 +93,16 @@ describe("checkBuild", () => {
     expect(checks(cleanHtml, { ...cleanFiles, "_astro/motion.js": bigScript })).toContain(
       "script-weight",
     );
+  });
+});
+
+describe("sitePages", () => {
+  it("lists the home page first, then every page folder, and no asset folder", () => {
+    const dir = fakeDist(cleanHtml, {
+      ...cleanFiles,
+      "sobre/index.html": cleanHtml,
+      "cardapio/index.html": cleanHtml,
+    });
+    expect(sitePages(dir).map((page) => page.path)).toEqual(["", "cardapio/", "sobre/"]);
   });
 });

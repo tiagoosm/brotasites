@@ -247,6 +247,12 @@ async function serveFile(
   return null;
 }
 
+/**
+ * A 1.3 site's sitemap (E56 PR 5a) is served only on the published host. The preview and the
+ * testing address are never indexed, so they answer 404 for it.
+ */
+const isSitemap = (pathname: string) => pathname === "/sitemap.xml";
+
 /** A file of a private preview: "/<site id>/<token>/<path>", or null. */
 export async function servePreview(
   request: Request,
@@ -264,7 +270,9 @@ export async function servePreview(
   ) {
     return null;
   }
-  const keys = candidateKeys(`/${rest.join("/")}`);
+  const path = `/${rest.join("/")}`;
+  if (isSitemap(path)) return null;
+  const keys = candidateKeys(path);
   if (!keys) return null;
   for (const key of keys) {
     const object = await env.SITES.get(`previews/${siteId}/${token}/${key}`);
@@ -282,6 +290,9 @@ export async function servePreview(
 /** Testing address: /<subdomain>/... picks the site; other paths use the site cookie. */
 async function servePathMode(request: Request, env: Env, url: URL): Promise<Response> {
   const [, first = "", ...rest] = url.pathname.split("/");
+  if (isSitemap(url.pathname) || (SUBDOMAIN.test(first) && isSitemap(`/${rest.join("/")}`))) {
+    return notFound();
+  }
   if (SUBDOMAIN.test(first) && (await siteRecord(env, first))) {
     if (rest.length === 0) {
       // "/padaria-do-ze" → "/padaria-do-ze/", so relative links resolve inside the site.

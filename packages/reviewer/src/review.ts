@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { copyFromConfig } from "@brotasites/ai";
 import {
   variants as catalogVariants,
@@ -15,7 +14,7 @@ import type { ComplianceChecker } from "./compliance.js";
 import { checkConfig } from "./config-checks.js";
 import { type Finding, findingKey, isAgentFinding, originOf } from "./findings.js";
 import { checkGates, checkGatesHtml } from "./gates.js";
-import { checkBuild } from "./html-checks.js";
+import { checkBuild, sitePages } from "./html-checks.js";
 
 // The review loop (docs/ai-and-reviewer.md, Reviewer 3). Each round runs the deterministic
 // checks (config, built files, browser) and the agent. Fixable findings go back to the
@@ -280,8 +279,19 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
       findings.push(...checkGates(config, options.form));
       const site = await options.build(config);
       findings.push(...checkBuild(site.distDir, { base: site.base }));
-      const html = readFileSync(join(site.distDir, "index.html"), "utf8");
-      findings.push(...checkGatesHtml(html, config, options.form));
+      // The text gates read every page (E56: 1.3 sites have more than one); one finding each.
+      // The reviewer agent reads the home page, as before.
+      const htmls = sitePages(site.distDir).map((page) => readFileSync(page.file, "utf8"));
+      const html = htmls[0] ?? "";
+      const gateKeys = new Set<string>();
+      for (const pageHtml of htmls) {
+        for (const finding of checkGatesHtml(pageHtml, config, options.form)) {
+          const key = `${finding.check}|${finding.message}`;
+          if (gateKeys.has(key)) continue;
+          gateKeys.add(key);
+          findings.push(finding);
+        }
+      }
       const inBrowser = await browser(site);
       findings.push(...inBrowser.findings);
       if (options.compliance && !findings.some((finding) => finding.security)) {
