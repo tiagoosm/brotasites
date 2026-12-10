@@ -115,7 +115,8 @@ begin
     raise exception 'FAIL: most asked first %', answer -> 0;
   end if;
   if answer -> 1 -> 'result' ->> 'categoryId' <> 'muay-thai'
-    or (answer -> 1 ->> 'confirmed')::int <> 1 then
+    or (answer -> 1 ->> 'confirmed')::int <> 1
+    or answer -> 1 ->> 'confirmed_category' is null then
     raise exception 'FAIL: the AI''s answer or the confirmations are missing %', answer -> 1;
   end if;
 

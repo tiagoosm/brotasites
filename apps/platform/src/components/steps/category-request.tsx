@@ -136,6 +136,7 @@ export function CategoryRequest({
         />
         <div className="flex flex-wrap gap-2">
           <Button
+            className="h-11"
             type="button"
             variant="secondary"
             disabled={phase.kind === "asking"}
@@ -143,7 +144,7 @@ export function CategoryRequest({
           >
             {phase.kind === "asking" ? "Procurando…" : "Procurar"}
           </Button>
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" className="h-11" onClick={onClose}>
             Voltar para a lista
           </Button>
         </div>
@@ -158,13 +159,14 @@ export function CategoryRequest({
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
+                className="h-11"
                 type="button"
                 variant="secondary"
                 onClick={() => confirm(answered.requestId, found.id)}
               >
                 Está certo
               </Button>
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" className="h-11" onClick={onClose}>
                 Escolher outro
               </Button>
             </div>

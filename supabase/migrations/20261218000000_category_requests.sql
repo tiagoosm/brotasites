@@ -127,6 +127,8 @@ begin
         (array_agg(r.text order by r.created_at desc))[1] as text,
         count(*)::int as count,
         count(r.confirmed_category)::int as confirmed,
+        (array_agg(r.confirmed_category order by r.created_at desc)
+          filter (where r.confirmed_category is not null))[1] as confirmed_category,
         (array_agg(r.result order by r.finished_at desc nulls last))[1] as result,
         max(r.created_at) as last_at
       from public.category_requests r

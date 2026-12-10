@@ -1,5 +1,8 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { findContrastIssues } from "./support/contrast";
 import { SITE, withSite } from "./support/supabase";
+import { findSmallTargets } from "./support/targets";
 
 // E56 (docs/categories.md): the search understands synonyms and shows the family; "Não achei o
 // meu" turns the client's own words into a type, which they confirm, and keeps those words.
@@ -51,6 +54,13 @@ test("'Não achei o meu' asks, waits, and keeps the client's words", async ({ pa
   await page.getByRole("button", { name: "Procurar" }).click();
   await expect(page.getByText(/Entendi como:/)).toBeVisible();
   expect(polls).toBeGreaterThan(0);
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  expect(await findContrastIssues(page)).toEqual([]);
+  expect(await findSmallTargets(page)).toEqual([]);
+  await page
+    .getByRole("region", { name: "Conte com as suas palavras" })
+    .screenshot({ path: `test-results/screens/nao-achei-${test.info().project.name}.png` });
   await page.getByRole("button", { name: "Está certo" }).click();
   await expect(page.getByText("Escola de capoeira", { exact: true })).toBeVisible();
   await expect.poll(() => confirmed.length).toBe(1);
