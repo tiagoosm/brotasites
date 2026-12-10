@@ -27,7 +27,8 @@ const every: Block[] = [
   {
     type: "cartoes",
     columns: 3,
-    items: [{ title: "Pães", text: "Todo dia", icon: "bread" }],
+    look: "card",
+    items: [{ title: "Pães", text: "Todo dia", icon: "bread", price: "R$ 1,00" }],
   },
   { type: "linha-do-tempo", items: [{ title: "Peça", text: "Pelo WhatsApp" }] },
   {
@@ -106,6 +107,10 @@ describe("block schema", () => {
   it("rejects a band inside a band", () => {
     const inner = { type: "faixa", tone: "brand", children: [] };
     expect(parse([{ type: "faixa", tone: "base", children: [inner] }]).success).toBe(false);
+  });
+
+  it("lets a call go without its own title (the section heading names it)", () => {
+    expect(parse([{ type: "chamada", label: "Pedir", action: "whatsapp" }]).success).toBe(true);
   });
 
   it("rejects a section action without its section", () => {

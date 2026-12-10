@@ -72,11 +72,15 @@ const quoteBlock = z.strictObject({
 const cardsBlock = z.strictObject({
   type: z.literal("cartoes"),
   columns: z.int().min(1).max(4),
+  /** "card": a raised surface; "plain": an icon badge over open space. */
+  look: z.enum(["card", "plain"]),
   items: z
     .array(
       z.strictObject({
         title: text(60),
         text: optionalText(200),
+        /** Copied from the form only, like every price. */
+        price: optionalText(30),
         icon: iconSchema.optional(),
         image: blockImageSchema.optional(),
       }),
@@ -125,7 +129,8 @@ const galleryBlock = z.strictObject({
 const callBlock = z
   .strictObject({
     type: z.literal("chamada"),
-    title: text(80),
+    /** Optional: inside a section the heading already names the call. */
+    title: optionalText(80),
     text: optionalText(200),
     label: text(30),
     action: blockActionSchema,
