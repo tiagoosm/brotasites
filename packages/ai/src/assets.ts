@@ -10,8 +10,10 @@ import {
   MAX_PATH_LENGTH,
   MAX_PIECE_PARTS,
   type Motif,
+  normalizePath,
   type Piece,
   type PiecePart,
+  pathIssues,
   pieceSchema,
 } from "@brotasites/schema/v1.2";
 import { z } from "zod";
@@ -100,9 +102,16 @@ export function pieceFromAnswer(
   answer: AssetsAnswer,
   motif: Motif,
 ): { piece?: Piece; problems: string[] } {
+  // The model's own text is checked first: normalizing drops what it cannot read, and that must
+  // never turn a refused path into an accepted one.
+  const raw = answer.parts.flatMap((part, index) =>
+    pathIssues(part.d).map((issue) => `parts.${index}.d: ${issue}`),
+  );
+  if (raw.length > 0) return { problems: raw.slice(0, 10) };
   const parts = answer.parts.map((part) => ({
     kind: part.kind,
-    d: part.d.trim(),
+    // One spelling, so a respelled copy of a retired drawing has the same fingerprint.
+    d: normalizePath(part.d),
     ...(part.kind === "stroke" ? { strokeWidth: part.strokeWidth ?? 2 } : {}),
     ...(part.dash ? { dash: part.dash } : {}),
   }));

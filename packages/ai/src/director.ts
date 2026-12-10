@@ -369,10 +369,20 @@ export class AiDirector implements EngineProvider {
     type Answer = z.infer<ReturnType<typeof compositionSchema>>;
     const pieces: PieceRound = { drawn: new Map(), costUsd: 0 };
     const tryCompose = async (value: Answer) => {
-      const choices = await this.withPieces(choicesOf(value), motifsOf(value), caller, pieces);
-      const result = composeDirections(input, this.variants, choices, neighbors, weights);
-      await this.keepPieces(result.directions, pieces, siteId);
-      return result;
+      const plain = choicesOf(value);
+      // The engine checks the composition first: a refused answer never pays for a piece.
+      const checked = composeDirections(input, this.variants, plain, neighbors, weights);
+      const choices = await this.withPieces(plain, motifsOf(value), caller, pieces);
+      if (choices.every((choice) => !choice.ornamentPiece)) return checked;
+      try {
+        const result = composeDirections(input, this.variants, choices, neighbors, weights);
+        await this.keepPieces(result.directions, pieces, siteId);
+        return result;
+      } catch (error) {
+        if (!(error instanceof CompositionRejected)) throw error;
+        // The piece itself was refused: the directions keep their sets' ornaments.
+        return checked;
+      }
     };
 
     const cached = schema ? ((await this.cache.get(key)) as Answer | undefined) : undefined;

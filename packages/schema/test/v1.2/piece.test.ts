@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutSchema, pathIssues, pieceSchema } from "../../src/v1.2/index.js";
+import { layoutSchema, normalizePath, pathIssues, pieceSchema } from "../../src/v1.2/index.js";
 
 const circle = "M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50Z";
 const spiral = "M50 50C55 45 60 50 55 55S40 60 40 50Q45 30 60 35T80 50L90 50H95V60Z";
@@ -64,5 +64,33 @@ describe("layouts", () => {
       faq: { arrangement: "lista", columns: 1, look: "plain" },
     });
     expect(off.success).toBe(false);
+  });
+});
+
+describe("path grammar: stray characters (E56 PR 6b review)", () => {
+  it("refuses a path with characters the grammar does not read", () => {
+    expect(pathIssues("M--5 5L10 10")).not.toEqual([]);
+    expect(pathIssues("M5 5L . 5 10 10")).not.toEqual([]);
+    expect(pathIssues("M5 5L10 10x")).not.toEqual([]);
+    expect(pathIssues("M5,5 L10,10Z")).toEqual([]);
+  });
+
+  it("writes a path in one spelling, so a respelled copy gets the same fingerprint", () => {
+    expect(normalizePath("M10,10 L 20.50 30Z")).toBe(normalizePath("M10 10L20.5 30Z"));
+  });
+
+  it("keeps a piece small enough for the sanitizer's limit", () => {
+    // 32 curves per part, 384 commands in all: inside the command limit, past 8 KB of SVG.
+    const long = `M0 0${" C99.99 99.99 99.99 99.99 99.99 99.99".repeat(31)}`;
+    expect(long.length).toBeLessThanOrEqual(1200);
+    const parts = Array.from({ length: 12 }, () => ({ kind: "fill", d: long }));
+    expect(
+      pieceSchema.safeParse({
+        fingerprint: "0a1b2c3d4e5f6a7b",
+        motif: "espiral",
+        viewBox: "0 0 100 100",
+        parts,
+      }).success,
+    ).toBe(false);
   });
 });

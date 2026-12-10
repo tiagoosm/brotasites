@@ -1,4 +1,4 @@
-import { setHasMotif, variants } from "@brotasites/catalog";
+import { compatibleFontPairs, personalities, setHasMotif, variants } from "@brotasites/catalog";
 import { choiceOf, drawDirections, MemoryRegistry } from "@brotasites/engine";
 import { motifs } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
@@ -159,6 +159,45 @@ describe("generated pieces (E56 PR 6b)", () => {
     const result = await ai.generateDirections({ siteId: "s1", input });
     expect(assets.requests).toHaveLength(1);
     expect(result.directions.filter((d) => d.identity.ornamentPiece).length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("pieces and the engine's check (E56 PR 6b review)", () => {
+  it("draws no piece for a composition the engine refuses", async () => {
+    const answer = JSON.parse(composition({ evolucao: "espiral" })) as Record<
+      string,
+      Record<string, unknown>
+    >;
+    // A font pair in the catalog that this personality may not use: valid JSON, refused by the engine.
+    const evolucao = answer.evolucao as Record<string, unknown>;
+    const allowed = new Set(
+      compatibleFontPairs(evolucao.personality as never).map((pair) => pair.id),
+    );
+    const other = personalities
+      .flatMap((p) => compatibleFontPairs(p).map((pair) => pair.id))
+      .find((id) => !allowed.has(id));
+    expect(other).toBeDefined();
+    evolucao.fontPair = other;
+    const assets = new ScriptedModelClient([drawing(), drawing()]);
+    const { ai } = setup(
+      new ScriptedModelClient([JSON.stringify(answer), JSON.stringify(answer)]),
+      assets,
+    );
+    const result = await ai.generateDirections({ siteId: "s1", input });
+    expect(result.source).toBe("engine");
+    expect(assets.requests).toHaveLength(0);
+  });
+
+  it("gives a respelled drawing the same fingerprint", () => {
+    const spaced = pieceFromAnswer(
+      { parts: [{ kind: "fill", d: "M10,10 L 90,10 L50.0 90 Z", strokeWidth: null, dash: null }] },
+      "losango",
+    );
+    const tight = pieceFromAnswer(
+      { parts: [{ kind: "fill", d: "M10 10L90 10L50 90Z", strokeWidth: null, dash: null }] },
+      "losango",
+    );
+    expect(spaced.piece?.fingerprint).toBe(tight.piece?.fingerprint);
   });
 });
 

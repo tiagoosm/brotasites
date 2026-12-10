@@ -177,7 +177,8 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
   };
 }
 
-async function applyFixes(
+/** Exported for tests. */
+export async function applyFixes(
   config: AnySiteConfig,
   findings: Finding[],
   options: ReviewOptions,
@@ -193,10 +194,17 @@ async function applyFixes(
     const identity = next.design.identity;
     if (!id || !identity) continue;
     swapped.add(fix.section);
+    // E56 PR 6b: a layout draws the section whatever its variant, so the swap removes it.
+    const { [fix.section as keyof NonNullable<typeof identity.layouts>]: _dropped, ...layouts } =
+      identity.layouts ?? {};
     const nextIdentity =
       fix.section === "hero"
         ? { ...identity, heroVariant: id }
-        : { ...identity, sectionVariants: { ...identity.sectionVariants, [fix.section]: id } };
+        : {
+            ...identity,
+            sectionVariants: { ...identity.sectionVariants, [fix.section]: id },
+            ...(identity.layouts ? { layouts } : {}),
+          };
     next = { ...next, design: { ...next.design, identity: nextIdentity } };
     fixes.push(`${fix.section}: variante trocada para ${id}`);
   }

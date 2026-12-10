@@ -75,6 +75,8 @@ export function sanitizeSvg(svg: string): string | null {
     if (match.index !== position) return null;
     position = match.index + match[0].length;
     const [, closing, name, attributes = "", selfClosing] = match;
+    // Own keys only: "constructor" or "toString" must not pass as a tag.
+    if (!Object.hasOwn(allowed, name as string)) return null;
     const names = allowed[name as string];
     if (!names) return null;
     if (name === "svg") {

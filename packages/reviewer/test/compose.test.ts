@@ -67,3 +67,28 @@ describe("the cascade's compositions drop the AI's freedoms (E56 PR 6b)", () => 
     }
   });
 });
+
+describe("swapping a section's variant (E56 PR 6b)", () => {
+  it("drops the layout that would otherwise keep drawing that section", async () => {
+    const { applyFixes } = await import("../src/review.js");
+    const config = structuredClone(fixture());
+    const identity = config.design.identity as NonNullable<typeof config.design.identity>;
+    identity.layouts = { servicos: { arrangement: "tabela", columns: 1, look: "plain" } };
+    const result = await applyFixes(
+      config,
+      [
+        {
+          check: "overflow",
+          severity: "high",
+          where: "servicos",
+          message: "x",
+          fix: { type: "swap-variant", section: "servicos" },
+        },
+      ],
+      {} as never,
+      variants,
+    );
+    expect(result.fixes.join()).toMatch(/servicos/);
+    expect(result.config.design.identity?.layouts?.servicos).toBeUndefined();
+  });
+});

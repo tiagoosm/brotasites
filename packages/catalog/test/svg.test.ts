@@ -50,7 +50,33 @@ describe("sanitizeSvg", () => {
       `${base}<path fill="currentColor" d="M0 0Z&#x3C;"/></svg>`,
       `${base}<path fill="currentColor" d="${"M0 0L1 1".repeat(1200)}"/></svg>`,
       '<svg viewBox="0 0 100 100"><path d="M0 0Z"/></svg><script/>',
+      // Names an object inherits must not pass the tag list.
+      `${base}<constructor/></svg>`,
+      `${base}<toString class="x"/></svg>`,
     ];
     for (const svg of refused) expect(sanitizeSvg(svg)).toBeNull();
+  });
+});
+
+describe("the largest piece (E56 PR 6b review)", () => {
+  it("still fits the sanitizer's limit once written", async () => {
+    const { MAX_PIECE_PATH_TOTAL, MAX_PIECE_PARTS, pieceSchema } = await import(
+      "@brotasites/schema/v1.2"
+    );
+    const per = Math.floor(MAX_PIECE_PATH_TOTAL / MAX_PIECE_PARTS);
+    const curve = "C99.9 99.9 99.9 99.9 99.9 99.9";
+    const d = `M0 0${curve.repeat(Math.floor((per - 4) / curve.length))}`;
+    const piece = pieceSchema.parse({
+      fingerprint: "0a1b2c3d4e5f6a7b",
+      motif: "espiral",
+      viewBox: "0 0 100 100",
+      parts: Array.from({ length: MAX_PIECE_PARTS }, () => ({
+        kind: "stroke",
+        d,
+        strokeWidth: 5.5,
+        dash: "99 99 99 99",
+      })),
+    });
+    expect(sanitizeSvg(ornamentSvg(pieceOrnament(piece), "ornament-hero-corner"))).not.toBeNull();
   });
 });

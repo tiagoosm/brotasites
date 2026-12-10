@@ -45,13 +45,40 @@ const arity: Record<string, number> = {
 
 const inBox = (value: number) => value >= MIN && value <= MAX;
 
+const TOKEN = /[MLHVCSQTAZ]|-?(?:\d+\.?\d*|\.\d+)/g;
+
+/**
+ * E56 PR 6b: the drawn parts together, at most this many characters, so a piece always fits the
+ * SVG sanitizer's 8 KB once written (`MAX_SVG_BYTES` in the catalog) with its attributes.
+ */
+export const MAX_PIECE_PATH_TOTAL = 6000;
+
+/**
+ * One spelling for a path: commands glued to their numbers, numbers in their shortest form and
+ * one space between them. Two spellings of the same drawing get the same fingerprint.
+ */
+export function normalizePath(d: string): string {
+  let out = "";
+  let previousWasNumber = false;
+  for (const token of d.match(TOKEN) ?? []) {
+    const isNumber = !/^[A-Z]$/.test(token);
+    if (isNumber) out += `${previousWasNumber ? " " : ""}${String(Number(token))}`;
+    else out += token;
+    previousWasNumber = isNumber;
+  }
+  return out;
+}
+
 /** Problems with a path `d`, or [] when it is valid. */
 export function pathIssues(d: string, maxCommands = MAX_PATH_COMMANDS): string[] {
   if (d.length > MAX_PATH_LENGTH) return [`path longer than ${MAX_PATH_LENGTH} characters`];
   if (!/^[MLHVCSQTAZ0-9 ,.-]*$/.test(d)) {
     return ["only absolute commands (M L H V C S Q T A Z) and numbers are allowed"];
   }
-  const tokens = d.match(/[MLHVCSQTAZ]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
+  const tokens = d.match(TOKEN) ?? [];
+  // Every character is a token or a separator: a stray "-" or "." would make the browser stop
+  // drawing the path where it is.
+  if (d.replace(TOKEN, "").replace(/[ ,]/g, "") !== "") return ["a character outside a number"];
   if (tokens.length === 0) return ["empty path"];
   if (tokens[0] !== "M") return ["a path starts with M"];
   let commands = 0;
@@ -122,6 +149,13 @@ export const pieceSchema = z
     );
     if (total > MAX_PATH_COMMANDS) {
       ctx.addIssue({ code: "custom", message: `more than ${MAX_PATH_COMMANDS} commands in all` });
+    }
+    const length = piece.parts.reduce((sum, part) => sum + part.d.length, 0);
+    if (length > MAX_PIECE_PATH_TOTAL) {
+      ctx.addIssue({
+        code: "custom",
+        message: `the paths together pass ${MAX_PIECE_PATH_TOTAL} characters`,
+      });
     }
   });
 

@@ -139,9 +139,10 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
 function PiecePreview({ piece }: { piece: Piece }) {
   return (
     <svg viewBox={piece.viewBox} aria-hidden="true" focusable="false" className="size-12 text-ink">
-      {piece.parts.map((part) => (
+      {piece.parts.map((part, index) => (
         <path
-          key={part.d}
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder, and two may repeat a path.
+          key={index}
           d={part.d}
           fill={part.kind === "fill" ? "currentColor" : "none"}
           stroke={part.kind === "stroke" ? "currentColor" : undefined}

@@ -15,7 +15,7 @@ export async function GET() {
     .from("generated_assets")
     .select("fingerprint, motif, personality, model, prompt_version, status, created_at, piece")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(1000);
   if (error) return fail(500, error.message);
   const pieces = ((data ?? []) as Record<string, unknown>[]).map((row) => {
     // The drawing goes to the page only when it still passes the path grammar.
