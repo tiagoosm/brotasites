@@ -46,6 +46,10 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
         { name: "Pães artesanais", description: "Feitos todas as manhãs." },
         { name: "Bolos por encomenda", price: "R$ 60,00" },
       ],
+      // E56 PR 5b: a menu page (the food family recommends it).
+      catalog: {
+        cardapio: [{ name: "Pão de queijo", price: "R$ 2,50" }, { name: "Bolo de fubá" }],
+      },
       photos: photoIds.map((assetId, index) => ({
         assetId,
         alt: `Foto ${index + 1}`,

@@ -1,10 +1,10 @@
 import { effectivePalette } from "@brotasites/engine";
 import {
+  type AnySiteConfig,
   contrastIssues,
   type Section,
-  type SiteConfig,
-  siteConfigSchema,
-} from "@brotasites/schema/v1.2";
+  safeParseAnySiteConfig,
+} from "@brotasites/schema/v1.3";
 import type { Finding } from "./findings.js";
 
 // Checks on the configuration, before any build: the schema, AA contrast on the colors the site
@@ -23,8 +23,8 @@ const limits: [string, (section: Section) => string | undefined, number][] = [
   ["cta-final", (s) => (s.id === "cta-final" ? s.content.subtitle : undefined), 160],
 ];
 
-export function checkConfig(input: unknown): { config?: SiteConfig; findings: Finding[] } {
-  const parsed = siteConfigSchema.safeParse(input);
+export function checkConfig(input: unknown): { config?: AnySiteConfig; findings: Finding[] } {
+  const parsed = safeParseAnySiteConfig(input);
   if (!parsed.success) {
     return {
       findings: parsed.error.issues.map((issue) => ({

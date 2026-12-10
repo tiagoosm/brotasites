@@ -7,7 +7,11 @@ import {
   type Variant,
 } from "@brotasites/catalog";
 import { allowedVariants, applyOverrides, type EngineInput } from "@brotasites/engine";
-import { type SectionId, type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
+import {
+  type AnySiteConfig,
+  type SectionId,
+  safeParseAnySiteConfig,
+} from "@brotasites/schema/v1.3";
 import { AGENT_SCORE_THRESHOLD, type ReviewerAgent } from "./agent.js";
 import { type BrowserResult, checkInBrowser } from "./browser-checks.js";
 import type { ComplianceChecker } from "./compliance.js";
@@ -40,15 +44,15 @@ export interface BuiltSite {
 
 export interface ReviewOptions {
   /** The site to review. */
-  config: SiteConfig;
+  config: AnySiteConfig;
   /** The client's own answers, before any AI rewrite: the only source of facts. */
-  form: SiteConfig;
-  build: (config: SiteConfig) => Promise<BuiltSite>;
+  form: AnySiteConfig;
+  build: (config: AnySiteConfig) => Promise<BuiltSite>;
   agent: ReviewerAgent;
   /** The browser checks; checkInBrowser by default. */
   browser?: (site: BuiltSite) => Promise<BrowserResult>;
   /** Rewrites the text, told what was wrong (the AI copy step); without it, copy is not fixable. */
-  rewriteCopy?: (config: SiteConfig, findings: Finding[]) => Promise<SiteConfig>;
+  rewriteCopy?: (config: AnySiteConfig, findings: Finding[]) => Promise<AnySiteConfig>;
   variants?: readonly Variant[];
   maxFixRounds?: number;
   /** E56 PR 3: the compliance task; without it, the gates decide alone. */
@@ -70,7 +74,7 @@ export interface ReviewReport {
   status: "passed" | "changesNeeded" | "needsAttention";
   /** pt-BR, for the admin queue. */
   reason: string;
-  config: SiteConfig;
+  config: AnySiteConfig;
   rounds: ReviewRound[];
   /** The findings of the last round. */
   findings: Finding[];
@@ -89,7 +93,7 @@ export interface ReviewReport {
 }
 
 /** What the engine needs to pick another variant for a built site. */
-export function engineInputOf(config: SiteConfig): EngineInput {
+export function engineInputOf(config: AnySiteConfig): EngineInput {
   const hasPhoto = config.sections.some(
     (section) =>
       section.enabled &&
@@ -125,7 +129,7 @@ function withFix(finding: Finding): Finding {
 }
 
 function swapVariant(
-  config: SiteConfig,
+  config: AnySiteConfig,
   section: SectionId,
   variants: readonly Variant[],
 ): string | undefined {
@@ -145,7 +149,7 @@ function swapVariant(
   return options.slice(index + 1).find((id) => id !== current) ?? others[0];
 }
 
-function repairColors(config: SiteConfig): SiteConfig {
+function repairColors(config: AnySiteConfig): AnySiteConfig {
   const design = config.design;
   if (!design.identity) return config;
   if (design.overrides.colors && Object.keys(design.overrides.colors).length > 0) {
@@ -174,11 +178,11 @@ function repairColors(config: SiteConfig): SiteConfig {
 }
 
 async function applyFixes(
-  config: SiteConfig,
+  config: AnySiteConfig,
   findings: Finding[],
   options: ReviewOptions,
   variants: readonly Variant[],
-): Promise<{ config: SiteConfig; fixes: string[] }> {
+): Promise<{ config: AnySiteConfig; fixes: string[] }> {
   let next = config;
   const fixes: string[] = [];
   const swapped = new Set<SectionId>();
@@ -375,7 +379,7 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
     const applied = await applyFixes(config, fixable, options, variants);
     rounds.push({ findings, fixes: applied.fixes, costUsd: roundCost, agent: agentRan });
     if (applied.fixes.length === 0) break;
-    const valid = siteConfigSchema.safeParse(applied.config);
+    const valid = safeParseAnySiteConfig(applied.config);
     if (!valid.success) break;
     config = valid.data;
     for (const finding of fixable) if (isAgentFinding(finding)) agentFixed.add(findingKey(finding));

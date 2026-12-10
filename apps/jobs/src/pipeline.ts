@@ -18,14 +18,14 @@ import {
 } from "@brotasites/reviewer";
 import { maskJobError, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import {
+  type AnySiteConfig,
   familyOf,
-  formToSiteConfig,
+  formToSiteConfig13,
   isEmptyFeedback,
   redoFeedbackSchema,
-  type SiteConfig,
+  safeParseAnySiteConfig,
   sectionsOf,
-  siteConfigSchema,
-} from "@brotasites/schema/v1.2";
+} from "@brotasites/schema/v1.3";
 import { runCascade } from "./cascade.js";
 import type { PreviewHost, Publisher } from "./previews.js";
 import type { Purger } from "./purge.js";
@@ -119,6 +119,18 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
   };
 }
 
+/** The answers as a config; a refusal here is our bug, never the client's. */
+function parsedAnswers(input: unknown): AnySiteConfig {
+  const parsed = safeParseAnySiteConfig(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new JobError(
+      `As respostas não formam um site válido: ${issue?.path.join(".")} ${issue?.message ?? ""}`,
+    );
+  }
+  return parsed.data;
+}
+
 async function build(
   deps: PipelineDeps,
   workspace: Workspace,
@@ -163,7 +175,7 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
 
     const saved = [];
     for (const direction of result.directions) {
-      const config = formToSiteConfig(site.draft, {
+      const config = formToSiteConfig13(site.draft, {
         identity: direction.identity,
         availableAssets: workspace.assets,
         round: site.round,
@@ -261,8 +273,9 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     for (const warning of workspace.warnings)
       await store.addEvent(site.id, "photo_warning", warning);
     const caller = { siteId: site.id, accountId: site.ownerId };
-    const answers = siteConfigSchema.parse(
-      formToSiteConfig(
+    // E56 PR 5b: new builds are 1.3 (with no page on, the landing page it always was).
+    const answers = parsedAnswers(
+      formToSiteConfig13(
         { ...site.draft, site: { subdomain: site.subdomain ?? site.draft.site?.subdomain } },
         {
           identity: direction.identity,
@@ -346,7 +359,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
           }),
           ...(rewrite
             ? {
-                rewriteCopy: async (current: SiteConfig, findings: { message: string }[]) =>
+                rewriteCopy: async (current: AnySiteConfig, findings: { message: string }[]) =>
                   (
                     await deps.ai.writeCopy(current, caller, {
                       notes: findings.map((finding) => finding.message),
@@ -449,7 +462,7 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
     // E51: the main address in the pages (canonical, Open Graph, structured data) is the
     // client's own domain when it is active and chosen as main; otherwise the BrotaSites one.
     const primary = await store.primaryDomain(site.id);
-    const config: SiteConfig = {
+    const config: AnySiteConfig = {
       ...site.config,
       site: { ...site.config.site, subdomain: site.subdomain, customDomain: primary },
     };

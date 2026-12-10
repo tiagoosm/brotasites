@@ -8,11 +8,11 @@ import {
 } from "@brotasites/engine";
 import { maskJobError } from "@brotasites/schema/job-error";
 import {
+  type AnySiteConfig,
   type Family,
   type FormDraft,
   reclassifyLegacyCategory,
-  type SiteConfig,
-} from "@brotasites/schema/v1.2";
+} from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AssetRecord,
@@ -241,7 +241,7 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
       const config = check(
         await db.from("site_configs").select("draft, config").eq("site_id", siteId).maybeSingle(),
         "site config",
-      ) as { draft: FormDraft; config: SiteConfig | null } | null;
+      ) as { draft: FormDraft; config: AnySiteConfig | null } | null;
       return {
         id: site.id as string,
         ownerId: site.owner_id as string,

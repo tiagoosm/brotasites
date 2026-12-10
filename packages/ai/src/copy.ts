@@ -220,6 +220,8 @@ export function copyInputFrom(config: SiteConfig) {
       },
     },
     pages: pagesInput(config),
+    // The about page's extras: the client's facts, context for the writer, never rewritten.
+    about: aboutInput(config),
     pageOrder: sections.filter((item) => item.enabled).map((item) => item.id),
     userEditedFields: config.ai.userEditedFields,
   };
@@ -267,6 +269,17 @@ function pagesInput(config: SiteConfig) {
   return out;
 }
 
+function aboutInput(config: SiteConfig) {
+  if (config.schemaVersion !== "1.3") return undefined;
+  const extras = config.pages.find((page) => page.id === "sobre");
+  if (extras?.id !== "sobre" || !extras.enabled) return undefined;
+  return {
+    history: extras.content.history,
+    values: extras.content.values,
+    numbers: extras.content.numbers.map(({ value, label }) => `${value} ${label}`),
+  };
+}
+
 export type CopyInput = ReturnType<typeof copyInputFrom>;
 
 /**
@@ -295,6 +308,7 @@ export function sourceTexts(input: CopyInput): string[] {
   walk(input.business);
   walk(input.sections);
   walk(input.pages);
+  walk(input.about);
   return out;
 }
 

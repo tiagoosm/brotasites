@@ -5,7 +5,7 @@ import type {
   DirectionId,
   UniquenessRegistry,
 } from "@brotasites/engine";
-import type { FormDraft, Identity, SiteConfig } from "@brotasites/schema/v1.2";
+import type { AnySiteConfig, FormDraft, Identity } from "@brotasites/schema/v1.3";
 
 // What the jobs need from the database, behind an interface so the pipeline runs the same on
 // Supabase (supabase-store.ts) and in memory (tests). Statuses follow docs/product.md.
@@ -44,7 +44,7 @@ export interface SiteRecord {
   previewToken: string | null;
   draft: FormDraft;
   /** The config the site was last built with. */
-  config: SiteConfig | null;
+  config: AnySiteConfig | null;
 }
 
 export interface DirectionRecord {
@@ -71,7 +71,7 @@ export interface SitePatch {
   status?: SiteStatus;
   statusMessage?: string | null;
   previewToken?: string;
-  config?: SiteConfig;
+  config?: AnySiteConfig;
   publishedAt?: Date;
 }
 

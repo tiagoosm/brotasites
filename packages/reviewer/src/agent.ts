@@ -14,7 +14,7 @@ import {
   playbookFor,
   type Usage,
 } from "@brotasites/ai";
-import { type SectionId, type SiteConfig, sectionIds } from "@brotasites/schema/v1.2";
+import { type AnySiteConfig, type SectionId, sectionIds } from "@brotasites/schema/v1.3";
 import { z } from "zod";
 import type { Screenshot } from "./browser-checks.js";
 import type { Finding } from "./findings.js";
@@ -67,9 +67,9 @@ export type AgentAnswer = z.infer<typeof agentAnswerSchema>;
 
 export interface AgentInput {
   /** The site as built. */
-  config: SiteConfig;
+  config: AnySiteConfig;
   /** The client's own answers, before any AI rewrite: the only source of facts. */
-  form: SiteConfig;
+  form: AnySiteConfig;
   /** The built page. */
   html: string;
   screenshots: Screenshot[];
