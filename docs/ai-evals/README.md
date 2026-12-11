@@ -24,3 +24,10 @@ The report is saved to `ai_eval_runs` and copied here as `YYYY-MM-DD-models.md`.
 CI ("Taste regression") compares it with `taste-baseline.json` and fails when the mean over the shared businesses drops more than 2 points, one business drops more than 8, a variety count falls under 95% of the baseline, or the measured checks find more grave problems. A business new to the set is noted, not failed. An intended change (a new prompt, catalog or curve) updates the baseline in the same pull request with `--update`, so the change shows in the diff. Without a committed baseline the run fails at once (comparing a run with itself would always pass); only `--update` writes one.
 
 Limits: the simulated critic measures proxies (sizes, spacing, images, the text rules), not taste itself; the real critic runs in production and its scores are stored with each report. The measurements are taken from computed styles and box sizes, so they do not depend on the machine's fonts, except section heights, which can move a few pixels.
+
+## End of E56 (2026-12-11)
+
+- `baseline-2026-12-11/`: the same contact sheets on the code at the end of E56. `critique.md` there compares them with the PR 1 baseline (`baseline-2026-12-10/`): long service lists are fixed (they move to their own page), weak photos are partly fixed, and the display-year overlap and the long name in the hero are still open.
+- `variety-2026-12-11.md`: variety against the PR 1 baseline (compositions 186 to 234, font pairs 9 to 20, 79 of 270 directions with their own block layout, 22 distinct generated pieces).
+- `cost-2026-12-11.md`: the real cost so far (one test site on the old pipeline, US$ 1.53) and the estimate for the E56 pipeline (about US$ 0.31 a typical site, 0.59 a busy one, against the US$ 0.70–0.90 target). The real-model evaluator is still an owner step.
+- The team reads the same measures over real sites on "Qualidade › IA e gosto" (`/admin/qualidade/ia`) and "Custos" (`/admin/custos`).

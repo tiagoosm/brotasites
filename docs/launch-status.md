@@ -95,6 +95,10 @@ Status: deploy dos jobs bloqueado pelo Trigger.dev: `Deployments are not availab
 - **`AI_COPY_EDITOR`** (Trigger.dev, optional): on by default; `false` turns it off. Ignored in simulated mode.
 - **O que o dono roda** (passo do dono, gasta créditos): `AI_MODE=live AI_MODEL_ID=… ANTHROPIC_API_KEY=… pnpm --filter @brotasites/ai eval` prints, for the 30 businesses, `editorApplied`, `editorDiscarded`, `editorFailed`, `editorInventedFacts` and `editorBannedPhrases` (both must be 0 in the final sites; the ones caught are counted here), the mean of changed fields and the length ratio. In CI (simulated) the editor is off.
 
+### Visual problems still open at the end of E56 (2026-12-11)
+
+The end-of-E56 contact sheets (`docs/ai-evals/baseline-2026-12-11/critique.md`) still show three layout problems from the first baseline, to fix in the templates before many real sites go out: the display year ("2009") overlapping its paragraph, very long business names filling the first screen (the WhatsApp button falls below it), and a weak photo still taking the hero in some directions. Long service lists were fixed by the pages (E56 PR 5a).
+
 ## Order of the remaining steps
 
 Em português, na ordem em que destravam a geração. Nada disso precisa de máquina com o projeto instalado: tudo é feito nos painéis e no GitHub.
