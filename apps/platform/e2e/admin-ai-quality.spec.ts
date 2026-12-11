@@ -44,9 +44,9 @@ const quality = {
     structures: 30,
     arrangements: 12,
     pieces: 4,
-    heroShare: 0.25,
   },
   learned: {
+    rows: 2,
     up: [
       { ref: "hero-split-photo", weight: 1.4, suggested: 12, chosen: 5, redone: 1, approved: 3 },
     ],
@@ -70,8 +70,8 @@ const empty = {
   weekly: [],
   lowest: [],
   incidents: { byCheck: [], latest: [] },
-  variety: { ...quality.variety, directions: 0, heroShare: null },
-  learned: { up: [], down: [], updatedAt: null },
+  variety: { ...quality.variety, directions: 0 },
+  learned: { rows: 0, up: [], down: [], updatedAt: null },
 };
 
 async function open(page: Page, context: Parameters<typeof withSite>[0], answer: object) {

@@ -55,16 +55,15 @@ describe("summarizeAiQuality", () => {
       escalated: 0,
       lowest: [],
       incidents: { byCheck: [], latest: [] },
-      learned: { up: [], down: [], updatedAt: null },
+      learned: { rows: 0, up: [], down: [], updatedAt: null },
       evalRuns: [],
       capped: false,
     });
     expect(quality.variety.directions).toBe(0);
-    expect(quality.variety.heroShare).toBeNull();
     expect(JSON.stringify(quality)).not.toContain("NaN");
   });
 
-  it("averages only the reviews the critic scored, and counts the bar and escalations", () => {
+  it("scores every review with a score, averages criteria only where the critic gave them", () => {
     const quality = summarizeAiQuality({
       ...empty,
       reports: [
@@ -80,12 +79,15 @@ describe("summarizeAiQuality", () => {
           escalated: true,
           belowBar: true,
         }),
-        // Before PR 7: no criteria, read but not averaged.
+        // Before PR 7: a score and the bar, no criteria.
         report("c", "2026-12-01T10:00:00Z", "passed", { agentScore: 90 }),
+        report("d", "2026-12-02T10:00:00Z", "changesNeeded", { agentScore: 40, belowBar: true }),
+        // No score at all: read, not scored.
+        report("e", "2026-12-02T11:00:00Z", "passed", {}),
       ],
     });
-    expect(quality.reviews).toBe(3);
-    expect(quality.scored).toBe(2);
+    expect(quality.reviews).toBe(5);
+    expect(quality.scored).toBe(4);
     expect(quality.criteria).toEqual({
       hierarchy: 70,
       rhythm: 58,
@@ -93,15 +95,51 @@ describe("summarizeAiQuality", () => {
       briefFit: 70,
       imageUse: 70,
     });
-    expect(quality.meanScore).toBe(68);
-    expect(quality.belowBar).toBe(1);
+    expect(quality.meanScore).toBe(66);
+    expect(quality.belowBar).toBe(2);
     expect(quality.escalated).toBe(1);
     expect(quality.lowest.map((item) => [item.subdomain, item.score])).toEqual([
+      ["site-d", 40],
       ["site-b", 55],
       ["site-a", 80],
+      ["site-c", 90],
     ]);
-    // 2026-12-08 is a Tuesday: both fall in the week of Monday 2026-12-07.
-    expect(quality.weekly).toEqual([{ key: "2026-12-07", label: "07/12", value: 68 }]);
+    // Weeks start on Monday: 2026-11-30 (c, d) and 2026-12-07 (a, b).
+    expect(quality.weekly).toEqual([
+      { key: "2026-11-30", label: "30/11", value: 65 },
+      { key: "2026-12-07", label: "07/12", value: 68 },
+    ]);
+  });
+
+  it("buckets weeks in São Paulo time and keeps empty weeks as gaps", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        // Monday 01:00 UTC is still Sunday 22:00 in São Paulo: the week of 2026-11-23.
+        report("a", "2026-11-30T01:00:00Z", "passed", { agentScore: 70 }),
+        report("b", "2026-12-08T10:00:00Z", "passed", { agentScore: 90 }),
+      ],
+    });
+    expect(quality.weekly).toEqual([
+      { key: "2026-11-23", label: "23/11", value: 70 },
+      { key: "2026-11-30", label: "30/11", value: null },
+      { key: "2026-12-07", label: "07/12", value: 90 },
+    ]);
+  });
+
+  it("lists each site once among the lowest, by its lowest review", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-08T10:00:00Z", "changesNeeded", { agentScore: 50 }),
+        report("a", "2026-12-08T11:00:00Z", "passed", { agentScore: 75 }),
+        report("b", "2026-12-08T12:00:00Z", "passed", { agentScore: 60 }),
+      ],
+    });
+    expect(quality.lowest.map((item) => [item.subdomain, item.score])).toEqual([
+      ["site-a", 50],
+      ["site-b", 60],
+    ]);
   });
 
   it("groups the review's incidents by the first blocking check, others as 'outro'", () => {
@@ -134,37 +172,28 @@ describe("summarizeAiQuality", () => {
       directions: [
         {
           siteId: "a",
-          family: "food",
           direction: "fiel-a-marca",
           identity: identity("h1"),
-          features: {},
         },
         {
           siteId: "a",
-          family: "food",
           direction: "evolucao",
           identity: identity("h2"),
-          features: {},
         },
         {
           siteId: "b",
-          family: "beauty",
           direction: "contraste",
           identity: identity("h2"),
-          features: {},
         },
         {
           siteId: "b",
-          family: "beauty",
           direction: "evolucao",
           identity: identity("h3"),
-          features: {},
         },
       ],
     });
     expect(quality.variety.directions).toBe(4);
     expect(quality.variety.heroes).toBe(3);
-    expect(quality.variety.heroShare).toBe(0.75);
   });
 
   it("counts variety exactly as the taste regression's varietyReport does", () => {
@@ -204,15 +233,13 @@ describe("summarizeAiQuality", () => {
       ...empty,
       directions: identities.map((item, index) => ({
         siteId: `s${index}`,
-        family: "food",
         direction: "evolucao",
         identity: item,
-        features: {},
       })),
     });
     const report = varietyReport(
-      identities.map((item) => ({
-        family: `f${Math.random()}`,
+      identities.map((item, index) => ({
+        family: `f${index}`,
         directions: [{ id: "evolucao", identity: item, features: {} } as never],
       })),
     );
@@ -252,6 +279,7 @@ describe("summarizeAiQuality", () => {
       ["e", 0.8],
     ]);
     expect(quality.learned.updatedAt).toBe("2026-12-10T06:27:00Z");
+    expect(quality.learned.rows).toBe(5);
   });
 
   it("reads an evaluator run, a partial one included", () => {

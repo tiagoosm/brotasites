@@ -17,10 +17,8 @@ export interface QualityInput {
   }[];
   directions: {
     siteId: string;
-    family: string;
     direction: string;
     identity: unknown;
-    features: unknown;
   }[];
   learned: {
     kind: string;
@@ -73,10 +71,9 @@ export interface AiQuality {
     structures: number;
     arrangements: number;
     pieces: number;
-    /** Distinct heroes per direction shown; null without directions. */
-    heroShare: number | null;
   };
-  learned: { up: LearnedRowView[]; down: LearnedRowView[]; updatedAt: string | null };
+  /** rows: every learned variant, including those left at weight 1. */
+  learned: { rows: number; up: LearnedRowView[]; down: LearnedRowView[]; updatedAt: string | null };
   evalRuns: {
     createdAt: string;
     spentUsd: number;
@@ -108,12 +105,27 @@ function criteriaOf(report: Record<string, unknown>): Record<QualityCriterion, n
   >;
 }
 
-/** The Monday (UTC) of a date's week, as YYYY-MM-DD. */
+const saoPauloDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
+
+/** The Monday of a date's week in São Paulo time (as the other trend panels), as YYYY-MM-DD. */
 function weekOf(iso: string): string {
-  const date = new Date(iso);
-  const day = (date.getUTCDay() + 6) % 7;
-  date.setUTCDate(date.getUTCDate() - day);
+  const date = new Date(`${saoPauloDay.format(new Date(iso))}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
   return date.toISOString().slice(0, 10);
+}
+
+/** Every week from the first to the last key, so a week with no score shows as a gap. */
+function weekSpan(keys: string[]): string[] {
+  if (keys.length === 0) return [];
+  const sorted = [...keys].sort();
+  const out: string[] = [];
+  const cursor = new Date(`${sorted[0]}T00:00:00Z`);
+  const last = sorted[sorted.length - 1] as string;
+  while (cursor.toISOString().slice(0, 10) <= last) {
+    out.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 7);
+  }
+  return out;
 }
 
 function blockingCheck(report: Record<string, unknown>): string {
@@ -153,10 +165,9 @@ function varietyOf(directions: QualityInput["directions"]): AiQuality["variety"]
   const pieces = identities.flatMap((identity) =>
     isRecord(identity.ornamentPiece) ? [identity.ornamentPiece.fingerprint] : [],
   );
-  const heroes = distinct(identities.map((identity) => identity.heroVariant));
   return {
     directions: identities.length,
-    heroes,
+    heroes: distinct(identities.map((identity) => identity.heroVariant)),
     compositions: distinct(
       identities.map((i) =>
         [i.personality, i.heroVariant, i.fontPair, i.typeScale, i.shape].join("|"),
@@ -169,8 +180,6 @@ function varietyOf(directions: QualityInput["directions"]): AiQuality["variety"]
     ),
     arrangements: distinct(arrangements),
     pieces: distinct(pieces),
-    heroShare:
-      identities.length === 0 ? null : Math.round((heroes / identities.length) * 100) / 100,
   };
 }
 
@@ -190,6 +199,7 @@ function learnedOf(rows: QualityInput["learned"]): AiQuality["learned"] {
     null,
   );
   return {
+    rows: views.length,
     up: views
       .filter((row) => row.weight > 1)
       .sort((a, b) => b.weight - a.weight)
@@ -203,24 +213,34 @@ function learnedOf(rows: QualityInput["learned"]): AiQuality["learned"] {
 }
 
 export function summarizeAiQuality(input: QualityInput): AiQuality {
+  // A score comes from the critic (agentScore), or from its criteria when only those are stored.
   const scored = input.reports.flatMap((item) => {
     const criteria = criteriaOf(item.report);
-    if (!criteria) return [];
     const score =
       finite(item.report.agentScore) ??
-      Math.round(qualityCriteria.reduce((sum, key) => sum + criteria[key], 0) / 5);
-    return [{ ...item, criteria, score }];
+      (criteria
+        ? Math.round(qualityCriteria.reduce((sum, key) => sum + criteria[key], 0) / 5)
+        : null);
+    return score === null ? [] : [{ ...item, criteria, score }];
   });
+  // The criteria table only averages the reviews that have them (PR 7 on).
+  const withCriteria = scored.flatMap((item) => (item.criteria ? [item.criteria] : []));
   const criteria =
-    scored.length === 0
+    withCriteria.length === 0
       ? null
       : (Object.fromEntries(
-          qualityCriteria.map((key) => [key, mean(scored.map((item) => item.criteria[key]))]),
+          qualityCriteria.map((key) => [key, mean(withCriteria.map((item) => item[key]))]),
         ) as Record<QualityCriterion, number>);
   const weeks = new Map<string, number[]>();
   for (const item of scored) {
     const key = weekOf(item.createdAt);
     weeks.set(key, [...(weeks.get(key) ?? []), item.score]);
+  }
+  // Each site once among the lowest: the cascade can write several reports for one site.
+  const lowestBySite = new Map<string, (typeof scored)[number]>();
+  for (const item of scored) {
+    const kept = lowestBySite.get(item.siteId);
+    if (!kept || item.score < kept.score) lowestBySite.set(item.siteId, item);
   }
   const incidents = input.reports
     .filter((item) => item.status === "needsAttention")
@@ -238,16 +258,14 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
     scored: scored.length,
     criteria,
     meanScore: mean(scored.map((item) => item.score)),
-    belowBar: scored.filter((item) => item.report.belowBar === true).length,
-    escalated: scored.filter((item) => item.report.escalated === true).length,
-    weekly: [...weeks.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, values]) => ({
-        key,
-        label: `${key.slice(8, 10)}/${key.slice(5, 7)}`,
-        value: mean(values),
-      })),
-    lowest: [...scored]
+    belowBar: input.reports.filter((item) => item.report.belowBar === true).length,
+    escalated: input.reports.filter((item) => item.report.escalated === true).length,
+    weekly: weekSpan([...weeks.keys()]).map((key) => ({
+      key,
+      label: `${key.slice(8, 10)}/${key.slice(5, 7)}`,
+      value: mean(weeks.get(key) ?? []),
+    })),
+    lowest: [...lowestBySite.values()]
       .sort((a, b) => a.score - b.score)
       .slice(0, LIST)
       .map((item) => ({

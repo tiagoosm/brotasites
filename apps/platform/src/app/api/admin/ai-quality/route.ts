@@ -1,8 +1,7 @@
-import { familyOf } from "@brotasites/schema/v1.2";
 import { type QualityInput, summarizeAiQuality } from "@/lib/admin/ai-quality";
 import { requireAdmin } from "@/lib/server/admin";
 import { json } from "@/lib/server/guard";
-import { fail } from "@/lib/server/session";
+import { errors, fail } from "@/lib/server/session";
 
 // E56 PR 8, "IA e gosto" (docs/ai-and-reviewer.md, "Team panel"): the visual critic's scores,
 // the review's incidents, the variety of the directions shown, the learned weights and the
@@ -51,7 +50,7 @@ export async function GET(request: Request) {
       .limit(MAX_REPORTS),
     admin.db
       .from("site_directions")
-      .select("site_id, direction, identity, features, sites(category:draft->business->>category)")
+      .select("site_id, direction, identity")
       .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(MAX_DIRECTIONS),
@@ -66,7 +65,10 @@ export async function GET(request: Request) {
       .limit(10),
   ]);
   const failed = [reports, directions, learned, evalRuns].find((result) => result.error);
-  if (failed?.error) return fail(500, failed.error.message);
+  if (failed?.error) {
+    console.error("[admin/ai-quality] read failed:", failed.error.message);
+    return fail(503, errors.unavailable);
+  }
   const reportRows = (reports.data ?? []) as Row[];
   const directionRows = (directions.data ?? []) as Row[];
   const input: QualityInput = {
@@ -79,10 +81,8 @@ export async function GET(request: Request) {
     })),
     directions: directionRows.map((row) => ({
       siteId: String(row.site_id),
-      family: familyOf(embedded(row, "category").category as string | undefined) ?? "outro",
       direction: String(row.direction),
       identity: row.identity,
-      features: row.features,
     })),
     learned: (learned.data ?? []) as QualityInput["learned"],
     evalRuns: ((evalRuns.data ?? []) as Row[]).map((row) => ({

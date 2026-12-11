@@ -8,7 +8,7 @@ import { AdminPage, EmptyState, ErrorState } from "@/components/admin/ui";
 import { Loading } from "@/components/shared/page-state";
 import type { AiQuality } from "@/lib/admin/ai-quality";
 import { adminGet } from "@/lib/admin/client";
-import { dateTime, formatCount, formatPercent, formatUsd } from "@/lib/admin/format";
+import { dateTime, formatCount, formatUsd } from "@/lib/admin/format";
 import { criterionLabels, qualityCriteria } from "@/lib/admin/quality-criteria";
 
 // E56 PR 8, "IA e gosto" (docs/ai-and-reviewer.md, "Team panel"): how the visual critic scores
@@ -152,7 +152,7 @@ function Scores({ quality }: { quality: AiQuality }) {
         <Stat
           label="Abaixo da barra"
           value={formatCount(quality.belowBar)}
-          note="nota abaixo de 60 ou um critério abaixo de 40"
+          note="nota abaixo de 60, um critério abaixo de 40 ou um problema grave apontado pelo crítico"
         />
         <Stat
           label="Foram ao revisor final"
@@ -251,15 +251,7 @@ function Variety({ quality }: { quality: AiQuality }) {
       ) : (
         <dl className="grid gap-3 sm:grid-cols-4">
           <Stat label="Direções mostradas" value={formatCount(variety.directions)} />
-          <Stat
-            label="Heróis diferentes"
-            value={formatCount(variety.heroes)}
-            note={
-              variety.heroShare === null
-                ? undefined
-                : `${formatPercent(variety.heroShare)} das direções`
-            }
-          />
+          <Stat label="Heróis diferentes" value={formatCount(variety.heroes)} />
           <Stat label="Composições" value={formatCount(variety.compositions)} />
           <Stat label="Pares de fontes" value={formatCount(variety.fontPairs)} />
           <Stat label="Paletas" value={formatCount(variety.palettes)} />
@@ -273,7 +265,7 @@ function Variety({ quality }: { quality: AiQuality }) {
 }
 
 function Learned({ quality }: { quality: AiQuality }) {
-  const { up, down, updatedAt } = quality.learned;
+  const { rows: learnedRows, up, down, updatedAt } = quality.learned;
   const rows = (list: AiQuality["learned"]["up"]) =>
     list.map((item) => [
       <code key="ref">{item.ref}</code>,
@@ -291,11 +283,15 @@ function Learned({ quality }: { quality: AiQuality }) {
         0,5 a 2, recalculado todo dia). "Recomendada" e "aposentada" no catálogo valem acima disso.
         {updatedAt ? ` Último cálculo: ${dateTime(updatedAt)}.` : ""}
       </p>
-      {up.length === 0 && down.length === 0 ? (
+      {learnedRows === 0 ? (
         <EmptyState
           title="Os pesos ainda não foram calculados."
           text="Uma variante precisa ser mostrada 5 vezes antes de mudar de peso."
         />
+      ) : up.length === 0 && down.length === 0 ? (
+        <p className="text-ink-soft">
+          Todas as variantes estão com peso 1: nenhuma subiu nem desceu.
+        </p>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="grid gap-2">

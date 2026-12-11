@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   admin: true,
   since: [] as string[],
   tables: [] as string[],
+  selects: {} as Record<string, string>,
+  failing: null as string | null,
 }));
 
 const rows: Record<string, unknown[]> = {
@@ -35,8 +37,6 @@ const rows: Record<string, unknown[]> = {
         fontPair: "f",
         palette: { primary: "#111111", accent: "#d9822b" },
       },
-      features: {},
-      sites: { category: "padaria" },
     },
   ],
   catalog_learned_weights: [],
@@ -44,12 +44,19 @@ const rows: Record<string, unknown[]> = {
 };
 
 function chain(table: string) {
-  const result = { data: rows[table] ?? [], error: null };
+  const result =
+    state.failing === table
+      ? { data: null, error: { message: 'relation "x" column sites.draft does not exist' } }
+      : { data: rows[table] ?? [], error: null };
   const builder: Record<string, unknown> = {
     // biome-ignore lint/suspicious/noThenProperty: a fake of the query builder, which is awaitable
     then: (resolve: (value: typeof result) => unknown) => resolve(result),
   };
-  for (const method of ["select", "order", "limit", "eq", "in"]) {
+  builder.select = (columns: string) => {
+    state.selects[table] = columns;
+    return builder;
+  };
+  for (const method of ["order", "limit", "eq", "in"]) {
     builder[method] = () => builder;
   }
   builder.gte = (_column: string, value: string) => {
@@ -85,6 +92,8 @@ describe("GET /api/admin/ai-quality", () => {
     state.admin = true;
     state.since = [];
     state.tables = [];
+    state.selects = {};
+    state.failing = null;
   });
 
   it("is for the team only", async () => {
@@ -122,5 +131,24 @@ describe("GET /api/admin/ai-quality", () => {
     expect(new Set(state.tables)).toEqual(
       new Set(["review_reports", "site_directions", "catalog_learned_weights", "ai_eval_runs"]),
     );
+  });
+
+  it("reads only columns that exist: the directions' identity, and the site's subdomain", async () => {
+    await get();
+    expect(state.selects.site_directions).toBe("site_id, direction, identity");
+    expect(state.selects.review_reports).toBe(
+      "site_id, status, created_at, report, sites(subdomain)",
+    );
+    // `draft` lives on site_configs, not on sites.
+    expect(Object.values(state.selects).join(" ")).not.toContain("draft");
+  });
+
+  it("answers a failed read with a plain message, never the database's", async () => {
+    state.failing = "site_directions";
+    const response = await get();
+    expect(response.status).toBe(503);
+    const text = await response.text();
+    expect(text).not.toContain("does not exist");
+    expect(text).not.toContain("sites.draft");
   });
 });
