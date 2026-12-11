@@ -216,6 +216,11 @@ export class AiDirector implements EngineProvider {
     await this.guard.logCall(call);
   }
 
+  /** E56 PR 7: whether the site may still spend on a model (daily budget and cost ceiling). */
+  async canSpend(caller: Caller): Promise<boolean> {
+    return this.guard.allows(caller);
+  }
+
   /** One model call, its cost recorded; the parsed answer or the problems with it. */
   private async ask<T>(
     task: AiTask,

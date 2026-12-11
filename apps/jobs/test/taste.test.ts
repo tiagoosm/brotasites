@@ -69,6 +69,16 @@ describe("taste regression (E56 PR 7)", () => {
     expect(text).toContain("0123456789abcdef");
   });
 
+  it("names each business's grave measured problems in the markdown report", () => {
+    const current = report({ a: 80 }, 100, 1);
+    current.businesses[0] = {
+      ...current.businesses[0],
+      problems: ["contraste: overflow@hero"],
+    } as never;
+    const text = tasteMarkdown(current, compareTaste(baseline, current));
+    expect(text).toMatch(/\| a \|.*\| contraste: overflow@hero \|/);
+  });
+
   it("fingerprints the catalog in 16 hex characters, the same every time", () => {
     expect(catalogFingerprint()).toMatch(/^[0-9a-f]{16}$/);
     expect(catalogFingerprint()).toBe(catalogFingerprint());

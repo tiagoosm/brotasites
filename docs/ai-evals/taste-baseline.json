@@ -1,0 +1,368 @@
+{
+  "versions": {
+    "artDirector": "art-director-2026-12-10.3",
+    "criticFirst": "critic-first-2026-12-10.1",
+    "criticFinal": "critic-final-2026-12-10.1",
+    "simulatedCritic": "simulated-critic-2026-12-10.1",
+    "catalog": "bcfed6c59dd26d05"
+  },
+  "mean": 98,
+  "businesses": [
+    {
+      "slug": "padaria-do-ze",
+      "scores": [
+        100,
+        93,
+        100
+      ],
+      "mean": 98
+    },
+    {
+      "slug": "doce-lar-confeitaria",
+      "scores": [
+        93,
+        98,
+        100
+      ],
+      "mean": 97,
+      "problems": [
+        "fiel-a-marca: overflow@servicos"
+      ]
+    },
+    {
+      "slug": "marmitas-da-cida",
+      "scores": [
+        100,
+        100,
+        100
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "cafe-grao-mineiro",
+      "scores": [
+        97,
+        91,
+        98
+      ],
+      "mean": 95
+    },
+    {
+      "slug": "acai-tropical",
+      "scores": [
+        100,
+        100,
+        97
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "truck-do-beto",
+      "scores": [
+        100,
+        94,
+        89
+      ],
+      "mean": 94
+    },
+    {
+      "slug": "lanche-bom",
+      "scores": [
+        98,
+        98,
+        94
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "pizzaria-forno-a-lenha",
+      "scores": [
+        100,
+        99,
+        96
+      ],
+      "mean": 98,
+      "problems": [
+        "fiel-a-marca: overflow@servicos",
+        "evolucao: overflow@servicos"
+      ]
+    },
+    {
+      "slug": "restaurante-sabor-da-serra",
+      "scores": [
+        96,
+        99,
+        100
+      ],
+      "mean": 98
+    },
+    {
+      "slug": "hortifruti-boa-safra",
+      "scores": [
+        96,
+        100,
+        98
+      ],
+      "mean": 98
+    },
+    {
+      "slug": "studio-bella",
+      "scores": [
+        94,
+        98,
+        100
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "barbearia-do-tonho",
+      "scores": [
+        98,
+        98,
+        93
+      ],
+      "mean": 96
+    },
+    {
+      "slug": "unhas-da-je",
+      "scores": [
+        98,
+        100,
+        98
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "olhar-design-de-sobrancelhas",
+      "scores": [
+        97,
+        99,
+        100
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "make-by-lia",
+      "scores": [
+        100,
+        100,
+        100
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "clinica-pele-leve",
+      "scores": [
+        100,
+        97,
+        100
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "spa-recanto",
+      "scores": [
+        96,
+        97,
+        98
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "depil-express",
+      "scores": [
+        100,
+        100,
+        99
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "tinta-preta-tattoo",
+      "scores": [
+        95,
+        100,
+        97
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "navalha-de-ouro",
+      "scores": [
+        100,
+        96,
+        100
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "buffet-alegria",
+      "scores": [
+        100,
+        100,
+        99
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "espaco-jardim-das-flores",
+      "scores": [
+        97,
+        100,
+        98
+      ],
+      "mean": 98
+    },
+    {
+      "slug": "dj-marquinhos",
+      "scores": [
+        100,
+        96,
+        95
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "atelie-laco-de-fita",
+      "scores": [
+        100,
+        99,
+        100
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "aluga-festa",
+      "scores": [
+        100,
+        100,
+        100
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "salgadinhos-da-vo-nena",
+      "scores": [
+        94,
+        100,
+        100
+      ],
+      "mean": 98
+    },
+    {
+      "slug": "clique-eterno-fotografia",
+      "scores": [
+        96,
+        97,
+        96
+      ],
+      "mean": 96
+    },
+    {
+      "slug": "atelie-maos-de-barro",
+      "scores": [
+        97,
+        99,
+        100
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "estampa-viva",
+      "scores": [
+        100,
+        99,
+        97
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "chales-vale-verde",
+      "scores": [
+        91,
+        89,
+        94
+      ],
+      "mean": 91
+    },
+    {
+      "slug": "movimento-fisioterapia",
+      "scores": [
+        100,
+        100,
+        100
+      ],
+      "mean": 100
+    },
+    {
+      "slug": "oficina-do-tonho",
+      "scores": [
+        96,
+        100,
+        100
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "luz-certa-eletrica",
+      "scores": [
+        96,
+        100,
+        99
+      ],
+      "mean": 98
+    },
+    {
+      "slug": "flor-de-maio",
+      "scores": [
+        95,
+        99,
+        98
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "ponte-idiomas",
+      "scores": [
+        100,
+        94,
+        97
+      ],
+      "mean": 97
+    },
+    {
+      "slug": "ribeiro-contabilidade",
+      "scores": [
+        98,
+        99,
+        100
+      ],
+      "mean": 99
+    },
+    {
+      "slug": "banho-bigode",
+      "scores": [
+        100,
+        100,
+        100
+      ],
+      "mean": 100
+    }
+  ],
+  "criteria": {
+    "hierarchy": 91,
+    "rhythm": 100,
+    "legibility": 100,
+    "briefFit": 100,
+    "imageUse": 99
+  },
+  "variety": {
+    "structures": 109,
+    "compositions": 102,
+    "heroes": 7,
+    "fontPairs": 19,
+    "palettes": 111,
+    "arrangements": 23
+  },
+  "highFindings": 3
+}

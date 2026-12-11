@@ -169,7 +169,12 @@ export class SimulatedCritic implements ReviewerAgent {
     const { findings } = await this.text.review(input);
     const count = (check: string) => findings.filter((finding) => finding.check === check).length;
     const metrics = input.metrics ?? [];
-    const pages = pagesOf(input).map(({ path }) => {
+    // A page the browser did not measure (past MAX_BROWSER_PAGES) has nothing to score; it is
+    // left out rather than counted as perfect.
+    const measured = pagesOf(input).filter(
+      ({ path }) => metrics.length === 0 || metrics.some((item) => item.path === path),
+    );
+    const pages = measured.map(({ path }) => {
       const own = metrics.filter((item) => item.path === path);
       const desktop = own.filter((item) => item.width > 400);
       return {

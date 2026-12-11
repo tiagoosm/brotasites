@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BrowserResult,
   type Finding,
+  MAX_BROWSER_PAGES,
   type ReviewerAgent,
   reviewSite,
   SimulatedReviewerAgent,
@@ -287,6 +288,26 @@ describe("reviewSite", () => {
       expect(seen[0]?.pages?.map((page) => page.path)).toEqual(["/"]);
       expect(seen[0]?.metrics).toEqual(metrics);
       expect(seen[0]?.risk).toBe("low");
+    });
+
+    it("hands the critic the same 8 pages the browser checks (E56 PR 7)", async () => {
+      const extra: Record<string, string> = {};
+      for (let index = 1; index <= 9; index++) extra[`pagina-${index}/index.html`] = cleanHtml;
+      const seen: Parameters<ReviewerAgent["review"]>[0][] = [];
+      await reviewSite({
+        config: fixture(),
+        form: fixture(),
+        build: async () => ({ distDir: fakeDist(cleanHtml, { ...cleanFiles, ...extra }) }),
+        agent: {
+          async review(input) {
+            seen.push(input);
+            return { findings: [], costUsd: 0, source: "model" as const, score: 90 };
+          },
+        },
+        browser: browserSequence([]),
+      });
+      expect(seen[0]?.pages).toHaveLength(MAX_BROWSER_PAGES);
+      expect(seen[0]?.pages?.[0]?.path).toBe("/");
     });
 
     it("still holds a deterministic problem that stays, and marks it as the reason", async () => {

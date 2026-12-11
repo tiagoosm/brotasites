@@ -24,7 +24,8 @@ export interface TasteReport {
   };
   /** Mean of every direction's score. */
   mean: number;
-  businesses: { slug: string; scores: number[]; mean: number }[];
+  /** `problems`: the grave measured problems of the business's directions, as check@where. */
+  businesses: { slug: string; scores: number[]; mean: number; problems?: string[] }[];
   /** Mean of each criterion over every direction. */
   criteria: Criteria;
   /** Distinct counts (structures, heroes, font pairs, ...). */
@@ -105,10 +106,11 @@ export function tasteMarkdown(report: TasteReport, comparison: TasteComparison):
     "|---|---|",
     ...Object.entries(report.variety).map(([key, value]) => `| ${key} | ${value} |`),
     "",
-    "| Business | Scores | Mean |",
-    "|---|---|---|",
+    "| Business | Scores | Mean | Grave problems |",
+    "|---|---|---|---|",
     ...report.businesses.map(
-      (item) => `| ${item.slug} | ${item.scores.join(", ")} | ${item.mean} |`,
+      (item) =>
+        `| ${item.slug} | ${item.scores.join(", ")} | ${item.mean} | ${(item.problems ?? []).join(", ")} |`,
     ),
     "",
     comparison.failures.length > 0 ? "## Failures" : "## No regression",

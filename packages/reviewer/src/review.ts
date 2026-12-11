@@ -14,7 +14,7 @@ import {
   safeParseAnySiteConfig,
 } from "@brotasites/schema/v1.3";
 import { AGENT_SCORE_THRESHOLD, type ReviewerAgent } from "./agent.js";
-import { type BrowserResult, checkInBrowser } from "./browser-checks.js";
+import { type BrowserResult, checkInBrowser, MAX_BROWSER_PAGES } from "./browser-checks.js";
 import type { ComplianceChecker } from "./compliance.js";
 import { checkConfig } from "./config-checks.js";
 import { belowBarCriteria, type Criteria } from "./critic.js";
@@ -338,8 +338,9 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
           form: options.form,
           html,
           screenshots: inBrowser.screenshots,
-          // E56 PR 7: the critic sees every page, what the browser measured and the risk.
-          pages: builtPages,
+          // E56 PR 7: the critic sees the pages the browser checked (the home and up to 7 more),
+          // what it measured there and the risk.
+          pages: builtPages.slice(0, MAX_BROWSER_PAGES),
           metrics: inBrowser.metrics,
           risk: riskOf(config.business.category ?? "outro"),
         });

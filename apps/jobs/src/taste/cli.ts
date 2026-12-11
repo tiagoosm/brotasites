@@ -51,6 +51,13 @@ const { values } = parseArgs({
   },
 });
 
+// Without a committed baseline the comparison would be the run against itself: a gate that
+// always passes. Only --update writes one.
+if (!values.update && !existsSync(resolve(values.baseline ?? ""))) {
+  console.error(`No taste baseline at ${values.baseline}; run with --update and commit it.`);
+  process.exit(1);
+}
+
 /** A uuid from the business's slug: the same business always draws the same directions. */
 function siteIdOf(name: string): string {
   const hex = createHash("sha256").update(`taste|${name}`).digest("hex");
@@ -139,11 +146,15 @@ async function scoreBusiness(item: Facts) {
   if (outcome !== "done") throw new Error(`${item.name}: ${outcome}`);
   const directions = store.directions.filter((direction) => direction.siteId === siteId);
   const scored: { score: number; criteria: Criteria }[] = [];
-  let high = 0;
+  const problems: string[] = [];
   for (const [index, direction] of directions.entries()) {
     const shot = measured[index];
     if (!shot) throw new Error(`${item.name}: direction ${direction.direction} was not measured`);
-    high += shot.result.findings.filter((finding) => finding.severity === "high").length;
+    for (const finding of shot.result.findings) {
+      if (finding.severity === "high") {
+        problems.push(`${direction.direction}: ${finding.check}@${finding.where}`);
+      }
+    }
     const parsed = safeParseAnySiteConfig(
       formToSiteConfig13(draft, { identity: direction.identity, round: 0 }),
     );
@@ -160,7 +171,7 @@ async function scoreBusiness(item: Facts) {
     if (review.score === undefined || !review.criteria) throw new Error("No score");
     scored.push({ score: review.score, criteria: review.criteria });
   }
-  return { directions, scored, high };
+  return { directions, scored, problems };
 }
 
 const only = new Set(values.only ?? []);
@@ -172,12 +183,13 @@ try {
   for (const item of [...facts, ...niches]) {
     const itemSlug = slug(item.name);
     if (only.size > 0 && !only.has(itemSlug)) continue;
-    const { directions, scored, high } = await scoreBusiness(item);
+    const { directions, scored, problems } = await scoreBusiness(item);
     const scores = scored.map((entry) => entry.score);
     businesses.push({
       slug: itemSlug,
       scores,
       mean: Math.round(scores.reduce((sum, value) => sum + value, 0) / Math.max(scores.length, 1)),
+      ...(problems.length > 0 ? { problems } : {}),
     });
     allCriteria.push(...scored.map((entry) => entry.criteria));
     sites.push({
@@ -188,7 +200,7 @@ try {
         features: direction.features,
       })),
     });
-    highFindings += high;
+    highFindings += problems.length;
     console.log(`${item.name}: ${scores.join(", ")}`);
   }
 } finally {
@@ -230,7 +242,7 @@ const report: TasteReport = {
 const out = resolve(values.out ?? "taste-report");
 await mkdir(out, { recursive: true });
 const baselinePath = resolve(values.baseline ?? "");
-if (values.update || !existsSync(baselinePath)) {
+if (values.update) {
   await writeFile(baselinePath, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`Baseline written to ${baselinePath}.`);
 }

@@ -223,6 +223,14 @@ describe("SimulatedCritic", () => {
     expect(result.score).toBe(overallOf(result.criteria as Criteria));
   });
 
+  it("scores only the measured pages, so an unmeasured one cannot lift the site", async () => {
+    const flat = { h1Px: 20, bodyPx: 18 };
+    const result = await critic.review(
+      input(["/", "/sobre/"], { metrics: [metric("/", 360, flat), metric("/", 1280, flat)] }),
+    );
+    expect(result.criteria?.hierarchy).toBeLessThanOrEqual(45);
+  });
+
   it("gives the same answer for the same input", async () => {
     expect(await critic.review(input())).toEqual(await critic.review(input()));
   });

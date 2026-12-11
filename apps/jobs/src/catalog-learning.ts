@@ -2,7 +2,7 @@ import { learnedWeight, type VariantSignals } from "@brotasites/engine";
 import type { PipelineStore } from "./store.js";
 
 // E56 PR 7, the catalog learns from the clients (docs/catalog-promotion.md, "Learned weights").
-// Once a day every direction ever shown is counted per variant and per composition: shown,
+// Once a day every direction shown in a closed round is counted per variant and per composition: shown,
 // chosen, shown in a round the client asked to redo, and chosen on a site the client approved.
 // The variants' learned weights reach the engine's draw; the compositions' are kept for the team
 // panel. The admin's recommended and retired states always win, and nothing is ever retired here.
@@ -55,13 +55,17 @@ export function signalsFrom(rows: LearningRows): LearnedRow[] {
   };
   for (const direction of rows.directions) {
     const site = sites.get(direction.siteId);
-    const chosen = site?.approvedDirection === direction.id ? 1 : 0;
+    // Only a closed round says anything: one the client moved on from (they asked for other
+    // directions) or the one they chose in. An open round, still being decided or abandoned
+    // undecided, is not a rejection.
+    const redone = site !== undefined && direction.round < site.round;
+    if (!site || (!redone && site.approvedDirection === null)) continue;
+    const chosen = site.approvedDirection === direction.id ? 1 : 0;
     const signals: VariantSignals = {
       suggested: 1,
       chosen,
-      // Shown in a round the client moved on from: they asked for other directions.
-      redone: site && direction.round < site.round ? 1 : 0,
-      approved: chosen && site?.approvedAt ? 1 : 0,
+      redone: redone ? 1 : 0,
+      approved: chosen && site.approvedAt ? 1 : 0,
     };
     const { heroVariant, sectionVariants = {} } = direction.identity ?? {};
     const variants = new Set(

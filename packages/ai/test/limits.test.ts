@@ -94,6 +94,17 @@ describe("per-site ceiling (E56)", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("says, without counting a round, whether a site may still spend (E56 PR 7)", async () => {
+    const store = new MemoryUsageStore();
+    const guard = new SpendingGuard(store, { ...defaultLimits, maxCostPerSiteUsd: 2 });
+    expect(await guard.allows(caller)).toBe(true);
+    await guard.logCall(call("site-1", 2));
+    expect(await guard.allows(caller)).toBe(false);
+    expect(await guard.allows({ siteId: "site-2", accountId: "acc-1" })).toBe(true);
+    await guard.record(defaultLimits.dailyBudgetUsd, call("site-3", 0));
+    expect(await guard.allows({ siteId: "site-2", accountId: "acc-1" })).toBe(false);
+  });
+
   it("skips the check when the store cannot sum a site", async () => {
     const store = new MemoryUsageStore();
     Object.assign(store, { siteSpend: undefined });

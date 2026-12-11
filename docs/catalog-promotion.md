@@ -25,10 +25,10 @@ Rules: weights have a cap, and there is a minimum exploration quota (for example
 
 The clients' own behavior tunes the draw, inside the admin's decisions:
 
-- **Signals**, per variant (hero and section variants) and per composition, from every direction ever shown (`site_directions`) and its site (`sites`): `suggested` (shown), `chosen` (the site's `approved_direction`), `redone` (shown in a round before the site's last, so the client asked for other directions) and `approved` (chosen, and the client approved the finished site, `approved_at`).
+- **Signals**, per variant (hero and section variants) and per composition, from every direction shown in a closed round (`site_directions`) and its site (`sites`); a round is closed once the client asked for other directions or chose in it, so a round still being decided, or abandoned undecided, counts for nothing: `suggested` (shown), `chosen` (the site's `approved_direction`), `redone` (shown in a round before the site's last, so the client asked for other directions) and `approved` (chosen, and the client approved the finished site, `approved_at`).
 - **Weight** (`learnedWeight` in `packages/engine/src/weights.ts`): 1 until a variant was shown 5 times; then `3 × (chosen + approved + 2) / (suggested + redone/2 + 6)`, kept between 0.5 and 2. A variant chosen one time in three stays near 1. The floor means nothing disappears by itself (retiring is the admin's), and the cap of 2 stays under the admin's "recommended" (3).
 - **Precedence**: retired (admin) is 0, recommended (admin) is 3, otherwise the learned weight, otherwise 1. The exploration quota and the minimum distance between sites still apply. Composition weights are stored for the team panel but do not change the draw (compositions are drawn only through the admin's recommended list).
-- **Where**: the table `catalog_learned_weights` (migration `20261220000000_catalog_learned_weights.sql`, RLS on, server only), recomputed every day at 06:27 UTC by the Trigger.dev schedule `catalog-learning` (`apps/jobs/src/catalog-learning.ts`); the directions job reads it with `catalog_weights`.
+- **Where**: the table `catalog_learned_weights` (migration `20261220000000_catalog_learned_weights.sql`, RLS on, server only), recomputed every day at 06:27 UTC by the Trigger.dev schedule `catalog-learning` (`apps/jobs/src/catalog-learning.ts`); the directions job reads it with `catalog_weights`. Each run replaces the table: a ref no longer seen (its sites deleted, a variant renamed) leaves it.
 
 ## New variants
 

@@ -14,6 +14,7 @@ import {
   type ReviewerAgent,
   type ReviewPolicy,
   reviewSite,
+  SimulatedCritic,
   waitsForPerson,
 } from "@brotasites/reviewer";
 import { maskJobError, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
@@ -72,6 +73,8 @@ export interface PipelineDeps {
   /** E46: the variable names the build step is missing (missingBuildEnv); it stops at once. */
   missingEnv?: readonly string[];
 }
+
+const simulatedCritic = new SimulatedCritic();
 
 export const JOB_KINDS: JobKind[] = ["directions", "build", "publish"];
 
@@ -311,7 +314,10 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     // Each reviewer call goes to the cost log too (E24), best effort.
     const agent: ReviewerAgent = {
       review: async (input) => {
-        const result = await deps.agent.review(input);
+        // E56 PR 7: the critic pays per page; past the site's cost ceiling or the day's budget
+        // it is the simulated one (opinion never holds a site, so nothing is lost but taste).
+        const critic = (await deps.ai.canSpend(caller)) ? deps.agent : simulatedCritic;
+        const result = await critic.review(input);
         // E56 PR 7: the first pass and the final critic, each on its own task and model.
         for (const call of result.calls ?? []) {
           await deps.ai.logCall({

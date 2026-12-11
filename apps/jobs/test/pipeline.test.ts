@@ -178,6 +178,36 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(store.reports[0]?.report).toMatchObject({ criteria, escalated: true });
   });
 
+  it("uses the simulated critic once the site reached its AI cost ceiling (E56 PR 7)", async () => {
+    const { store, siteId, deps } = setup();
+    deps.ai = new AiDirector({
+      model: new SimulatedModelClient(),
+      registry: store.registry,
+      cache: store.cache,
+      guard: new SpendingGuard(store.usage),
+    });
+    const usage = { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 };
+    await deps.ai.logCall({
+      task: "directions",
+      model: "claude-opus-5-5",
+      usage,
+      costUsd: 5,
+      siteId,
+      accountId: "owner",
+    });
+    let modelAsked = 0;
+    deps.agent = {
+      review: async () => {
+        modelAsked++;
+        return { findings: [], costUsd: 0.03, source: "model", score: 90 };
+      },
+    };
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    expect(modelAsked).toBe(0);
+    expect(store.usage.calls.filter((call) => call.task.startsWith("critic"))).toEqual([]);
+    expect(store.reports[0]?.report).toMatchObject({ criteria: expect.any(Object) });
+  });
+
   it("an agent that repeats a high note never holds the site: it reaches the client, sampled (E56 PR 3)", async () => {
     const { store, siteId, deps, uploads } = setup();
     deps.agent = stubbornAgent();

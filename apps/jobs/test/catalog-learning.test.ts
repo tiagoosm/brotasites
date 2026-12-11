@@ -60,6 +60,18 @@ describe("catalog learning (E56 PR 7)", () => {
     expect(of("variant", "sobre-a")?.weight).toBeGreaterThan(1);
   });
 
+  it("leaves out a round the client is still deciding, or abandoned undecided", () => {
+    const rowsOut = signalsFrom({
+      directions: [
+        direction("d1", "open", 0, "hero-open"),
+        direction("d2", "gone", 0, "hero-gone"),
+      ],
+      sites: [{ id: "open", round: 0, approvedDirection: null, approvedAt: null }],
+    });
+    expect(rowsOut.find((row) => row.ref === "hero-open")).toBeUndefined();
+    expect(rowsOut.find((row) => row.ref === "hero-gone")).toBeUndefined();
+  });
+
   it("saves the weights, and the directions job reads the variants' back", async () => {
     const store = new MemoryStore();
     for (let i = 0; i < 6; i++) {

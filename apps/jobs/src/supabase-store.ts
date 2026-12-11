@@ -387,6 +387,12 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           "save learned weights",
         );
       }
+      // A replacement, as the interface says: refs no longer seen (their sites deleted, a
+      // variant renamed) leave the table instead of steering the draw with an old weight.
+      check(
+        await db.from("catalog_learned_weights").delete().lt("updated_at", now),
+        "drop stale learned weights",
+      );
     },
     async listDirections(siteId) {
       const rows = check(
