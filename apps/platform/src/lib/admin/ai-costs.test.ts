@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { limits } from "@/config/limits";
-import { cacheSavingUsd, monthProjectionUsd, perSiteAlert, taskModelRows } from "./ai-costs";
+import {
+  cacheSavingUsd,
+  costTarget,
+  monthProjectionUsd,
+  perSiteAlert,
+  taskModelRows,
+} from "./ai-costs";
 
 // E56: the AI cost panel's numbers (Custos): cache saving, month projection, per-site alert.
 
@@ -49,5 +55,22 @@ describe("taskModelRows", () => {
     expect(rows.map((row) => row.label)).toEqual(["Direções", "Revisor final", "Texto"]);
     expect(rows[0]?.savingUsd).toBeCloseTo(3.8);
     expect(rows[0]?.perCallUsd).toBeCloseTo(1);
+  });
+});
+
+describe("costTarget (E56 PR 8)", () => {
+  it("places the average per site against the target of US$ 0.70 to 0.90", () => {
+    expect(limits.ai.targetPerSiteUsd).toEqual({ min: 0.7, max: 0.9 });
+    expect(costTarget(0.5)).toEqual({
+      place: "below",
+      text: expect.stringMatching(/abaixo da meta/),
+    });
+    expect(costTarget(0.8)).toEqual({
+      place: "within",
+      text: expect.stringMatching(/dentro da meta/),
+    });
+    expect(costTarget(1.05)?.place).toBe("above");
+    expect(costTarget(1.05)?.text).toMatch(/US\$\s1,05.*US\$\s0,70 a US\$\s0,90/);
+    expect(costTarget(null)).toBeNull();
   });
 });

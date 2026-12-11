@@ -164,7 +164,7 @@ function Pieces({
   onStatus: (fingerprint: string, status: "active" | "retired") => void;
 }) {
   return (
-    <section aria-label="Peças geradas" className="grid min-w-0 gap-3">
+    <section id="pecas" aria-label="Peças geradas" className="grid min-w-0 gap-3">
       <h2 className="font-display text-[1.75rem]">Peças geradas</h2>
       <p className="max-w-[60ch] text-ink-soft">
         Ornamentos que a IA desenhou quando o catálogo não tinha o motivo pedido. Cada peça passou

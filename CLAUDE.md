@@ -84,6 +84,7 @@ Sources: developers.cloudflare.com (`/pages/platform/limits/`, `/workers/platfor
 - Never generate photos of the business and never redraw the logo. Without a logo, generate a monogram.
 - The AI returns JSON validated against a closed catalog. It never produces URLs and never produces JavaScript.
 - The AI never receives secrets or tools. Client text always goes in as delimited data.
+- AI cost per site: target US$ 0.70 to 0.90, alert at a monthly average of US$ 1.20, ceiling `AI_MAX_COST_PER_SITE_USD` (US$ 2) past which the engine works alone (`config/limits.ts`, `docs/ai-evals/`).
 - If the output fails validation: retry once; then use the engine alone; if that also fails, set the site to "needs attention" and alert the admin.
 
 ## Structure
@@ -120,7 +121,8 @@ brotasites/
 - `art-direction.md`: personalities, design tokens, typography, heroes, variant tests.
 - `default-motion.md`: the single motion choreography of generated sites.
 - `blocks.md`: the block primitives, their limits, the renderer and the recipes (E56).
-- `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer.
+- `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer, visual critic, and the team panel on AI quality and cost (E56).
+- `ai-evals/`: the evaluator's reports, the visual baselines (contact sheets), the taste regression's baseline, variety reports and the cost per site (E56).
 - `security.md`, `abuse-and-content.md`: security requirements and abuse policy.
 - `hosting.md`: Worker, R2, KV, publishing, custom domains.
 - `catalog-promotion.md`: how the catalog grows; restricted code layer (off).

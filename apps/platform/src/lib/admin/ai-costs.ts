@@ -24,7 +24,7 @@ export function perSiteAlert(
   if (averageUsd === null || averageUsd === undefined) return null;
   const average = Number(averageUsd);
   if (!(average > limitUsd)) return null;
-  return `A média por site está em ${formatUsd(average)}, acima da meta de ${formatUsd(limitUsd)}. Veja abaixo quais tarefas e modelos pesam mais.`;
+  return `A média por site está em ${formatUsd(average)}, acima do limite de alerta de ${formatUsd(limitUsd)}. Veja abaixo quais tarefas e modelos pesam mais.`;
 }
 
 export const aiTaskLabels: Record<string, string> = {
@@ -60,4 +60,34 @@ export function taskModelRows(rows: TaskModelCost[]) {
       savingUsd: cacheSavingUsd(row.model, Number(row.cacheReadTokens)),
     }))
     .sort((a, b) => b.usd - a.usd);
+}
+
+/**
+ * E56 PR 8: where the average AI cost per site sits against the target (US$ 0.70 to 0.90), as a
+ * line for the panel (pt-BR); null without sites.
+ */
+export function costTarget(
+  averageUsd: number | null | undefined,
+  target: { min: number; max: number } = limits.ai.targetPerSiteUsd,
+): { place: "below" | "within" | "above"; text: string } | null {
+  if (averageUsd === null || averageUsd === undefined) return null;
+  const average = Number(averageUsd);
+  if (!Number.isFinite(average)) return null;
+  const band = `${formatUsd(target.min)} a ${formatUsd(target.max)}`;
+  if (average < target.min) {
+    return {
+      place: "below",
+      text: `Média de ${formatUsd(average)} por site, abaixo da meta (${band}).`,
+    };
+  }
+  if (average <= target.max) {
+    return {
+      place: "within",
+      text: `Média de ${formatUsd(average)} por site, dentro da meta (${band}).`,
+    };
+  }
+  return {
+    place: "above",
+    text: `Média de ${formatUsd(average)} por site, acima da meta (${band}).`,
+  };
 }

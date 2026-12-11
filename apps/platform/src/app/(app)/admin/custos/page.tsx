@@ -7,6 +7,7 @@ import { BudgetNotice, PanelSection, Stat } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
 import {
   aiTaskLabels,
+  costTarget,
   monthProjectionUsd,
   perSiteAlert,
   type TaskModelCost,
@@ -82,6 +83,7 @@ export default function CostsPage() {
   const ratio = budget.dailyBudgetUsd > 0 ? spent / budget.dailyBudgetUsd : 0;
   const empty = costs.byDay.length === 0;
   const alert = perSiteAlert(costs.perSite.average);
+  const target = costTarget(costs.perSite.average);
   const taskModels = taskModelRows(costs.byTaskModel ?? []);
   const savingUsd = taskModels.reduce((sum, row) => sum + row.savingUsd, 0);
 
@@ -130,6 +132,11 @@ export default function CostsPage() {
           </PanelSection>
 
           <PanelSection id="por-site" title="Por site">
+            {target && (
+              <p className="text-[0.9375rem]" data-place={target.place}>
+                {target.text}
+              </p>
+            )}
             <dl className="grid gap-3 sm:grid-cols-3">
               <Stat label="Média por site" value={formatUsd(costs.perSite.average)} />
               <Stat label="Mediana por site" value={formatUsd(costs.perSite.median)} />
