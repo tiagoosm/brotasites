@@ -6,8 +6,8 @@ import {
   type Harmony,
   inTuningRange,
   type PaletteMode,
-  personalityPalettes,
   type Personality,
+  personalityPalettes,
   type Variant,
 } from "@brotasites/catalog";
 import {
@@ -36,12 +36,7 @@ import {
   optionsFor,
 } from "./directions.js";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import {
-  type EngineInput,
-  effectiveBrandColors,
-  preferredPaletteMode,
-  seedFor,
-} from "./input.js";
+import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
 import {
   avoidFor,
   lastRoundPersonalities,

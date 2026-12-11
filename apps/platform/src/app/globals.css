@@ -715,10 +715,6 @@ html:has([data-wizard]) {
 }
 
 /* Its own layer only while the mouse is over the button (layers cost compositing work). */
-.specular:hover .specular-light {
-  will-change: transform;
-}
-
 .specular-light-wide {
   width: 16rem;
   height: 16rem;
@@ -736,6 +732,10 @@ html:has([data-wizard]) {
   width: 6rem;
   height: 6rem;
   margin: -3rem 0 0 -3rem;
+}
+
+.specular:hover .specular-light {
+  will-change: transform;
 }
 
 .specular:focus-visible {
