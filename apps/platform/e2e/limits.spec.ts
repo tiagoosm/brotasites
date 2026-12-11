@@ -382,7 +382,7 @@ test.describe("team panel", () => {
     await expect(page.getByText("Economia do cache").first()).toBeVisible();
     await expect(table.getByRole("row").nth(1)).toContainText(/US\$\s1,90/);
     await expect(page.getByText(/US\$\s6,00/)).toBeVisible();
-    await expect(page.getByText(/acima da meta/)).toHaveCount(0);
+    await expect(page.getByText(/limite de alerta/)).toHaveCount(0);
   });
 
   test("costs (E56): warns when the average per site passes US$ 1.20", async ({
@@ -391,9 +391,11 @@ test.describe("team panel", () => {
   }) => {
     await withSite(context, { admin: true, spentUsd: 1.7, averagePerSiteUsd: 1.5 });
     await page.goto("/admin/custos");
-    await expect(page.getByRole("status").filter({ hasText: "acima da meta" })).toContainText(
-      /US\$\s1,50, acima da meta de US\$\s1,20/,
+    await expect(page.getByRole("status").filter({ hasText: "limite de alerta" })).toContainText(
+      /US\$\s1,50, acima do limite de alerta de US\$\s1,20/,
     );
+    // The target band (US$ 0.70 to 0.90) is a separate line.
+    await expect(page.getByText(/acima da meta \(US\$\s0,70 a US\$\s0,90\)/)).toBeVisible();
   });
 
   test("accounts: search, filter, detail and an exception with its reason", async ({
