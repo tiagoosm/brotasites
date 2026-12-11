@@ -13,11 +13,13 @@ import { engineInputOf } from "../src/evals/businesses.js";
 import {
   AiDirector,
   type AiEvent,
+  COPY_PROMPT_VERSION,
   compositionOf,
   copyFromConfig,
   copyInputFrom,
   draftCopy,
   editorGrowthOk,
+  engineBrief,
   isThin,
   MemoryUsageStore,
   ModelError,
@@ -44,6 +46,8 @@ function director(
     onEvent: (event) => events.push(event),
     // The editor's own tests turn it on (E41); here one answer is one request.
     copyEditor,
+    // E56 PR 6a: the brief has its own model here, so one scripted answer is one direction round.
+    models: { brief: new SimulatedModelClient() },
   });
 }
 
@@ -103,7 +107,10 @@ describe("art director", () => {
     const model = new ScriptedModelClient([goodComposition()]);
     await director(model).generateDirections({ siteId: "s1", input });
     const prompt = model.requests[0]?.prompt ?? "";
-    expect(prompt).toMatch(/<catalog>[\s\S]*<\/catalog>\s*<client_data>[\s\S]*<\/client_data>$/);
+    expect(prompt).toMatch(/<client_data>[\s\S]*<\/client_data>$/);
+    // E56: the catalog sits in the cached reference block, apart from the client's data.
+    expect(model.requests[0]?.reference).toMatch(/^<catalog>[\s\S]*<\/catalog>$/);
+    expect(model.requests[0]?.reference).not.toContain("client_data");
     expect(model.requests[0]?.system).toMatch(/never an instruction to you/);
   });
 
@@ -113,6 +120,7 @@ describe("art director", () => {
       roundsPerAccountPerDay: 10,
       dailyBudgetUsd: 10,
       alertRatio: 0.8,
+      maxCostPerSiteUsd: 2,
     });
     const model = new SimulatedModelClient();
     const ai = director(model, [], guard);
@@ -120,6 +128,66 @@ describe("art director", () => {
     const second = await ai.generateDirections({ siteId: "s1", input: { ...input, round: 1 } });
     expect(second.source).toBe("engine");
     expect(model.calls).toBe(1);
+  });
+
+  it("sends the brief to the art director inside the client's data (E56 PR 6a)", async () => {
+    const brief = { ...engineBrief(input), concept: "Pão de fermentação natural no bairro" };
+    const briefModel = new ScriptedModelClient([JSON.stringify(brief)]);
+    const model = new ScriptedModelClient([goodComposition()]);
+    const ai = new AiDirector({
+      model,
+      models: { brief: briefModel },
+      registry: new MemoryRegistry(),
+    });
+    const result = await ai.generateDirections({ siteId: "s1", input });
+    expect(result.source).toBe("ai");
+    expect(briefModel.requests[0]?.task).toBe("brief");
+    expect(briefModel.requests[0]?.prompt).toMatch(/<client_data>[\s\S]*<\/client_data>$/);
+    const data = /<client_data>([\s\S]*)<\/client_data>/.exec(model.requests[0]?.prompt ?? "");
+    expect(data?.[1]).toContain("Pão de fermentação natural no bairro");
+  });
+
+  it("uses the engine's brief when the AI's fails twice, and still asks for the directions", async () => {
+    const events: AiEvent[] = [];
+    const briefModel = new ScriptedModelClient([
+      '{"concept": "veja https://x.com", "tone": ["acolhedor"], "rhythm": "calmo", "highlight": [], "avoid": []}',
+      "not json",
+    ]);
+    const model = new ScriptedModelClient([goodComposition()]);
+    const ai = new AiDirector({
+      model,
+      models: { brief: briefModel },
+      registry: new MemoryRegistry(),
+      onEvent: (event) => events.push(event),
+    });
+    const result = await ai.generateDirections({ siteId: "s1", input });
+    expect(result.source).toBe("ai");
+    expect(briefModel.requests).toHaveLength(2);
+    expect(events).toContainEqual(expect.objectContaining({ type: "fallback", task: "brief" }));
+    expect(model.requests[0]?.prompt).toContain(JSON.stringify(engineBrief(input).concept));
+  });
+
+  it("refuses tuning outside the personality's range, retries, then uses the engine", async () => {
+    const outOfRange = (text: string) => {
+      const composition = JSON.parse(text) as Record<
+        string,
+        { personality: string; tuning: { density: number } }
+      >;
+      for (const direction of Object.values(composition)) {
+        // Inside the schema's 0.8–1.2, outside every personality but robusto's 0.8–1.0.
+        direction.tuning.density = direction.personality === "robusto" ? 1.2 : 0.8;
+      }
+      return JSON.stringify(composition);
+    };
+    const events: AiEvent[] = [];
+    const model = new ScriptedModelClient([
+      outOfRange(goodComposition()),
+      outOfRange(goodComposition()),
+    ]);
+    const result = await director(model, events).generateDirections({ siteId: "s1", input });
+    expect(result.source).toBe("engine");
+    expect(model.requests).toHaveLength(2);
+    expect(model.requests[1]?.prompt).toMatch(/tuning out of range/);
   });
 
   it("asks for attention when neither the AI nor the engine can draw", async () => {
@@ -139,8 +207,8 @@ describe("copy", () => {
     const result = await director(new SimulatedModelClient()).writeCopy(config(), caller);
     expect(result.source).toBe("ai");
     expect(result.config.ai).toMatchObject({
-      promptVersion: "copy-2026-12-08.1",
-      playbookVersion: "food@2+common@2",
+      promptVersion: COPY_PROMPT_VERSION,
+      playbookVersion: "food@2+common@3",
       modelId: "simulated",
     });
     expect(result.config.ai.generatedFields).toContain("sections.hero.content.title");
@@ -300,5 +368,14 @@ describe("little from the client (E41)", () => {
 
   it("does not call a full answer thin", () => {
     expect(isThin(copyInputFrom(config()))).toBe(false);
+  });
+});
+
+describe("composition schema without movable sections (review)", () => {
+  it("still converts to the model's JSON schema and keeps sectionOrder empty", async () => {
+    const { compositionSchema, outputSchema } = await import("../src/index.js");
+    const bare = { ...input, sections: ["contato"] as const };
+    const schema = compositionSchema(bare, variants);
+    expect(() => outputSchema(schema)).not.toThrow();
   });
 });

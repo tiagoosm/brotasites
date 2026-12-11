@@ -3,12 +3,24 @@ import {
   createRandom,
   generatePalette,
   grammar,
+  type Harmony,
+  inTuningRange,
   type PaletteMode,
-  type Personality,
   personalityPalettes,
+  type Personality,
   type Variant,
 } from "@brotasites/catalog";
-import { contrastIssues, familyInfo, type Identity, type SectionId } from "@brotasites/schema/v1.2";
+import {
+  contrastIssues,
+  familyInfo,
+  type Identity,
+  type Layouts,
+  layoutSchema,
+  type Piece,
+  pieceSchema,
+  type SectionId,
+  type Tuning,
+} from "@brotasites/schema/v1.2";
 import {
   allowedTreatments,
   allowedVariants,
@@ -17,13 +29,19 @@ import {
   type DirectionsResult,
   directionIds,
   directionLabels,
+  drawStyle,
   EngineError,
   MIN_DIRECTION_DISTANCE,
   MIN_SITE_DISTANCE,
   optionsFor,
 } from "./directions.js";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
+import {
+  type EngineInput,
+  effectiveBrandColors,
+  preferredPaletteMode,
+  seedFor,
+} from "./input.js";
 import {
   avoidFor,
   lastRoundPersonalities,
@@ -56,6 +74,13 @@ export interface DirectionChoice {
   rhythm: string;
   /** Ignored when the client sent a logo (the mark is the logo). */
   markStyle?: string;
+  /** E56 PR 6a: drawn from the seed when the composition leaves them out. */
+  harmony?: Harmony;
+  tuning?: Tuning;
+  /** E56 PR 6b: block arrangements per section, only for sections on the page. */
+  layouts?: Layouts;
+  /** E56 PR 6b: a generated piece drawn in place of the set's first ornament. */
+  ornamentPiece?: Piece;
 }
 
 export class CompositionRejected extends EngineError {
@@ -118,6 +143,31 @@ function checkChoice(
   }
   if (!input.hasLogo && choice.markStyle && !allows(rules.marks, choice.markStyle)) {
     reasons.push(`${where}: markStyle ${choice.markStyle}`);
+  }
+  if (choice.tuning && !inTuningRange(personality, choice.tuning)) {
+    reasons.push(`${where}: tuning out of range for ${personality}`);
+  }
+  if (choice.layouts) {
+    for (const section of Object.keys(choice.layouts)) {
+      if (!sections.includes(section as SectionId)) {
+        reasons.push(`${where}: layout for ${section}, which is not on the page`);
+      }
+    }
+    const parsed = layoutSchema.safeParse(choice.layouts);
+    if (!parsed.success) {
+      reasons.push(
+        ...parsed.error.issues.map(
+          (issue) => `${where}: layout ${issue.path.join(".")} ${issue.message}`,
+        ),
+      );
+    }
+  }
+  if (choice.ornamentPiece && !pieceSchema.safeParse(choice.ornamentPiece).success) {
+    reasons.push(`${where}: the generated piece is not valid`);
+  }
+  const fixed: readonly SectionId[] = ["hero", "cta-final", "contato"];
+  if (choice.tuning?.sectionOrder?.some((id) => fixed.includes(id))) {
+    reasons.push(`${where}: the section order moves a fixed section (hero, cta-final, contato)`);
   }
   return reasons;
 }
@@ -195,6 +245,8 @@ export function composeDirections(
         options.mode = photoMode;
       }
     }
+    const style = drawStyle(subSeed, input, choice.personality);
+    const harmony = choice.harmony ?? style.harmony;
     const marks = grammar[choice.personality].marks;
     const identity: Omit<Identity, "fingerprint"> = {
       personality: choice.personality,
@@ -208,6 +260,7 @@ export function composeDirections(
         brandColors: effectiveBrandColors(input),
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
+        harmony,
       }),
       shape: choice.shape,
       ornamentSet: choice.ornamentSet,
@@ -218,6 +271,11 @@ export function composeDirections(
       sectionVariants: { ...choice.sectionVariants },
       rhythm: choice.rhythm,
       motionPreset: "default",
+      tuning: choice.tuning ?? style.tuning,
+      ...(choice.layouts && Object.keys(choice.layouts).length > 0
+        ? { layouts: structuredClone(choice.layouts) }
+        : {}),
+      ...(choice.ornamentPiece ? { ornamentPiece: structuredClone(choice.ornamentPiece) } : {}),
     };
     if (contrastIssues(identity.palette).length > 0) {
       throw new CompositionRejected([`${id}: palette below AA`]);
@@ -230,6 +288,7 @@ export function composeDirections(
       seed: subSeed,
       identity: { ...identity, fingerprint: fingerprintOf(features) },
       features,
+      harmony,
     });
   }
 
@@ -277,5 +336,9 @@ export function choiceOf(direction: Direction): DirectionChoice {
     dividerStyle: identity.dividerStyle,
     rhythm: identity.rhythm,
     markStyle: identity.markStyle === "logo" ? undefined : identity.markStyle,
+    ...(identity.tuning ? { tuning: identity.tuning } : {}),
+    ...(direction.harmony ? { harmony: direction.harmony } : {}),
+    ...(identity.layouts ? { layouts: identity.layouts } : {}),
+    ...(identity.ornamentPiece ? { ornamentPiece: identity.ornamentPiece } : {}),
   };
 }

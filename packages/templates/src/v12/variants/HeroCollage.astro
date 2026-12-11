@@ -51,7 +51,7 @@ const prints = [...(parts.image ? [{ file: parts.image, alt: parts.alt }] : []),
             ))
           : [0, 1, 2].map((index) => (
               <div class={`collage-print collage-print-${index} collage-paper`} aria-hidden="true">
-                <Ornament set={theme.identity.ornamentSet} index={index} seed={parts.seed} />
+                <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={index} seed={parts.seed} />
               </div>
             ))
       }

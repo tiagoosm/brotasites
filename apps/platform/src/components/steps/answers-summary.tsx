@@ -5,8 +5,10 @@ import {
   categoryInfo,
   type FormStepSlug12,
   formSteps12,
+  pageLabels,
+  pagesOf,
   sectionsOf,
-} from "@brotasites/schema/v1.2";
+} from "@brotasites/schema/v1.3";
 import Link from "next/link";
 import { useForm12 } from "@/lib/form-store";
 
@@ -60,9 +62,11 @@ export function AnswersSummary({ only }: { only?: readonly FormStepSlug12[] } = 
     ],
     [
       "secoes",
-      sectionsOf(draft)
-        .map((id) => sectionNames[id] ?? id)
-        .join(", "),
+      [
+        ...sectionsOf(draft).map((id) => sectionNames[id] ?? id),
+        // E56 PR 5b: the pages the client left on.
+        ...pagesOf(draft).map((id) => pageLabels[id]),
+      ].join(", "),
     ],
     [
       "conteudo",

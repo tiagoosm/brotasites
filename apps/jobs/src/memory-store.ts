@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { MemoryCache, MemoryUsageStore } from "@brotasites/ai";
+import { MemoryAssetBank, MemoryCache, MemoryUsageStore } from "@brotasites/ai";
 import { type CatalogWeights, MemoryRegistry, NO_WEIGHTS } from "@brotasites/engine";
+import type { LearnedRow, LearningRows } from "./catalog-learning.js";
 import type {
   AssetRecord,
   DirectionRecord,
@@ -24,6 +25,9 @@ export class MemoryStore implements PipelineStore {
   readonly events: { siteId: string; kind: string; message: string }[] = [];
   readonly directions: DirectionRecord[] = [];
   weights: CatalogWeights = NO_WEIGHTS;
+  /** E56 PR 7: sites as the catalog learning sees them, besides the ones in `sites`. */
+  readonly learningSites: LearningRows["sites"] = [];
+  readonly learned: LearnedRow[] = [];
   readonly assets = new Map<string, { record: AssetRecord; data: Uint8Array }>();
   readonly renders = new Map<string, Uint8Array>();
   readonly reports: { siteId: string; status: string; report: unknown }[] = [];
@@ -37,6 +41,7 @@ export class MemoryStore implements PipelineStore {
   });
   readonly usage = new MemoryUsageStore();
   readonly cache = new MemoryCache();
+  readonly pieceBank = new MemoryAssetBank();
 
   async claimPurge() {
     const purge = this.purges.find((item) => !item.done && item.attempts < 5);
@@ -112,8 +117,28 @@ export class MemoryStore implements PipelineStore {
     this.directions.push(...saved);
     return saved;
   }
-  async catalogWeights() {
-    return this.weights;
+  async catalogWeights(): Promise<CatalogWeights> {
+    const learned = Object.fromEntries(
+      this.learned.filter((row) => row.kind === "variant").map((row) => [row.ref, row.weight]),
+    );
+    return Object.keys(learned).length > 0 ? { ...this.weights, learned } : this.weights;
+  }
+  async learningRows(): Promise<LearningRows> {
+    return {
+      directions: this.directions,
+      sites: [
+        ...[...this.sites.entries()].map(([id, site]) => ({
+          id,
+          round: site.round,
+          approvedDirection: site.approvedDirection,
+          approvedAt: null,
+        })),
+        ...this.learningSites,
+      ],
+    };
+  }
+  async saveLearnedWeights(rows: LearnedRow[]) {
+    this.learned.splice(0, this.learned.length, ...rows);
   }
   async listDirections(siteId: string) {
     return this.directions.filter((item) => item.siteId === siteId);

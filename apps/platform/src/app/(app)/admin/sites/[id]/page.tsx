@@ -17,6 +17,11 @@ import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import { formatBRL, isPlanId, planOf } from "@/config/pricing";
 import { adminGet, adminPost } from "@/lib/admin/client";
+import {
+  criterionLabels,
+  type QualityCriterion,
+  qualityCriteria,
+} from "@/lib/admin/quality-criteria";
 import { type AdminJob, failureNoteFor } from "@/lib/job-failures";
 import { type ReleasePlan, releaseRefusals } from "@/lib/release-review";
 import { type RetryPlan, retryRefusals } from "@/lib/retry-job";
@@ -69,7 +74,14 @@ interface Detail {
   reports: {
     status: string;
     created_at: string;
-    report: { findings?: Finding[]; reason?: string; rounds?: ReviewRoundRow[] };
+    report: {
+      findings?: Finding[];
+      reason?: string;
+      rounds?: ReviewRoundRow[];
+      agentScore?: number;
+      criteria?: Partial<Record<QualityCriterion, number>>;
+      escalated?: boolean;
+    };
   }[];
   events: { kind: string; message: string; created_at: string }[];
   decisions: {
@@ -293,6 +305,7 @@ export default function AdminSitePage() {
                   {report.status} · {when(report.created_at)}
                   {report.report.reason ? ` · ${report.report.reason}` : ""}
                 </p>
+                <CriticNotes report={report.report} />
                 {findings.length === 0 ? (
                   <p className="text-sm">Nenhum problema encontrado.</p>
                 ) : (
@@ -478,6 +491,37 @@ function FindingList({
 }
 
 /** E46: what each round found and what the generator changed after it. */
+/** E56 PR 7/8: the visual critic's five criteria, its score and whether it escalated. */
+function CriticNotes({
+  report,
+}: {
+  report: {
+    agentScore?: number;
+    criteria?: Partial<Record<QualityCriterion, number>>;
+    escalated?: boolean;
+  };
+}) {
+  const criteria = report.criteria;
+  if (!criteria) return null;
+  return (
+    <div className="grid gap-2">
+      <h3 className="text-sm font-semibold">
+        Notas do crítico
+        {report.agentScore !== undefined ? ` · ${report.agentScore} de 100` : ""}
+        {report.escalated ? " · foi ao revisor final" : ""}
+      </h3>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-5">
+        {qualityCriteria.map((key) => (
+          <div key={key} className="grid">
+            <dt className="text-ink-soft">{criterionLabels[key]}</dt>
+            <dd className="font-semibold tabular-nums">{criteria[key] ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function ReviewRounds({ rounds }: { rounds: ReviewRoundRow[] }) {
   if (rounds.length < 2 && !rounds.some((round) => round.fixes?.length)) return null;
   return (

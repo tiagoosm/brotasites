@@ -4,6 +4,7 @@
 export * from "./backgrounds.js";
 export * from "./catalog.js";
 export * from "./css.js";
+export * from "./cvd.js";
 export * from "./dividers.js";
 export * from "./fonts.js";
 export * from "./grammar.js";
@@ -18,5 +19,7 @@ export * from "./random.js";
 export * from "./rhythm.js";
 export * from "./scale.js";
 export * from "./shapes.js";
+export * from "./svg.js";
 export * from "./treatments.js";
+export * from "./tuning.js";
 export * from "./variants.js";

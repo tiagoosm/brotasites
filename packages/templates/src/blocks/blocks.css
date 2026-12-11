@@ -1,0 +1,574 @@
+/* Block primitives (docs/blocks.md). Every value comes from the identity's tokens and the
+   section tone (--bg, --fg, --fg-muted, --card, --button-*), so contrast follows the AA-checked
+   palette. Parameters map to these fixed classes only; no block writes a style. Phones get one
+   column; cards go to 2 columns from 640px and every column count applies from 900px. */
+
+.b-flow {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 2.5rem);
+  min-width: 0;
+}
+
+.b-flow > *,
+.b-grid > *,
+.b-band > * {
+  min-width: 0;
+}
+
+.b-with-ornament {
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .b-with-ornament {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.b-ornament {
+  display: block;
+  width: clamp(6rem, 18vw, 12rem);
+  color: var(--ornament);
+}
+
+.b-ornament svg,
+.b-ornament-float svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Heading and text */
+
+.b-heading .label {
+  margin-bottom: 0.25rem;
+}
+
+.b-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.b-size-2 {
+  font-size: var(--step-2);
+}
+
+.b-size-3 {
+  font-size: var(--step-3);
+}
+
+.b-size-4 {
+  font-size: var(--step-4);
+}
+
+.b-size-5 {
+  font-size: var(--step-5);
+}
+
+.b-text {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--fg-muted);
+  overflow-wrap: break-word;
+}
+
+.b-strong {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.b-lead {
+  font-family: var(--font-heading);
+  font-size: var(--step-2);
+  line-height: 1.3;
+  margin: 0;
+  max-width: 34ch;
+  overflow-wrap: break-word;
+}
+
+/* Image */
+
+.b-image {
+  margin: 0;
+}
+
+.b-image .photo,
+.b-image picture,
+.b-image img {
+  display: block;
+  width: 100%;
+}
+
+.b-ratio-square img,
+.b-ratio-landscape img,
+.b-ratio-portrait img {
+  object-fit: cover;
+}
+
+.b-ratio-square img {
+  aspect-ratio: 1;
+}
+
+.b-ratio-landscape img {
+  aspect-ratio: 4 / 3;
+}
+
+.b-ratio-portrait img {
+  aspect-ratio: 3 / 4;
+}
+
+/* Grid and band */
+
+.b-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.b-gap-s {
+  gap: 0.75rem;
+}
+
+.b-gap-m {
+  gap: 1rem;
+}
+
+.b-gap-l {
+  gap: clamp(2rem, 5vw, 4rem);
+}
+
+.b-align-center {
+  align-items: center;
+}
+
+.b-align-start {
+  align-items: start;
+}
+
+.b-band {
+  display: grid;
+  gap: 1.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+
+/* Cards wrap into 2 columns on tablets; grids keep one column until 900px. Only the about split
+   (a centered grid of 2) is asymmetric; other grids of 2 have equal columns. */
+@media (min-width: 640px) and (max-width: 899px) {
+  .b-cards.b-cols-2,
+  .b-cards.b-cols-3,
+  .b-cards.b-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .b-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .b-grid.b-cols-2.b-align-center {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .b-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .b-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* List */
+
+.b-list {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.b-marker-check,
+.b-marker-dot {
+  list-style: none;
+}
+
+.b-marker-check li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.b-list-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--fg);
+}
+
+.b-marker-dot li {
+  padding-left: 1.25rem;
+  position: relative;
+}
+
+.b-marker-dot li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.65em;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.b-marker-number {
+  padding-left: 1.5rem;
+}
+
+/* Quote */
+
+.b-quote {
+  margin: 0;
+  background: var(--card);
+  color: var(--fg);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.b-quote blockquote {
+  margin: 0;
+  font-size: var(--step-1);
+  font-family: var(--font-heading);
+  line-height: 1.35;
+}
+
+.b-quote blockquote p {
+  margin: 0;
+}
+
+.b-quote blockquote p::before {
+  content: "“";
+}
+
+.b-quote blockquote p::after {
+  content: "”";
+}
+
+.b-quote-author {
+  margin: 1rem 0 0;
+  font-weight: 700;
+}
+
+.b-quote-context {
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+/* Cards */
+
+.b-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.b-cards-plain {
+  gap: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.b-cards-card .b-card {
+  background: var(--card);
+  color: var(--fg);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.b-card-photo {
+  margin: 0 0 1rem;
+}
+
+.b-card-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--fg);
+}
+
+.b-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-md);
+  background: var(--button-bg);
+  color: var(--button-fg);
+}
+
+.b-badge-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.b-card-title {
+  font-size: var(--step-2);
+  margin: 0.75rem 0 0.25rem;
+  overflow-wrap: break-word;
+}
+
+.b-cards-plain .b-card-title {
+  font-size: var(--step-1);
+  margin-top: 1rem;
+}
+
+.b-card-text {
+  margin: 0;
+  color: var(--fg-muted);
+}
+
+.b-card-price {
+  margin: 0.75rem 0 0;
+  font-weight: 700;
+}
+
+/* Timeline */
+
+.b-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.b-step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem 2rem;
+  align-items: start;
+}
+
+.b-step-number {
+  font-family: var(--font-heading);
+  font-size: var(--step-5);
+  line-height: 1;
+  color: var(--fg);
+}
+
+@media (min-width: 900px) {
+  .b-step-number {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+.b-step-title {
+  font-size: var(--step-2);
+  margin: 0.25rem 0;
+}
+
+.b-step-text {
+  margin: 0;
+  color: var(--fg-muted);
+  max-width: 52ch;
+}
+
+/* Prices */
+
+.b-prices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 48rem;
+}
+
+.b-price-row {
+  padding: 1rem 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--fg) 25%, transparent);
+}
+
+.b-price-head {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.b-price-name {
+  margin: 0;
+  font-size: var(--step-1);
+  overflow-wrap: anywhere;
+}
+
+.b-price-value {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.b-price-text {
+  margin: 0.25rem 0 0;
+  color: var(--fg-muted);
+}
+
+/* FAQ */
+
+.b-faq {
+  max-width: 48rem;
+  border-top: 1px solid color-mix(in oklab, var(--fg) 25%, transparent);
+}
+
+.b-faq-item {
+  border-bottom: 1px solid color-mix(in oklab, var(--fg) 25%, transparent);
+}
+
+.b-faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: var(--step-1);
+}
+
+.b-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.b-faq-item summary::after {
+  content: "+";
+  font-family: var(--font-heading);
+}
+
+.b-faq-item[open] summary::after {
+  content: "−";
+}
+
+.b-faq-answer {
+  margin: 0 0 1.25rem;
+  color: var(--fg-muted);
+  max-width: 60ch;
+}
+
+/* Hours */
+
+.b-hours-line,
+.b-hours-note {
+  margin: 0;
+}
+
+.b-hours-list {
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.b-hours-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 24rem;
+}
+
+.b-hours-row dt,
+.b-hours-row dd {
+  margin: 0;
+}
+
+.b-hours-row[data-today] {
+  font-weight: 700;
+}
+
+.b-hours-note {
+  color: var(--fg-muted);
+  margin-top: 0.5rem;
+}
+
+/* Gallery */
+
+.b-gallery {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-auto-rows: 15rem;
+}
+
+.b-tile .photo,
+.b-tile picture,
+.b-tile img {
+  height: 100%;
+  width: 100%;
+}
+
+.b-tile img {
+  object-fit: cover;
+}
+
+@media (min-width: 640px) {
+  .b-tile-big {
+    grid-row: span 2;
+  }
+}
+
+/* Call */
+
+.b-call {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+}
+
+.b-call-title {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--step-3);
+}
+
+.b-call-text {
+  margin: 0;
+  font-size: var(--step-1);
+  color: var(--fg-muted);
+  max-width: 40ch;
+}
+
+.b-cta-band .section-title {
+  font-size: var(--step-4);
+  max-width: 20ch;
+}
+
+.b-ornament-float {
+  position: absolute;
+  right: clamp(1rem, 6vw, 6rem);
+  top: 50%;
+  width: clamp(4rem, 12vw, 9rem);
+  color: var(--ornament);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+@media (max-width: 899px) {
+  .b-ornament-float {
+    display: none;
+  }
+}
+
+/* "Pedir este item" (E56 PR 5): a quiet button under a catalog item. Catalog cards keep their
+   own height when any has a photo, so a card without one is not stretched to match. */
+
+.b-cards:has(.b-card-photo) {
+  align-items: start;
+}
+
+.b-order {
+  align-self: start;
+  margin-top: 0.75rem;
+}

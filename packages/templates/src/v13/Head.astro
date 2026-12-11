@@ -1,0 +1,44 @@
+---
+// The <head> of a 1.3 page (E56 PR 5a): title, description and canonical per page, the
+// identity's theme color, Open Graph and structured data. No inline style or script but JSON-LD.
+import { getImage } from "astro:assets";
+import type { SiteConfig13 } from "@brotasites/schema/v1.3";
+import { findAsset } from "../v12/lib/assets";
+
+interface Props {
+  config: SiteConfig13;
+  title: string;
+  description: string;
+  /** Absolute canonical address of the page. */
+  canonical: string;
+  url: string;
+  base: string;
+  themeColor: string;
+  jsonLd: (image?: string) => unknown;
+}
+
+const { config, title, description, canonical, url, base, themeColor, jsonLd } = Astro.props;
+const hero = config.sections.find((section) => section.id === "hero");
+const heroImage = hero?.id === "hero" ? findAsset(hero.content.image?.assetId) : undefined;
+const ogImage = heroImage
+  ? new URL((await getImage({ src: heroImage, width: 1200, format: "jpg" })).src, url).href
+  : undefined;
+const data = jsonLd(ogImage);
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{config.seo.keywords.length > 0 && <meta name="keywords" content={config.seo.keywords.join(", ")} />}
+<link rel="canonical" href={canonical} />
+<link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+<meta name="theme-color" content={themeColor} />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+{ogImage && <meta property="og:image" content={ogImage} />}
+<link rel="stylesheet" href={`${base}assets/site.css`} />
+<script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />

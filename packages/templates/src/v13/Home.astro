@@ -1,0 +1,155 @@
+---
+// The home page of a 1.3 site (E56 PR 5a). The same identity, hero and sections as a 1.2 page,
+// placed by the page plan: a kind that became a page leaves a short teaser with a link, an anchor
+// kind is drawn here (the new kinds with block recipes), a hidden kind is left out. The navbar
+// and the footer's site map come from the same plan.
+import { timeZoneForState } from "@brotasites/schema/hours";
+import type { LayoutSection } from "@brotasites/schema/v1.2";
+import { orderedSections, type Section } from "@brotasites/schema/v1.2";
+import { type PageId, planPages, type SiteConfig13 } from "@brotasites/schema/v1.3";
+import BlockSection from "../blocks/BlockSection.astro";
+import { pageRecipe, pageTitle } from "../blocks/page-recipes";
+import { isBlockRecipe, layoutRecipe, type Recipe, recipeFor } from "../blocks/recipes";
+import { siteUrl12 } from "../lib/config";
+import Footer from "../v12/components/Footer.astro";
+import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
+import { findAsset } from "../v12/lib/assets";
+import { weekSchedule } from "../v12/lib/hours";
+import { dividerFor, resolveTheme, tonesFor } from "../v12/lib/theme";
+import { baseVariants, componentFor, variantComponents } from "../v12/variants";
+import Head from "./Head.astro";
+import { localBusinessJsonLd, navStyleFor, ownPage, shortText } from "./lib";
+import Nav from "./Nav.astro";
+import { asV12, pageHref, siteMapItems, teaserText } from "./nav";
+import Teaser from "./Teaser.astro";
+import "../v12/site.css";
+import "../blocks/blocks.css";
+import "../v12/motion/motion.css";
+import "./nav.css";
+
+interface Props {
+  config: SiteConfig13;
+}
+
+const { config } = Astro.props;
+const shared = asV12(config);
+const { business, seo, design } = config;
+const theme = resolveTheme(shared);
+const url = siteUrl12(config);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const plan = planPages(config);
+const modeOf = (id: PageId) => plan.find((item) => item.id === id)?.mode;
+const hasAsset = (id: string) => Boolean(findAsset(id));
+
+type Item =
+  | { kind: "section"; section: Section }
+  | { kind: "recipe"; recipe: Recipe }
+  | { kind: "teaser"; id: PageId; title: string; text: string; href: string };
+
+const teaser = (id: Exclude<PageId, "inicio" | "contato">, title: string): Item => ({
+  kind: "teaser",
+  id,
+  title,
+  text: teaserText[id],
+  href: pageHref(id, base),
+});
+
+// The new kinds, as anchors or teasers, go before the closing call and the contact.
+const ownItems: Item[] = config.pages.flatMap((page): Item[] => {
+  if (page.id === "sobre" && config.sections.some((item) => item.id === "sobre")) return [];
+  const mode = modeOf(page.id);
+  if (mode === "page") return [teaser(page.id, pageTitle(page, config))];
+  if (mode !== "anchor") return [];
+  const recipe = pageRecipe(page, config, { hasAsset });
+  return recipe ? [{ kind: "recipe", recipe }] : [];
+});
+
+const items: Item[] = [];
+let ownPlaced = false;
+const placeOwn = () => {
+  if (!ownPlaced) items.push(...ownItems);
+  ownPlaced = true;
+};
+// E56 PR 6a: the identity's section order (the stored order without one).
+for (const section of orderedSections(
+  config.sections,
+  config.design.identity?.tuning?.sectionOrder,
+)) {
+  if (section.id === "hero" || !section.enabled) continue;
+  if (section.id === "cta-final" || section.id === "contato") placeOwn();
+  if (section.id === "galeria" && !section.content.images.some((image) => findAsset(image.assetId)))
+    continue;
+  const mode = modeOf(section.id as PageId);
+  if (mode === "hidden") continue;
+  if (mode === "page" && section.id !== "cta-final" && section.id !== "contato") {
+    items.push(teaser(section.id as Exclude<PageId, "inicio" | "contato">, section.content.title));
+    continue;
+  }
+  const extras = section.id === "sobre" ? ownPage(config, "sobre") : undefined;
+  const aboutRecipe = extras?.enabled ? pageRecipe(extras, config, { hasAsset }) : null;
+  items.push(aboutRecipe ? { kind: "recipe", recipe: aboutRecipe } : { kind: "section", section });
+}
+placeOwn();
+
+const hero = config.sections.find((section) => section.id === "hero" && section.enabled);
+const tones = tonesFor(theme, items.length);
+const divider = dividerFor(theme);
+const week = weekSchedule(business.openingHours);
+const HeroComponent = componentFor("hero", design.identity?.heroVariant);
+const toneAt = (index: number) => tones[index] ?? "base";
+const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1));
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <Head
+      config={config}
+      title={seo.title}
+      description={shortText(seo.description || business.description)}
+      canonical={`${url}/`}
+      url={url}
+      base={base}
+      themeColor={theme.palette.background}
+      jsonLd={(image) => localBusinessJsonLd(config, url, image)}
+    />
+  </head>
+  <body>
+    <a href="#inicio" class="skip-link">Pular para o conteúdo</a>
+    <Nav config={config} plan={plan} current="inicio" markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} />
+    <main id="inicio">
+      {hero?.id === "hero" ? <HeroComponent config={shared} theme={theme} content={hero.content} tone="base" week={week} /> : <h1 class="sr-only">{business.name}</h1>}
+      {
+        items.map((item, index) => {
+          const tone = toneAt(index);
+          const previousTone = previousAt(index);
+          if (item.kind === "teaser") {
+            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} tone={tone} previousTone={previousTone} divider={divider} />;
+          }
+          if (item.kind === "recipe") {
+            return <BlockSection recipe={item.recipe} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
+          }
+          const section = item.section;
+          const chosen = design.identity?.sectionVariants[section.id];
+          const variantId = chosen && variantComponents[chosen] ? chosen : baseVariants[section.id];
+          // E56 PR 6b: a layout the art director chose replaces the section's variant.
+          const layout = design.identity?.layouts?.[section.id as LayoutSection];
+          if (layout || isBlockRecipe(variantId)) {
+            const recipe = layout ? layoutRecipe(section, layout, { hasAsset }) : recipeFor(section, { hasAsset });
+            return recipe && <BlockSection recipe={recipe} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
+          }
+          const Component = componentFor(section.id, chosen);
+          return <Component config={shared} theme={theme} content={section.content} tone={tone} previousTone={previousTone} divider={divider} index={index} week={week} />;
+        })
+      }
+    </main>
+    <Footer config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} />
+    {config.integrations.whatsappFloatingButton && business.contact.whatsapp && <WhatsAppFloat number={business.contact.whatsapp} />}
+    <div hidden data-schedule data-week={JSON.stringify(week)} data-tz={timeZoneForState(business.address.state)}></div>
+    <script>
+      import "../v12/motion/motion";
+      import "../v12/hours-client";
+      import "./nav-client";
+    </script>
+  </body>
+</html>

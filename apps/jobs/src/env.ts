@@ -1,6 +1,6 @@
 import { aiProviderFromEnv } from "@brotasites/ai";
 import { type KvOptions, purgeSite, type R2Options } from "@brotasites/generator";
-import { reviewerAgentFromEnv } from "@brotasites/reviewer";
+import { complianceFromEnv, parseReviewPolicy, reviewerAgentFromEnv } from "@brotasites/reviewer";
 import { envSecrets } from "@brotasites/schema/job-error";
 import { createClient } from "@supabase/supabase-js";
 import type { PipelineDeps } from "./pipeline.js";
@@ -70,6 +70,11 @@ export function depsFromEnv(
 ): PipelineDeps & {
   close(): Promise<void>;
 } {
+  // E56 PR 3: an unknown policy stops the jobs here, before any site.
+  const reviewPolicy = parseReviewPolicy(env.REVIEW_POLICY);
+  if (env.REVIEW_SKIP_HUMAN !== undefined) {
+    console.warn("REVIEW_SKIP_HUMAN is no longer read; REVIEW_POLICY decides (E56).");
+  }
   const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
   const key = env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY.");
@@ -86,17 +91,19 @@ export function depsFromEnv(
       registry: store.registry,
       usage: store.usage,
       cache: store.cache,
+      assets: store.pieceBank,
       onBudgetAlert: (alert) =>
         console.warn(
           `AI budget alert: US$ ${alert.spentUsd.toFixed(2)} of US$ ${alert.budgetUsd} on ${alert.day}`,
         ),
     }),
     agent: reviewerAgentFromEnv(env),
+    compliance: complianceFromEnv(env),
     previews,
     publisher: r2 ? new R2Publisher(r2) : undefined,
     purger: r2 ? (site) => purgeSite(r2, site) : undefined,
     screenshot,
-    skipHumanReview: env.REVIEW_SKIP_HUMAN === "true",
+    reviewPolicy,
     missingEnv: missingBuildEnv(env),
     log: (message) => console.log(message),
     secrets: envSecrets(env),

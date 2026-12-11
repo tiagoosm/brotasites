@@ -8,18 +8,26 @@ import {
   type EngineInput,
 } from "@brotasites/engine";
 import { buildStaticSite } from "@brotasites/generator";
-import { type BrowserResult, type ReviewerAgent, reviewSite } from "@brotasites/reviewer";
-import { maskJobError } from "@brotasites/schema/job-error";
 import {
+  type BrowserResult,
+  type ComplianceChecker,
+  type ReviewerAgent,
+  type ReviewPolicy,
+  reviewSite,
+  SimulatedCritic,
+  waitsForPerson,
+} from "@brotasites/reviewer";
+import { maskJobError, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import {
+  type AnySiteConfig,
   familyOf,
-  formToSiteConfig,
+  formToSiteConfig13,
   isEmptyFeedback,
   redoFeedbackSchema,
-  reviewLevel,
-  type SiteConfig,
+  safeParseAnySiteConfig,
   sectionsOf,
-  siteConfigSchema,
-} from "@brotasites/schema/v1.2";
+} from "@brotasites/schema/v1.3";
+import { runCascade } from "./cascade.js";
 import type { PreviewHost, Publisher } from "./previews.js";
 import type { Purger } from "./purge.js";
 import type { Screenshotter } from "./screenshots.js";
@@ -30,8 +38,9 @@ import { prepareWorkspace, type Workspace } from "./workspace.js";
 //   directions: photos cleaned, the AI art director (or the engine) draws the 3 directions,
 //               each is built and photographed for its card -> awaiting_direction_choice;
 //   build:      the chosen direction locks, the AI rewrites the text, the reviewer checks and
-//               fixes, the finished site goes to a private preview -> in_review (a person
-//               looks first) or needs_attention;
+//               fixes (E56 PR 3: the gates and the cascade), the finished site goes to a
+//               private preview -> awaiting_approval, or in_review when REVIEW_POLICY makes a
+//               person look first, or needs_attention after the cascade's incident;
 //   publish:    after a confirmed payment, the site goes live on R2 -> live.
 // A failed job is retried once; then the site goes to needs_attention and the admin queue.
 
@@ -49,11 +58,12 @@ export interface PipelineDeps {
   /** Removes a deleted site's files from R2 and KV (E15); without R2 the cleanups wait. */
   purger?: Purger;
   /**
-   * Development only: skip the human review and go straight to the client. Never for a
-   * category with reinforced or mandatory review (E38), nor "outro": those always wait for a
-   * person.
+   * E56 PR 3: who waits for a person before the client sees the site (REVIEW_POLICY,
+   * "automatic" by default: nobody). The automatic gates run whatever this says.
    */
-  skipHumanReview?: boolean;
+  reviewPolicy?: ReviewPolicy;
+  /** E56 PR 3: the compliance task; without it, the gates decide alone. */
+  compliance?: ComplianceChecker;
   log?: (message: string) => void;
   /**
    * E39: values of the environment's secrets, masked by value in the stored error (shapes such
@@ -64,6 +74,8 @@ export interface PipelineDeps {
   missingEnv?: readonly string[];
 }
 
+const simulatedCritic = new SimulatedCritic();
+
 export const JOB_KINDS: JobKind[] = ["directions", "build", "publish"];
 
 // E46: needs_attention now means a technical problem (a failed job, or a measured defect the
@@ -71,15 +83,20 @@ export const JOB_KINDS: JobKind[] = ["directions", "build", "publish"];
 const ATTENTION_MESSAGE =
   "Tivemos um problema técnico ao montar o seu site. Nossa equipe já foi avisada e responde por aqui.";
 
+/**
+ * E56 PR 3: the cascade's incident (all three steps failed). The client reads that the site is
+ * being finished; the team sees it in "Hoje" and in the alert email.
+ */
+export const INCIDENT_MESSAGE = REVIEW_INCIDENT_MESSAGE;
+
 export class JobError extends Error {}
 
-/**
- * Whether a built site waits for a person before the client sees it. Always, unless
- * REVIEW_SKIP_HUMAN (development) is on; even then, a category with reinforced or mandatory
- * review, or "outro", waits (E38: every wave is open, these rules stay).
- */
-export function needsHumanReview(category: string | undefined, skipHumanReview = false): boolean {
-  return !skipHumanReview || reviewLevel(category ?? "outro") !== "standard";
+/** E56 PR 3: whether a built site waits for a person, from the policy table. */
+export function needsHumanReview(
+  category: string | undefined,
+  policy: ReviewPolicy = "automatic",
+): boolean {
+  return waitsForPerson(policy, category);
 }
 
 function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
@@ -106,6 +123,18 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
     sections: ["hero", ...sectionsOf(site.draft)],
     round: site.round,
   };
+}
+
+/** The answers as a config; a refusal here is our bug, never the client's. */
+function parsedAnswers(input: unknown): AnySiteConfig {
+  const parsed = safeParseAnySiteConfig(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new JobError(
+      `As respostas não formam um site válido: ${issue?.path.join(".")} ${issue?.message ?? ""}`,
+    );
+  }
+  return parsed.data;
 }
 
 async function build(
@@ -152,7 +181,7 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
 
     const saved = [];
     for (const direction of result.directions) {
-      const config = formToSiteConfig(site.draft, {
+      const config = formToSiteConfig13(site.draft, {
         identity: direction.identity,
         availableAssets: workspace.assets,
         round: site.round,
@@ -197,8 +226,8 @@ export function missingEnvMessage(names: readonly string[]): string {
 /**
  * E46: "Liberar para o cliente" in the admin. A site the review held for a measured problem
  * (never security nor an invalid config, checked by the platform) goes to the client as the
- * reviewer left it: the last config, no new copy nor review, a private preview. A category with
- * reinforced or mandatory review still waits for a person.
+ * reviewer left it: the last config, no new copy nor review, a private preview. E56 PR 3: the
+ * policy table decides whether it still waits for a person.
  */
 async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<void> {
   const { store } = deps;
@@ -214,7 +243,7 @@ async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<vo
       deps.previews.base(site.id, token),
     );
     await deps.previews.upload(site.id, token, outDir);
-    const next = needsHumanReview(site.draft.business?.category, true)
+    const next = needsHumanReview(site.draft.business?.category, deps.reviewPolicy)
       ? "in_review"
       : "awaiting_approval";
     await store.updateSite(site.id, { status: next, statusMessage: null, previewToken: token });
@@ -250,8 +279,9 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     for (const warning of workspace.warnings)
       await store.addEvent(site.id, "photo_warning", warning);
     const caller = { siteId: site.id, accountId: site.ownerId };
-    const answers = siteConfigSchema.parse(
-      formToSiteConfig(
+    // E56 PR 5b: new builds are 1.3 (with no page on, the landing page it always was).
+    const answers = parsedAnswers(
+      formToSiteConfig13(
         { ...site.draft, site: { subdomain: site.subdomain ?? site.draft.site?.subdomain } },
         {
           identity: direction.identity,
@@ -287,10 +317,29 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     // Each reviewer call goes to the cost log too (E24), best effort.
     const agent: ReviewerAgent = {
       review: async (input) => {
-        const result = await deps.agent.review(input);
+        // E56 PR 7: the critic pays per page; past the site's cost ceiling or the day's budget
+        // it is the simulated one (opinion never holds a site, so nothing is lost but taste).
+        const critic = (await deps.ai.canSpend(caller)) ? deps.agent : simulatedCritic;
+        const result = await critic.review(input);
+        // E56 PR 7: the first pass and the final critic, each on its own task and model.
+        for (const call of result.calls ?? []) {
+          await deps.ai.logCall({
+            task: call.task,
+            model: call.model,
+            usage: call.usage,
+            costUsd: call.costUsd,
+            ...caller,
+          });
+        }
+        return result;
+      },
+    };
+    const compliance: ComplianceChecker | undefined = deps.compliance && {
+      check: async (input) => {
+        const result = await (deps.compliance as ComplianceChecker).check(input);
         if (result.call) {
           await deps.ai.logCall({
-            task: "review",
+            task: "compliance",
             model: result.call.model,
             usage: result.call.usage,
             costUsd: result.costUsd,
@@ -300,24 +349,36 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         return result;
       },
     };
-    const humanReview = needsHumanReview(site.draft.business?.category, deps.skipHumanReview);
-    const report = await reviewSite({
-      config: copy.config,
+    const humanReview = needsHumanReview(site.draft.business?.category, deps.reviewPolicy);
+    const cascade = await runCascade({
+      copyConfig: copy.config,
       form,
-      agent,
-      humanReview,
+      seed: `${site.id}|${direction.round}`,
       log: deps.log,
-      browser: deps.browserChecks,
-      build: async (config) => ({
-        distDir: await build(deps, workspace, config, `review-${reviewBuilds++}`),
-      }),
-      rewriteCopy: async (config, findings) =>
-        (
-          await deps.ai.writeCopy(config, caller, {
-            notes: findings.map((finding) => finding.message),
-          })
-        ).config,
+      review: (config, { rewrite }) =>
+        reviewSite({
+          config,
+          form,
+          agent,
+          compliance,
+          log: deps.log,
+          browser: deps.browserChecks,
+          build: async (built) => ({
+            distDir: await build(deps, workspace, built, `review-${reviewBuilds++}`),
+          }),
+          ...(rewrite
+            ? {
+                rewriteCopy: async (current: AnySiteConfig, findings: { message: string }[]) =>
+                  (
+                    await deps.ai.writeCopy(current, caller, {
+                      notes: findings.map((finding) => finding.message),
+                    })
+                  ).config,
+              }
+            : {}),
+        }),
     });
+    const report = cascade.report;
     await store.saveReport(site.id, report.status, {
       reason: report.reason,
       rounds: report.rounds,
@@ -335,25 +396,30 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
             ]
           : []),
       ],
-      costUsd: report.costUsd + copy.costUsd,
+      costUsd: cascade.costUsd + copy.costUsd,
       copySource: copy.source,
       // E41: whether the editor's second pass was used (applied, discarded, failed, off).
       copyEditor: copy.editor,
       // E46: whether the team may send a held site to the client as it is.
       releasable: report.releasable,
+      // E56 PR 3: the cascade's steps, the agent's score and the sampling mark.
+      cascade: { stage: cascade.stage, stages: cascade.stages },
+      ...(report.agentScore !== undefined ? { agentScore: report.agentScore } : {}),
+      // E56 PR 7: the critic's criteria and whether the final critic was asked.
+      ...(report.criteria ? { criteria: report.criteria } : {}),
+      escalated: report.escalated ?? false,
+      // Sampling is for sites no person sees before the client.
+      sampled: cascade.sampled && !humanReview,
+      complianceRan: report.complianceRan,
     });
 
-    if (report.status === "needsAttention") {
+    if (cascade.incident) {
       await store.updateSite(site.id, {
         status: "needs_attention",
-        statusMessage: ATTENTION_MESSAGE,
+        statusMessage: INCIDENT_MESSAGE,
         config: report.config,
       });
-      await store.addEvent(
-        site.id,
-        "review_needs_attention",
-        "Tivemos um problema técnico na montagem. Nossa equipe já foi avisada.",
-      );
+      await store.addEvent(site.id, "review_needs_attention", INCIDENT_MESSAGE);
       return;
     }
 
@@ -408,7 +474,7 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
     // E51: the main address in the pages (canonical, Open Graph, structured data) is the
     // client's own domain when it is active and chosen as main; otherwise the BrotaSites one.
     const primary = await store.primaryDomain(site.id);
-    const config: SiteConfig = {
+    const config: AnySiteConfig = {
       ...site.config,
       site: { ...site.config.site, subdomain: site.subdomain, customDomain: primary },
     };

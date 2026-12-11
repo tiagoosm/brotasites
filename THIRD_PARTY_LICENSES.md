@@ -58,7 +58,7 @@ SOFTWARE.
 
 Client sites use these font families, hosted with each site as woff2 files (Latin subset). All are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), which allows using, embedding and redistributing them, including commercially, as long as the fonts are not sold by themselves and the license goes with them. Each family's license text is in `packages/catalog/fonts/<id>/OFL.txt` and must be copied into every site and every static export next to the font files (the generator does this from E5 on).
 
-Licenses checked on 2026-10-27 in the Google Fonts repository (`github.com/google/fonts`, `ofl/<family>/METADATA.pb`: `license: "OFL"`). Files taken from the Fontsource npm packages 5.3.0 (`@fontsource-variable/<id>` or `@fontsource/<id>`), which repackage the Google Fonts binaries and ship the same OFL text.
+Licenses checked on 2026-10-27 (the ten families added on 2026-12-10, E56 PR 6a: in each package's OFL text, none with a Reserved Font Name on its own name; Lora was left out for that reason) in the Google Fonts repository (`github.com/google/fonts`, `ofl/<family>/METADATA.pb`: `license: "OFL"`). Files taken from the Fontsource npm packages 5.3.0 (`@fontsource-variable/<id>` or `@fontsource/<id>`), which repackage the Google Fonts binaries and ship the same OFL text.
 
 | Family | Source repository | Copyright |
 | --- | --- | --- |
@@ -75,6 +75,16 @@ Licenses checked on 2026-10-27 in the Google Fonts repository (`github.com/googl
 | Baloo 2 | https://github.com/yanone/Baloo2-Variable | 2019 The Baloo 2 Project Authors |
 | Caveat | https://github.com/googlefonts/caveat | 2014 The Caveat Project Authors |
 | Kalam | https://github.com/itfoundry/kalam | 2014 Indian Type Foundry |
+| Newsreader | https://github.com/productiontype/Newsreader | 2020 The Newsreader Project Authors |
+| EB Garamond | https://github.com/octaviopardo/EBGaramond12 | 2017 The EB Garamond Project Authors |
+| Bitter | https://github.com/solmatas/BitterPro | 2011 The Bitter Project Authors |
+| Archivo | https://github.com/Omnibus-Type/Archivo | 2020 The Archivo Project Authors |
+| Plus Jakarta Sans | https://github.com/tokotype/PlusJakartaSans | 2020 The Plus Jakarta Sans Project Authors |
+| Outfit | https://github.com/Outfitio/Outfit-Fonts | 2021 The Outfit Project Authors |
+| Sora | https://github.com/sora-xor/sora-font | 2019 The Sora Project Authors |
+| Syne | https://gitlab.com/bonjour-monde/fonderie/syne-typeface | 2019 The Syne Project Authors |
+| Unbounded | https://github.com/googlefonts/unbounded | 2022 The Unbounded Project Authors |
+| Nunito | https://github.com/googlefonts/nunito | 2014 The Nunito Project Authors |
 
 Rules for this project:
 

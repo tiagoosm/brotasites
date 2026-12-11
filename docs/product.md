@@ -29,6 +29,14 @@ Creating, editing and seeing the directions and the finished site: free. Charged
 
 **The site belongs to the client after the guarantee days (E50, owner's decision of 2026-11-30).** Ownership and the copy to download start `guaranteeDays` (7) after the payment is confirmed (`payments.paid_at`), when withdrawing with a full refund is no longer possible; before that the site is online but the purchase can still be undone. The rule lives in `apps/platform/src/lib/ownership.ts`: the export route answers 409 with the day it opens ("A cópia fica disponível a partir de 12/12/2026, depois dos 7 dias de garantia."), the Essencial plan never has a copy (409 that says so, never that a payment is missing), and a withdrawal (desistência) never gives a copy. The site's page shows the copy's button off with that day during the guarantee ("O site passa a ser seu em …"), then on ("O site é seu."). A deletion asked for after the 7 days keeps the copy available until the site is deleted. The Terms say the same, marked as pending legal review. In Completo and Premium the domain is either the managed `.com` BrotaSites registers in its own name (E51, E54; off until the owner turns it on) or one the client already has, which the client registers, pays and renews at their registrar; without one, the site stays at `seunegocio.<BASE_DOMAIN>`.
 
+## Pages (E56)
+
+Every plan builds the same site: a home page plus the pages the client's content earns (schema 1.3, `docs/schema-1.3.md`). The client turns pages on in step 3 of the form; the content decides, the same for every plan: at or above a page's threshold it is its own page with a navbar item, from its minimum up it is a part of the home page, below it it does not show. Nothing shows up empty. The site's page in Meus sites lists what would earn a page ("Adicione mais 3 fotos para ganhar a página Galeria"). Changes after approval (in the plan's change period) include turning pages on or off and editing their items.
+
+## Quality of the look (E56)
+
+Every site gets the visual critic's scores (hierarchy, rhythm, legibility, fit with the brief, use of images) with its review. They are for the team (`/admin/qualidade/ia` and the site's admin page); the client never sees a score, only the site. A low score does not hold a site: only measured problems do (E46), and they go through the review cascade before becoming an incident. The AI cost of a site has a target of US$ 0.70 to 0.90 and a ceiling of US$ 2, past which the engine works alone; neither changes the price.
+
 ## Limits (E24)
 
 All values live in `apps/platform/src/config/limits.ts`; the database enforces them.
@@ -49,11 +57,11 @@ Included and optional in the Completo and Premium plans (E50); the Essencial pla
 | `generating_directions` | "Criando as 3 direções" | System |
 | `awaiting_direction_choice` | 3 cards to choose from | Client |
 | `building` | "Montando seu site" | System |
-| `in_review` | "Dando uma última olhada" | Reviewer + admin |
+| `in_review` | "Dando uma última olhada" (only when `REVIEW_POLICY` makes a person look first, E56) | Reviewer + admin |
 | `awaiting_approval` | Finished site: request changes, or approve and pay | Client |
 | `publishing` | "Colocando no ar" | System |
 | `live` | Link to the site | |
-| `needs_attention` | A clear message about what is missing | Client or admin |
+| `needs_attention` | A clear message about what is missing; after the review cascade's incident (E56), "Finalizando o seu site" with no action for the client | Client or admin |
 | `suspended` | Notice and reason; cannot undo it | Admin (disciplinary: reports, terms) |
 | `grace` (E54) | "Hospedagem vencida": renewal button, the end of the grace and the copy to download (plans with a copy) | Client (renewal) or system |
 | `offline` (E42) | "Fora do ar (por você) · Recolocar no ar", or the team's reason when it chose to show it; with a scheduled deletion, "Exclusão em N dias · Cancelar exclusão" | Client (their own take-offline and deletion), admin, or the system (E54: after the grace without renewal) |

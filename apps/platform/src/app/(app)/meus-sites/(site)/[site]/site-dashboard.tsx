@@ -1,6 +1,6 @@
 "use client";
 
-import { fewFacts, photoTipShort } from "@brotasites/schema/v1.2";
+import { fewFacts, pageTips, photoTipShort } from "@brotasites/schema/v1.3";
 import { ArrowRight, ExternalLink, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
 import { adjustmentsPeriod, planOf, pricing } from "@/config/pricing";
 import { chosenPlan } from "@/lib/chosen-plan";
+import { isFinishing } from "@/lib/dashboard";
 import { extraRoundRule, nextRoundAt, redoUsage } from "@/lib/limits-copy";
 import { brazilDate, ownership } from "@/lib/ownership";
 import { canDiscard, infoFor } from "@/lib/site-status";
@@ -174,6 +175,8 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   const name = site.draft.business?.name || "Site sem nome";
   const preview = previewUrl(site);
   const locked = Boolean(site.approved_direction);
+  // E56 PR 3: the review cascade could not finish the site alone; the team does it.
+  const finishing = isFinishing(site.status, site.status_message);
   const liveUrl = site.subdomain ? `https://${site.subdomain}.${SITES_DOMAIN}` : null;
   // E41: what would make the finished site better, from the client's own answers.
   const finishedTips = [
@@ -189,6 +192,8 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       ? [{ text: photoTipShort, action: finishedPhotoAction }]
       : []),
   ];
+  // E56 PR 5b: what would earn the site a page, from the hybrid rule on the client's answers.
+  const tipsForPages = pageTips(site.draft);
   const download = () =>
     act("export", async () => {
       const response = await fetch(`/api/sites/${site.id}/export`);
@@ -214,7 +219,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             {info.busy && (
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-leaf" />
             )}
-            {info.label}
+            {finishing ? "Finalizando o seu site" : info.label}
           </p>
           <p className="text-[1.0625rem] text-ink-soft">{site.status_message || info.text}</p>
         </div>
@@ -445,7 +450,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
         <Ownership withdrawal={withdrawal} disabled={acting !== null} onDownload={download} />
       )}
 
-      {locked && site.status === "needs_attention" && (
+      {locked && site.status === "needs_attention" && !finishing && (
         // E39: the build failed on our side. The answers and the chosen look are kept; the
         // client asks for the same build again (request_rebuild, limited per day), no new site.
         <section
@@ -476,54 +481,66 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
         </section>
       )}
 
-      {locked && ["awaiting_approval", "needs_attention", "live"].includes(site.status) && (
-        <section aria-labelledby="ajustes" className="grid gap-4">
-          <h2 id="ajustes" className="font-display text-[1.75rem] leading-tight">
-            Pedir ajustes
-          </h2>
-          <p className="text-[0.9375rem] text-ink-soft">
-            {site.status === "needs_attention"
-              ? "Se quiser mudar alguma resposta, mude antes de tentar de novo. O visual escolhido continua."
-              : "Mude as respostas e peça uma nova versão. O visual aprovado continua."}
-            {site.status === "live" &&
-              ` Ajustes incluídos por ${adjustmentsPeriod(withdrawal?.plan ?? pricing.defaultPlan)} depois de publicar, no seu plano.`}
-          </p>
-          <div className="flex flex-wrap gap-x-6 gap-y-6 text-[0.9375rem]">
-            {[
-              ["conteudo", "Textos, serviços e fotos"],
-              ["contato", "Contato e horários"],
-              ["secoes", "Seções"],
-              ["negocio", "Sobre o negócio"],
-            ].map(([slug, label]) => (
-              <Link
-                key={slug}
-                href={`/criar/${site.id}/${slug}`}
-                className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+      {locked &&
+        !finishing &&
+        ["awaiting_approval", "needs_attention", "live"].includes(site.status) && (
+          <section aria-labelledby="ajustes" className="grid gap-4">
+            <h2 id="ajustes" className="font-display text-[1.75rem] leading-tight">
+              Pedir ajustes
+            </h2>
+            <p className="text-[0.9375rem] text-ink-soft">
+              {site.status === "needs_attention"
+                ? "Se quiser mudar alguma resposta, mude antes de tentar de novo. O visual escolhido continua."
+                : "Mude as respostas, ligue ou desligue páginas e peça uma nova versão. O visual aprovado continua."}
+              {site.status === "live" &&
+                ` Ajustes incluídos por ${adjustmentsPeriod(withdrawal?.plan ?? pricing.defaultPlan)} depois de publicar, no seu plano.`}
+            </p>
+            {tipsForPages.length > 0 && (
+              <Tip>
+                <p className="font-semibold">Para ganhar páginas</p>
+                <ul className="mt-1 grid list-disc gap-1 pl-5">
+                  {tipsForPages.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </Tip>
+            )}
+            <div className="flex flex-wrap gap-x-6 gap-y-6 text-[0.9375rem]">
+              {[
+                ["conteudo", "Textos, itens das páginas e fotos"],
+                ["contato", "Contato e horários"],
+                ["secoes", "Páginas"],
+                ["negocio", "Sobre o negócio"],
+              ].map(([slug, label]) => (
+                <Link
+                  key={slug}
+                  href={`/criar/${site.id}/${slug}`}
+                  className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
+            {/* In needs_attention, "Tentar de novo" above is the one button for this (Hick). */}
+            {site.status !== "needs_attention" && (
+              <Button
+                aria-busy={acting === "rebuild" || undefined}
+                variant="outline"
+                size="lg"
+                // Wraps on phones: on one line it was wider than a 360px screen.
+                className="h-auto min-h-12 justify-self-start py-3 text-center whitespace-normal"
+                disabled={acting !== null}
+                onClick={() =>
+                  act("rebuild", async () => {
+                    if (supabase) await requestRebuild(supabase, site.id);
+                  })
+                }
               >
-                {label}
-              </Link>
-            ))}
-          </div>
-          {/* In needs_attention, "Tentar de novo" above is the one button for this (Hick). */}
-          {site.status !== "needs_attention" && (
-            <Button
-              aria-busy={acting === "rebuild" || undefined}
-              variant="outline"
-              size="lg"
-              // Wraps on phones: on one line it was wider than a 360px screen.
-              className="h-auto min-h-12 justify-self-start py-3 text-center whitespace-normal"
-              disabled={acting !== null}
-              onClick={() =>
-                act("rebuild", async () => {
-                  if (supabase) await requestRebuild(supabase, site.id);
-                })
-              }
-            >
-              {acting === "rebuild" ? "Pedindo…" : "Montar o site de novo com as mudanças"}
-            </Button>
-          )}
-        </section>
-      )}
+                {acting === "rebuild" ? "Pedindo…" : "Montar o site de novo com as mudanças"}
+              </Button>
+            )}
+          </section>
+        )}
 
       {site.status === "needs_attention" && !locked && (
         <Button asChild size="lg" className="justify-self-start">

@@ -52,7 +52,10 @@ export const adminSections: AdminSection[] = [
     id: "qualidade",
     label: "Qualidade",
     href: "/admin/qualidade",
-    pages: [{ href: "/admin/qualidade", label: "Qualidade" }],
+    pages: [
+      { href: "/admin/qualidade", label: "Qualidade" },
+      { href: "/admin/qualidade/ia", label: "IA e gosto" },
+    ],
   },
   {
     id: "funil",
@@ -76,6 +79,7 @@ export const adminSections: AdminSection[] = [
     pages: [
       { href: "/admin/sistema", label: "Saúde" },
       { href: "/admin/catalogo", label: "Catálogo" },
+      { href: "/admin/categorias", label: "Categorias pedidas" },
     ],
   },
 ];

@@ -1,7 +1,7 @@
 ---
 family: common
-version: 2
-updated: 2026-11-13
+version: 3
+updated: 2026-12-10
 ---
 
 # Common rules for every family
@@ -24,6 +24,18 @@ Applies to every site, before the family's own playbook.
 - Never promise what the data does not say (delivery, parking, card payment, opening on holidays).
 - Prices stay exactly as the client wrote them. Never invent, round or estimate a price.
 - No testimonials, reviews or quotes from customers. Those come only from the client, already authorized.
+
+## Pages
+
+A site can have pages besides the home page (menu, products, team, courses, portfolio, before and after, areas served, brands, prices, packages, promotions). For each one the answer has a title and an intro.
+
+- The title names the page in the business's words ("O que sai do forno", "Quem cuida de você"), at most 60 characters, sentence case. A plain name ("Cardápio") is fine when nothing better fits.
+- The intro is one or two short sentences that tell the visitor what they will find and how to act (ask on WhatsApp, book, visit). Leave it empty rather than generic.
+- The items are the client's facts. Never add an item, a price, a schedule, a brand, a person, a number or a year. Never describe an item the client did not describe.
+- Menus, products, prices, packages and promotions: point at what the client listed, never at abundance ("variedade", "tudo o que você precisa") the list does not show.
+- Team: the intro speaks of the people as the client presents them; never add a credential, a specialty or years of experience.
+- Before and after, portfolio: real jobs only; never promise the visitor the same result.
+- Areas served: the intro names the area the business covers, as the client listed it.
 
 ## When the client wrote little
 

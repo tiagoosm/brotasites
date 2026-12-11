@@ -1,8 +1,11 @@
 import {
   compatibleFontPairs,
   createRandom,
+  drawTuning,
   generatePalette,
   grammar,
+  type Harmony,
+  harmonyWeights,
   imageTreatments,
   type PaletteMode,
   type Personality,
@@ -11,9 +14,14 @@ import {
   type Variant,
   variantsFor,
 } from "@brotasites/catalog";
-import { familyInfo, type Identity, type SectionId } from "@brotasites/schema/v1.2";
+import { familyInfo, type Identity, type SectionId, type Tuning } from "@brotasites/schema/v1.2";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
+import {
+  type EngineInput,
+  effectiveBrandColors,
+  preferredPaletteMode,
+  seedFor,
+} from "./input.js";
 import { directionPersonalities } from "./personality.js";
 import {
   avoidFor,
@@ -60,6 +68,8 @@ export interface Direction {
   seed: string;
   identity: Identity;
   features: DesignFeatures;
+  /** E56 PR 6a: the color harmony the palette came from (not stored in the identity). */
+  harmony?: Harmony;
 }
 
 export class EngineError extends Error {}
@@ -68,6 +78,35 @@ export type Weighted = readonly (readonly [string, number])[];
 
 function weighted(random: Random, list: Weighted): string {
   return random.weighted(list, ([, weight]) => weight)[0];
+}
+
+/** Sections whose place never moves: the hero first, the closing call and contact last. */
+const FIXED_SECTIONS: readonly SectionId[] = ["hero", "cta-final", "contato"];
+
+/**
+ * E56 PR 6a: a direction's harmony and tuning, drawn from their own sub-seed so the catalog
+ * picks of a seed stay what they were. Half the time the home's middle sections are shuffled.
+ */
+export function drawStyle(
+  seed: string,
+  input: EngineInput,
+  personality: Personality,
+): { harmony: Harmony; tuning: Tuning } {
+  const random = createRandom(`${seed}|style`);
+  const harmony = weighted(random, harmonyWeights[personality]) as Harmony;
+  const tuning = drawTuning(random, personality);
+  const middle = (input.sections ?? familyInfo[input.family].defaultSections).filter(
+    (section) => !FIXED_SECTIONS.includes(section),
+  );
+  if (middle.length > 1 && random.next() < 0.5) {
+    const order = [...middle];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random.next() * (i + 1));
+      [order[i], order[j]] = [order[j] as SectionId, order[i] as SectionId];
+    }
+    tuning.sectionOrder = order;
+  }
+  return { harmony, tuning };
 }
 
 /** The variants a section may use: the direction's personality, else any personality. */
@@ -145,6 +184,9 @@ export interface DrawOptions {
   mode?: PaletteMode;
   keepBrandColor: boolean;
   hueShift: number;
+  /** E56 PR 6a. */
+  harmony?: Harmony;
+  tuning?: Tuning;
 }
 
 function drawIdentity(
@@ -190,6 +232,7 @@ function drawIdentity(
       brandColors: effectiveBrandColors(input),
       keepBrandColor: options.keepBrandColor,
       hueShift: options.hueShift,
+      ...(options.harmony ? { harmony: options.harmony } : {}),
     }),
     shape: weighted(random, rules.shapes),
     ornamentSet: base?.ornamentSet ?? weighted(random, rules.ornamentSets),
@@ -200,6 +243,7 @@ function drawIdentity(
     sectionVariants,
     rhythm: weighted(random, rules.rhythms),
     motionPreset: "default",
+    ...(options.tuning ? { tuning: options.tuning } : {}),
   };
   return { ...identity, fingerprint: fingerprintOf(featuresOf(identity)) };
 }
@@ -278,7 +322,10 @@ export function drawDirections(
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const subSeed = `${seed}|${id}|${attempt}`;
       const random = createRandom(subSeed);
-      const options = optionsFor(id, personality, random, firstMode, forcedMode);
+      const options = {
+        ...optionsFor(id, personality, random, firstMode, forcedMode),
+        ...drawStyle(subSeed, input, personality),
+      };
       if (!forcedMode) {
         const photoMode = preferredPaletteMode(input);
         if (photoMode && personalityPalettes[personality].modes.includes(photoMode)) {
@@ -315,7 +362,14 @@ export function drawDirections(
       const score =
         Math.min(toDirections / MIN_DIRECTION_DISTANCE, toSites / MIN_SITE_DISTANCE, toEarlier) -
         (isRetired(identity, weights) ? 2 : 0);
-      const direction = { id, label: directionLabels[id], seed: subSeed, identity, features };
+      const direction: Direction = {
+        id,
+        label: directionLabels[id],
+        seed: subSeed,
+        identity,
+        features,
+        harmony: options.harmony,
+      };
       if (!best || score > best.score) best = { direction, score, toEarlier };
       if (score >= 1) break;
     }

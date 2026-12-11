@@ -1,4 +1,5 @@
-import { contrastIssues, siteConfigSchema } from "@brotasites/schema/v1.2";
+import { AiDirector, SimulatedModelClient, SpendingGuard } from "@brotasites/ai";
+import { contrastIssues, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import { BUILD_ENV, missingBuildEnv } from "../src/env.js";
 import type { MemoryStore, PipelineDeps } from "../src/index.js";
@@ -30,10 +31,15 @@ describe("pipeline", { timeout: 240_000 }, () => {
     store.enqueue(siteId, "build");
     expect(await runNext(deps, store)).toBe("done");
     site = await store.loadSite(siteId);
-    expect(site.status).toBe("in_review");
+    // E56 PR 3: REVIEW_POLICY "automatic" (the default): no person before the client.
+    expect(site.status).toBe("awaiting_approval");
     expect(site.previewToken).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(store.registry.approved.has(siteId)).toBe(true);
-    const config = siteConfigSchema.parse(site.config);
+    const config = siteConfig13Schema.parse(site.config);
+    // E56 PR 5b: the stored config is 1.3 and keeps the client's menu, prices as typed.
+    const menu = config.pages.find((page) => page.id === "cardapio");
+    expect(menu?.enabled).toBe(true);
+    expect(menu?.id === "cardapio" && menu.content.items[0]?.price).toBe("R$ 2,50");
     expect(config.design.identity?.personality).toBe(directions[1]?.identity.personality);
     expect(config.design.directionStatus).toBe("approved");
     expect(config.ai.modelId).toBe("simulated");
@@ -68,7 +74,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
     if (record) record.approvedDirection = chosen?.id ?? null;
     store.enqueue(siteId, "build");
     expect(await runNext(deps, store)).toBe("done");
-    const config = siteConfigSchema.parse((await store.loadSite(siteId)).config);
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
     const identity = config.design.identity;
     expect(identity?.palette).toEqual(chosen?.identity.palette);
     expect(config.design.overrides.colors).toBeDefined();
@@ -118,6 +124,14 @@ describe("pipeline", { timeout: 240_000 }, () => {
     }),
   });
 
+  /** A measured problem no composition fixes (whole page, no fix). */
+  const stuck = {
+    check: "page-weight",
+    severity: "high" as const,
+    where: "page" as const,
+    message: "A página passou do limite de peso.",
+  };
+
   async function buildChosen(deps: PipelineDeps, store: MemoryStore, siteId: string) {
     store.enqueue(siteId, "directions");
     expect(await runNext(deps, store)).toBe("done");
@@ -129,33 +143,128 @@ describe("pipeline", { timeout: 240_000 }, () => {
     return runNext(deps, store);
   }
 
-  it("an agent that repeats a high note in every round still reaches the person (E46)", async () => {
+  it("logs each critic call under its own task and keeps the criteria (E56 PR 7)", async () => {
+    const { store, siteId, deps } = setup();
+    deps.ai = new AiDirector({
+      model: new SimulatedModelClient(),
+      registry: store.registry,
+      cache: store.cache,
+      guard: new SpendingGuard(store.usage),
+    });
+    const usage = { inputTokens: 10, outputTokens: 5, cacheWriteTokens: 0, cacheReadTokens: 0 };
+    const criteria = { hierarchy: 80, rhythm: 80, legibility: 80, briefFit: 80, imageUse: 80 };
+    deps.agent = {
+      review: async () => ({
+        findings: [],
+        costUsd: 0.03,
+        source: "model",
+        score: 80,
+        criteria,
+        escalated: true,
+        calls: [
+          { task: "critic_first", model: "claude-haiku-5-5", usage, costUsd: 0.001 },
+          { task: "critic_first", model: "claude-haiku-5-5", usage, costUsd: 0.001 },
+          { task: "critic_final", model: "claude-opus-5-5", usage, costUsd: 0.028 },
+        ],
+      }),
+    };
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    const critic = store.usage.calls.filter((call) => call.task.startsWith("critic"));
+    expect(critic.map((call) => [call.task, call.model])).toEqual([
+      ["critic_first", "claude-haiku-5-5"],
+      ["critic_first", "claude-haiku-5-5"],
+      ["critic_final", "claude-opus-5-5"],
+    ]);
+    expect(store.reports[0]?.report).toMatchObject({ criteria, escalated: true });
+  });
+
+  it("uses the simulated critic once the site reached its AI cost ceiling (E56 PR 7)", async () => {
+    const { store, siteId, deps } = setup();
+    deps.ai = new AiDirector({
+      model: new SimulatedModelClient(),
+      registry: store.registry,
+      cache: store.cache,
+      guard: new SpendingGuard(store.usage),
+    });
+    const usage = { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 };
+    await deps.ai.logCall({
+      task: "directions",
+      model: "claude-opus-5-5",
+      usage,
+      costUsd: 5,
+      siteId,
+      accountId: "owner",
+    });
+    let modelAsked = 0;
+    deps.agent = {
+      review: async () => {
+        modelAsked++;
+        return { findings: [], costUsd: 0.03, source: "model", score: 90 };
+      },
+    };
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    expect(modelAsked).toBe(0);
+    expect(store.usage.calls.filter((call) => call.task.startsWith("critic"))).toEqual([]);
+    expect(store.reports[0]?.report).toMatchObject({ criteria: expect.any(Object) });
+  });
+
+  it("an agent that repeats a high note never holds the site: it reaches the client, sampled (E56 PR 3)", async () => {
     const { store, siteId, deps, uploads } = setup();
     deps.agent = stubbornAgent();
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     const site = await store.loadSite(siteId);
-    expect(site.status).toBe("in_review");
+    expect(site.status).toBe("awaiting_approval");
     expect(uploads).toHaveLength(1);
     expect(store.reports[0]?.status).toBe("changesNeeded");
+    expect(store.reports[0]?.report).toMatchObject({ sampled: true });
     expect(store.events.at(-1)?.kind).toBe("site_built");
   });
 
-  it("holds the agent's high note when nobody reviews the site (E46)", async () => {
+  it("with REVIEW_POLICY human, every site waits for a person", async () => {
+    const { store, siteId, deps } = setup();
+    deps.reviewPolicy = "human";
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    expect((await store.loadSite(siteId)).status).toBe("in_review");
+  });
+
+  it("a high-risk category goes to the client without a person under 'automatic', and waits under 'hybrid'", async () => {
+    const change = (draft: Parameters<NonNullable<Parameters<typeof setup>[0]>>[0]) => {
+      if (draft.business) {
+        draft.business.name = "Clínica Pele Viva";
+        draft.business.category = "dermatologia";
+        draft.business.description = "Consultório de dermatologia no centro, com hora marcada.";
+      }
+      if (draft.content) draft.content.services = [{ name: "Consulta dermatológica" }];
+      if (draft.contact) draft.contact.registration = { council: "CRM-MG", number: "123456" };
+    };
+    const automatic = setup(change);
+    expect(await buildChosen(automatic.deps, automatic.store, automatic.siteId)).toBe("done");
+    const site = await automatic.store.loadSite(automatic.siteId);
+    expect(site.status).toBe("awaiting_approval");
+    expect(automatic.uploads[0]?.html).toContain("CRM-MG");
+
+    const hybrid = setup(change);
+    hybrid.deps.reviewPolicy = "hybrid";
+    expect(await buildChosen(hybrid.deps, hybrid.store, hybrid.siteId)).toBe("done");
+    expect((await hybrid.store.loadSite(hybrid.siteId)).status).toBe("in_review");
+  });
+
+  it("a measured problem that survives the cascade becomes an incident: 'estamos finalizando' (E56 PR 3)", async () => {
     const { store, siteId, deps, uploads } = setup();
-    deps.agent = stubbornAgent();
-    deps.skipHumanReview = true;
+    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [], metrics: [] });
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     const site = await store.loadSite(siteId);
     expect(site.status).toBe("needs_attention");
-    expect(site.statusMessage).toMatch(/problema técnico/);
+    expect(site.statusMessage).toMatch(/Estamos finalizando o seu site/);
     expect(uploads).toHaveLength(0);
-    expect(store.reports[0]?.status).toBe("needsAttention");
+    expect(store.reports[0]?.report).toMatchObject({
+      cascade: { stage: 4, stages: [{ stage: 1 }, { stage: 2 }, { stage: 3 }] },
+    });
   });
 
   it("the team releases a site the review held: the preview, no new copy nor review (E46)", async () => {
     const { store, siteId, deps, uploads } = setup();
-    deps.agent = stubbornAgent();
-    deps.skipHumanReview = true;
+    deps.browserChecks = async () => ({ findings: [stuck], screenshots: [], metrics: [] });
     expect(await buildChosen(deps, store, siteId)).toBe("done");
     expect((await store.loadSite(siteId)).status).toBe("needs_attention");
     const held = (await store.loadSite(siteId)).config;

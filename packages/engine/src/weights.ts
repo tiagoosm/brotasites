@@ -25,6 +25,41 @@ export interface CatalogWeights {
   compositions: Record<string, CatalogState>;
   /** The recommended compositions themselves, so the engine can draw them. */
   recommended: CompositionChoices[];
+  /**
+   * E56 PR 7: variant id -> weight learned from the clients (choices, redos, approvals), between
+   * LEARNED_MIN and LEARNED_MAX. The admin's state, when there is one, wins.
+   */
+  learned?: Record<string, number>;
+}
+
+/** E56 PR 7: what clients did with the directions that used a variant. */
+export interface VariantSignals {
+  /** Directions shown with it. */
+  suggested: number;
+  /** Directions with it that the client chose. */
+  chosen: number;
+  /** Directions with it shown in a round the client asked to redo. */
+  redone: number;
+  /** Chosen directions whose finished site the client approved. */
+  approved: number;
+}
+
+/** Fewer shows than this say nothing: the weight stays 1. */
+export const LEARNED_MIN_SUGGESTED = 5;
+/** Learned weights never retire (that is the admin's) and never beat a recommendation. */
+export const LEARNED_MIN = 0.5;
+export const LEARNED_MAX = 2;
+
+/**
+ * The learned weight: the share of choices (an approval counts again, a redo half against),
+ * against the one-in-three a direction gets by chance, with a prior of 2 in 6.
+ */
+export function learnedWeight(signals: VariantSignals): number {
+  if (signals.suggested < LEARNED_MIN_SUGGESTED) return 1;
+  const rate =
+    (signals.chosen + signals.approved + 2) / (signals.suggested + signals.redone / 2 + 6);
+  const weight = Math.min(LEARNED_MAX, Math.max(LEARNED_MIN, 3 * rate));
+  return Math.round(weight * 100) / 100;
 }
 
 export const NO_WEIGHTS: CatalogWeights = { variants: {}, compositions: {}, recommended: [] };
@@ -63,10 +98,18 @@ export function choicesOfIdentity(identity: Identity): CompositionChoices {
   };
 }
 
-/** The draw weight of a variant: 0 when retired, the cap when recommended. */
+/**
+ * The draw weight of a variant: 0 when retired, the cap when recommended (the admin's states),
+ * else what the clients taught (E56 PR 7), else 1.
+ */
 export function variantWeight(id: string, weights: CatalogWeights): number {
   const state = weights.variants[id];
-  return state === "retired" ? 0 : state === "recommended" ? RECOMMENDED_WEIGHT : 1;
+  if (state === "retired") return 0;
+  if (state === "recommended") return RECOMMENDED_WEIGHT;
+  const learned = weights.learned?.[id];
+  return learned !== undefined && Number.isFinite(learned)
+    ? Math.min(LEARNED_MAX, Math.max(LEARNED_MIN, learned))
+    : 1;
 }
 
 /**

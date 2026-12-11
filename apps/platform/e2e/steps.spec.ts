@@ -1,3 +1,4 @@
+import type { FormDraft } from "@brotasites/schema/v1.2";
 import { expect, test } from "@playwright/test";
 import {
   allBefore,
@@ -22,23 +23,43 @@ test("brand: up to 2 feelings and 3 colors", async ({ page, context }) => {
   await expect(page.getByRole("checkbox", { name: /^Ousado:/ })).toBeDisabled();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Adicionar cor" }).click();
   await expect(page.getByRole("button", { name: "Adicionar cor" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Próximo: seções" }).click();
+  await page.getByRole("button", { name: "Próximo: páginas" }).click();
   await expect(page).toHaveURL(new RegExp(at("secoes")));
   await expect
     .poll(() => state.draft)
     .toMatchObject({ brand: { feelings: ["acolhedor", "moderno"] } });
 });
 
-test("sections: the family's come on by default", async ({ page, context }) => {
+test("pages: the family's recommended ones come on, the rest wait", async ({ page, context }) => {
   const state = await withSite(context, { draft: padaria, completed: allBefore("secoes") });
   await page.goto(at("secoes"));
-  await expect(page.getByRole("switch", { name: "Serviços ou produtos" })).toBeChecked();
-  await expect(page.getByRole("switch", { name: "Galeria de fotos" })).toBeChecked();
+  await expect(
+    page.getByRole("heading", { name: "Quais páginas o seu site vai ter?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Cardápio" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Galeria" })).toBeChecked();
+  // An older draft with services keeps them on, so "Mais páginas" opens by itself.
+  await expect(page.getByRole("switch", { name: "Serviços" })).toBeChecked();
   await expect(page.getByRole("switch", { name: "Depoimentos" })).not.toBeChecked();
   await page.getByRole("switch", { name: "Depoimentos" }).click();
+  await page.getByRole("switch", { name: "Equipe" }).click();
   await page.getByRole("button", { name: "Próximo: conteúdo" }).click();
   await expect(page).toHaveURL(new RegExp(at("conteudo")));
   await expect.poll(() => state.draft.sections).toContain("depoimentos");
+  await expect.poll(() => state.draft.pages).toEqual(["cardapio", "equipe"]);
+});
+
+test("content: each page that is on asks for its items", async ({ page, context }) => {
+  const state = await withSite(context, {
+    draft: { ...padaria, pages: ["cardapio"] },
+    completed: allBefore("conteudo"),
+  });
+  await page.goto(at("conteudo"));
+  await page.getByLabel("Nome").nth(1).fill("Pão de queijo");
+  await page.getByLabel("Preço (opcional)").nth(1).fill("R$ 2,50");
+  await expect
+    .poll(() => (state.draft as FormDraft).content?.catalog?.cardapio?.[0])
+    .toMatchObject({ name: "Pão de queijo", price: "R$ 2,50" });
 });
 
 test("sections: psychology sites never show testimonials", async ({ page, context }) => {
@@ -47,6 +68,7 @@ test("sections: psychology sites never show testimonials", async ({ page, contex
     completed: allBefore("secoes"),
   });
   await page.goto(at("secoes"));
+  await page.getByText("Mais páginas").click();
   await expect(page.getByRole("switch", { name: "Depoimentos" })).toBeDisabled();
   await expect(page.getByText(/não mostram depoimentos/)).toBeVisible();
 });

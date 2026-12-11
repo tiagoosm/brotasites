@@ -233,6 +233,8 @@ export interface FakeState {
   adminGets: string[];
   /** The AI spend of the panel's fake (E24); empty means "sem dados ainda". */
   spentUsd?: number;
+  /** E56: the average AI cost per site in the costs panel (0.75 when unset). */
+  averagePerSiteUsd?: number;
   /** The site's own domain (E25), as the route handlers return it. */
   domain?: FakeDomain | null;
   /** Domains another site already uses (E25). */
@@ -1246,6 +1248,33 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       }),
     );
   }
+  if (url.pathname === "/api/admin/catalog/pieces") {
+    // E56 PR 6b: one piece in the bank, active.
+    return route.fulfill(
+      json({
+        pieces: [
+          {
+            fingerprint: "0a1b2c3d4e5f6a7b",
+            motif: "espiral",
+            personality: "moderno",
+            model: "simulated",
+            promptVersion: "assets-2026-12-10.1",
+            status: "active",
+            createdAt: "2026-12-10T10:00:00Z",
+            piece: {
+              fingerprint: "0a1b2c3d4e5f6a7b",
+              motif: "espiral",
+              viewBox: "0 0 100 100",
+              parts: [
+                { kind: "fill", d: "M50 15L60 40L85 50L60 60L50 85L40 60L15 50L40 40Z" },
+                { kind: "stroke", d: "M20 50A30 30 0 1 1 80 50", strokeWidth: 3 },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+  }
   if (url.pathname === "/api/admin/catalog") {
     const metrics = {
       suggested: 6,
@@ -1372,12 +1401,25 @@ function costsFor(state: FakeState) {
             { task: "directions", usd: 1, calls: 2 },
             { task: "copy", usd: 0.7, calls: 3 },
           ],
+      byTaskModel: empty
+        ? []
+        : [
+            {
+              task: "directions",
+              model: "claude-opus-5-5",
+              usd: 1,
+              calls: 2,
+              cacheReadTokens: 500_000,
+            },
+            { task: "copy", model: "claude-sonnet-5-5", usd: 0.7, calls: 3, cacheReadTokens: 0 },
+          ],
+      last7Usd: empty ? 0 : 1.4,
       byModel: [],
       topSites: [],
       topAccounts: [],
       perSite: {
         sites: empty ? 0 : 2,
-        average: empty ? null : 0.75,
+        average: empty ? null : (state.averagePerSiteUsd ?? 0.75),
         median: empty ? null : 0.75,
         paidUsd: empty ? 0 : 1,
         unpaidUsd: empty ? 0 : 0.5,

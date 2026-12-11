@@ -8,7 +8,7 @@ const step = (slug: string) => new RegExp(`/criar/${SITE}/${slug}$`);
 
 async function chooseCategory(page: Page, search: string, label: string) {
   await page.getByLabel("Tipo de negócio").fill(search);
-  await page.getByText(label, { exact: true }).click();
+  await page.locator("label", { has: page.getByText(label, { exact: true }) }).click();
   await expect(page.getByRole("radio", { name: label })).toHaveCount(0);
 }
 

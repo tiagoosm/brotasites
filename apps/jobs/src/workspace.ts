@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanImage, ImageRejected } from "@brotasites/generator";
-import type { SiteConfig } from "@brotasites/schema/v1.2";
+import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import type { AssetRecord, PipelineStore } from "./store.js";
 
 // A job's scratch folder: the config, the cleaned photos next to it (assets/<id>.webp, where
@@ -28,7 +28,7 @@ export interface Workspace {
   logoEvidence: { dominantColors: string[]; backgroundRemoved: boolean } | null;
   /** pt-BR notes about refused or weak photos. */
   warnings: string[];
-  writeConfig(config: SiteConfig | object): Promise<string>;
+  writeConfig(config: AnySiteConfig | object): Promise<string>;
   dispose(): Promise<void>;
 }
 

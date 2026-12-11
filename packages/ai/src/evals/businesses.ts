@@ -17,6 +17,8 @@ export interface Facts {
   number?: string;
   serviceArea?: string[];
   foundedYear?: number;
+  /** E56 PR 7: a professional registration (council and number), for regulated health. */
+  registration?: { council: string; number: string };
   tagline?: string;
   description: string;
   services: [name: string, description?: string, price?: string][];
@@ -651,6 +653,155 @@ export const facts: Facts[] = [
   },
 ];
 
+/**
+ * E56 PR 7: one fictional business per family the set above does not cover, for the taste
+ * regression (apps/jobs/src/taste). Every fact is invented.
+ */
+export const niches: Facts[] = [
+  {
+    family: "health",
+    category: "fisioterapia",
+    name: "Movimento Fisioterapia",
+    registration: { council: "CREFITO-4", number: "000000-F" },
+    city: "Pouso Alegre",
+    state: "MG",
+    district: "Centro",
+    street: "Rua Comendador José Garcia",
+    number: "410",
+    description:
+      "Fisioterapia ortopédica e pós-operatória com atendimento individual e horário marcado.",
+    services: [
+      ["Fisioterapia ortopédica", "Sessões individuais de 50 minutos."],
+      ["Reabilitação pós-cirúrgica", "Plano combinado com o seu médico."],
+      ["Pilates clínico", "Turmas de até 3 pessoas."],
+    ],
+    faq: [["Atendem convênio?", "Atendemos particular e emitimos recibo para reembolso."]],
+    feelings: ["acolhedor", "moderno"],
+    whatsapp: "5535933330001",
+    hours: [[["mon", "tue", "wed", "thu", "fri"], "07:00", "19:00"]],
+  },
+  {
+    family: "automotive",
+    category: "oficina-mecanica",
+    name: "Oficina do Tonho",
+    city: "Itajubá",
+    state: "MG",
+    district: "Varginha",
+    street: "Avenida Cesário Alvim",
+    number: "1220",
+    foundedYear: 1998,
+    description: "Mecânica geral, freios, suspensão e revisão para carros nacionais e importados.",
+    services: [
+      ["Revisão completa", "Com checklist entregue ao cliente."],
+      ["Freios e suspensão"],
+      ["Troca de óleo", "Feita na hora.", "R$ 60 a mão de obra"],
+    ],
+    feelings: ["robusto"],
+    whatsapp: "5535933330002",
+    phone: "3536220000",
+    hours: [
+      [["mon", "tue", "wed", "thu", "fri"], "08:00", "18:00"],
+      [["sat"], "08:00", "12:00"],
+    ],
+  },
+  {
+    family: "home-services",
+    category: "eletricista",
+    name: "Luz Certa Elétrica",
+    city: "Varginha",
+    state: "MG",
+    serviceArea: ["Varginha", "Três Corações", "Elói Mendes"],
+    description:
+      "Instalações, quadros de distribuição e manutenção elétrica residencial e comercial.",
+    services: [
+      ["Troca de quadro de distribuição"],
+      ["Instalação de chuveiro e tomadas"],
+      ["Manutenção em comércio", "Fora do horário de funcionamento."],
+    ],
+    feelings: ["moderno"],
+    whatsapp: "5535933330003",
+    hours: "appointment",
+  },
+  {
+    family: "retail",
+    category: "floricultura",
+    name: "Flor de Maio",
+    city: "Lavras",
+    state: "MG",
+    district: "Centro",
+    street: "Praça Doutor Augusto Silva",
+    number: "35",
+    description: "Buquês, arranjos e plantas, com entrega na cidade no mesmo dia.",
+    services: [
+      ["Buquê do dia", "Flores da estação.", "R$ 89"],
+      ["Arranjo para eventos"],
+      ["Plantas de interior"],
+    ],
+    feelings: ["elegante", "acolhedor"],
+    brandColors: ["#b4416f"],
+    whatsapp: "5535933330004",
+    hours: [[["mon", "tue", "wed", "thu", "fri", "sat"], "08:00", "18:00"]],
+  },
+  {
+    family: "education",
+    category: "idiomas",
+    name: "Ponte Idiomas",
+    city: "São Lourenço",
+    state: "MG",
+    district: "Centro",
+    street: "Rua Coronel José Justino",
+    number: "250",
+    description: "Aulas de inglês e espanhol em turmas pequenas e aulas particulares on-line.",
+    services: [
+      ["Inglês em turma", "Até 6 alunos por turma."],
+      ["Espanhol em turma", "Até 6 alunos por turma."],
+      ["Aula particular on-line"],
+    ],
+    faq: [["Tem aula experimental?", "Sim, a primeira aula é gratuita."]],
+    feelings: ["moderno", "acolhedor"],
+    whatsapp: "5535933330005",
+    hours: "appointment",
+  },
+  {
+    family: "professionals",
+    category: "contador",
+    name: "Ribeiro Contabilidade",
+    city: "Três Corações",
+    state: "MG",
+    district: "Centro",
+    street: "Rua Coronel Alfredo Mesquita",
+    number: "88",
+    foundedYear: 2009,
+    description: "Contabilidade para MEI, pequenas empresas e profissionais liberais.",
+    services: [
+      ["Abertura de empresa"],
+      ["Contabilidade mensal para MEI e Simples"],
+      ["Imposto de renda pessoa física"],
+    ],
+    feelings: ["elegante"],
+    whatsapp: "5535933330006",
+    email: "contato@ribeiro.example",
+    hours: [[["mon", "tue", "wed", "thu", "fri"], "08:30", "17:30"]],
+  },
+  {
+    family: "pet-agro-institutions",
+    category: "banho-tosa",
+    name: "Banho & Bigode",
+    city: "Pouso Alegre",
+    state: "MG",
+    serviceArea: ["São Geraldo", "Centro", "Faisqueira"],
+    description: "Banho, tosa e hidratação para cães e gatos, com busca e entrega no bairro.",
+    services: [
+      ["Banho para cães pequenos", "Com secagem e perfume.", "R$ 55"],
+      ["Tosa higiênica"],
+      ["Busca e entrega", "No mesmo bairro."],
+    ],
+    feelings: ["ousado", "acolhedor"],
+    whatsapp: "5535933330007",
+    hours: [[["tue", "wed", "thu", "fri", "sat"], "08:00", "17:00"]],
+  },
+];
+
 const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export function slug(text: string): string {
@@ -698,6 +849,7 @@ export function configOf(item: Facts): SiteConfigInput {
       family: item.family,
       description: item.description,
       foundedYear: item.foundedYear,
+      ...(item.registration ? { registration: item.registration } : {}),
       contact: { whatsapp: item.whatsapp, phone: item.phone, email: item.email },
       address: {
         hasFixedAddress: fixed,

@@ -1,11 +1,12 @@
-import type { AiCache, UsageStore } from "@brotasites/ai";
+import type { AiCache, AssetBank, UsageStore } from "@brotasites/ai";
 import type {
   CatalogWeights,
   DesignFeatures,
   DirectionId,
   UniquenessRegistry,
 } from "@brotasites/engine";
-import type { FormDraft, Identity, SiteConfig } from "@brotasites/schema/v1.2";
+import type { AnySiteConfig, FormDraft, Identity } from "@brotasites/schema/v1.3";
+import type { LearnedRow, LearningRows } from "./catalog-learning.js";
 
 // What the jobs need from the database, behind an interface so the pipeline runs the same on
 // Supabase (supabase-store.ts) and in memory (tests). Statuses follow docs/product.md.
@@ -44,7 +45,7 @@ export interface SiteRecord {
   previewToken: string | null;
   draft: FormDraft;
   /** The config the site was last built with. */
-  config: SiteConfig | null;
+  config: AnySiteConfig | null;
 }
 
 export interface DirectionRecord {
@@ -71,7 +72,7 @@ export interface SitePatch {
   status?: SiteStatus;
   statusMessage?: string | null;
   previewToken?: string;
-  config?: SiteConfig;
+  config?: AnySiteConfig;
   publishedAt?: Date;
 }
 
@@ -129,6 +130,10 @@ export interface PipelineStore {
   hasPaidPublish(siteId: string): Promise<boolean>;
   /** The admin's recommended and retired compositions and variants (E11). */
   catalogWeights(): Promise<CatalogWeights>;
+  /** E56 PR 7: every direction and site, for the daily catalog learning. */
+  learningRows(): Promise<LearningRows>;
+  /** E56 PR 7: replaces the learned weights (catalog_learned_weights). */
+  saveLearnedWeights(rows: LearnedRow[]): Promise<void>;
 
   /** Takes the oldest pending hosting cleanup of a deleted site (at most 5 attempts). */
   claimPurge(): Promise<SitePurge | null>;
@@ -137,4 +142,6 @@ export interface PipelineStore {
   registry: UniquenessRegistry & { markApproved(siteId: string): Promise<void> };
   usage: UsageStore;
   cache: AiCache;
+  /** E56 PR 6b: the bank of generated ornament pieces. */
+  pieceBank: AssetBank;
 }

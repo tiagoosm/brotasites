@@ -2,7 +2,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { variants } from "@brotasites/catalog";
 import { siteConfigSchema } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
-import { configOf, engineInputOf, facts } from "../src/evals/businesses.js";
+import { configOf, engineInputOf, facts, niches } from "../src/evals/businesses.js";
 import { evaluate } from "../src/evals/evaluate.js";
 import { compositionSchema, copySchema, SimulatedModelClient } from "../src/index.js";
 
@@ -17,6 +17,25 @@ describe("evaluation set", () => {
       expect(facts.filter((item) => item.family === family)).toHaveLength(10);
     }
     for (const item of facts) {
+      const parsed = siteConfigSchema.safeParse(configOf(item));
+      expect(parsed.success, `${item.name}: ${parsed.error?.message}`).toBe(true);
+    }
+  });
+
+  it("adds one valid niche business per family the set does not cover (E56 PR 7)", () => {
+    const covered = new Set(facts.map((item) => item.family));
+    expect(niches.map((item) => item.family).sort()).toEqual(
+      [
+        "automotive",
+        "education",
+        "health",
+        "home-services",
+        "pet-agro-institutions",
+        "professionals",
+        "retail",
+      ].filter((family) => !covered.has(family as never)),
+    );
+    for (const item of niches) {
       const parsed = siteConfigSchema.safeParse(configOf(item));
       expect(parsed.success, `${item.name}: ${parsed.error?.message}`).toBe(true);
     }
@@ -50,5 +69,6 @@ describe("evaluation set", () => {
     expect(summary.meanRedoDistance).toBeGreaterThanOrEqual(0.6);
     expect(summary.minRedoDistance).toBeGreaterThanOrEqual(0.3);
     expect(summary.costUsd).toBe(0);
-  });
+    // 133 simulated calls: well under a second alone, over the 5 s default on a loaded CI runner.
+  }, 30_000);
 });

@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./blocks": {
+      "types": "./dist/blocks.d.ts",
+      "default": "./dist/blocks.js"
+    },
     "./hours": {
       "types": "./dist/hours.d.ts",
       "default": "./dist/hours.js"
@@ -20,6 +24,10 @@
     "./v1.2": {
       "types": "./dist/v1.2/index.d.ts",
       "default": "./dist/v1.2/index.js"
+    },
+    "./v1.3": {
+      "types": "./dist/v1.3/index.d.ts",
+      "default": "./dist/v1.3/index.js"
     }
   },
   "files": [

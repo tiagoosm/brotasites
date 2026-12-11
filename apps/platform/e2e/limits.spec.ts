@@ -365,6 +365,39 @@ test.describe("team panel", () => {
     await expect(page.getByText("Direções").first()).toBeVisible();
   });
 
+  test("costs (E56): per task and model, cache saving, projection, no alert under the target", async ({
+    page,
+    context,
+  }) => {
+    await withSite(context, { admin: true, spentUsd: 1.7 });
+    await page.goto("/admin/custos");
+    const table = page.getByRole("table", {
+      name: "Custo por tarefa e modelo, do maior para o menor",
+    });
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await expect(table.getByRole("row").nth(1)).toContainText("Direções");
+    await expect(table.getByRole("row").nth(1)).toContainText("claude-opus-5-5");
+    await expect(table.getByRole("row").nth(2)).toContainText("claude-sonnet-5-5");
+    // 500,000 cached tokens on Opus: (4 - 0.20) x 0.5 = US$ 1.90; US$ 1.40 in 7 days = 6.00/month.
+    await expect(page.getByText("Economia do cache").first()).toBeVisible();
+    await expect(table.getByRole("row").nth(1)).toContainText(/US\$\s1,90/);
+    await expect(page.getByText(/US\$\s6,00/)).toBeVisible();
+    await expect(page.getByText(/limite de alerta/)).toHaveCount(0);
+  });
+
+  test("costs (E56): warns when the average per site passes US$ 1.20", async ({
+    page,
+    context,
+  }) => {
+    await withSite(context, { admin: true, spentUsd: 1.7, averagePerSiteUsd: 1.5 });
+    await page.goto("/admin/custos");
+    await expect(page.getByRole("status").filter({ hasText: "limite de alerta" })).toContainText(
+      /US\$\s1,50, acima do limite de alerta de US\$\s1,20/,
+    );
+    // The target band (US$ 0.70 to 0.90) is a separate line.
+    await expect(page.getByText(/acima da meta \(US\$\s0,70 a US\$\s0,90\)/)).toBeVisible();
+  });
+
   test("accounts: search, filter, detail and an exception with its reason", async ({
     page,
     context,

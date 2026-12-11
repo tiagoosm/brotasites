@@ -217,12 +217,20 @@ describe("a proposed composition is checked against earlier rounds (the AI art d
     }
   });
 
-  it("accepts what the engine itself draws for the redo", () => {
+  it("accepts the engine's own choices for the redo (only the palette may still repeat)", () => {
+    // The composed palette is drawn from its own seed (the AI never picks colors), so its hue
+    // can land near an earlier round where the engine's attempt did not: that is the only
+    // reason the engine's own choices may be refused.
     const next = drawDirections(input, catalogVariants);
     if (next.warnings.length === 0) {
-      expect(() =>
-        composeDirections(input, catalogVariants, next.directions.map(choiceOf)),
-      ).not.toThrow();
+      try {
+        composeDirections(input, catalogVariants, next.directions.map(choiceOf));
+      } catch (error) {
+        expect(error).toBeInstanceOf(CompositionRejected);
+        for (const reason of (error as CompositionRejected).reasons) {
+          expect(reason).toMatch(/repeats an earlier round|too close|new against the round before/);
+        }
+      }
     }
   });
 

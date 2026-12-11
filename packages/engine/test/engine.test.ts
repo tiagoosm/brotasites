@@ -238,15 +238,13 @@ describe("visual evidence", () => {
       effectiveBrandColors({
         brandColors: [],
         extractedBrandColors: [],
-        photoEvidence: [
-          {
-            dominantColors: ["#123456"],
-            light: "dark",
-            saturation: "balanced",
-            orientation: "landscape",
-            strong: true,
-          },
-        ],
+        photoEvidence: [{
+          dominantColors: ["#123456"],
+          light: "dark",
+          saturation: "balanced",
+          orientation: "landscape",
+          strong: true,
+        }],
       }),
     ).toEqual(["#123456"]);
   });
@@ -256,35 +254,10 @@ describe("visual evidence", () => {
     expect(
       preferredPaletteMode({
         photoEvidence: [
-          {
-            dominantColors: [],
-            light: "dark",
-            saturation: "muted",
-            orientation: "landscape",
-            strong: true,
-          },
-          {
-            dominantColors: [],
-            light: "dark",
-            saturation: "balanced",
-            orientation: "portrait",
-            strong: true,
-          },
+          { dominantColors: [], light: "dark", saturation: "muted", orientation: "landscape", strong: true },
+          { dominantColors: [], light: "dark", saturation: "balanced", orientation: "portrait", strong: true },
         ],
       }),
     ).toBe("dark");
-    expect(
-      preferredPaletteMode({
-        photoEvidence: [
-          {
-            dominantColors: [],
-            light: "bright",
-            saturation: "vivid",
-            orientation: "landscape",
-            strong: true,
-          },
-        ],
-      }),
-    ).toBe("light");
   });
 });

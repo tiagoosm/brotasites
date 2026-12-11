@@ -1,4 +1,4 @@
-import { contrastIssues } from "@brotasites/schema/v1.2";
+import { contrastIssues, familyInfo } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import {
   CompositionRejected,
@@ -74,5 +74,79 @@ describe("composeDirections", () => {
     expect(() => composeDirections(input, fixtureVariants, choices, neighbors)).toThrow(
       /another site/,
     );
+  });
+});
+
+describe("layouts and the generated piece (E56 PR 6b)", () => {
+  const piece = {
+    fingerprint: "0a1b2c3d4e5f6a7b",
+    motif: "espiral" as const,
+    viewBox: "0 0 100 100" as const,
+    parts: [{ kind: "fill" as const, d: "M10 10L90 10L50 90Z" }],
+  };
+  const onPage = (input: EngineInput) => input.sections ?? familyInfo[input.family].defaultSections;
+  const accepted = () => {
+    for (const input of inputs) {
+      const choices = drawDirections(input, fixtureVariants).directions.map(choiceOf);
+      try {
+        composeDirections(input, fixtureVariants, choices);
+        return { input, choices };
+      } catch {}
+    }
+    throw new Error("no accepted fixture");
+  };
+
+  it("passes the layouts and the piece into the identity", () => {
+    const { input, choices } = accepted();
+    const sections = onPage(input);
+    const section = sections.includes("servicos") ? "servicos" : "sobre";
+    const layout =
+      section === "servicos"
+        ? { arrangement: "tabela", columns: 1, look: "plain" }
+        : { arrangement: "empilhado", columns: 1, look: "plain" };
+    const next = choices.map((choice, index) =>
+      index === 0 ? { ...choice, layouts: { [section]: layout }, ornamentPiece: piece } : choice,
+    );
+    const result = composeDirections(input, fixtureVariants, next);
+    const first = result.directions[0]?.identity;
+    expect(first?.layouts).toEqual({ [section]: layout });
+    expect(first?.ornamentPiece).toEqual(piece);
+    expect(result.directions[1]?.identity.layouts).toBeUndefined();
+    expect(
+      choiceOf(result.directions[0] as (typeof result.directions)[number]).ornamentPiece,
+    ).toEqual(piece);
+  });
+
+  it("refuses a layout for a section off the page, a wrong arrangement and a bad piece", () => {
+    const { input, choices } = accepted();
+    const off = (["galeria", "depoimentos", "como-funciona"] as const).find(
+      (section) => !onPage(input).includes(section),
+    );
+    const next = choices.map((choice, index) =>
+      index === 0
+        ? {
+            ...choice,
+            layouts: {
+              [onPage(input).includes("servicos") ? "servicos" : "sobre"]: {
+                arrangement: "mosaico",
+                columns: 1,
+                look: "plain",
+              },
+              ...(off ? { [off]: { arrangement: "cartoes", columns: 2, look: "card" } } : {}),
+            },
+            ornamentPiece: { ...piece, parts: [{ kind: "fill", d: "M0 0 url(x)" }] },
+          }
+        : choice,
+    ) as typeof choices;
+    let error: CompositionRejected | undefined;
+    try {
+      composeDirections(input, fixtureVariants, next);
+    } catch (caught) {
+      error = caught as CompositionRejected;
+    }
+    const text = error?.reasons.join("\n") ?? "";
+    expect(text).toMatch(/layout/);
+    expect(text).toMatch(/piece/);
+    if (off) expect(text).toMatch(new RegExp(`layout for ${off}`));
   });
 });

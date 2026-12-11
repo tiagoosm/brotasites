@@ -1,0 +1,24 @@
+---
+// A kind that became its own page leaves a short section on the home page with a link to it
+// (E56 PR 5a), under the same id, so an older "#<id>" button still lands somewhere.
+import type { Divider, SectionTone } from "@brotasites/catalog";
+import SectionShell from "../v12/components/SectionShell.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  text: string;
+  href: string;
+  tone: SectionTone;
+  previousTone: SectionTone;
+  divider: Divider;
+}
+
+const { id, title, text, href, tone, previousTone, divider } = Astro.props;
+---
+
+<SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider}>
+  <p class="teaser" data-anim="reveal">
+    <a href={href} class="btn btn-ghost teaser-link"><span>{text}</span></a>
+  </p>
+</SectionShell>

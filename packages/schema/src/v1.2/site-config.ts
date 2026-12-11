@@ -16,7 +16,15 @@ import {
   zipSchema,
 } from "./primitives.js";
 import { type Section, sectionsSchema } from "./sections.js";
-import { categoryIds, categoryInfo, families, familyInfo, sectionIds } from "./taxonomy.js";
+import { layoutSchema, pieceSchema } from "./svg-path.js";
+import {
+  categoryIds,
+  categoryInfo,
+  families,
+  familyInfo,
+  type SectionId,
+  sectionIds,
+} from "./taxonomy.js";
 
 // The site configuration, schema 1.2 (docs/schema-1.2.md). Single source of truth for the
 // form, API, AI, engine and generator. Rules that tie fields together live in the final
@@ -61,6 +69,8 @@ export const businessSchema = z.strictObject({
   name: z.string().trim().min(2).max(80),
   tagline: z.string().trim().max(120).optional(),
   category: z.enum(categoryIds as [string, ...string[]], "Escolha o tipo de negócio."),
+  /** E56: the client's own name for the trade ("Não achei o meu"); the copy uses it. */
+  categoryLabel: z.string().trim().min(2).max(60).optional(),
   family: z.enum(families),
   description: z.string().trim().max(500),
   foundedYear: z
@@ -153,6 +163,58 @@ export const requiredLocks: readonly IdentityField[] = [
   "markStyle",
 ];
 
+/**
+ * E56 PR 6a: continuous parameters of an identity, inside ranges (docs/art-direction.md,
+ * Tuning). They become bounded numbers in the site's CSS; an identity without them looks as
+ * before (every multiplier 1, no asymmetry, the stored section order).
+ */
+export const tuningSchema = z.strictObject({
+  /** Section spacing multiplier. */
+  density: z.number().min(0.8).max(1.2),
+  /** Display and hero size multiplier. */
+  display: z.number().min(0.9).max(1.15),
+  /** Multiplies the shape's radii (pills stay pills). */
+  radius: z.number().min(0).max(1.5),
+  /** Offsets the section heads on wide screens. */
+  asymmetry: z.number().min(0).max(1),
+  /** Pattern and ornament strength. */
+  ornament: z.number().min(0).max(1),
+  /** Entrance distance and duration (reduced motion still turns them off). */
+  motion: z.number().min(0).max(1),
+  /** The home's sections between the hero and the closing ones, in order. */
+  sectionOrder: z.array(z.enum(sectionIds)).max(sectionIds.length).optional(),
+});
+export type Tuning = z.infer<typeof tuningSchema>;
+
+/** Sections whose place never moves: the hero first, the closing call and contact last. */
+const fixedSections: readonly SectionId[] = ["hero", "cta-final", "contato"];
+
+/**
+ * E56 PR 6a: the sections in the identity's order. Sections the order does not name follow it
+ * in their stored order; unknown names are skipped; an order that names a fixed section is
+ * ignored. Without an order the sections come back as stored.
+ */
+export function orderedSections<T extends { id: SectionId }>(
+  sections: readonly T[],
+  order?: readonly SectionId[],
+): T[] {
+  if (!order || order.some((id) => fixedSections.includes(id))) return [...sections];
+  const rank = (id: SectionId) => {
+    const at = order.indexOf(id);
+    return at === -1 ? order.length : at;
+  };
+  const head = sections.filter((section) => section.id === "hero");
+  const middle = sections
+    .filter((section) => !fixedSections.includes(section.id))
+    .map((section, index) => ({ section, index }))
+    .sort((a, b) => rank(a.section.id) - rank(b.section.id) || a.index - b.index)
+    .map((item) => item.section);
+  const tail = sections.filter(
+    (section) => section.id !== "hero" && fixedSections.includes(section.id),
+  );
+  return [...head, ...middle, ...tail];
+}
+
 export const identitySchema = z.strictObject({
   personality: z.enum(personalities),
   heroVariant: catalogIdSchema,
@@ -168,6 +230,11 @@ export const identitySchema = z.strictObject({
   sectionVariants: z.partialRecord(z.enum(sectionIds), catalogIdSchema),
   rhythm: catalogIdSchema,
   motionPreset: catalogIdSchema,
+  tuning: tuningSchema.optional(),
+  /** E56 PR 6b: a generated ornament piece, drawn in place of the set's first ornament. */
+  ornamentPiece: pieceSchema.optional(),
+  /** E56 PR 6b: block arrangements per section; one replaces that section's variant. */
+  layouts: layoutSchema.optional(),
   fingerprint: z.string().regex(/^[0-9a-f]{16,64}$/),
 });
 
@@ -226,112 +293,118 @@ function enabled(sections: readonly Section[], id: Section["id"]): Section | und
   return sections.find((item) => item.id === id && item.enabled);
 }
 
-export const siteConfigSchema = z
-  .strictObject({
-    schemaVersion: z.literal("1.2"),
-    site: siteSchema,
-    business: businessSchema,
-    brand: brandSchema,
-    design: designSchema,
-    sections: sectionsSchema,
-    navigation: navigationSchema,
-    seo: seoSchema,
-    integrations: integrationsSchema,
-    ai: aiSchema,
-    review: reviewSchema,
-  })
-  .superRefine((config, ctx) => {
-    const { business, design, sections } = config;
-    const { contact, address } = business;
-    const issue = (path: PropertyKey[], message: string) =>
-      ctx.addIssue({ code: "custom", path, message });
+/** The 1.2 fields; schema 1.3 (E56) spreads them and adds its own. */
+export const siteConfigShape = {
+  schemaVersion: z.literal("1.2"),
+  site: siteSchema,
+  business: businessSchema,
+  brand: brandSchema,
+  design: designSchema,
+  sections: sectionsSchema,
+  navigation: navigationSchema,
+  seo: seoSchema,
+  integrations: integrationsSchema,
+  ai: aiSchema,
+  review: reviewSchema,
+};
 
-    // Contact and address.
-    if (!contact.phone && !contact.whatsapp && !contact.email) {
+type RuleInput = Pick<
+  z.infer<z.ZodObject<typeof siteConfigShape>>,
+  "business" | "design" | "sections" | "integrations"
+>;
+
+/** The rules that tie 1.2 fields together; 1.3 runs them too. */
+export function siteConfigRules(config: RuleInput, ctx: z.RefinementCtx): void {
+  const { business, design, sections } = config;
+  const { contact, address } = business;
+  const issue = (path: PropertyKey[], message: string) =>
+    ctx.addIssue({ code: "custom", path, message });
+
+  // Contact and address.
+  if (!contact.phone && !contact.whatsapp && !contact.email) {
+    issue(["business", "contact"], "Informe pelo menos um contato: WhatsApp, telefone ou e-mail.");
+  }
+  if (address.hasFixedAddress && !address.street) {
+    issue(["business", "address", "street"], "Informe a rua do endereço.");
+  }
+  if (!address.hasFixedAddress) {
+    if (business.serviceArea.length === 0) {
+      issue(["business", "serviceArea"], "Informe os bairros ou cidades que você atende.");
+    }
+    if (address.street || address.number || address.zip) {
+      issue(["business", "address"], "Sem endereço fixo, deixe rua, número e CEP em branco.");
+    }
+  }
+
+  // Category and family.
+  const category = categoryInfo(business.category);
+  if (category && category.family !== business.family) {
+    issue(["business", "family"], "A família não corresponde à categoria escolhida.");
+  }
+  if (familyInfo[business.family].requiresRegistration && !business.registration) {
+    issue(["business", "registration"], "Informe o registro profissional (conselho e número).");
+  }
+  if (business.category === "psicologia" && enabled(sections, "depoimentos")) {
+    issue(["sections"], "Depoimentos não podem ser usados em psicologia.");
+  }
+
+  // Buttons need the channel they open.
+  const channels = {
+    whatsapp: Boolean(contact.whatsapp),
+    phone: Boolean(contact.phone),
+    email: Boolean(contact.email),
+    directions: address.hasFixedAddress,
+    section: true,
+  };
+  sections.forEach((item, index) => {
+    const cta = item.id === "hero" || item.id === "cta-final" ? item.content.cta : undefined;
+    if (cta && !channels[cta.action]) {
       issue(
-        ["business", "contact"],
-        "Informe pelo menos um contato: WhatsApp, telefone ou e-mail.",
+        ["sections", index, "content", "cta", "action"],
+        "Este botão precisa do contato correspondente.",
       );
     }
-    if (address.hasFixedAddress && !address.street) {
-      issue(["business", "address", "street"], "Informe a rua do endereço.");
-    }
-    if (!address.hasFixedAddress) {
-      if (business.serviceArea.length === 0) {
-        issue(["business", "serviceArea"], "Informe os bairros ou cidades que você atende.");
-      }
-      if (address.street || address.number || address.zip) {
-        issue(["business", "address"], "Sem endereço fixo, deixe rua, número e CEP em branco.");
-      }
-    }
-
-    // Category and family.
-    const category = categoryInfo(business.category);
-    if (category && category.family !== business.family) {
-      issue(["business", "family"], "A família não corresponde à categoria escolhida.");
-    }
-    if (familyInfo[business.family].requiresRegistration && !business.registration) {
-      issue(["business", "registration"], "Informe o registro profissional (conselho e número).");
-    }
-    if (business.category === "psicologia" && enabled(sections, "depoimentos")) {
-      issue(["sections"], "Depoimentos não podem ser usados em psicologia.");
-    }
-
-    // Buttons need the channel they open.
-    const channels = {
-      whatsapp: Boolean(contact.whatsapp),
-      phone: Boolean(contact.phone),
-      email: Boolean(contact.email),
-      directions: address.hasFixedAddress,
-      section: true,
-    };
-    sections.forEach((item, index) => {
-      const cta = item.id === "hero" || item.id === "cta-final" ? item.content.cta : undefined;
-      if (cta && !channels[cta.action]) {
-        issue(
-          ["sections", index, "content", "cta", "action"],
-          "Este botão precisa do contato correspondente.",
-        );
-      }
-      if (item.id === "contato" && item.content.showMapLink && !address.hasFixedAddress) {
-        issue(
-          ["sections", index, "content", "showMapLink"],
-          '"Como chegar" precisa de endereço fixo.',
-        );
-      }
-    });
-    if (config.integrations.whatsappFloatingButton && !contact.whatsapp) {
-      issue(["integrations", "whatsappFloatingButton"], "O botão flutuante precisa do WhatsApp.");
-    }
-
-    // Identity: AA contrast on the palette and on the client's color overrides.
-    if (design.identity) {
-      for (const [fg, bg] of contrastIssues(design.identity.palette)) {
-        issue(["design", "identity", "palette", fg], `Contraste insuficiente entre ${fg} e ${bg}.`);
-      }
-      const colors = design.overrides.colors;
-      if (colors && Object.keys(colors).length > 0) {
-        for (const [fg, bg] of contrastIssues({ ...design.identity.palette, ...colors })) {
-          issue(["design", "overrides", "colors"], `Contraste insuficiente entre ${fg} e ${bg}.`);
-        }
-      }
-    } else if (design.overrides.colors || design.overrides.fontPair) {
-      issue(["design", "overrides"], "Ajustes só valem depois de escolher uma direção.");
-    }
-
-    // Approval locks the identity.
-    if (design.directionStatus === "approved") {
-      if (!design.identity || !design.approvedDirectionId) {
-        issue(["design", "approvedDirectionId"], "Uma direção aprovada precisa de identidade.");
-      }
-      const missing = requiredLocks.filter((field) => !design.lockedFields.includes(field));
-      if (missing.length > 0) {
-        issue(["design", "lockedFields"], `Faltam travas: ${missing.join(", ")}.`);
-      }
-    } else if (design.approvedDirectionId) {
-      issue(["design", "approvedDirectionId"], "Só uma direção aprovada tem identificador.");
+    if (item.id === "contato" && item.content.showMapLink && !address.hasFixedAddress) {
+      issue(
+        ["sections", index, "content", "showMapLink"],
+        '"Como chegar" precisa de endereço fixo.',
+      );
     }
   });
+  if (config.integrations.whatsappFloatingButton && !contact.whatsapp) {
+    issue(["integrations", "whatsappFloatingButton"], "O botão flutuante precisa do WhatsApp.");
+  }
+
+  // Identity: AA contrast on the palette and on the client's color overrides.
+  if (design.identity) {
+    for (const [fg, bg] of contrastIssues(design.identity.palette)) {
+      issue(["design", "identity", "palette", fg], `Contraste insuficiente entre ${fg} e ${bg}.`);
+    }
+    const colors = design.overrides.colors;
+    if (colors && Object.keys(colors).length > 0) {
+      for (const [fg, bg] of contrastIssues({ ...design.identity.palette, ...colors })) {
+        issue(["design", "overrides", "colors"], `Contraste insuficiente entre ${fg} e ${bg}.`);
+      }
+    }
+  } else if (design.overrides.colors || design.overrides.fontPair) {
+    issue(["design", "overrides"], "Ajustes só valem depois de escolher uma direção.");
+  }
+
+  // Approval locks the identity.
+  if (design.directionStatus === "approved") {
+    if (!design.identity || !design.approvedDirectionId) {
+      issue(["design", "approvedDirectionId"], "Uma direção aprovada precisa de identidade.");
+    }
+    const missing = requiredLocks.filter((field) => !design.lockedFields.includes(field));
+    if (missing.length > 0) {
+      issue(["design", "lockedFields"], `Faltam travas: ${missing.join(", ")}.`);
+    }
+  } else if (design.approvedDirectionId) {
+    issue(["design", "approvedDirectionId"], "Só uma direção aprovada tem identificador.");
+  }
+}
+
+export const siteConfigSchema = z.strictObject(siteConfigShape).superRefine(siteConfigRules);
 
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 export type SiteConfigInput = z.input<typeof siteConfigSchema>;

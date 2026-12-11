@@ -31,7 +31,7 @@ export const imageSchema = z
 
 /**
  * Removes characters that can disguise text: control characters (line breaks stay) and the
- * bidirectional overrides used to reverse how a name or link reads.
+ * bidirectional overrides used to reverse how a name or link reads, and zero-width characters.
  */
 export function cleanText(text: string): string {
   const hidden = (code: number) =>
@@ -40,7 +40,10 @@ export function cleanText(text: string): string {
     (code >= 0x202a && code <= 0x202e) ||
     (code >= 0x2066 && code <= 0x2069) ||
     code === 0x200e ||
-    code === 0x200f;
+    code === 0x200f ||
+    (code >= 0x200b && code <= 0x200d) ||
+    code === 0x2060 ||
+    code === 0xfeff;
   return Array.from(text.normalize("NFC"))
     .filter((char) => !hidden(char.codePointAt(0) ?? 0))
     .join("");

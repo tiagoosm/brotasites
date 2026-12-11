@@ -1,0 +1,69 @@
+# Schema 1.3 (multipage sites, E56 PR 5a)
+
+Version 1.3 is version 1.2 (`docs/schema-1.2.md`) plus `pages` and an optional navbar style. A 1.2 site keeps opening, building and publishing as before: nothing migrates it. Implemented in `packages/schema/src/v1.3` (import `@brotasites/schema/v1.3`, which re-exports 1.2). JSON Schema: `docs/site-config.schema.v13.json` (`pnpm --filter @brotasites/schema json-schema`). Filled-in example: `docs/site-config.example.v13.json` (Padaria do Zé).
+
+## Root
+
+Every 1.2 field, with:
+
+- `schemaVersion: "1.3"`.
+- `navigation`: the 1.2 fields (`sticky`, `ctaLabel`) plus `style` (optional): `"linha"` | `"centro"` | `"pilula"` | `"faixa"`. Without it, the personality picks one (elegante: centro; acolhedor: pilula; robusto and ousado: faixa; the rest: linha).
+- `pages[]`: content that 1.2 has no place for. At most one entry per kind.
+
+The identity is 1.2's, including the optional `identity.tuning` of E56 PR 6a; in 1.3 its `sectionOrder` orders the home page's sections. All 1.2 rules still apply (`siteConfigRules`). `parseAnySiteConfig(input)` reads either version and says which.
+
+## Page kinds
+
+The ids are the page's address (`/cardapio/`) and stay in pt-BR.
+
+| Kind | Content comes from | Notes |
+|---|---|---|
+| `inicio` | the sections | always the home page |
+| `sobre` | `sections.sobre` + `pages.sobre` (extras) | extras: `history` (up to 1200), `values` (up to 6, 80 each), `numbers` (up to 4, `{value ≤12, label ≤40}`), all from the client |
+| `servicos`, `galeria`, `depoimentos`, `faq` | the 1.2 sections | |
+| `contato` | `sections.contato` | always an anchor on the home page, never its own page |
+| `produtos`, `cardapio`, `precos`, `pacotes`, `promocoes` | `pages` (catalog) | `title` (≤60), `intro` (≤300), `items` (≤48): `name` (≤60), `description` (≤200), `price` (≤30, form only), `category` (≤40), `image` |
+| `portfolio` | `pages` | `items` (≤24, image required), at least 3 when enabled |
+| `equipe` | `pages` | `members` (≤16): `name` (≤60), `role` (≤60), `bio` (≤130, so role and bio fit one card), `image` |
+| `cursos-turmas` | `pages` | `items` (≤24): `name` (≤60), `schedule` (≤60), `description` (≤130), `price` |
+| `antes-depois` | `pages` | `items` (≤12): `before`, `after` (both photos), `caption`. Only in the home-services, automotive and events-creative families; never in beauty or health |
+| `areas-atendidas` | `business.serviceArea` | `pages` holds only its title and intro |
+| `marcas` | `pages` | names only (≤30, 40 each), at least 3; a brand's logo is never drawn |
+
+Maximums always apply; minimums only on an enabled page. The AI never writes a price, a number or a testimonial (AI rules, `CLAUDE.md`).
+
+Each family lists its recommended pages in `familyInfo[family].recommendedPages` (`packages/schema/src/v1.2/taxonomy.ts`), contact included in all.
+
+## The hybrid rule
+
+`planPages(config)` decides, for every kind the config holds, whether it is a page of its own (with a navbar item), an anchor on the home page, or hidden:
+
+| Kind | Hidden below | Own page from |
+|---|---|---|
+| catalog kinds | 1 item | 7 |
+| servicos | 1 | 7 |
+| galeria | 1 photo | 9 |
+| portfolio | 3 | 9 |
+| equipe | 1 | 4 |
+| cursos-turmas | 1 | 4 |
+| depoimentos | 1 | 4 |
+| faq | 1 | 7 |
+| antes-depois | 1 pair | 4 |
+| marcas | 3 | 13 |
+| areas-atendidas | 2 places | 8 |
+
+The about page is hidden when its section is switched off, extras included. It becomes its own page with a history of 400 characters or more, or with 4 or more values and numbers together; with only a short text it is an anchor. A disabled section or page is hidden. Values in `pageRules` and `aboutRules` (`plan.ts`).
+
+Order: the home page, then the sections in the client's order, then the own pages, contact last. The navbar shows at most 6 items; every page is in the footer's site map.
+
+## What the generator does with it
+
+- A catalog with more than 12 categories is drawn as one list, so no item is cut by the 60-block limit; a history longer than one text block is split into paragraphs.
+- One folder per page (`/sobre/index.html`), each with its own title, description, canonical and structured data (BreadcrumbList; ItemList on list pages). A kind that became a page leaves a short teaser on the home page.
+- Catalog items with WhatsApp get a "Pedir este item" button that opens `wa.me` with the item's name. The generator builds the link; the AI never writes one.
+- `sitemap.xml` and a `Sitemap:` line in `robots.txt`. The Worker serves the sitemap only on the published site (`docs/hosting.md`).
+- The reviewer reads every page; the browser checks open up to 8 (`MAX_BROWSER_PAGES`).
+
+## From the form (E56 PR 5b)
+
+`formToSiteConfig13` (`packages/schema/src/v1.3/form13.ts`) builds every new site as 1.3: the 1.2 builder makes the sections, then one page entry per page the client left on (`pagesOf`), switched off while under its minimum so the strict schema never refuses the config, plus the about extras when given. `pageTips` reads the same config and `pageRules` to tell the client what would earn a page. The jobs, the AI copy step and the reviewer read both versions (`AnySiteConfig`, `safeParseAnySiteConfig`); a stored 1.2 config keeps rendering as 1.2 until the site is rebuilt. The engine still chooses no navbar style.

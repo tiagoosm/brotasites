@@ -6,6 +6,7 @@ import {
   type SiteConfig as SiteConfig12,
   siteConfigSchema as siteConfig12Schema,
 } from "@brotasites/schema/v1.2";
+import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
 
 /** Every string of a config, cleaned of control characters and bidirectional overrides. */
 function cleanStrings(value: unknown): unknown {
@@ -41,7 +42,8 @@ export function loadSiteConfig(): LoadedSiteConfig {
 
 export type AnyLoadedConfig =
   | { version: "1.1"; config: SiteConfig; configPath: string; baseDir: string }
-  | { version: "1.2"; config: SiteConfig12; configPath: string; baseDir: string };
+  | { version: "1.2"; config: SiteConfig12; configPath: string; baseDir: string }
+  | { version: "1.3"; config: SiteConfig13; configPath: string; baseDir: string };
 
 /**
  * Loads a config of either version: 1.2 renders the catalog template (src/v12), 1.1 the
@@ -53,6 +55,14 @@ export function loadAnyConfig(): AnyLoadedConfig {
   const configPath = resolve(envPath);
   const raw = JSON.parse(readFileSync(configPath, "utf8"));
   const baseDir = dirname(configPath);
+  if (raw?.schemaVersion === "1.3") {
+    return {
+      version: "1.3",
+      config: siteConfig13Schema.parse(cleanStrings(raw)),
+      configPath,
+      baseDir,
+    };
+  }
   if (raw?.schemaVersion === "1.2") {
     return {
       version: "1.2",
@@ -70,7 +80,7 @@ export function baseDomain(): string {
 }
 
 /** Address of a 1.2 site: its own domain, or its subdomain of BASE_DOMAIN. */
-export function siteUrl12(config: SiteConfig12): string {
+export function siteUrl12(config: Pick<SiteConfig12, "site">): string {
   return `https://${config.site.customDomain ?? `${config.site.subdomain}.${baseDomain()}`}`;
 }
 

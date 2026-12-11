@@ -1,4 +1,9 @@
-import { variants as catalogVariants, type Variant } from "@brotasites/catalog";
+import {
+  variants as catalogVariants,
+  type Personality,
+  setHasMotif,
+  type Variant,
+} from "@brotasites/catalog";
 import {
   activeVariants,
   type CatalogWeights,
@@ -6,6 +11,7 @@ import {
   composeDirections,
   DeterministicEngine,
   type Direction,
+  type DirectionChoice,
   type DirectionsRequest,
   type DirectionsResponse,
   type EngineInput,
@@ -14,11 +20,35 @@ import {
   NO_WEIGHTS,
   type UniquenessRegistry,
 } from "@brotasites/engine";
-import { type Family, type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
+import type { Motif, Piece } from "@brotasites/schema/v1.2";
+import {
+  type AnySiteConfig,
+  blockedTopic,
+  type Family,
+  familyInfo,
+  safeParseAnySiteConfig,
+} from "@brotasites/schema/v1.3";
 import type { z } from "zod";
 import { outputSchema } from "./anthropic.js";
+import {
+  type AssetBank,
+  assetsAnswerSchema,
+  type BankPiece,
+  MemoryAssetBank,
+  pieceFromAnswer,
+} from "./assets.js";
+import { type Brief, briefPrompt, briefSchema, briefSystem, engineBrief } from "./brief.js";
 import { type AiCache, cacheKey, MemoryCache } from "./cache.js";
-import { catalogMenu, choicesOf, compositionSchema } from "./composition.js";
+import {
+  CATEGORY_REFERENCE,
+  type Classification,
+  type ClassifyAnswer,
+  classifyAnswerSchema,
+  classifyPrompt,
+  classifySystem,
+  resolveClassification,
+} from "./classify.js";
+import { catalogMenu, choicesOf, compositionSchema, motifsOf } from "./composition.js";
 import {
   applyCopy,
   type Copy,
@@ -36,16 +66,19 @@ import {
   type Caller,
   LimitReached,
   MemoryUsageStore,
-  type MeteredTask,
   type ModelCall,
   SpendingGuard,
 } from "./limits.js";
-import { type AiTask, type ModelClient, ModelError } from "./model.js";
+import { type AiTask, type ModelClient, ModelError, type ModelTask } from "./model.js";
 import { playbookFor } from "./playbooks.js";
 import { costOf } from "./prices.js";
 import {
   ART_DIRECTOR_PROMPT_VERSION,
+  ASSETS_PROMPT_VERSION,
   artDirectorSystem,
+  assetsPrompt,
+  assetsSystem,
+  BRIEF_PROMPT_VERSION,
   COPY_EDITOR_PROMPT_VERSION,
   COPY_PROMPT_VERSION,
   copyEditorSystem,
@@ -80,6 +113,19 @@ export interface AiDirectorOptions {
   onEvent?: (event: AiEvent) => void;
   /** E41: the editor's second pass on the copy (AI_COPY_EDITOR; on unless "false"). */
   copyEditor?: boolean;
+  /** E56: a model per task; a task without one uses `model`. */
+  models?: Partial<Record<ModelTask, ModelClient>>;
+  /** E56 PR 6b: the bank of generated pieces (in memory when omitted). */
+  assets?: AssetBank;
+}
+
+/** E56 PR 6b: at most this many new pieces are drawn in one round of directions. */
+export const MAX_NEW_PIECES_PER_ROUND = 1;
+
+/** One round's generated pieces: drawn so far, and those waiting for the round to be accepted. */
+interface PieceRound {
+  drawn: Map<string, BankPiece | null>;
+  costUsd: number;
 }
 
 export interface AiDirectionsRequest extends DirectionsRequest {
@@ -93,7 +139,7 @@ export interface AiDirectionsResponse extends DirectionsResponse {
 }
 
 export interface CopyResult {
-  config: SiteConfig;
+  config: AnySiteConfig;
   source: "ai" | "engine";
   costUsd: number;
   warnings: string[];
@@ -142,6 +188,7 @@ export class AiDirector implements EngineProvider {
   private readonly cache: AiCache;
   private readonly guard: SpendingGuard;
   private readonly emit: (event: AiEvent) => void;
+  private readonly assets: AssetBank;
 
   constructor(private readonly options: AiDirectorOptions) {
     this.variants = options.variants ?? catalogVariants;
@@ -149,10 +196,16 @@ export class AiDirector implements EngineProvider {
     this.cache = options.cache ?? new MemoryCache();
     this.guard = options.guard ?? new SpendingGuard(new MemoryUsageStore());
     this.emit = options.onEvent ?? (() => {});
+    this.assets = options.assets ?? new MemoryAssetBank();
   }
 
   get modelId(): string {
     return this.options.model.modelId;
+  }
+
+  /** E56: the model of a task, or the default one. */
+  modelFor(task: ModelTask): ModelClient {
+    return this.options.models?.[task] ?? this.options.model;
   }
 
   /**
@@ -163,22 +216,30 @@ export class AiDirector implements EngineProvider {
     await this.guard.logCall(call);
   }
 
+  /** E56 PR 7: whether the site may still spend on a model (daily budget and cost ceiling). */
+  async canSpend(caller: Caller): Promise<boolean> {
+    return this.guard.allows(caller);
+  }
+
   /** One model call, its cost recorded; the parsed answer or the problems with it. */
   private async ask<T>(
     task: AiTask,
-    meter: { task: MeteredTask; caller: Caller },
+    meter: { task: ModelTask; caller: Caller },
     schema: z.ZodType<T>,
     system: string,
     prompt: string,
     payload: unknown,
     maxTokens: number,
+    reference?: string,
   ): Promise<{ value?: T; problems: string[]; costUsd: number }> {
-    const jsonSchema = outputSchema(schema);
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
     try {
-      response = await this.options.model.complete({
+      // Inside the try: a schema the SDK cannot convert is a failed call (retry, then engine).
+      const jsonSchema = outputSchema(schema);
+      response = await this.modelFor(meter.task).complete({
         task,
         system,
+        ...(reference ? { reference } : {}),
         prompt,
         schema: jsonSchema,
         maxTokens,
@@ -186,6 +247,9 @@ export class AiDirector implements EngineProvider {
       });
     } catch (error) {
       if (error instanceof ModelError) return { problems: [error.message], costUsd: 0 };
+      if (error instanceof Error && /JSON schema/i.test(error.message)) {
+        return { problems: [error.message], costUsd: 0 };
+      }
       throw error;
     }
     const costUsd = costOf(response.model, response.usage);
@@ -232,6 +296,52 @@ export class AiDirector implements EngineProvider {
     }
   }
 
+  /**
+   * E56, "Não achei o meu": the client's words as a category, family and risk. Never throws and
+   * never blocks the form: blocked text stops before the model, and a refused, failed or invented
+   * answer falls back to the search (classify.ts holds the rules).
+   */
+  async classifyCategory(request: { text: string } & Caller): Promise<Classification> {
+    const { text } = request;
+    const caller = { siteId: request.siteId, accountId: request.accountId };
+    if (blockedTopic(text)) return resolveClassification(text, undefined);
+    let answer: ClassifyAnswer | undefined;
+    try {
+      if ((await this.admitted("classify", caller)) === undefined) {
+        for (let attempt = 1; attempt <= ATTEMPTS && !answer; attempt++) {
+          const result = await this.ask(
+            "classify",
+            { task: "classify", caller },
+            classifyAnswerSchema,
+            classifySystem,
+            classifyPrompt(delimit({ description: text })),
+            { task: "classify", text },
+            300,
+            CATEGORY_REFERENCE,
+          );
+          answer = result.value;
+          if (!answer) {
+            this.emit({
+              type: "rejected",
+              task: "classify",
+              siteId: caller.siteId,
+              attempt,
+              problems: result.problems,
+            });
+          }
+        }
+      }
+    } catch (error) {
+      this.emit({
+        type: "fallback",
+        task: "classify",
+        siteId: caller.siteId,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return resolveClassification(text, answer);
+  }
+
   async generateDirections(request: AiDirectionsRequest): Promise<AiDirectionsResponse> {
     const { siteId, input } = request;
     // The admin's catalog decisions: retired variants are not offered at all.
@@ -246,8 +356,10 @@ export class AiDirector implements EngineProvider {
     let costUsd = 0;
     const key = cacheKey({
       task: "art-director",
-      model: this.modelId,
-      prompt: ART_DIRECTOR_PROMPT_VERSION,
+      model: this.modelFor("directions").modelId,
+      prompt: `${ART_DIRECTOR_PROMPT_VERSION}+${BRIEF_PROMPT_VERSION}`,
+      // The brief feeds the directions' prompt, so its model is part of the key too.
+      briefModel: this.modelFor("brief").modelId,
       input,
       ...(weighted ? { weights } : {}),
     });
@@ -260,15 +372,30 @@ export class AiDirector implements EngineProvider {
     }
 
     type Answer = z.infer<ReturnType<typeof compositionSchema>>;
-    const tryCompose = (value: Answer) =>
-      composeDirections(input, this.variants, choicesOf(value), neighbors, weights);
+    const pieces: PieceRound = { drawn: new Map(), costUsd: 0 };
+    const tryCompose = async (value: Answer) => {
+      const plain = choicesOf(value);
+      // The engine checks the composition first: a refused answer never pays for a piece.
+      const checked = composeDirections(input, this.variants, plain, neighbors, weights);
+      const choices = await this.withPieces(plain, motifsOf(value), caller, pieces);
+      if (choices.every((choice) => !choice.ornamentPiece)) return checked;
+      try {
+        const result = composeDirections(input, this.variants, choices, neighbors, weights);
+        await this.keepPieces(result.directions, pieces, siteId);
+        return result;
+      } catch (error) {
+        if (!(error instanceof CompositionRejected)) throw error;
+        // The piece itself was refused: the directions keep their sets' ornaments.
+        return checked;
+      }
+    };
 
     const cached = schema ? ((await this.cache.get(key)) as Answer | undefined) : undefined;
     if (cached) {
       try {
-        const result = tryCompose(cached);
+        const result = await tryCompose(cached);
         this.emit({ type: "cache-hit", task: "art-director", siteId });
-        return { ...result, source: "ai", costUsd: 0 };
+        return { ...result, source: "ai", costUsd: pieces.costUsd };
       } catch (error) {
         if (!(error instanceof CompositionRejected)) throw error;
         // A neighbor appeared since: ask again.
@@ -279,7 +406,14 @@ export class AiDirector implements EngineProvider {
       ? await this.admitted("art-director", caller)
       : "O catálogo não tem variantes para este site.";
     if (schema && !skipped) {
-      const basePrompt = this.directionsPrompt(input, variants, weights);
+      const brief = await this.brief(input, caller);
+      costUsd += brief.costUsd;
+      const { prompt: basePrompt, reference } = this.directionsPrompt(
+        input,
+        variants,
+        weights,
+        brief.brief,
+      );
       let problems: string[] = [];
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
         const answer = await this.ask(
@@ -290,14 +424,15 @@ export class AiDirector implements EngineProvider {
           problems.length > 0 ? basePrompt + retryNote(problems) : basePrompt,
           { task: "art-director", input },
           8000,
+          reference,
         );
         costUsd += answer.costUsd;
         problems = answer.problems;
         if (answer.value) {
           try {
-            const result = tryCompose(answer.value);
+            const result = await tryCompose(answer.value);
             await this.cache.set(key, answer.value);
-            return { ...result, source: "ai", costUsd };
+            return { ...result, source: "ai", costUsd: costUsd + pieces.costUsd };
           } catch (error) {
             if (!(error instanceof CompositionRejected)) throw error;
             problems = error.reasons;
@@ -321,7 +456,7 @@ export class AiDirector implements EngineProvider {
         ...result,
         warnings: [...result.warnings, "Direções feitas só pelo motor (a IA não foi usada)."],
         source: "engine",
-        costUsd,
+        costUsd: costUsd + pieces.costUsd,
       };
     } catch (error) {
       throw new NeedsAttention(
@@ -330,11 +465,166 @@ export class AiDirector implements EngineProvider {
     }
   }
 
+  /**
+   * E56 PR 6b: a piece for each direction that asked for a motif its set does not have. The bank
+   * first (no cost); then, at most MAX_NEW_PIECES_PER_ROUND per round, a new drawing. Any failure
+   * (a bad drawing twice, a retired fingerprint, the bank unreachable, a limit) leaves the
+   * direction with its set's ornaments: a piece is never worth losing the directions.
+   */
+  private async withPieces(
+    choices: DirectionChoice[],
+    motifs: Partial<Record<DirectionChoice["id"], Motif>>,
+    caller: Caller,
+    round: PieceRound,
+  ): Promise<DirectionChoice[]> {
+    const result: DirectionChoice[] = [];
+    for (const choice of choices) {
+      const motif = motifs[choice.id];
+      if (!motif || setHasMotif(choice.ornamentSet, motif)) {
+        result.push(choice);
+        continue;
+      }
+      let piece: Piece | undefined;
+      try {
+        piece = await this.pieceFor(motif, choice.personality, caller, round);
+      } catch (error) {
+        this.emit({
+          type: "fallback",
+          task: "assets",
+          siteId: caller.siteId,
+          reason: error instanceof Error ? error.message : String(error),
+        });
+      }
+      result.push(piece ? { ...choice, ornamentPiece: piece } : choice);
+    }
+    return result;
+  }
+
+  private async pieceFor(
+    motif: Motif,
+    personality: Personality,
+    caller: Caller,
+    round: PieceRound,
+  ): Promise<Piece | undefined> {
+    const key = `${motif}|${personality}`;
+    if (round.drawn.has(key)) return round.drawn.get(key)?.piece;
+    const banked = await this.assets.find(motif, personality);
+    if (banked && !(await this.assets.isRetired(banked.piece.fingerprint))) return banked.piece;
+    const fresh = [...round.drawn.values()].length;
+    if (fresh >= MAX_NEW_PIECES_PER_ROUND) return undefined;
+    round.drawn.set(key, null);
+    const skipped = await this.admitted("assets", caller);
+    if (skipped) {
+      this.emit({ type: "fallback", task: "assets", siteId: caller.siteId, reason: skipped });
+      return undefined;
+    }
+    const prompt = assetsPrompt(motif, personality);
+    let problems: string[] = [];
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+      const answer = await this.ask(
+        "assets",
+        { task: "assets", caller },
+        assetsAnswerSchema,
+        assetsSystem,
+        problems.length > 0 ? prompt + retryNote(problems) : prompt,
+        { task: "assets", motif, personality },
+        2000,
+      );
+      round.costUsd += answer.costUsd;
+      problems = answer.problems;
+      if (answer.value) {
+        const drawn = pieceFromAnswer(answer.value, motif);
+        problems = drawn.problems;
+        if (drawn.piece && (await this.assets.isRetired(drawn.piece.fingerprint))) {
+          problems = ["this drawing was retired by the team; draw a different one"];
+        } else if (drawn.piece) {
+          round.drawn.set(key, {
+            piece: drawn.piece,
+            personality,
+            model: this.modelFor("assets").modelId,
+            promptVersion: ASSETS_PROMPT_VERSION,
+            siteId: caller.siteId,
+          });
+          return drawn.piece;
+        }
+      }
+      this.emit({ type: "rejected", task: "assets", siteId: caller.siteId, attempt, problems });
+    }
+    this.emit({
+      type: "fallback",
+      task: "assets",
+      siteId: caller.siteId,
+      reason: `rejected twice: ${problems.slice(0, 3).join("; ")}`,
+    });
+    return undefined;
+  }
+
+  /** The round was accepted: the new pieces its directions use go into the bank. */
+  private async keepPieces(directions: readonly Direction[], round: PieceRound, siteId: string) {
+    const used = new Set(
+      directions.map((direction) => direction.identity.ornamentPiece?.fingerprint),
+    );
+    for (const item of round.drawn.values()) {
+      if (!item || !used.has(item.piece.fingerprint)) continue;
+      try {
+        await this.assets.add(item);
+      } catch (error) {
+        // The site keeps its piece; only the reuse is lost.
+        this.emit({
+          type: "fallback",
+          task: "assets",
+          siteId,
+          reason: `the bank did not store the piece: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
+    }
+  }
+
+  /**
+   * E56 PR 6a: the creative brief the art director reads first (brief.ts). Never throws for a
+   * bad answer: twice rejected, it is the engine's brief.
+   */
+  async brief(
+    input: EngineInput,
+    caller: Caller,
+  ): Promise<{ brief: Brief; source: "ai" | "engine"; costUsd: number }> {
+    const { name, city, category, family, feelings, photos } = input;
+    const sections = input.sections ?? familyInfo[family].defaultSections;
+    const prompt = briefPrompt(
+      delimit({ name, city, category, family, feelings, photos, sections }),
+    );
+    let costUsd = 0;
+    let problems: string[] = [];
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+      const answer = await this.ask(
+        "brief",
+        { task: "brief", caller },
+        briefSchema,
+        briefSystem,
+        problems.length > 0 ? prompt + retryNote(problems) : prompt,
+        { task: "brief", input },
+        600,
+      );
+      costUsd += answer.costUsd;
+      if (answer.value) return { brief: answer.value, source: "ai", costUsd };
+      problems = answer.problems;
+      this.emit({ type: "rejected", task: "brief", siteId: caller.siteId, attempt, problems });
+    }
+    this.emit({
+      type: "fallback",
+      task: "brief",
+      siteId: caller.siteId,
+      reason: `rejected twice: ${problems.slice(0, 3).join("; ")}`,
+    });
+    return { brief: engineBrief(input), source: "engine", costUsd };
+  }
+
   private directionsPrompt(
     input: EngineInput,
     variants: readonly Variant[],
     weights: CatalogWeights,
-  ): string {
+    brief?: Brief,
+  ): { prompt: string; reference: string } {
     const {
       name,
       city,
@@ -379,11 +669,12 @@ ${JSON.stringify(recommended)}
 Compositions that clients approved often. Fiel à marca or Evolução may reuse one when it suits this business; Contraste always explores something else.
 `
         : "";
-    return `Propose the 3 art directions for this site (round ${round}).
-
-<catalog>
+    // E56: the catalog is the same for every site of a family and photo state, so it goes in
+    // the cached reference block; only this site's data stays in the turn.
+    const reference = `<catalog>
 ${JSON.stringify(catalogMenu(input, variants))}
-</catalog>
+</catalog>`;
+    const prompt = `Propose the 3 art directions for this site (round ${round}), from the catalog in the reference above.
 ${advice}${history}
 ${delimit({
   name,
@@ -392,14 +683,14 @@ ${delimit({
   family,
   feelings,
   brandColors,
-  extractedBrandColors,
-  photoEvidence,
-  logoEvidence,
   hasLogo,
   photos,
   // The client's own words about the last round: data, delimited with the rest.
   ...(input.feedback?.note ? { feedbackNote: input.feedback.note } : {}),
+  // The brief is written from the client's data, so it travels as data too.
+  ...(brief ? { brief } : {}),
 })}`;
+    return { prompt, reference };
   }
 
   recordApproved(
@@ -416,11 +707,14 @@ ${delimit({
    * the reviewer's findings to address (our own text, never the client's).
    */
   async writeCopy(
-    config: SiteConfig,
+    config: AnySiteConfig,
     caller: Caller,
     options: { notes?: string[] } = {},
   ): Promise<CopyResult> {
     const notes = (options.notes ?? []).slice(0, 20);
+    // E56: copy redone with notes (the reviewer's or the team's) is a repair, on its own model.
+    const copyTask: ModelTask = notes.length > 0 ? "repair" : "copy";
+    const copyModel = this.modelFor(copyTask);
     const input = copyInputFrom(config);
     const playbook = playbookFor(config.business.family);
     const schema = copySchema(config) as unknown as z.ZodType<Copy>;
@@ -433,7 +727,7 @@ ${delimit({
     const review = (
       copy: Copy,
       promptVersion = COPY_PROMPT_VERSION,
-    ): { config?: SiteConfig; problems: string[] } => {
+    ): { config?: AnySiteConfig; problems: string[] } => {
       const fields = copyFields(copy);
       const problems = [
         ...checkFacts(fields, sources).map(
@@ -449,9 +743,9 @@ ${delimit({
       const next = applyCopy(config, copy, {
         promptVersion,
         playbookVersion: playbook.version,
-        modelId: this.modelId,
+        modelId: copyModel.modelId,
       });
-      const valid = siteConfigSchema.safeParse(next);
+      const valid = safeParseAnySiteConfig(next);
       if (!valid.success) {
         return {
           problems: valid.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
@@ -464,7 +758,7 @@ ${delimit({
     // plus a length check; on any problem the writer's text stays. Never blocks the site.
     const edited = async (
       writer: Copy,
-      writerConfig: SiteConfig,
+      writerConfig: AnySiteConfig,
       spent: number,
     ): Promise<CopyResult> => {
       const kept = (editor: CopyResult["editor"], cost = spent): CopyResult => ({
@@ -475,16 +769,17 @@ ${delimit({
         editor,
         thin,
       });
-      if (this.options.copyEditor === false || this.modelId === "simulated") return kept("off");
+      if (this.options.copyEditor === false || copyModel.modelId === "simulated")
+        return kept("off");
       const version = `${COPY_PROMPT_VERSION}+${COPY_EDITOR_PROMPT_VERSION}`;
-      const accept = (copy: Copy): SiteConfig | undefined => {
+      const accept = (copy: Copy): AnySiteConfig | undefined => {
         const result = review(copy, version);
         if (!result.config) return undefined;
         return editorGrowthOk(copyFields(writer), copyFields(copy)) ? result.config : undefined;
       };
       const editKey = cacheKey({
         task: "copy-editor",
-        model: this.modelId,
+        model: copyModel.modelId,
         prompt: COPY_EDITOR_PROMPT_VERSION,
         playbook: playbook.version,
         input,
@@ -499,7 +794,7 @@ ${delimit({
       const answer = await this.ask(
         "copy",
         // Metered with the copy it belongs to (ai_calls has no separate task for it).
-        { task: notes.length > 0 ? "rewrite" : "copy", caller },
+        { task: copyTask, caller },
         schema,
         copyEditorSystem(playbook.text),
         `Edit this draft. Sections in page order: ${input.pageOrder.join(", ")}.${thin ? " The data is thin: keep the text short." : ""}\n\n<draft>\n${JSON.stringify(writer)}\n</draft>\n\n${delimit(input)}`,
@@ -536,7 +831,7 @@ ${delimit({
     const key = cacheKey({
       task: "copy",
       notes,
-      model: this.modelId,
+      model: copyModel.modelId,
       prompt: COPY_PROMPT_VERSION,
       playbook: playbook.version,
       input,
@@ -566,8 +861,7 @@ ${delimit({
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
         const answer = await this.ask(
           "copy",
-          // Copy redone with the reviewer's or the team's notes is a rewrite in the cost log.
-          { task: notes.length > 0 ? "rewrite" : "copy", caller },
+          { task: copyTask, caller },
           schema,
           system,
           problems.length > 0 ? basePrompt + retryNote(problems) : basePrompt,
@@ -603,7 +897,7 @@ ${delimit({
       playbookVersion: playbook.version,
       modelId: "engine",
     });
-    const valid = siteConfigSchema.safeParse(next);
+    const valid = safeParseAnySiteConfig(next);
     if (!valid.success) {
       throw new NeedsAttention(
         `Nem a IA nem o motor conseguiram montar os textos: ${valid.error.issues[0]?.path.join(".")} ${valid.error.issues[0]?.message ?? ""}`,

@@ -13,6 +13,22 @@
       "types": "./dist/evals/businesses.d.ts",
       "default": "./dist/evals/businesses.js"
     },
+    "./evals/models": {
+      "types": "./dist/evals/models.d.ts",
+      "default": "./dist/evals/models.js"
+    },
+    "./evals/variety": {
+      "types": "./dist/evals/variety.d.ts",
+      "default": "./dist/evals/variety.js"
+    },
+    "./classify": {
+      "types": "./dist/classify.d.ts",
+      "default": "./dist/classify.js"
+    },
+    "./prices": {
+      "types": "./dist/prices.d.ts",
+      "default": "./dist/prices.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -23,7 +39,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "eval": "pnpm run build && node dist/evals/run.js"
+    "eval": "pnpm run build && node dist/evals/run.js",
+    "eval:variety": "pnpm run build && node dist/evals/variety-run.js"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { type ModelClient, ModelError, type ModelRequest, type ModelResponse } from "./model.js";
 
 // The live client: Claude through the Anthropic SDK. One Messages request per task, with:
-// - the instructions as a cached system block (they repeat on every request);
+// - the instructions (and the fixed reference, E56) as cached system blocks;
 // - structured outputs, so the answer is JSON in the task's schema (we still validate it);
 // - adaptive thinking (the default on current models) at the configured effort;
 // - server-side refusal fallbacks ("default"), so a false-positive safety decline is retried
@@ -52,7 +52,20 @@ export class AnthropicModelClient implements ModelClient {
         max_tokens: request.maxTokens,
         betas: [FALLBACK_BETA],
         fallbacks: "default",
-        system: [{ type: "text", text: request.system, cache_control: { type: "ephemeral" } }],
+        // The instructions, then the fixed reference (E56), each with a cache breakpoint: a
+        // site of the same family reads both from the cache.
+        system: [
+          { type: "text", text: request.system, cache_control: { type: "ephemeral" } },
+          ...(request.reference
+            ? [
+                {
+                  type: "text" as const,
+                  text: request.reference,
+                  cache_control: { type: "ephemeral" as const },
+                },
+              ]
+            : []),
+        ],
         messages: [
           {
             role: "user",
@@ -92,22 +105,8 @@ export class AnthropicModelClient implements ModelClient {
       throw error;
     }
 
-    if (message.stop_reason === "refusal") {
-      throw new ModelError(
-        `Claude declined (${message.stop_details?.category ?? "no category"})`,
-        false,
-      );
-    }
-    if (message.stop_reason === "max_tokens") {
-      throw new ModelError("Claude's answer was cut off (max_tokens)", true);
-    }
-    const text = message.content
-      .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
-      .map((block) => block.text)
-      .join("");
     const usage = message.usage;
-    return {
-      text,
+    const billed = {
       model: message.model,
       usage: {
         inputTokens: usage.input_tokens,
@@ -115,6 +114,25 @@ export class AnthropicModelClient implements ModelClient {
         cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
         cacheReadTokens: usage.cache_read_input_tokens ?? 0,
       },
+    };
+    if (message.stop_reason === "refusal") {
+      throw new ModelError(
+        `Claude declined (${message.stop_details?.category ?? "no category"})`,
+        false,
+        billed,
+      );
+    }
+    if (message.stop_reason === "max_tokens") {
+      throw new ModelError("Claude's answer was cut off (max_tokens)", true, billed);
+    }
+    const text = message.content
+      .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
+      .map((block) => block.text)
+      .join("");
+    return {
+      text,
+      model: billed.model,
+      usage: billed.usage,
     };
   }
 }

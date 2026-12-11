@@ -52,6 +52,18 @@ export const limits = {
    * dashboard warns `noticeDays` before the end (dashboard only: no email, owner's rule).
    */
   renewal: { months: 12, opensDaysBefore: 60, graceDays: 30, noticeDays: [60, 30, 7] },
+  /**
+   * E56: the costs panel warns when the average AI cost per site passes this (USD). The hard
+   * ceiling per site is AI_MAX_COST_PER_SITE_USD in the jobs (default 2). E56 PR 8: the target
+   * the panel measures against, US$ 0.70 to 0.90 per site (the E56 brief).
+   */
+  ai: { alertAveragePerSiteUsd: 1.2, targetPerSiteUsd: { min: 0.7, max: 0.9 } },
+  /**
+   * E56, "Não achei o meu": classification requests per account a day, and how long the form
+   * waits for the AI before the search answers instead.
+   */
+  categoryRequestsPerDay: 10,
+  categoryClassifyWaitSeconds: 20,
 } as const;
 
 export const extraRoundWaitSeconds = limits.extraRoundWaitMinutes * 60;

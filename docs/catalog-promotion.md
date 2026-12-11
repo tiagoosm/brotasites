@@ -21,9 +21,30 @@ Rules: weights have a cap, and there is a minimum exploration quota (for example
 - Requests to the factory: the table `variant_requests`, from the admin's catalog page.
 - Pages: `/admin/revisao` (review queue; `/admin` is "Hoje" since E52), `/admin/sites/<id>` (one site and the decision), `/admin/catalogo`.
 
+## Learned weights (E56 PR 7)
+
+The clients' own behavior tunes the draw, inside the admin's decisions:
+
+- **Signals**, per variant (hero and section variants) and per composition, from every direction shown in a closed round (`site_directions`) and its site (`sites`); a round is closed once the client asked for other directions or chose in it, so a round still being decided, or abandoned undecided, counts for nothing: `suggested` (shown), `chosen` (the site's `approved_direction`), `redone` (shown in a round before the site's last, so the client asked for other directions) and `approved` (chosen, and the client approved the finished site, `approved_at`).
+- **Weight** (`learnedWeight` in `packages/engine/src/weights.ts`): 1 until a variant was shown 5 times; then `3 × (chosen + approved + 2) / (suggested + redone/2 + 6)`, kept between 0.5 and 2. A variant chosen one time in three stays near 1. The floor means nothing disappears by itself (retiring is the admin's), and the cap of 2 stays under the admin's "recommended" (3).
+- **Precedence**: retired (admin) is 0, recommended (admin) is 3, otherwise the learned weight, otherwise 1. The exploration quota and the minimum distance between sites still apply. Composition weights are stored for the team panel but do not change the draw (compositions are drawn only through the admin's recommended list).
+- **Where**: the table `catalog_learned_weights` (migration `20261220000000_catalog_learned_weights.sql`, RLS on, server only), recomputed every day at 06:27 UTC by the Trigger.dev schedule `catalog-learning` (`apps/jobs/src/catalog-learning.ts`); the directions job reads it with `catalog_weights`. Each run replaces the table: a ref no longer seen (its sites deleted, a variant renamed) leaves it.
+
 ## New variants
 
 Only through the factory: four mandatory states, automated tests, the reviewer agent and the owner's approval. Each variant has a version and a fingerprint.
+
+## Generated pieces (E56 PR 6b)
+
+Ornaments are the one part of the catalog the AI may add to by itself, and only as data. The owner's approval is replaced by automatic gates, and the team keeps the last word through "Aposentar".
+
+- **When.** The art director may ask for a motif per direction, from a closed list (`motifs` in `packages/schema/src/v1.2/svg-path.ts`): estrela, flor, onda, arco, grade, circulo, gota (the catalog's own ornaments cover these), espiral, folha, losango, raio, trama. The order is: the direction's ornament set already has the motif, so nothing is drawn; the bank has an active piece with that motif and personality, so it is reused at no cost; otherwise the `assets` task draws one. At most one new piece per round (`MAX_NEW_PIECES_PER_ROUND`). Two invalid drawings, a retired fingerprint, the bank unreachable or a limit reached: the direction keeps its set's ornaments. A piece never costs the client the directions.
+- **What the model returns.** Structured parts, never SVG text: up to 12 paths in a 100 × 100 box, each `fill` or `stroke` (width 0.5 to 6, an optional short dash), absolute commands only (M L H V C S Q T A Z), numbers inside the box, every character a number, a command or a separator, 400 commands in all, 1,200 characters per path and 6,000 for all paths together (so a piece always fits the sanitizer's 8 KB). No client data goes into the prompt: only the motif and a personality (`assetsSystem`, prompt `assets-2026-12-10.1`, task and model `assets`, metered like every call).
+- **Gates.** The path grammar (`pathIssues`, `pieceSchema`), then the SVG sanitizer (`sanitizeSvg` in `packages/catalog/src/svg.ts`): only `<svg>` and self-closing `<path>`, a fixed list of attributes with checked values, no `script`, `url(`, `href`, `foreignObject`, entity or comment, 8 KB at most. Every ornament the site writes, catalog or generated, goes through the sanitizer; one that fails is not drawn. The prompt forbids people, faces, hands, animals, food or products, buildings, places, letters and logos: a piece is abstract decoration. The engine checks the piece again (`composeDirections`), the reviewer's cascade drops it in its other and safety compositions, and the bank checks it again when it reads it.
+- **Bank.** The table `generated_assets` (migration `20261219000000_generated_assets.sql`, RLS on, server only): fingerprint (16 hex of the sha256 of the parts), motif, personality, the piece, model, prompt version, the site that drew it, status `active` or `retired`. A piece enters only after the round that used it was accepted by the engine. The jobs read and write it with the secret key (`apps/jobs/src/piece-bank.ts`).
+- **Retiring.** `/admin/catalogo`, section "Peças geradas": every piece with its drawing, motif, personality, model and date, and "Aposentar" or "Reativar" (`/api/admin/catalog/pieces`, logged as "Catálogo: peça gerada"). A retired piece is never handed out again, and if the model draws the same fingerprint again it is refused. Sites already made keep their piece: a site's identity is locked at approval.
+- **Known limits.** The fingerprint is taken from the paths written in one spelling (`normalizePath`), so a respelled copy of a retired drawing is refused, but a slightly moved one is a new piece: retiring stops a drawing, not a motif. A cached art director answer looks the bank up again, so it can get a newer piece than the first time, or (if the first one was retired) draw a new one, still within the one per round. The engine checks a composition before any piece is looked up or drawn, so a refused answer never pays for a piece.
+- **On the site.** The piece is copied into `identity.ornamentPiece` and drawn in place of the set's first ornament, inline and in the theme's color (`Ornament.astro`).
 
 ## Restricted code layer (later phase, OFF)
 

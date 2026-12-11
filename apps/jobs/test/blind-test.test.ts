@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AiDirector, SimulatedModelClient } from "@brotasites/ai";
+import { niches } from "@brotasites/ai/evals";
 import { SimulatedReviewerAgent } from "@brotasites/reviewer";
 import {
   brandAnswersSchema,
@@ -29,6 +30,14 @@ describe("blind test businesses", () => {
       expect(contentAnswersSchema.safeParse(draft.content).success).toBe(true);
       expect(contactAnswersSchema.safeParse(draft.contact).success).toBe(true);
     }
+  });
+
+  it("carries the professional registration into the contact answers (E56 PR 7)", () => {
+    const physio = niches.find((item) => item.category === "fisioterapia");
+    if (!physio) throw new Error("missing");
+    const draft = draftOf(physio);
+    expect(draft.contact?.registration).toEqual({ council: "CREFITO-4", number: "000000-F" });
+    expect(contactAnswersSchema.safeParse(draft.contact).success).toBe(true);
   });
 
   it("gives the designer the same facts and the shared rules", () => {
@@ -210,7 +219,7 @@ describe("generating the BrotaSites half", { timeout: 240_000 }, () => {
         }),
         agent: new SimulatedReviewerAgent(),
         screenshot: async () => [],
-        browserChecks: async () => ({ findings: [], screenshots: [] }),
+        browserChecks: async () => ({ findings: [], screenshots: [], metrics: [] }),
       }),
     });
     expect(sites).toEqual([

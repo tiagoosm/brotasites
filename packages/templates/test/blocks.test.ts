@@ -1,0 +1,233 @@
+import { readFileSync } from "node:fs";
+import { variants } from "@brotasites/catalog";
+import { compositionSchema } from "@brotasites/schema/blocks";
+import { parseSiteConfig, type Section } from "@brotasites/schema/v1.2";
+import { describe, expect, it } from "vitest";
+import { blockRecipes, layoutRecipe, recipeFor } from "../src/blocks/recipes";
+
+const example = (() => {
+  const raw = JSON.parse(
+    readFileSync(new URL("../../../docs/site-config.example.json", import.meta.url), "utf8"),
+  );
+  const result = parseSiteConfig(raw);
+  if (!result.success) throw new Error("The 1.2 example is invalid");
+  return result.data;
+})();
+
+const everyAsset = { hasAsset: () => true };
+const noAsset = { hasAsset: () => false };
+const section = <Id extends Section["id"]>(id: Id) => {
+  const found = example.sections.find((s) => s.id === id);
+  if (!found) throw new Error(`no ${id} in the example`);
+  return structuredClone(found) as Extract<Section, { id: Id }>;
+};
+
+const blockSections = [
+  "sobre",
+  "servicos",
+  "como-funciona",
+  "diferenciais",
+  "galeria",
+  "depoimentos",
+  "faq",
+  "cta-final",
+] as const;
+
+describe("block recipes (the safety composition)", () => {
+  it("covers every variant in the catalog, with the 8 base variants drawn by blocks", () => {
+    expect(Object.keys(blockRecipes).sort()).toEqual(variants.map((v) => v.id).sort());
+    const byBlocks = Object.entries(blockRecipes)
+      .filter(([, kind]) => kind === "blocks")
+      .map(([id]) => id)
+      .sort();
+    expect(byBlocks).toEqual(
+      [
+        "sobre-split",
+        "servicos-cards",
+        "como-funciona-steps",
+        "diferenciais-grid",
+        "galeria-mosaic",
+        "depoimentos-cards",
+        "faq-accordion",
+        "cta-final-band",
+      ].sort(),
+    );
+  });
+
+  it.each(blockSections)("builds a valid tree for %s", (id) => {
+    const found = example.sections.find((s) => s.id === id);
+    if (!found) return;
+    const recipe = recipeFor(found, everyAsset);
+    expect(recipe).not.toBeNull();
+    // An empty section (no testimonials yet) draws its heading alone; any tree it has must parse.
+    if (recipe?.composition.blocks.length) {
+      const parsed = compositionSchema.safeParse(recipe.composition);
+      expect(parsed.error?.issues).toBeUndefined();
+    }
+    expect(recipe?.frame.title).toBe((found.content as { title: string }).title);
+  });
+
+  it("returns nothing for hero and contato, which stay components", () => {
+    expect(recipeFor(section("hero"), everyAsset)).toBeNull();
+    expect(recipeFor(section("contato"), everyAsset)).toBeNull();
+  });
+
+  it("drops a gallery whose photos are all missing", () => {
+    expect(recipeFor(section("galeria"), noAsset)).toBeNull();
+  });
+
+  it("keeps only the photos that exist", () => {
+    const galeria = section("galeria");
+    const kept = galeria.content.images[0]?.assetId;
+    const recipe = recipeFor(galeria, { hasAsset: (id) => id === kept });
+    const gallery = recipe?.composition.blocks.find((b) => b.type === "galeria");
+    expect(gallery?.type === "galeria" && gallery.images.map((i) => i.assetId)).toEqual([kept]);
+  });
+
+  it("puts the about text alone with an ornament when the photo is missing", () => {
+    const recipe = recipeFor(section("sobre"), noAsset);
+    expect(recipe?.composition.blocks.map((b) => b.type)).toEqual(["texto"]);
+    expect(recipe?.frame.ornament).toBe(true);
+  });
+
+  it("renders an empty about as a heading only, never an invalid tree", () => {
+    const sobre = section("sobre");
+    sobre.content.text = "";
+    sobre.content.image = null;
+    const recipe = recipeFor(sobre, everyAsset);
+    expect(recipe?.composition.blocks).toEqual([]);
+  });
+
+  it("shows the testimonials it is given and nothing more", () => {
+    const depoimentos = section("depoimentos");
+    depoimentos.content.items = [
+      { name: "Ana", text: "Pão sempre quente.", authorized: true },
+      { name: "Rui", context: "Vizinho", text: "Atendimento gentil.", authorized: true },
+    ];
+    const recipe = recipeFor(depoimentos, everyAsset);
+    const quotes = JSON.stringify(recipe?.composition).match(/"type":"citacao"/g) ?? [];
+    expect(quotes).toHaveLength(depoimentos.content.items.length);
+  });
+
+  it("copies prices only from the content", () => {
+    const servicos = section("servicos");
+    servicos.content.items = [{ name: "Pão", price: "R$ 1,00" }, { name: "Bolo" }];
+    const cards = recipeFor(servicos, everyAsset)?.composition.blocks[0];
+    expect(cards?.type === "cartoes" && cards.items.map((i) => i.price)).toEqual([
+      "R$ 1,00",
+      undefined,
+    ]);
+  });
+
+  it("turns the final call's button into a call block with the client's action", () => {
+    const cta = section("cta-final");
+    const call = recipeFor(cta, everyAsset)?.composition.blocks.find((b) => b.type === "chamada");
+    expect(call).toMatchObject({ type: "chamada", label: cta.content.cta.label });
+    expect(call && "title" in call ? call.title : undefined).toBeUndefined();
+  });
+});
+
+describe("layouts chosen by the art director (E56 PR 6b)", () => {
+  const tree = (recipe: ReturnType<typeof layoutRecipe>) => {
+    const composition = recipe?.composition;
+    expect(compositionSchema.safeParse(composition).success).toBe(true);
+    return composition?.blocks ?? [];
+  };
+
+  it("draws services as a price table with the form's prices only", () => {
+    const services = section("servicos");
+    const [table] = tree(
+      layoutRecipe(services, { arrangement: "tabela", columns: 1, look: "plain" }, everyAsset),
+    );
+    expect(table?.type).toBe("tabela-precos");
+    const rows = (table as { items: { name: string; price?: string }[] }).items;
+    expect(rows.map((row) => row.name)).toEqual(services.content.items.map((item) => item.name));
+    expect(rows.map((row) => row.price)).toEqual(
+      services.content.items.map((item) => item.price || undefined),
+    );
+  });
+
+  it("clamps the columns to the number of items", () => {
+    const services = section("servicos");
+    services.content.items = services.content.items.slice(0, 2);
+    const [cards] = tree(
+      layoutRecipe(services, { arrangement: "cartoes", columns: 4, look: "card" }, everyAsset),
+    );
+    expect((cards as { columns: number }).columns).toBe(2);
+  });
+
+  it("turns steps into a numbered list and differentials into a checked one", () => {
+    const howItWorks = {
+      id: "como-funciona",
+      enabled: true,
+      content: {
+        title: "Como funciona",
+        steps: [
+          { title: "Escolha", text: "" },
+          { title: "Encomende", text: "" },
+        ],
+      },
+    } as unknown as Section;
+    const differentials = {
+      id: "diferenciais",
+      enabled: true,
+      content: {
+        title: "Por que nós",
+        items: [{ title: "Fermentação natural", text: "", icon: "star" }],
+      },
+    } as unknown as Section;
+    const [steps] = tree(
+      layoutRecipe(howItWorks, { arrangement: "lista", columns: 1, look: "plain" }, everyAsset),
+    );
+    expect(steps).toMatchObject({ type: "lista", marker: "number" });
+    const [diff] = tree(
+      layoutRecipe(differentials, { arrangement: "lista", columns: 1, look: "plain" }, everyAsset),
+    );
+    expect(diff).toMatchObject({ type: "lista", marker: "check" });
+  });
+
+  it("puts the about photo first when inverted, and stacks it when asked", () => {
+    const about = section("sobre");
+    const [inverted] = tree(
+      layoutRecipe(
+        about,
+        { arrangement: "split-invertido", columns: 2, look: "plain" },
+        everyAsset,
+      ),
+    );
+    expect((inverted as { children: { type: string }[] }).children[0]?.type).toBe("imagem");
+    const stacked = tree(
+      layoutRecipe(about, { arrangement: "empilhado", columns: 1, look: "plain" }, everyAsset),
+    );
+    expect(stacked.map((block) => block.type)).toEqual(["texto", "imagem"]);
+  });
+
+  it("draws the gallery as a grid and keeps testimonials as given", () => {
+    const [gallery] = tree(
+      layoutRecipe(
+        section("galeria"),
+        { arrangement: "grade", columns: 3, look: "plain" },
+        everyAsset,
+      ),
+    );
+    expect(gallery).toMatchObject({ type: "galeria", layout: "grid" });
+    const quotes = section("depoimentos");
+    quotes.content.items = [
+      { name: "Ana", text: "O pão de sábado é o melhor do bairro.", context: "", authorized: true },
+    ] as typeof quotes.content.items;
+    const [grid] = tree(
+      layoutRecipe(quotes, { arrangement: "cartoes", columns: 1, look: "plain" }, everyAsset),
+    );
+    const children = (grid as { children: { text: string }[] }).children;
+    expect(children.map((child) => child.text)).toEqual(
+      quotes.content.items.map((item) => item.text),
+    );
+  });
+
+  it("falls back to the section's own recipe for an arrangement it does not have", () => {
+    const faq = section("faq");
+    expect(
+      layoutRecipe(faq, { arrangement: "lista", columns: 1, look: "plain" }, everyAsset),
+    ).toEqual(recipeFor(faq, everyAsset));
+  });
+});

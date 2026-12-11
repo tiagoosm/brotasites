@@ -1,0 +1,292 @@
+---
+import { type Block, compositionSchema } from "@brotasites/schema/blocks";
+// Blocks Lab (docs/blocks.md): every block primitive in the four mandatory states (good photo,
+// weak photo, no photo, long text; docs/art-direction.md), plus minimal content and the inverse
+// tone, for the owner to review and for the e2e (axe, 320px, targets, CSP, visual snapshot). Internal: astro.config.ts only adds the route with
+// BROTASITES_LAB=1 and a 1.2 config, so it never ships with a client site.
+//   BROTASITES_LAB=1 BROTASITES_CONFIG=docs/site-config.example.json pnpm --filter @brotasites/templates dev
+// then open http://localhost:4321/blocos-lab
+import { timeZoneForState } from "@brotasites/schema/hours";
+import BlockNode from "../blocks/BlockNode.astro";
+import { loadAnyConfig } from "../lib/config";
+import { findAsset } from "../v12/lib/assets";
+import { weekSchedule } from "../v12/lib/hours";
+import { resolveTheme } from "../v12/lib/theme";
+import "../v12/site.css";
+import "../blocks/blocks.css";
+import "../v12/motion/motion.css";
+
+const loaded = loadAnyConfig();
+if (loaded.version !== "1.2") throw new Error("O Blocks Lab precisa de uma config 1.2.");
+const { config } = loaded;
+const theme = resolveTheme(config);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
+// Photos the site really has (from the gallery and the about section), and one that does not exist.
+const photos = config.sections.flatMap((section) =>
+  section.id === "galeria"
+    ? section.content.images
+    : section.id === "sobre" && section.content.image
+      ? [section.content.image]
+      : [],
+);
+const photo = (n: number) => {
+  const image = photos[n % Math.max(1, photos.length)];
+  return {
+    assetId: image?.assetId ?? "00000000-0000-4000-8000-000000000000",
+    alt: image?.alt ?? "",
+  };
+};
+// "Weak photo" (docs/art-direction.md, four states): the smallest file the site has, everywhere.
+const weakest = [...photos].sort(
+  (a, b) => (findAsset(a.assetId)?.width ?? 0) - (findAsset(b.assetId)?.width ?? 0),
+)[0];
+const weak = () => ({
+  assetId: weakest?.assetId ?? "00000000-0000-4000-8000-000000000000",
+  alt: weakest?.alt ?? "",
+});
+const missing = { assetId: "00000000-0000-4000-8000-000000000000", alt: "Foto que não existe" };
+
+function full(pic: (n: number) => { assetId: string; alt: string }): Block[] {
+  return [
+    {
+      type: "titulo",
+      text: "Pães de fermentação natural, todo dia cedo",
+      size: 4,
+      label: "Título",
+    },
+    {
+      type: "texto",
+      text: "A padaria abriu em 1998 e mantém a mesma receita de pão francês desde então.",
+      emphasis: "lead",
+    },
+    {
+      type: "texto",
+      text: "Encomendas de bolos com dois dias de antecedência. Retirada no balcão ou entrega no bairro.",
+      emphasis: "normal",
+    },
+    { type: "imagem", ...pic(0), ratio: "landscape" },
+    {
+      type: "grade",
+      columns: 2,
+      gap: "l",
+      align: "center",
+      children: [
+        { type: "texto", text: "Uma grade de duas colunas com texto e foto.", emphasis: "strong" },
+        { type: "imagem", ...pic(1), ratio: "square" },
+      ],
+    },
+    { type: "lista", items: ["Pão francês", "Pão de queijo", "Bolo de fubá"], marker: "check" },
+    { type: "lista", items: ["Peça pelo WhatsApp", "Combine a data", "Retire"], marker: "number" },
+    {
+      type: "citacao",
+      text: "O pão de queijo sai quentinho às seis da manhã.",
+      author: "Marta",
+      context: "cliente desde 2005",
+    },
+    {
+      type: "faixa",
+      tone: "brand",
+      children: [
+        { type: "titulo", text: "Encomendas para festas", size: 3 },
+        {
+          type: "texto",
+          text: "Bolos, salgados e doces com dois dias de antecedência.",
+          emphasis: "normal",
+        },
+      ],
+    },
+    {
+      type: "cartoes",
+      columns: 3,
+      look: "card",
+      items: [
+        {
+          title: "Pães artesanais",
+          text: "Fermentação natural.",
+          icon: "bread",
+          price: "R$ 12,00",
+        },
+        { title: "Bolos e tortas", text: "Por encomenda.", icon: "cake", image: pic(2) },
+        { title: "Café da manhã", text: "De segunda a sábado.", icon: "coffee" },
+      ],
+    },
+    {
+      type: "cartoes",
+      columns: 4,
+      look: "plain",
+      items: [
+        { title: "Desde 1998", icon: "clock" },
+        { title: "No Centro", text: "Rua das Flores, 123.", icon: "pin" },
+        { title: "Feito aqui", icon: "check" },
+        { title: "Entrega", icon: "chat" },
+      ],
+    },
+    {
+      type: "linha-do-tempo",
+      items: [
+        { title: "Chame no WhatsApp", text: "Conte o sabor e o tamanho." },
+        { title: "Combine a data", text: "Dois dias de antecedência." },
+        { title: "Retire na padaria" },
+      ],
+    },
+    {
+      type: "tabela-precos",
+      items: [
+        { name: "Pão francês", price: "R$ 1,00", description: "Unidade" },
+        { name: "Bolo de fubá", price: "R$ 35,00", description: "Inteiro, 1 kg" },
+        { name: "Torta salgada", description: "Sob consulta" },
+      ],
+    },
+    {
+      type: "faq",
+      items: [
+        { question: "Vocês fazem encomendas?", answer: "Sim, com dois dias de antecedência." },
+        { question: "Abre aos domingos?", answer: "Das 7h às 12h." },
+      ],
+    },
+    { type: "horarios", compact: false },
+    { type: "galeria", images: [pic(0), pic(1), pic(2)], layout: "mosaic" },
+    { type: "galeria", images: [pic(1), pic(2)], layout: "grid" },
+    {
+      type: "chamada",
+      title: "Faça seu pedido",
+      text: "Respondemos rápido pelo WhatsApp.",
+      label: "Chamar no WhatsApp",
+      action: "whatsapp",
+    },
+  ];
+}
+
+const minimal: Block[] = [
+  { type: "titulo", text: "Pães", size: 2 },
+  { type: "texto", text: "Pão quente.", emphasis: "normal" },
+  { type: "imagem", ...photo(0), ratio: "free" },
+  {
+    type: "grade",
+    columns: 1,
+    gap: "s",
+    align: "start",
+    children: [{ type: "texto", text: "Uma coluna.", emphasis: "normal" }],
+  },
+  { type: "lista", items: ["Pão"], marker: "dot" },
+  { type: "citacao", text: "Bom.", author: "Ana" },
+  {
+    type: "faixa",
+    tone: "surface",
+    children: [{ type: "texto", text: "Faixa simples.", emphasis: "normal" }],
+  },
+  { type: "cartoes", columns: 1, look: "card", items: [{ title: "Pão" }] },
+  { type: "linha-do-tempo", items: [{ title: "Peça" }] },
+  { type: "tabela-precos", items: [{ name: "Pão" }] },
+  { type: "faq", items: [{ question: "Entregam?", answer: "Sim." }] },
+  { type: "horarios", compact: true },
+  { type: "galeria", images: [photo(0)], layout: "grid" },
+  { type: "chamada", label: "Ligar", action: "phone" },
+];
+
+const long = (n: number) =>
+  "Padaria artesanal com fermentação natural e entrega ".repeat(20).slice(0, n).trim();
+const longest: Block[] = [
+  { type: "titulo", text: long(120), size: 5, label: long(40) },
+  { type: "texto", text: long(800), emphasis: "lead" },
+  {
+    type: "texto",
+    text: `Superpanificadoraartesanalcomfermentaçãonatural ${long(700)}`,
+    emphasis: "normal",
+  },
+  { type: "lista", items: Array.from({ length: 12 }, () => long(120)), marker: "check" },
+  { type: "citacao", text: long(300), author: long(60), context: long(60) },
+  {
+    type: "cartoes",
+    columns: 4,
+    look: "card",
+    items: Array.from({ length: 9 }, () => ({
+      title: long(60),
+      text: long(200),
+      price: "R$ 1.234.567,89",
+      icon: "bread" as const,
+    })),
+  },
+  {
+    type: "linha-do-tempo",
+    items: Array.from({ length: 8 }, () => ({ title: long(60), text: long(200) })),
+  },
+  {
+    type: "tabela-precos",
+    items: Array.from({ length: 9 }, () => ({
+      name: long(50),
+      price: "R$ 1.234.567,89",
+      description: long(200),
+    })),
+  },
+  {
+    type: "faq",
+    items: Array.from({ length: 10 }, () => ({ question: long(120), answer: long(400) })),
+  },
+  { type: "horarios", compact: false },
+  { type: "chamada", title: long(80), text: long(200), label: long(30), action: "whatsapp" },
+];
+
+const states = [
+  { id: "foto-boa", title: "Foto boa", tone: "base", blocks: full(photo) },
+  { id: "foto-fraca", title: "Foto fraca", tone: "surface", blocks: full(weak) },
+  { id: "sem-foto", title: "Sem foto", tone: "base", blocks: full(() => missing) },
+  { id: "texto-longo", title: "Texto longo", tone: "surface", blocks: longest },
+  { id: "minimo", title: "Mínimo", tone: "base", blocks: minimal },
+  { id: "tom-escuro", title: "Tom escuro", tone: "inverse", blocks: full(photo) },
+] as const;
+
+// Every state is a valid composition, as any recipe or (later) AI output must be.
+for (const state of states) {
+  for (let start = 0; start < state.blocks.length; start += 60) {
+    const checked = compositionSchema.safeParse({
+      id: state.id,
+      blocks: state.blocks.slice(start, start + 60),
+    });
+    if (!checked.success)
+      throw new Error(`Blocks Lab: estado "${state.id}" inválido: ${checked.error.message}`);
+  }
+}
+const week = weekSchedule(config.business.openingHours);
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Blocks Lab</title>
+    <link rel="stylesheet" href={`${base}assets/site.css`} />
+  </head>
+  <body>
+    <main>
+      <h1 class="sr-only">Blocks Lab</h1>
+      {
+        states.map((state) => (
+          <section id={state.id} aria-labelledby={`${state.id}-title`} class:list={["section", `tone-${state.tone}`]} data-state={state.id}>
+            <div class="container">
+              <header class="section-head">
+                <p class="label">Estado</p>
+                <h2 id={`${state.id}-title`} class="section-title">{state.title}</h2>
+              </header>
+              <div class="b-flow">
+                {state.blocks.map((block) => (
+                  <div class="lab-block" data-block={block.type}>
+                    <BlockNode block={block} config={config} theme={theme} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ))
+      }
+    </main>
+    <div hidden data-schedule data-week={JSON.stringify(week)} data-tz={timeZoneForState(config.business.address.state)}></div>
+    <script>
+      import "../v12/motion/motion";
+      import "../v12/hours-client";
+    </script>
+  </body>
+</html>

@@ -17,7 +17,9 @@ process.env.BROTASITES_CONFIG ??= fileURLToPath(
 
 const loaded = loadAnyConfig();
 const { baseDir } = loaded;
-const v12 = loaded.version === "1.2";
+// 1.3 (E56 PR 5a) shares the 1.2 catalog template and adds pages.
+const v12 = loaded.version === "1.2" || loaded.version === "1.3";
+const v13 = loaded.version === "1.3";
 
 type NonEmpty = [string, ...string[]];
 
@@ -55,25 +57,34 @@ function googleFonts() {
 
 const pageComponent = fileURLToPath(
   new URL(
-    v12 ? "./src/v12/Page.astro" : "./src/templates/classico/ClassicoPage.astro",
+    v13
+      ? "./src/v13/Home.astro"
+      : v12
+        ? "./src/v12/Page.astro"
+        : "./src/templates/classico/ClassicoPage.astro",
     import.meta.url,
   ),
 );
+// Subpages exist only in 1.3; other versions get a stub that the [page] route never renders.
+const subPageComponent = fileURLToPath(
+  new URL(v13 ? "./src/v13/SubPage.astro" : "./src/lib/NoPage.astro", import.meta.url),
+);
 
 export default defineConfig({
-  site: loaded.version === "1.2" ? siteUrl12(loaded.config) : siteUrl(loaded.config),
+  site: loaded.version === "1.1" ? siteUrl(loaded.config) : siteUrl12(loaded.config),
   // Optional path the site is served under (e.g. /exemplo-site for the platform's example).
   base: process.env.BROTASITES_BASE || undefined,
   fonts: googleFonts(),
   devToolbar: { enabled: false },
   integrations: [
     {
-      // Motion Lab: an internal page, added only on request (src/lab/MotionLab.astro).
+      // Motion Lab and Blocks Lab: internal pages, added only on request (src/lab/).
       name: "motion-lab",
       hooks: {
         "astro:config:setup": ({ injectRoute }) => {
           if (v12 && process.env.BROTASITES_LAB === "1") {
             injectRoute({ pattern: "/motion-lab", entrypoint: "./src/lab/MotionLab.astro" });
+            injectRoute({ pattern: "/blocos-lab", entrypoint: "./src/lab/BlocksLab.astro" });
           }
         },
       },
@@ -93,7 +104,7 @@ export default defineConfig({
     resolve: {
       // Image paths in the config are relative to the config file's folder.
       // "@site-page": the page of the config's version, so a site only ships its own CSS.
-      alias: { "@site": baseDir, "@site-page": pageComponent },
+      alias: { "@site": baseDir, "@site-page": pageComponent, "@site-subpage": subPageComponent },
     },
   },
 });

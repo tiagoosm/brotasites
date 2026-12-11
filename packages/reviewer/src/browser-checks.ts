@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, chromium, type Page } from "@playwright/test";
 import type { Finding } from "./findings.js";
+import { sitePages } from "./html-checks.js";
 import { serveDir } from "./serve.js";
 
 // Checks in a real browser (docs/ai-and-reviewer.md, Reviewer 1): content past the screen edge at
@@ -11,6 +12,8 @@ import { serveDir } from "./serve.js";
 // agent looks at.
 
 export const REVIEW_WIDTHS = [360, 768, 1280] as const;
+/** Pages opened in the browser per width, the home first (E56); the static checks read all. */
+export const MAX_BROWSER_PAGES = 8;
 const MIN_TARGET = 44;
 
 export interface BrowserCheckOptions {
@@ -26,12 +29,77 @@ export interface BrowserCheckOptions {
 
 export interface Screenshot {
   width: number;
+  /** E56 PR 7: the page photographed, "/" for the home ("/sobre/" for an inner page). */
+  path: string;
   png: Buffer;
+}
+
+/**
+ * E56 PR 7: what the simulated critic measures on one page at one width (the model critic sees
+ * the screenshots instead). Read in the page with one evaluate.
+ */
+export interface PageMetrics {
+  path: string;
+  width: number;
+  /** Font size of the first h1 (px), 0 without one. */
+  h1Px: number;
+  /** The most common paragraph font size (px). */
+  bodyPx: number;
+  /** The longest paragraph line, in characters, estimated from its width and font size. */
+  maxLineChars: number;
+  /** Height of each top-level section of the main content (px). */
+  sectionHeights: number[];
+  /** Images that loaded at a useful size (natural width >= 200) out of all images. */
+  images: { real: number; total: number };
+  /** The first primary button of the content starts above the first 900 px. */
+  ctaAboveFold: boolean;
 }
 
 export interface BrowserResult {
   findings: Finding[];
   screenshots: Screenshot[];
+  metrics: PageMetrics[];
+}
+
+type MeasuredPage = Omit<PageMetrics, "path" | "width">;
+
+async function measure(page: Page): Promise<MeasuredPage> {
+  return page.evaluate(() => {
+    const px = (el: Element) => Number.parseFloat(getComputedStyle(el).fontSize) || 0;
+    const h1 = document.querySelector("h1");
+    const sizes = new Map<number, number>();
+    let maxLineChars = 0;
+    for (const p of Array.from(document.querySelectorAll("p"))) {
+      const text = (p.textContent ?? "").trim();
+      if (!text) continue;
+      const size = px(p);
+      sizes.set(size, (sizes.get(size) ?? 0) + text.length);
+      // An average character is about half the font size wide.
+      const chars = Math.min(
+        text.length,
+        Math.round(p.getBoundingClientRect().width / (size * 0.5)),
+      );
+      if (chars > maxLineChars) maxLineChars = chars;
+    }
+    const bodyPx = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 16;
+    const sections = Array.from(document.querySelectorAll("main section")).filter(
+      (section) => !section.parentElement?.closest("main section"),
+    );
+    const images = Array.from(document.images);
+    const cta =
+      document.querySelector("main a.btn-primary") ?? document.querySelector("a.btn-primary");
+    return {
+      h1Px: h1 ? px(h1) : 0,
+      bodyPx,
+      maxLineChars,
+      sectionHeights: sections.map((section) => Math.round(section.getBoundingClientRect().height)),
+      images: {
+        real: images.filter((img) => img.complete && img.naturalWidth >= 200).length,
+        total: images.length,
+      },
+      ctaAboveFold: cta ? cta.getBoundingClientRect().top + window.scrollY < 900 : false,
+    };
+  });
 }
 
 /**
@@ -93,7 +161,9 @@ async function layoutFindings(page: Page): Promise<PageFinding[]> {
         rect.width >= 2 &&
         rect.height >= 2 &&
         style.visibility !== "hidden" &&
-        style.display !== "none"
+        style.display !== "none" &&
+        // Inside a closed <details> (the phone menu) Chromium keeps a box but shows nothing.
+        (el as Element & { checkVisibility?: () => boolean }).checkVisibility?.() !== false
       );
     };
     const describe = (el: Element) =>
@@ -227,6 +297,8 @@ export async function checkInBrowser(
   options: BrowserCheckOptions = {},
 ): Promise<BrowserResult> {
   const server = await serveDir(distDir, options.base ?? "/");
+  // The home page and up to MAX_BROWSER_PAGES - 1 more (E56): the static checks read them all.
+  const pages = sitePages(distDir).slice(0, MAX_BROWSER_PAGES);
   const own = !options.browser;
   const executablePath = options.executablePath ?? process.env.PW_CHROMIUM;
   // In a container /dev/shm is small (E37): Chromium uses /tmp instead. The sandbox stays on.
@@ -238,6 +310,7 @@ export async function checkInBrowser(
     }));
   const findings: Finding[] = [];
   const screenshots: Screenshot[] = [];
+  const metrics: PageMetrics[] = [];
   const origin = new URL(server.url).origin;
   try {
     for (const width of options.widths ?? REVIEW_WIDTHS) {
@@ -266,33 +339,50 @@ export async function checkInBrowser(
         if (request.url().startsWith(origin))
           broken.add(`falhou ${request.url().slice(origin.length)}`);
       });
-      await page.goto(server.url, { waitUntil: "load" });
-      await page.evaluate(() => document.fonts.ready);
-      await scrollThrough(page);
-      await page.waitForLoadState("networkidle");
+      for (const sitePage of pages) {
+        // Page findings name the page, except on the home (1.2 sites have only that one).
+        const label = sitePage.path ? ` (página /${sitePage.path})` : "";
+        const push = (item: Finding) =>
+          findings.push({ ...item, width, message: `${item.message}${label}` });
+        await page.goto(server.url + sitePage.path, { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        await scrollThrough(page);
+        await page.waitForLoadState("networkidle");
 
-      for (const item of await layoutFindings(page)) findings.push({ ...item, width });
-      for (const item of await hiddenContent(page)) findings.push({ ...item, width });
+        for (const item of await layoutFindings(page)) push(item);
+        for (const item of await hiddenContent(page)) push(item);
 
-      const axe = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze();
-      for (const violation of axe.violations) {
-        const where = await page
-          .locator(violation.nodes[0]?.target.join(" ") ?? "body")
-          .first()
-          .evaluate((el) =>
-            (window as unknown as { __sectionOf: (el: Element) => string }).__sectionOf(el),
-          )
-          .catch(() => "page");
-        findings.push({
-          check: `axe:${violation.id}`,
-          severity:
-            violation.impact === "critical" || violation.impact === "serious" ? "high" : "medium",
-          where: where as Finding["where"],
-          width,
-          message: `Acessibilidade: ${violation.help} (${violation.nodes.length} elemento(s)).`,
-        });
+        const axe = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        for (const violation of axe.violations) {
+          const where = await page
+            .locator(violation.nodes[0]?.target.join(" ") ?? "body")
+            .first()
+            .evaluate((el) =>
+              (window as unknown as { __sectionOf: (el: Element) => string }).__sectionOf(el),
+            )
+            .catch(() => "page");
+          push({
+            check: `axe:${violation.id}`,
+            severity:
+              violation.impact === "critical" || violation.impact === "serious" ? "high" : "medium",
+            where: where as Finding["where"],
+            message: `Acessibilidade: ${violation.help} (${violation.nodes.length} elemento(s)).`,
+          });
+        }
+
+        const path = `/${sitePage.path}`;
+        metrics.push({ path, width, ...(await measure(page)) });
+        // E56 PR 7: every page is photographed for the critic, not only the home.
+        if ((options.screenshotWidths ?? [360, 1280]).includes(width)) {
+          const height = await page.evaluate(() => document.documentElement.scrollHeight);
+          screenshots.push({
+            width,
+            path,
+            png: await page.screenshot({ fullPage: height <= 7000, type: "png" }),
+          });
+        }
       }
 
       for (const url of outside) {
@@ -315,20 +405,13 @@ export async function checkInBrowser(
         });
       }
 
-      if ((options.screenshotWidths ?? [360, 1280]).includes(width)) {
-        const height = await page.evaluate(() => document.documentElement.scrollHeight);
-        screenshots.push({
-          width,
-          png: await page.screenshot({ fullPage: height <= 7000, type: "png" }),
-        });
-      }
       await context.close();
     }
   } finally {
     if (own) await browser.close();
     await server.close();
   }
-  return { findings: dedupe(findings), screenshots };
+  return { findings: dedupe(findings), screenshots, metrics };
 }
 
 /** One finding per check and place, keeping the widths it happened at in the message. */

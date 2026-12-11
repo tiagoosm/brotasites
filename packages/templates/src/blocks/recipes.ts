@@ -1,0 +1,312 @@
+import { variants } from "@brotasites/catalog";
+import type { Block, Composition } from "@brotasites/schema/blocks";
+import {
+  type LayoutSection,
+  layoutArrangements,
+  type Section,
+  type SectionLayout,
+} from "@brotasites/schema/v1.2";
+
+// Recipes (E56 PR 4, docs/blocks.md): a variant written as a block tree. The base variant of each
+// of these 8 sections is a recipe the page draws through the block renderer; they are also the
+// safety composition the review cascade falls back to (E56 PR 3). The hero and contact base
+// variants, and every other variant, are still Astro components ("component") until PR 6.
+
+export type RecipeKind = "blocks" | "component";
+
+/** Variant id -> the section its block recipe draws. */
+const blockVariants = {
+  "sobre-split": "sobre",
+  "servicos-cards": "servicos",
+  "como-funciona-steps": "como-funciona",
+  "diferenciais-grid": "diferenciais",
+  "galeria-mosaic": "galeria",
+  "depoimentos-cards": "depoimentos",
+  "faq-accordion": "faq",
+  "cta-final-band": "cta-final",
+} as const satisfies Record<string, Section["id"]>;
+
+export const blockRecipes: Record<string, RecipeKind> = Object.fromEntries(
+  variants.map((variant) => [
+    variant.id,
+    variant.id in blockVariants ? ("blocks" as const) : ("component" as const),
+  ]),
+);
+
+export const isBlockRecipe = (variantId: string) => blockRecipes[variantId] === "blocks";
+
+/** What the section frame (heading, label, tone, divider) needs around the blocks. */
+export interface RecipeFrame {
+  title: string;
+  label?: string;
+  /** Draw the identity's pattern behind the section. */
+  pattern?: boolean;
+  /** Use the wide container. */
+  wide?: boolean;
+  /** Show the identity's ornament beside the blocks. */
+  ornament?: boolean;
+  /** Extra class on the section, for recipe-level layout. */
+  layout?: "cta-band";
+}
+
+export interface Recipe {
+  frame: RecipeFrame;
+  /** May hold no block (an empty about): the page then shows the heading alone. */
+  composition: Composition;
+}
+
+export interface RecipeContext {
+  hasAsset: (assetId: string) => boolean;
+}
+
+/** Up to 3 columns, 2 for an even 4, never more than the items. */
+const columnsFor = (count: number) => (count === 4 ? 2 : Math.max(1, Math.min(3, count)));
+
+/** The block tree of a section, or null when the section has no block recipe or nothing to show. */
+export function recipeFor(section: Section, ctx: RecipeContext): Recipe | null {
+  const tree = (id: string, frame: RecipeFrame, blocks: Block[]): Recipe => ({
+    frame,
+    composition: { id, blocks },
+  });
+  switch (section.id) {
+    case "sobre": {
+      const { title, text, image } = section.content;
+      const photo = image && ctx.hasAsset(image.assetId) ? image : null;
+      const words: Block[] = text ? [{ type: "texto", text, emphasis: "lead" }] : [];
+      if (!photo) return tree("sobre", { title, label: "Nossa história", ornament: true }, words);
+      const picture: Block = {
+        type: "imagem",
+        assetId: photo.assetId,
+        alt: photo.alt,
+        ratio: "free",
+      };
+      return tree("sobre", { title, label: "Nossa história" }, [
+        words.length
+          ? { type: "grade", columns: 2, gap: "l", align: "center", children: [...words, picture] }
+          : picture,
+      ]);
+    }
+    case "servicos": {
+      const { title, items } = section.content;
+      if (items.length === 0) return tree("servicos", { title, label: "O que fazemos" }, []);
+      return tree("servicos", { title, label: "O que fazemos", pattern: true }, [
+        {
+          type: "cartoes",
+          columns: columnsFor(items.length),
+          look: "card",
+          items: items.map((item) => ({
+            title: item.name,
+            text: item.description || undefined,
+            price: item.price || undefined,
+            icon: item.icon,
+          })),
+        },
+      ]);
+    }
+    case "como-funciona": {
+      const { title, steps } = section.content;
+      return tree(
+        "como-funciona",
+        { title, label: "Passo a passo" },
+        steps.length
+          ? [
+              {
+                type: "linha-do-tempo",
+                items: steps.map((step) => ({ title: step.title, text: step.text || undefined })),
+              },
+            ]
+          : [],
+      );
+    }
+    case "diferenciais": {
+      const { title, items } = section.content;
+      return tree(
+        "diferenciais",
+        { title, label: "Por que a gente" },
+        items.length
+          ? [
+              {
+                type: "cartoes",
+                columns: columnsFor(items.length),
+                look: "plain",
+                items: items.map((item) => ({
+                  title: item.title,
+                  text: item.text || undefined,
+                  icon: item.icon,
+                })),
+              },
+            ]
+          : [],
+      );
+    }
+    case "galeria": {
+      const { title, images } = section.content;
+      const photos = images
+        .filter((image) => ctx.hasAsset(image.assetId))
+        .map((image) => ({ assetId: image.assetId, alt: image.alt }));
+      if (photos.length === 0) return null;
+      return tree("galeria", { title, label: "Fotos", wide: true }, [
+        { type: "galeria", images: photos, layout: "mosaic" },
+      ]);
+    }
+    case "depoimentos": {
+      const { title, items } = section.content;
+      return tree(
+        "depoimentos",
+        { title, label: "Quem já veio" },
+        items.length
+          ? [
+              {
+                type: "grade",
+                columns: columnsFor(items.length),
+                gap: "m",
+                align: "start",
+                children: items.map((item) => ({
+                  type: "citacao",
+                  text: item.text,
+                  author: item.name,
+                  context: item.context || undefined,
+                })),
+              },
+            ]
+          : [],
+      );
+    }
+    case "faq": {
+      const { title, items } = section.content;
+      return tree(
+        "faq",
+        { title, label: "Dúvidas" },
+        items.length ? [{ type: "faq", items: items.map((item) => ({ ...item })) }] : [],
+      );
+    }
+    case "cta-final": {
+      const { title, subtitle, cta } = section.content;
+      return tree("cta-final", { title, ornament: true, layout: "cta-band" }, [
+        {
+          type: "chamada",
+          text: subtitle || undefined,
+          label: cta.label,
+          action: cta.action,
+          section: cta.section,
+        },
+      ]);
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * E56 PR 6b: a section drawn in the arrangement the art director chose (`identity.layouts`).
+ * It only rearranges the recipe's own blocks, which copy the section's content: no text is ever
+ * added, so facts still come from the form. An arrangement the section does not have, or a
+ * section without a recipe, gives the section's own recipe.
+ */
+export function layoutRecipe(
+  section: Section,
+  layout: SectionLayout,
+  ctx: RecipeContext,
+): Recipe | null {
+  const base = recipeFor(section, ctx);
+  if (!base) return base;
+  const allowed = layoutArrangements[section.id as LayoutSection] as readonly string[] | undefined;
+  if (!allowed?.includes(layout.arrangement)) return base;
+  const columns = (count: number) => Math.max(1, Math.min(layout.columns, count));
+  const swap = (blocks: Block[]): Recipe => ({
+    ...base,
+    composition: { ...base.composition, blocks },
+  });
+  switch (section.id) {
+    case "sobre": {
+      const [first] = base.composition.blocks;
+      if (first?.type !== "grade") return base;
+      if (layout.arrangement === "split-invertido") {
+        return swap([{ ...first, children: [...first.children].reverse() }]);
+      }
+      if (layout.arrangement === "empilhado") return swap(first.children);
+      return base;
+    }
+    case "servicos": {
+      const { items } = section.content;
+      if (items.length === 0) return base;
+      if (layout.arrangement === "tabela") {
+        return swap([
+          {
+            type: "tabela-precos",
+            items: items.map((item) => ({
+              name: item.name,
+              price: item.price || undefined,
+              description: item.description || undefined,
+            })),
+          },
+        ]);
+      }
+      if (layout.arrangement === "lista") {
+        return swap([{ type: "lista", marker: "check", items: items.map((item) => item.name) }]);
+      }
+      return swap([
+        {
+          type: "cartoes",
+          columns: columns(items.length),
+          look: layout.look,
+          items: items.map((item) => ({
+            title: item.name,
+            text: item.description || undefined,
+            price: item.price || undefined,
+            icon: item.icon,
+          })),
+        },
+      ]);
+    }
+    case "como-funciona": {
+      const { steps } = section.content;
+      if (steps.length === 0) return base;
+      if (layout.arrangement === "lista") {
+        return swap([{ type: "lista", marker: "number", items: steps.map((step) => step.title) }]);
+      }
+      if (layout.arrangement === "cartoes") {
+        return swap([
+          {
+            type: "cartoes",
+            columns: columns(steps.length),
+            look: layout.look,
+            items: steps.map((step) => ({ title: step.title, text: step.text || undefined })),
+          },
+        ]);
+      }
+      return base;
+    }
+    case "diferenciais": {
+      const { items } = section.content;
+      if (items.length === 0) return base;
+      if (layout.arrangement === "lista") {
+        return swap([{ type: "lista", marker: "check", items: items.map((item) => item.title) }]);
+      }
+      return swap([
+        {
+          type: "cartoes",
+          columns: columns(items.length),
+          look: layout.look,
+          items: items.map((item) => ({
+            title: item.title,
+            text: item.text || undefined,
+            icon: item.icon,
+          })),
+        },
+      ]);
+    }
+    case "galeria": {
+      const [gallery] = base.composition.blocks;
+      if (gallery?.type !== "galeria") return base;
+      return swap([{ ...gallery, layout: layout.arrangement === "grade" ? "grid" : "mosaic" }]);
+    }
+    case "depoimentos": {
+      const [grid] = base.composition.blocks;
+      if (grid?.type !== "grade") return base;
+      return swap([{ ...grid, columns: columns(grid.children.length) as 1 | 2 | 3 | 4 }]);
+    }
+    default:
+      return base;
+  }
+}

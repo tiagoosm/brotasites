@@ -1,11 +1,14 @@
 import {
+  type AnySiteConfig,
   categoryInfo,
   familyInfo,
   type OpeningHours,
+  type OwnPageId,
+  planPages,
   type Section,
   type SectionId,
-  type SiteConfig,
-} from "@brotasites/schema/v1.2";
+  type SiteConfig13,
+} from "@brotasites/schema/v1.3";
 import { z } from "zod";
 
 // The copy step (docs/ai-and-reviewer.md, Copy). The AI rewrites the text of a 1.2 config:
@@ -13,6 +16,10 @@ import { z } from "zod";
 // Facts never come from it: names of services, prices, icons, photos, contacts and hours stay
 // as the client gave them, testimonials are never touched, and fields the client edited by
 // hand (`ai.userEditedFields`) are kept. The answer schema is built from the site's sections.
+// E56 PR 5b: a 1.3 site also gets a title and an intro per page that shows; the page's items
+// (names, prices, schedules, brands, numbers, history) stay as the client typed them.
+
+type SiteConfig = AnySiteConfig;
 
 const text = (max: number) => z.string().trim().max(max);
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -21,6 +28,20 @@ function enabledSection<Id extends SectionId>(config: SiteConfig, id: Id) {
   return config.sections.find((item) => item.id === id && item.enabled) as
     | Extract<Section, { id: Id }>
     | undefined;
+}
+
+/** Own pages the site shows (as a page or a home section) that have a title and an intro. */
+function copyPages(config: SiteConfig) {
+  if (config.schemaVersion !== "1.3") return [];
+  const shown = new Set(
+    planPages(config)
+      .filter((item) => item.mode !== "hidden")
+      .map((item) => item.id),
+  );
+  return config.pages.filter(
+    (page): page is Exclude<SiteConfig13["pages"][number], { id: "sobre" }> =>
+      page.id !== "sobre" && shown.has(page.id),
+  );
 }
 
 export function copySchema(config: SiteConfig) {
@@ -81,6 +102,14 @@ export function copySchema(config: SiteConfig) {
       ctaLabel: line(30),
     });
   }
+  const pages = copyPages(config);
+  if (pages.length > 0) {
+    shape.pages = z.strictObject(
+      Object.fromEntries(
+        pages.map((page) => [page.id, z.strictObject({ title: line(60), intro: text(300) })]),
+      ),
+    );
+  }
   return z.strictObject(shape);
 }
 
@@ -97,6 +126,7 @@ export interface Copy {
   depoimentos?: { title: string };
   contato?: { title: string };
   "cta-final"?: { title: string; subtitle: string; ctaLabel: string };
+  pages?: Partial<Record<OwnPageId, { title: string; intro: string }>>;
 }
 
 const dayNames: Record<string, string> = {
@@ -138,7 +168,10 @@ export function copyInputFrom(config: SiteConfig) {
     business: {
       name: business.name,
       tagline: business.tagline,
-      category: categoryInfo(business.category)?.label ?? business.category,
+      // E56: the client's own name for the trade wins over the catalog label.
+      category:
+        business.categoryLabel ?? categoryInfo(business.category)?.label ?? business.category,
+      vocabulary: categoryInfo(business.category)?.vocabulary,
       family: familyInfo[business.family].label,
       description: business.description,
       foundedYear: business.foundedYear,
@@ -186,8 +219,64 @@ export function copyInputFrom(config: SiteConfig) {
         ctaAction: finalCta.cta.action,
       },
     },
+    pages: pagesInput(config),
+    // The about page's extras: the client's facts, context for the writer, never rewritten.
+    about: aboutInput(config),
     pageOrder: sections.filter((item) => item.enabled).map((item) => item.id),
     userEditedFields: config.ai.userEditedFields,
+  };
+}
+
+/** Each page's text and items as data for the writer. Prices are facts: they stay out. */
+function pagesInput(config: SiteConfig) {
+  const pages = copyPages(config);
+  if (pages.length === 0) return undefined;
+  const out: Partial<
+    Record<OwnPageId, { title: string; intro?: string; items: Record<string, string>[] }>
+  > = {};
+  const keep = (value: Record<string, string | undefined>) =>
+    Object.fromEntries(Object.entries(value).filter(([, item]) => item)) as Record<string, string>;
+  for (const page of pages) {
+    const content = page.content as { title: string; intro?: string };
+    let items: Record<string, string>[] = [];
+    switch (page.id) {
+      case "equipe":
+        items = page.content.members.map(({ name, role, bio }) => keep({ name, role, bio }));
+        break;
+      case "cursos-turmas":
+        items = page.content.items.map(({ name, description, schedule }) =>
+          keep({ name, description, schedule }),
+        );
+        break;
+      case "portfolio":
+        items = page.content.items.map(({ title, text }) => keep({ title, text }));
+        break;
+      case "antes-depois":
+        items = page.content.items.map(({ caption }) => keep({ caption }));
+        break;
+      case "areas-atendidas":
+        break;
+      case "marcas":
+        items = page.content.items.map(({ name }) => ({ name }));
+        break;
+      default:
+        items = page.content.items.map(({ name, description, category }) =>
+          keep({ name, description, category }),
+        );
+    }
+    out[page.id] = { title: content.title, ...keep({ intro: content.intro }), items };
+  }
+  return out;
+}
+
+function aboutInput(config: SiteConfig) {
+  if (config.schemaVersion !== "1.3") return undefined;
+  const extras = config.pages.find((page) => page.id === "sobre");
+  if (extras?.id !== "sobre" || !extras.enabled) return undefined;
+  return {
+    history: extras.content.history,
+    values: extras.content.values,
+    numbers: extras.content.numbers.map(({ value, label }) => `${value} ${label}`),
   };
 }
 
@@ -218,6 +307,8 @@ export function sourceTexts(input: CopyInput): string[] {
   };
   walk(input.business);
   walk(input.sections);
+  walk(input.pages);
+  walk(input.about);
   return out;
 }
 
@@ -278,6 +369,10 @@ export function copyFields(copy: Copy): Record<string, string> {
   put("sections.cta-final.content.title", copy["cta-final"]?.title);
   put("sections.cta-final.content.subtitle", copy["cta-final"]?.subtitle);
   put("sections.cta-final.content.cta.label", copy["cta-final"]?.ctaLabel);
+  for (const [id, page] of Object.entries(copy.pages ?? {})) {
+    put(`pages.${id}.content.title`, page?.title);
+    put(`pages.${id}.content.intro`, page?.intro);
+  }
   return fields;
 }
 
@@ -291,7 +386,7 @@ export interface CopyMeta {
  * Writes the answer into the config. Paths in `ai.userEditedFields` (or under one of them) are
  * left as the client wrote them; the paths written go to `ai.generatedFields`.
  */
-export function applyCopy(config: SiteConfig, copy: Copy, meta: CopyMeta): SiteConfig {
+export function applyCopy<C extends SiteConfig>(config: C, copy: Copy, meta: CopyMeta): C {
   const next = structuredClone(config);
   const edited = config.ai.userEditedFields;
   const isEdited = (path: string) =>
@@ -308,6 +403,12 @@ export function applyCopy(config: SiteConfig, copy: Copy, meta: CopyMeta): SiteC
       if (!section) continue;
       target = section as unknown as Record<string, unknown>;
       rest = parts.slice(2);
+    } else if (parts[0] === "pages") {
+      const page =
+        next.schemaVersion === "1.3" ? next.pages.find((item) => item.id === parts[1]) : undefined;
+      if (!page) continue;
+      target = page as unknown as Record<string, unknown>;
+      rest = parts.slice(2);
     } else {
       target = next as unknown as Record<string, unknown>;
       rest = parts;
@@ -323,7 +424,7 @@ export function applyCopy(config: SiteConfig, copy: Copy, meta: CopyMeta): SiteC
     }
     if (!target) continue;
     // Optional texts are left out rather than stored empty.
-    if ((key === "subtitle" || key === "description") && value === "") {
+    if ((key === "subtitle" || key === "description" || key === "intro") && value === "") {
       delete target[key];
     } else {
       target[key] = value;
@@ -388,6 +489,15 @@ export function copyFromConfig(config: SiteConfig): Copy {
       subtitle: finalCta.subtitle ?? "",
       ctaLabel: finalCta.cta.label,
     };
+  }
+  const pages = copyPages(config);
+  if (pages.length > 0) {
+    copy.pages = Object.fromEntries(
+      pages.map((page) => {
+        const content = page.content as { title: string; intro?: string };
+        return [page.id, { title: content.title, intro: content.intro ?? "" }];
+      }),
+    );
   }
   return copy;
 }

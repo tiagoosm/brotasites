@@ -50,7 +50,7 @@ const tones: Record<SectionTone, string> = {
     "--bg:var(--color-primary);--fg:var(--color-on-primary);--fg-muted:var(--color-on-primary);--ornament:var(--color-on-primary);--button-bg:var(--color-on-primary);--button-fg:var(--color-primary);--card:var(--color-primary)",
 };
 
-export function resolveTheme(config: SiteConfig): Theme {
+export function resolveTheme(config: Pick<SiteConfig, "design">): Theme {
   const { identity, overrides } = config.design;
   if (!identity) throw new Error("O site ainda não tem uma direção aprovada.");
   const palette: Palette = { ...identity.palette, ...overrides.colors };
@@ -69,6 +69,7 @@ export function resolveTheme(config: SiteConfig): Theme {
         scale: find(typeScales, identity.typeScale, "type scale"),
         shape: find(shapes, identity.shape, "shape"),
         motion: find(motionPresets, identity.motionPreset, "motion preset"),
+        ...(identity.tuning ? { tuning: identity.tuning } : {}),
       },
       // Relative to /assets/site.css, so a site served under a sub-path still finds its fonts.
       "../fonts/",

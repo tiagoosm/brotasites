@@ -2,13 +2,13 @@ import { NO_STORE } from "@/lib/server/guard";
 import { currentUser } from "@/lib/server/session";
 
 // "Baixar meus dados" (LGPD): the profile, the accepted terms and every site with its answers,
-// configuration, directions, history and charges, read with the person's own session (RLS).
+// configuration, directions, history and charges, and the category requests (E56), read with the person's own session (RLS).
 // No secrets: no preview token, no internal ids of other people, no keys.
 export async function GET() {
   const session = await currentUser();
   if ("error" in session) return session.error;
   const { supabase, user } = session;
-  const [profile, terms, sites] = await Promise.all([
+  const [profile, terms, sites, categoryRequests] = await Promise.all([
     supabase
       .from("profiles")
       .select(
@@ -23,6 +23,11 @@ export async function GET() {
         "id, subdomain, status, schema_version, round, status_message, approved_at, published_at, created_at, updated_at, site_configs(draft, completed, config, updated_at), site_directions(round, direction, identity, source, created_at), site_events(kind, message, created_at), payments(purpose, provider, status, amount_cents, created_at, paid_at)",
       )
       .order("created_at"),
+    // E56: what the person typed in "Não achei o meu" and the answer.
+    supabase
+      .from("category_requests")
+      .select("text, status, result, confirmed_category, created_at, finished_at")
+      .order("created_at"),
   ]);
   const data = {
     exportedAt: new Date().toISOString(),
@@ -34,6 +39,7 @@ export async function GET() {
     profile: profile.data,
     termsAccepted: terms.data ?? [],
     sites: sites.data ?? [],
+    categoryRequests: categoryRequests.data ?? [],
   };
   return new Response(JSON.stringify(data, null, 2), {
     headers: {

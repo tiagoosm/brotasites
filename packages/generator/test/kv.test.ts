@@ -105,6 +105,9 @@ describe("deploy with KV", () => {
     await mkdir(join(dir, "_astro"));
     await writeFile(join(dir, "index.html"), "<h1>Padaria do Zé</h1>");
     await writeFile(join(dir, "_astro", "site.css"), "body{}");
+    // A 1.3 site has one folder per page (E56): it is uploaded and exported like any file.
+    await mkdir(join(dir, "cardapio"));
+    await writeFile(join(dir, "cardapio", "index.html"), "<h1>Cardápio</h1>");
     const { options, r2Keys, kv } = fakeCloudflare();
     const r2 = {
       accountId: "conta",
@@ -119,6 +122,7 @@ describe("deploy with KV", () => {
     expect(r2Keys.sort()).toEqual([
       "/brotasites-sites/exports/padaria-do-ze/d1.zip",
       "/brotasites-sites/sites/padaria-do-ze/d1/_astro/site.css",
+      "/brotasites-sites/sites/padaria-do-ze/d1/cardapio/index.html",
       "/brotasites-sites/sites/padaria-do-ze/d1/index.html",
     ]);
     expect(JSON.parse(kv.get("site:padaria-do-ze") ?? "")).toMatchObject({ version: "d1" });
@@ -143,6 +147,7 @@ describe("deploy with KV", () => {
     );
     expect(listing.trim().split("\n")).toEqual([
       "_astro/site.css=body{}",
+      "cardapio/index.html=<h1>Cardápio</h1>",
       "index.html=<h1>Padaria do Zé</h1>",
     ]);
     await rm(zipPath, { force: true });

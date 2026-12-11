@@ -26,10 +26,22 @@ interface QueueItem {
   failure?: { step: string; summary: string; at: string } | null;
 }
 
+/** E56 PR 3: released with no person, the reviewer's opinion below the bar (last 30 days). */
+interface SampleItem {
+  siteId: string;
+  name: string | null;
+  status: string | null;
+  agentScore: number | null;
+  stage: number | null;
+  notes: string[];
+  at: string;
+}
+
 const tabs = [
   { status: "in_review", label: "Em revisão" },
   { status: "needs_attention", label: "Precisa de atenção" },
   { status: "suspended", label: "Suspensos" },
+  { status: "sample", label: "Amostragem" },
 ] as const;
 
 const reviewLabels: Record<string, string> = {
@@ -41,12 +53,15 @@ const reviewLabels: Record<string, string> = {
 export default function AdminQueuePage() {
   const [items, setItems] = useState<QueueItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [samples, setSamples] = useState<SampleItem[]>([]);
   const [tab, setTab] = useState<(typeof tabs)[number]["status"]>("in_review");
   useEffect(() => {
     document.title = "Fila de revisão · BrotaSites";
     adminGet<QueueItem[]>("/api/admin/queue").then(setItems, (caught: Error) =>
       setError(caught.message),
     );
+    // Optional list: when it does not load, the queue itself still works.
+    adminGet<SampleItem[]>("/api/admin/queue/sample").then(setSamples, () => setSamples([]));
   }, []);
 
   if (error) return <Notice title="Não foi possível abrir a fila" text={error} />;
@@ -58,7 +73,10 @@ export default function AdminQueuePage() {
       <h1 className="font-display text-[2.5rem] leading-[1.05]">Fila de revisão</h1>
       <div role="tablist" aria-label="Situação" className="flex flex-wrap gap-2">
         {tabs.map((item) => {
-          const count = items.filter((site) => site.status === item.status).length;
+          const count =
+            item.status === "sample"
+              ? samples.length
+              : items.filter((site) => site.status === item.status).length;
           return (
             <button
               key={item.status}
@@ -78,7 +96,50 @@ export default function AdminQueuePage() {
           );
         })}
       </div>
-      {shown.length === 0 ? (
+      {tab === "sample" ? (
+        <section aria-labelledby="amostragem" className="grid gap-4">
+          <p id="amostragem" className="text-[0.9375rem] text-ink-soft">
+            Sites liberados sem revisão de pessoa, com a nota do revisor automático abaixo de 60 ou
+            uma observação grave, nos últimos 30 dias. Olhar é opcional: nada aqui segura um site.
+          </p>
+          {samples.length === 0 ? (
+            <p className="text-ink-soft">Nada aqui agora.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {samples.map((item) => (
+                <li key={`${item.siteId}-${item.at}`}>
+                  <Link
+                    href={`/admin/sites/${item.siteId}`}
+                    className="grid gap-1 rounded-xl border border-input bg-card p-5 transition-colors hover:border-leaf"
+                  >
+                    <span className="text-[1.125rem] font-semibold">
+                      {item.name ?? "Site sem nome"}
+                    </span>
+                    <span className="text-sm text-ink-soft">
+                      {[
+                        item.agentScore !== null && `Nota ${item.agentScore}`,
+                        item.stage !== null && `etapa ${item.stage} da cascata`,
+                        item.status && infoFor(item.status).label,
+                        new Date(item.at).toLocaleString("pt-BR", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    {item.notes.map((note) => (
+                      <span key={note} className="text-sm">
+                        {note}
+                      </span>
+                    ))}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : shown.length === 0 ? (
         <p className="text-ink-soft">Nada aqui agora.</p>
       ) : (
         <ul className="grid gap-3">

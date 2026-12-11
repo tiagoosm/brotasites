@@ -1,6 +1,6 @@
 # BrotaSites
 
-Platform where a client answers 5 guided steps, chooses one of 3 looks and gets a landing page published, without ever seeing code. Each site comes from a deterministic identity engine, an AI layer that acts as art director, an automatic reviewer and, at first, a human reviewer. Landing pages only for now.
+Platform where a client answers 5 guided steps, chooses one of 3 looks and gets a site published, without ever seeing code. Each site comes from a deterministic identity engine, an AI layer that acts as art director, an automatic reviewer and, a human reviewer when the review policy asks for one. Sites have several pages since E56 (schema 1.3): a page only goes live with content, and with little content it is a part of the home page instead (the hybrid rule, `docs/schema-1.3.md`).
 
 Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (UI and generated site content): Brazilian Portuguese (pt-BR).
 
@@ -52,8 +52,8 @@ Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (U
 
 - No loading screen: generation is asynchronous. The client sends the form and can close the page; status shows on the account page "Meus sites" (`/meus-sites`), with in-site notices. No notification emails in this round; the only emails sent are the account's own (email confirmation, password reset, email change). Any future email to a client only when the client must act (owner's decision of 2026-12-01); status stays on the page.
 - There is no live preview while answering the form (decision of 2026-10-27). The client sees only the 3 art directions and the finished site (private address, not indexed, with a token).
-- Directions: "Fiel à marca", "Evolução", "Contraste". 3 free rounds of directions per site (the first and 2 redos), then 1 round per hour; the count never resets and choosing is never blocked. One unpaid site in progress per account. Unpaid sites idle for 30 days are deleted, with dashboard warnings 7 days and 1 day before. Every value lives in `apps/platform/src/config/limits.ts`. After approval the identity is locked; only content, images, contact details, sections and colors (with AA contrast) can change.
-- Every site goes through the automatic reviewer and, at first, through human review in the admin queue.
+- Directions: "Fiel à marca", "Evolução", "Contraste". 3 free rounds of directions per site (the first and 2 redos), then 1 round per hour; the count never resets and choosing is never blocked. One unpaid site in progress per account. Unpaid sites idle for 30 days are deleted, with dashboard warnings 7 days and 1 day before. Every value lives in `apps/platform/src/config/limits.ts`. After approval the identity is locked; only content, images, contact details, pages (and the home page's parts) and colors (with AA contrast) can change.
+- Every site goes through the automatic reviewer and its mandatory gates (blocked topics, measured checks, forbidden promises by family, registration, minors, compliance; no variable turns them off). Who also waits for a person comes from `REVIEW_POLICY` (E56): `automatic` (default, nobody), `hybrid` (high-risk categories) or `human` (everyone). A failing gate goes through the cascade (repair, another composition, the safety composition) before it becomes an incident for the team. See `docs/ai-and-reviewer.md`, "Review policy".
 - No contact form, no analytics, no cookies on client sites. Contact through WhatsApp (wa.me), phone and email. Maps only as a "Como chegar" link button.
 
 ## Site hosting: options and limits
@@ -84,6 +84,7 @@ Sources: developers.cloudflare.com (`/pages/platform/limits/`, `/workers/platfor
 - Never generate photos of the business and never redraw the logo. Without a logo, generate a monogram.
 - The AI returns JSON validated against a closed catalog. It never produces URLs and never produces JavaScript.
 - The AI never receives secrets or tools. Client text always goes in as delimited data.
+- AI cost per site: target US$ 0.70 to 0.90, alert at a monthly average of US$ 1.20, ceiling `AI_MAX_COST_PER_SITE_USD` (US$ 2) past which the engine works alone (`config/limits.ts`, `docs/ai-evals/`).
 - If the output fails validation: retry once; then use the engine alone; if that also fails, set the site to "needs attention" and alert the admin.
 
 ## Structure
@@ -114,12 +115,14 @@ brotasites/
 
 - `product.md`: pricing, what is included, site statuses, payments.
 - `form-flow.md`: the 5 form steps (then choosing the look and publishing), minimum to generate, missing data.
-- `schema-1.2.md`: the configuration JSON (replaces v1.1, kept in `docs/legacy/`).
+- `schema-1.2.md`: the configuration JSON (replaces v1.1, kept in `docs/legacy/`). `schema-1.3.md`: 1.2 plus pages for multipage sites (E56), with `site-config.example.v13.json` and `site-config.schema.v13.json`; 1.2 sites keep working.
 - `site-config.example.json`: filled-in example (Padaria do Zé), v1.2. `site-config.schema.json`: JSON Schema generated from Zod (`pnpm --filter @brotasites/schema json-schema`).
 - `categories.md`: families, categories, blocked categories and per-topic rules.
 - `art-direction.md`: personalities, design tokens, typography, heroes, variant tests.
 - `default-motion.md`: the single motion choreography of generated sites.
-- `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer.
+- `blocks.md`: the block primitives, their limits, the renderer and the recipes (E56).
+- `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer, visual critic, and the team panel on AI quality and cost (E56).
+- `ai-evals/`: the evaluator's reports, the visual baselines (contact sheets), the taste regression's baseline, variety reports and the cost per site (E56).
 - `security.md`, `abuse-and-content.md`: security requirements and abuse policy.
 - `hosting.md`: Worker, R2, KV, publishing, custom domains.
 - `catalog-promotion.md`: how the catalog grows; restricted code layer (off).

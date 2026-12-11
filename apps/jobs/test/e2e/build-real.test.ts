@@ -22,8 +22,11 @@ describe("the real build", { timeout: 900_000 }, () => {
       if (record) record.approvedDirection = directions[1]?.id ?? null;
       store.enqueue(siteId, "build");
       expect(await runNext(deps, store), lines.join("\n")).toBe("done");
-      expect((await store.loadSite(siteId)).status).toBe("in_review");
-      expect(store.reports[0]?.status).toBe("passed");
+      // E56: REVIEW_POLICY defaults to automatic, so a clean site goes straight to the client.
+      expect((await store.loadSite(siteId)).status).toBe("awaiting_approval");
+      expect(store.reports[0]?.status, JSON.stringify(store.reports[0]?.report, null, 1)).toBe(
+        "passed",
+      );
       expect(uploads).toHaveLength(1);
       expect(lines[0]).toMatch(/^review round 0: /);
     } finally {

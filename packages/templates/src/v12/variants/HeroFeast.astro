@@ -56,7 +56,7 @@ const italic = theme.highlights.includes("italic");
         <div class="feast-board gradient-bg" data-anim="reveal" data-anim-delay="200">
           <Photo image={image} alt={content.image?.alt ?? ""} treatment="polaroid" sizes="320px" priority class="feast-print" />
           <span class="feast-board-ornament" aria-hidden="true">
-            <Ornament set={theme.identity.ornamentSet} seed={config.design.seed} />
+            <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} seed={config.design.seed} />
           </span>
         </div>
       ) : (

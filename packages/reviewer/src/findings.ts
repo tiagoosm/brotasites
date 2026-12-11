@@ -41,9 +41,15 @@ export function findingKey(finding: Finding): string {
   return `${finding.check}|${finding.where}`;
 }
 
-/** E46: the agent's findings are opinions; everything else is a measured check. */
+/**
+ * E46: the agent's findings are opinions; everything else is a measured check. E56 PR 3: a
+ * compliance finding below high is a note too; a high one is a rule violation.
+ */
 export function isAgentFinding(finding: Finding): boolean {
-  return finding.check.startsWith("agent:");
+  return (
+    finding.check.startsWith("agent:") ||
+    (finding.check.startsWith("compliance:") && finding.severity !== "high")
+  );
 }
 
 export function originOf(finding: Finding): FindingOrigin {

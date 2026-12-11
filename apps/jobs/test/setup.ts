@@ -46,6 +46,10 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
         { name: "Pães artesanais", description: "Feitos todas as manhãs." },
         { name: "Bolos por encomenda", price: "R$ 60,00" },
       ],
+      // E56 PR 5b: a menu page (the food family recommends it).
+      catalog: {
+        cardapio: [{ name: "Pão de queijo", price: "R$ 2,50" }, { name: "Bolo de fubá" }],
+      },
       photos: photoIds.map((assetId, index) => ({
         assetId,
         alt: `Foto ${index + 1}`,
@@ -105,7 +109,7 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
       { width: 390, png: Buffer.from("phone") },
       { width: 1280, png: Buffer.from("desktop") },
     ],
-    browserChecks: async () => ({ findings: [], screenshots: [] }),
+    browserChecks: async () => ({ findings: [], screenshots: [], metrics: [] }),
     // A job that fails shows why in the test output.
     log: (message) => console.error(message),
   };

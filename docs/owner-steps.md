@@ -241,6 +241,16 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 4. **Email warning (future):** the deletion warning is in-site only, because this round sends no notification emails. When an email provider is chosen, a warning email 7 days before is the natural next step.
 5. **Daily AI budget:** the panel reads `AI_DAILY_BUDGET_USD` (default US$ 20) and `AI_BUDGET_ALERT_RATIO` (default 0.8). Set them in Vercel and in the jobs' environment if you want other values.
 
+## AI measurement and a model per task (E56)
+
+1. **Migration** `20261217000000_ai_measurement.sql`: applied by Claude Code right after the merge, before you approve the jobs deploy. If the jobs run first, the per-site ceiling is simply skipped (it logs a warning) until the migration is in.
+   Merging turns the per-site ceiling on (US$ 2 by default); the models per task change nothing until you set their variables.
+2. **Run the evaluator once** (costs real money, at most US$ 15): in the Trigger.dev dashboard, open the task `ai-eval`, "Test", and run it with the payload `{}` (the three current models, every business, cap US$ 15). For a cheaper trial use `{"businesses": 3, "capUsd": 3}`. It takes about 30 to 60 minutes. Nothing runs on its own: the task has no schedule.
+3. **Read the result:** tell Claude Code it finished; it reads the report from `ai_eval_runs` and commits it to `docs/ai-evals/`, with the recommendation per task.
+4. **Set the models** in the jobs' environment (Trigger.dev, production) as the report recommends, for example `AI_MODEL_DIRECTIONS`, `AI_MODEL_COPY`, `AI_MODEL_REPAIR`, `AI_MODEL_CRITIC_FINAL`. Unset variables keep using `AI_MODEL_ID`, so you can set one at a time. Redeploy the jobs after changing them.
+5. **Ceiling per site:** `AI_MAX_COST_PER_SITE_USD` (default 2) in the jobs' environment, if you want another value. The Custos panel warns when the average per site passes US$ 1.20.
+6. **Follow it on the panel (E56 PR 8, nothing to set):** "Custos" says whether the month's average per site is below, within or above the target (US$ 0.70 to 0.90); "Qualidade › IA e gosto" shows the critic's scores, the review incidents, the variety and the evaluator's runs. Until step 2 runs, the cost per site is an estimate (`docs/ai-evals/cost-2026-12-11.md`: about US$ 0.31 for a typical site, US$ 0.59 for a busy one, all on claude-opus-5-5); tell Claude Code after the first real sites to replace it with the measurement.
+
 ## Decisions to review
 
 Since 2026-10-27 the owner does not approve each task. Choices the plan reserved for the owner are taken with the recommended option and listed here; any of them can be reversed.
@@ -327,7 +337,7 @@ Since 2026-10-27 the owner does not approve each task. Choices the plan reserved
   - Signing in is required before the first question, so the sign-in page no longer offers "Continuar sem entrar"; it links back to the home page instead.
   - After approval the client can change two colors of the approved palette, the main color (buttons) and the accent, in step 2. The build applies them with the engine's overrides and pulls them to the nearest tone that keeps AA; the rest of the identity stays locked. Other palette roles are not offered, to keep the screen simple.
   - The "Como funciona" section shows the 7 steps of the new form with small still pictures; the old pictures of templates and palettes were removed.
-  - Sites wait in "in review" for a person (CLAUDE.md: at first every site is reviewed by hand). The admin queue comes in E11; until then `REVIEW_SKIP_HUMAN=true` sends finished sites straight to the client, in development only.
+  - Sites wait in "in review" for a person (CLAUDE.md: at first every site is reviewed by hand). The admin queue comes in E11; until then `REVIEW_SKIP_HUMAN=true` sends finished sites straight to the client, in development only. (Superseded by E56 PR 3: `REVIEW_POLICY`, `automatic` by default; see "Review policy (E56)" below.)
   - E11, admin panel: decisions go through `server_admin_decide` and are logged in `admin_decisions`, which not even the server can rewrite. Asking for changes or suspending needs a note (the change note goes to the copy step; the suspension reason is shown to the client). Suspending today only changes the status on the platform; taking the site offline in the Worker comes with E12.
   - E11, catalog weights: a recommended variant weighs 3 times more (the cap); a recommended composition is used by Fiel à marca or Evolução 60% of the time when it fits the site, and never by Contraste, so at least a third of the suggestions explore (the docs ask for 20%). Retired compositions and variants are not drawn and the art director's proposals with them are refused; a section never loses its last variant. To change these numbers, edit `packages/engine/src/weights.ts`.
   - E12, hosting: the preview host is `previa.<BASE_DOMAIN>` (the design doc said `ver.`), previews expire 30 days after each build, the .zip export link lasts 10 minutes, and suspended sites answer 503 with a neutral page ("Site indisponível"). Nobody sets `grace` or `offline` yet: renewal (R$ 99/year) is not built (superseded by E54: renewal per plan and the grace routine are built). The `CLAUDE.md` row "Workers KV: to verify" can now point to `docs/hosting.md`, Costs (Claude Code cannot edit `CLAUDE.md`).
@@ -421,4 +431,11 @@ Moving services to `admin@` (wait until a test message to it reaches both partne
 - Keep Registro.br and Cloudflare on a personal address. `admin@` only works while the domain (Registro.br) and Cloudflare are up; if either fails, a password reset sent to `admin@` would never arrive and nobody could get in to fix it.
 - The rest can move: Vercel, Supabase, Resend, Trigger.dev, Anthropic, GitHub, and later Stripe and the accountant. Where possible, add `admin@` (a second e-mail on the account, or an invited team member) instead of replacing the personal one, and keep a personal recovery address.
 - Both partners receive every password reset sent to `admin@`, so turn on two-step verification with each person's phone on every service that has it.
+
+## Review policy (E56 PR 3, 2026-12-10)
+
+- **What changed:** `REVIEW_POLICY` replaces `REVIEW_SKIP_HUMAN`. The default, `automatic`, shows every finished site to the client with no person before it; `hybrid` keeps high-risk categories (mandatory review: regulated health) with a person; `human` keeps every site with a person. Set it in Trigger.dev > Production > Environment Variables; an unknown value stops the jobs at start. Remove `REVIEW_SKIP_HUMAN` there when convenient: it is ignored and only logs a warning.
+- **Still pending, and the automation does not replace it:** the legal validation of the advertising rules of regulated health (CFM, CRO, CREFITO, CRP, CFN and the other councils) and of law (OAB). The gates apply the rules as written in `docs/categories.md`; a lawyer must confirm them. Until then, `hybrid` is the cautious choice for those categories.
+- **Stays:** the team's button to take a site offline (E42) and the suspension. The optional sampling list ("Fila de revisão" > "Amostragem") shows sites released with a low reviewer score; looking at it never holds a site.
+- **Incidents:** when the cascade cannot finish a site, it shows in "Hoje", goes into the daily alert email, and the client reads "Estamos finalizando o seu site".
 

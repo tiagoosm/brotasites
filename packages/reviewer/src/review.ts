@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFromConfig } from "@brotasites/ai";
 import {
   variants as catalogVariants,
   enforceContrast,
@@ -7,12 +7,20 @@ import {
   type Variant,
 } from "@brotasites/catalog";
 import { allowedVariants, applyOverrides, type EngineInput } from "@brotasites/engine";
-import { type SectionId, type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
-import type { ReviewerAgent } from "./agent.js";
-import { type BrowserResult, checkInBrowser } from "./browser-checks.js";
+import { riskOf } from "@brotasites/schema/v1.2";
+import {
+  type AnySiteConfig,
+  type SectionId,
+  safeParseAnySiteConfig,
+} from "@brotasites/schema/v1.3";
+import { AGENT_SCORE_THRESHOLD, type ReviewerAgent } from "./agent.js";
+import { type BrowserResult, checkInBrowser, MAX_BROWSER_PAGES } from "./browser-checks.js";
+import type { ComplianceChecker } from "./compliance.js";
 import { checkConfig } from "./config-checks.js";
+import { belowBarCriteria, type Criteria } from "./critic.js";
 import { type Finding, findingKey, isAgentFinding, originOf } from "./findings.js";
-import { checkBuild } from "./html-checks.js";
+import { checkGates, checkGatesHtml } from "./gates.js";
+import { checkBuild, sitePages } from "./html-checks.js";
 
 // The review loop (docs/ai-and-reviewer.md, Reviewer 3). Each round runs the deterministic
 // checks (config, built files, browser) and the agent. Fixable findings go back to the
@@ -22,8 +30,12 @@ import { checkBuild } from "./html-checks.js";
 // E46: only a measured problem holds the site. A deterministic finding (config, build, layout,
 // contrast, requests, accessibility, weight) that is high, or that came back after a fix, sends
 // the site to the admin queue ("needsAttention") with the report. The agent's findings are
-// opinions: they are rewritten once, then kept as notes for the person who reviews every site
-// anyway; they hold the site only when no person will look (humanReview off, development).
+// opinions: they are rewritten once, then kept as notes.
+//
+// E56 PR 3: the automatic gates (gates.ts) and the compliance task's high findings are measured
+// rules, checked every round whatever REVIEW_POLICY says. The agent's opinion never holds a site,
+// with or without a person after it: a low score or a high note only marks the report
+// ("belowBar") so the cascade (apps/jobs) tries another composition, then the site goes on.
 
 export const MAX_FIX_ROUNDS = 2;
 
@@ -34,23 +46,19 @@ export interface BuiltSite {
 
 export interface ReviewOptions {
   /** The site to review. */
-  config: SiteConfig;
+  config: AnySiteConfig;
   /** The client's own answers, before any AI rewrite: the only source of facts. */
-  form: SiteConfig;
-  build: (config: SiteConfig) => Promise<BuiltSite>;
+  form: AnySiteConfig;
+  build: (config: AnySiteConfig) => Promise<BuiltSite>;
   agent: ReviewerAgent;
   /** The browser checks; checkInBrowser by default. */
   browser?: (site: BuiltSite) => Promise<BrowserResult>;
   /** Rewrites the text, told what was wrong (the AI copy step); without it, copy is not fixable. */
-  rewriteCopy?: (config: SiteConfig, findings: Finding[]) => Promise<SiteConfig>;
+  rewriteCopy?: (config: AnySiteConfig, findings: Finding[]) => Promise<AnySiteConfig>;
   variants?: readonly Variant[];
   maxFixRounds?: number;
-  /**
-   * E46: whether a person reviews the site before the client sees it (true unless
-   * REVIEW_SKIP_HUMAN). Without one, a high finding of the agent holds the site too, and the
-   * agent runs every round.
-   */
-  humanReview?: boolean;
+  /** E56 PR 3: the compliance task; without it, the gates decide alone. */
+  compliance?: ComplianceChecker;
   /** One line per round, without the client's text (Trigger.dev run logs). */
   log?: (message: string) => void;
 }
@@ -68,7 +76,7 @@ export interface ReviewReport {
   status: "passed" | "changesNeeded" | "needsAttention";
   /** pt-BR, for the admin queue. */
   reason: string;
-  config: SiteConfig;
+  config: AnySiteConfig;
   rounds: ReviewRound[];
   /** The findings of the last round. */
   findings: Finding[];
@@ -78,10 +86,20 @@ export interface ReviewReport {
    * ("Liberar para o cliente"): never after a security finding or an invalid config.
    */
   releasable: boolean;
+  /** E56 PR 3: the agent's last overall score (0-100), when it answered. */
+  agentScore?: number;
+  /** E56 PR 7: the critic's criteria behind the score (the last ones it gave). */
+  criteria?: Criteria;
+  /** E56 PR 7: the final critic was asked in some round. */
+  escalated?: boolean;
+  /** E56 PR 3: the agent's opinion is below the bar (score under the threshold, or a high note). */
+  belowBar: boolean;
+  /** E56 PR 3: whether the compliance task answered; false means the gates decided alone. */
+  complianceRan: boolean;
 }
 
 /** What the engine needs to pick another variant for a built site. */
-export function engineInputOf(config: SiteConfig): EngineInput {
+export function engineInputOf(config: AnySiteConfig): EngineInput {
   const hasPhoto = config.sections.some(
     (section) =>
       section.enabled &&
@@ -117,7 +135,7 @@ function withFix(finding: Finding): Finding {
 }
 
 function swapVariant(
-  config: SiteConfig,
+  config: AnySiteConfig,
   section: SectionId,
   variants: readonly Variant[],
 ): string | undefined {
@@ -137,7 +155,7 @@ function swapVariant(
   return options.slice(index + 1).find((id) => id !== current) ?? others[0];
 }
 
-function repairColors(config: SiteConfig): SiteConfig {
+function repairColors(config: AnySiteConfig): AnySiteConfig {
   const design = config.design;
   if (!design.identity) return config;
   if (design.overrides.colors && Object.keys(design.overrides.colors).length > 0) {
@@ -165,12 +183,13 @@ function repairColors(config: SiteConfig): SiteConfig {
   };
 }
 
-async function applyFixes(
-  config: SiteConfig,
+/** Exported for tests. */
+export async function applyFixes(
+  config: AnySiteConfig,
   findings: Finding[],
   options: ReviewOptions,
   variants: readonly Variant[],
-): Promise<{ config: SiteConfig; fixes: string[] }> {
+): Promise<{ config: AnySiteConfig; fixes: string[] }> {
   let next = config;
   const fixes: string[] = [];
   const swapped = new Set<SectionId>();
@@ -181,10 +200,17 @@ async function applyFixes(
     const identity = next.design.identity;
     if (!id || !identity) continue;
     swapped.add(fix.section);
+    // E56 PR 6b: a layout draws the section whatever its variant, so the swap removes it.
+    const { [fix.section as keyof NonNullable<typeof identity.layouts>]: _dropped, ...layouts } =
+      identity.layouts ?? {};
     const nextIdentity =
       fix.section === "hero"
         ? { ...identity, heroVariant: id }
-        : { ...identity, sectionVariants: { ...identity.sectionVariants, [fix.section]: id } };
+        : {
+            ...identity,
+            sectionVariants: { ...identity.sectionVariants, [fix.section]: id },
+            ...(identity.layouts ? { layouts } : {}),
+          };
     next = { ...next, design: { ...next.design, identity: nextIdentity } };
     fixes.push(`${fix.section}: variante trocada para ${id}`);
   }
@@ -212,7 +238,6 @@ function roundLine(round: number, findings: Finding[], agent: boolean): string {
 export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> {
   const variants = options.variants ?? catalogVariants;
   const maxFixRounds = options.maxFixRounds ?? MAX_FIX_ROUNDS;
-  const humanReview = options.humanReview ?? true;
   const browser =
     options.browser ?? ((site: BuiltSite) => checkInBrowser(site.distDir, { base: site.base }));
   const rounds: ReviewRound[] = [];
@@ -223,6 +248,13 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
   let askAgent = true;
   let config = options.config;
   let costUsd = 0;
+  let agentScore: number | undefined;
+  let agentCriteria: Criteria | undefined;
+  let escalated = false;
+  let complianceRan = false;
+  // The compliance task reads the text: asked again only when the text changed.
+  let complianceText: string | undefined;
+  let complianceFindings: Finding[] = [];
 
   const label = (finding: Finding, blocking: ReadonlySet<Finding>): Finding => ({
     ...finding,
@@ -237,6 +269,7 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
     releasable = status === "needsAttention",
   ): ReviewReport => {
     const held = new Set(blocking);
+    const notes = findings.filter(isAgentFinding);
     return {
       status,
       reason,
@@ -248,6 +281,14 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
       findings: findings.map((finding) => label(finding, held)),
       costUsd,
       releasable,
+      ...(agentScore !== undefined ? { agentScore } : {}),
+      ...(agentCriteria ? { criteria: agentCriteria } : {}),
+      escalated,
+      belowBar:
+        (agentScore !== undefined && agentScore < AGENT_SCORE_THRESHOLD) ||
+        (agentCriteria !== undefined && belowBarCriteria(agentCriteria)) ||
+        notes.some((finding) => finding.check.startsWith("agent:") && finding.severity === "high"),
+      complianceRan,
     };
   };
 
@@ -258,20 +299,56 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
     let agentRan = false;
     if (checked.config) {
       config = checked.config;
+      findings.push(...checkGates(config, options.form));
       const site = await options.build(config);
       findings.push(...checkBuild(site.distDir, { base: site.base }));
+      // The text gates read every page (E56: 1.3 sites have more than one); one finding each.
+      // The reviewer agent reads the home page, as before.
+      const builtPages = sitePages(site.distDir).map((page) => ({
+        path: `/${page.path}`,
+        html: readFileSync(page.file, "utf8"),
+      }));
+      const htmls = builtPages.map((page) => page.html);
+      const html = htmls[0] ?? "";
+      const gateKeys = new Set<string>();
+      for (const pageHtml of htmls) {
+        for (const finding of checkGatesHtml(pageHtml, config, options.form)) {
+          const key = `${finding.check}|${finding.message}`;
+          if (gateKeys.has(key)) continue;
+          gateKeys.add(key);
+          findings.push(finding);
+        }
+      }
       const inBrowser = await browser(site);
       findings.push(...inBrowser.findings);
+      if (options.compliance && !findings.some((finding) => finding.security)) {
+        const text = JSON.stringify(copyFromConfig(config));
+        if (text !== complianceText) {
+          const result = await options.compliance.check({ config, form: options.form });
+          complianceText = text;
+          complianceFindings = result.findings;
+          complianceRan = result.ran;
+          roundCost += result.costUsd;
+        }
+        findings.push(...complianceFindings);
+      }
       if (askAgent && !findings.some((finding) => finding.security)) {
-        const html = readFileSync(join(site.distDir, "index.html"), "utf8");
         const agent = await options.agent.review({
           config,
           form: options.form,
           html,
           screenshots: inBrowser.screenshots,
+          // E56 PR 7: the critic sees the pages the browser checked (the home and up to 7 more),
+          // what it measured there and the risk.
+          pages: builtPages.slice(0, MAX_BROWSER_PAGES),
+          metrics: inBrowser.metrics,
+          risk: riskOf(config.business.category ?? "outro"),
         });
         findings.push(...agent.findings);
-        roundCost = agent.costUsd;
+        roundCost += agent.costUsd;
+        if (agent.score !== undefined) agentScore = agent.score;
+        if (agent.criteria) agentCriteria = agent.criteria;
+        if (agent.escalated) escalated = true;
         agentRan = true;
       }
     }
@@ -332,13 +409,13 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
     const applied = await applyFixes(config, fixable, options, variants);
     rounds.push({ findings, fixes: applied.fixes, costUsd: roundCost, agent: agentRan });
     if (applied.fixes.length === 0) break;
-    const valid = siteConfigSchema.safeParse(applied.config);
+    const valid = safeParseAnySiteConfig(applied.config);
     if (!valid.success) break;
     config = valid.data;
     for (const finding of fixable) if (isAgentFinding(finding)) agentFixed.add(findingKey(finding));
-    // The agent looks again only when a measured problem changed the page, or when no person
-    // will look after it: a second opinion on its own notes costs a call and rarely ends at zero.
-    askAgent = !humanReview || fixable.some((finding) => !isAgentFinding(finding));
+    // The agent looks again only when a measured problem changed the page: a second opinion on
+    // its own notes costs a call and rarely ends at zero.
+    askAgent = fixable.some((finding) => !isAgentFinding(finding));
   }
 
   const lastRound = rounds.at(-1);
@@ -354,17 +431,14 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
   const returned = checks.filter(
     (finding) => finding.severity === "medium" && (seen.get(findingKey(finding)) ?? 0) > 1,
   );
-  const unreviewed = humanReview ? [] : notes.filter((finding) => finding.severity === "high");
-  if (high.length > 0 || returned.length > 0 || unreviewed.length > 0) {
+  if (high.length > 0 || returned.length > 0) {
     return finish(
       "needsAttention",
       high.length > 0
         ? `${high.length} problema(s) grave(s) continuam depois das correções.`
-        : returned.length > 0
-          ? `${returned.length} problema(s) voltaram depois das correções.`
-          : `${unreviewed.length} observação(ões) grave(s) do revisor automático, e ninguém vai revisar o site antes do cliente.`,
+        : `${returned.length} problema(s) voltaram depois das correções.`,
       last,
-      [...high, ...returned, ...unreviewed],
+      [...high, ...returned],
     );
   }
   if (checks.some((finding) => finding.severity === "medium")) {
