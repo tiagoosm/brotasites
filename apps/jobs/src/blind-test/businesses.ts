@@ -73,6 +73,7 @@ export function draftOf(item: Facts, photos: PhotoAnswer[] = []): FormDraft {
       district: item.district,
       serviceArea: item.serviceArea ?? [],
       openingHours,
+      ...(item.registration ? { registration: item.registration } : {}),
     },
     site: { subdomain: slug(item.name) },
   };

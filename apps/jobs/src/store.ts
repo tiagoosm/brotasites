@@ -6,6 +6,7 @@ import type {
   UniquenessRegistry,
 } from "@brotasites/engine";
 import type { AnySiteConfig, FormDraft, Identity } from "@brotasites/schema/v1.3";
+import type { LearnedRow, LearningRows } from "./catalog-learning.js";
 
 // What the jobs need from the database, behind an interface so the pipeline runs the same on
 // Supabase (supabase-store.ts) and in memory (tests). Statuses follow docs/product.md.
@@ -129,6 +130,10 @@ export interface PipelineStore {
   hasPaidPublish(siteId: string): Promise<boolean>;
   /** The admin's recommended and retired compositions and variants (E11). */
   catalogWeights(): Promise<CatalogWeights>;
+  /** E56 PR 7: every direction and site, for the daily catalog learning. */
+  learningRows(): Promise<LearningRows>;
+  /** E56 PR 7: replaces the learned weights (catalog_learned_weights). */
+  saveLearnedWeights(rows: LearnedRow[]): Promise<void>;
 
   /** Takes the oldest pending hosting cleanup of a deleted site (at most 5 attempts). */
   claimPurge(): Promise<SitePurge | null>;

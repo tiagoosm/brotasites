@@ -14,6 +14,7 @@ import {
   reclassifyLegacyCategory,
 } from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { LearningRows } from "./catalog-learning.js";
 import { supabasePieceBank } from "./piece-bank.js";
 import type {
   AssetRecord,
@@ -27,6 +28,8 @@ import type {
 
 // The store on Supabase, with the secret key (server only; RLS does not apply to it). Tables and
 // functions: supabase/migrations/20261028000000_platform_v12.sql.
+
+const LEARNING_PAGE = 1000;
 
 function check<T>(result: { data: T; error: { message: string } | null }, what: string): T {
   if (result.error) throw new Error(`${what}: ${result.error.message}`);
@@ -309,6 +312,14 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
         "catalog weights",
       ) as { kind: string; ref: string; state: CatalogState; choices: unknown }[];
       const weights: CatalogWeights = { variants: {}, compositions: {}, recommended: [] };
+      // E56 PR 7: what the clients taught, per variant (the admin's states above still win).
+      const learned = check(
+        await db.from("catalog_learned_weights").select("ref, weight").eq("kind", "variant"),
+        "learned weights",
+      ) as { ref: string; weight: number | string }[];
+      if (learned.length > 0) {
+        weights.learned = Object.fromEntries(learned.map((row) => [row.ref, Number(row.weight)]));
+      }
       for (const row of rows) {
         if (row.kind === "variant") weights.variants[row.ref] = row.state;
         else weights.compositions[row.ref] = row.state;
@@ -317,6 +328,71 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
         }
       }
       return weights;
+    },
+    async learningRows() {
+      // Paged: the API returns at most 1000 rows a request.
+      const all = async (table: string, columns: string) => {
+        const out: Record<string, unknown>[] = [];
+        for (let from = 0; ; from += LEARNING_PAGE) {
+          const page = check(
+            await db
+              .from(table)
+              .select(columns)
+              .order("id")
+              .range(from, from + LEARNING_PAGE - 1),
+            table,
+          ) as unknown as Record<string, unknown>[];
+          out.push(...page);
+          if (page.length < LEARNING_PAGE) return out;
+        }
+      };
+      const directions = await all(
+        "site_directions",
+        "id, site_id, round, identity, composition_key",
+      );
+      const sites = await all("sites", "id, round, approved_direction, approved_at");
+      return {
+        directions: directions.map((row) => ({
+          id: row.id as string,
+          siteId: row.site_id as string,
+          round: row.round as number,
+          identity: (row.identity as LearningRows["directions"][number]["identity"]) ?? {},
+          compositionKey: (row.composition_key as string | null) ?? null,
+        })),
+        sites: sites.map((row) => ({
+          id: row.id as string,
+          round: (row.round as number) ?? 0,
+          approvedDirection: (row.approved_direction as string | null) ?? null,
+          approvedAt: (row.approved_at as string | null) ?? null,
+        })),
+      };
+    },
+    async saveLearnedWeights(rows) {
+      const now = new Date().toISOString();
+      for (let i = 0; i < rows.length; i += LEARNING_PAGE) {
+        check(
+          await db.from("catalog_learned_weights").upsert(
+            rows.slice(i, i + LEARNING_PAGE).map((row) => ({
+              kind: row.kind,
+              ref: row.ref,
+              weight: row.weight,
+              suggested: row.suggested,
+              chosen: row.chosen,
+              redone: row.redone,
+              approved: row.approved,
+              updated_at: now,
+            })),
+            { onConflict: "kind,ref" },
+          ),
+          "save learned weights",
+        );
+      }
+      // A replacement, as the interface says: refs no longer seen (their sites deleted, a
+      // variant renamed) leave the table instead of steering the draw with an old weight.
+      check(
+        await db.from("catalog_learned_weights").delete().lt("updated_at", now),
+        "drop stale learned weights",
+      );
     },
     async listDirections(siteId) {
       const rows = check(

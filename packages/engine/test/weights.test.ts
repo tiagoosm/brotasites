@@ -10,8 +10,11 @@ import {
   type Direction,
   drawDirections,
   type EngineInput,
+  learnedWeight,
   MIN_EXPLORATION,
   NO_WEIGHTS,
+  RECOMMENDED_WEIGHT,
+  variantWeight,
 } from "../src/index.js";
 import { businesses, fixtureVariants } from "./fixtures.js";
 
@@ -111,5 +114,62 @@ describe("catalog weights", () => {
     expect(() =>
       composeDirections(input, fixtureVariants, first.map(choiceOf), [], weights),
     ).toThrow(CompositionRejected);
+  });
+});
+
+describe("learned weights (E56 PR 7)", () => {
+  it("stay at 1 until a variant was shown 5 times", () => {
+    expect(learnedWeight({ suggested: 4, chosen: 4, redone: 0, approved: 4 })).toBe(1);
+  });
+
+  it("go up to the cap for a variant clients choose and approve", () => {
+    expect(learnedWeight({ suggested: 10, chosen: 8, redone: 0, approved: 4 })).toBe(2);
+  });
+
+  it("go down to the floor, never to zero, for a variant clients pass over", () => {
+    expect(learnedWeight({ suggested: 20, chosen: 0, redone: 10, approved: 0 })).toBe(0.5);
+  });
+
+  it("sit near 1 for a variant chosen one time in three", () => {
+    const weight = learnedWeight({ suggested: 30, chosen: 10, redone: 0, approved: 0 });
+    expect(weight).toBeGreaterThan(0.8);
+    expect(weight).toBeLessThan(1.1);
+  });
+
+  it("lose to the admin: retired is 0 and recommended is the admin's cap", () => {
+    const weights: CatalogWeights = {
+      ...NO_WEIGHTS,
+      variants: { a: "retired", b: "recommended" },
+      learned: { a: 2, b: 0.5, c: 1.7 },
+    };
+    expect(variantWeight("a", weights)).toBe(0);
+    expect(variantWeight("b", weights)).toBe(RECOMMENDED_WEIGHT);
+    expect(variantWeight("c", weights)).toBe(1.7);
+    expect(variantWeight("d", weights)).toBe(1);
+  });
+
+  it("draw a favored variant more and ignore ids the catalog no longer has", () => {
+    const input = inputs[0] as EngineInput;
+    const hero = (weights: CatalogWeights) => {
+      const counts = new Map<string, number>();
+      for (let round = 0; round < 60; round++) {
+        for (const direction of drawDirections(
+          { ...input, name: `${input.name}${round}` },
+          fixtureVariants,
+          [],
+          weights,
+        ).directions) {
+          counts.set(
+            direction.identity.heroVariant,
+            (counts.get(direction.identity.heroVariant) ?? 0) + 1,
+          );
+        }
+      }
+      return counts;
+    };
+    const plain = hero(NO_WEIGHTS);
+    const favorite = [...plain.keys()].sort()[0] as string;
+    const favored = hero({ ...NO_WEIGHTS, learned: { [favorite]: 2, "no-such-variant": 2 } });
+    expect(favored.get(favorite) ?? 0).toBeGreaterThan(plain.get(favorite) ?? 0);
   });
 });

@@ -109,7 +109,7 @@ export function setup(draftChange?: (draft: FormDraft) => void) {
       { width: 390, png: Buffer.from("phone") },
       { width: 1280, png: Buffer.from("desktop") },
     ],
-    browserChecks: async () => ({ findings: [], screenshots: [] }),
+    browserChecks: async () => ({ findings: [], screenshots: [], metrics: [] }),
     // A job that fails shows why in the test output.
     log: (message) => console.error(message),
   };

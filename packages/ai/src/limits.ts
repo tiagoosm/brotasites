@@ -134,11 +134,10 @@ export class SpendingGuard {
     };
   }
 
-  /** Throws LimitReached when this call would pass a limit; otherwise counts the round. */
-  async admit(task: AiTask, caller: Caller): Promise<void> {
-    const { day, site, account } = this.keys(task, caller);
-    if ((await this.store.spend(day)) >= this.limits.dailyBudgetUsd) {
-      throw new LimitReached("O orçamento diário de IA acabou; o motor trabalhou sozinho.");
+  /** The daily budget and the site's cost ceiling; the reason when one of them is spent. */
+  private async spent(caller: Caller): Promise<string | undefined> {
+    if ((await this.store.spend(dayOf(this.now()))) >= this.limits.dailyBudgetUsd) {
+      return "O orçamento diário de IA acabou; o motor trabalhou sozinho.";
     }
     // The ceiling never stops the AI by itself failing: an unreadable total is reported and
     // the call goes on (the daily budget still holds).
@@ -149,8 +148,24 @@ export class SpendingGuard {
       this.onLogError(error);
     }
     if (siteSpend !== undefined && siteSpend >= this.limits.maxCostPerSiteUsd) {
-      throw new LimitReached("Este site chegou ao teto de custo de IA; o motor seguiu sozinho.");
+      return "Este site chegou ao teto de custo de IA; o motor seguiu sozinho.";
     }
+    return undefined;
+  }
+
+  /**
+   * E56 PR 7: whether the site may still spend (daily budget and cost ceiling), without
+   * counting a round. The visual critic, outside the rounds, asks this before calling a model.
+   */
+  async allows(caller: Caller): Promise<boolean> {
+    return (await this.spent(caller)) === undefined;
+  }
+
+  /** Throws LimitReached when this call would pass a limit; otherwise counts the round. */
+  async admit(task: AiTask, caller: Caller): Promise<void> {
+    const { site, account } = this.keys(task, caller);
+    const reason = await this.spent(caller);
+    if (reason) throw new LimitReached(reason);
     if ((await this.store.rounds(site)) >= this.limits.roundsPerSitePerDay) {
       throw new LimitReached("Este site chegou ao limite de rodadas de IA de hoje.");
     }
