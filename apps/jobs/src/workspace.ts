@@ -14,6 +14,18 @@ export interface Workspace {
   assets: Set<string>;
   /** Some photo is big enough to fill a wide frame (the engine picks variants by this). */
   strongPhoto: boolean;
+  /** Dominant colors extracted from the uploaded logo, ordered by prevalence. */
+  logoColors: string[];
+  /** Deterministic evidence for business photos. */
+  photoEvidence: Array<{
+    dominantColors: string[];
+    light: "dark" | "balanced" | "bright";
+    saturation: "muted" | "balanced" | "vivid";
+    orientation: "square" | "portrait" | "landscape";
+    strong: boolean;
+  }>;
+  /** Evidence about the logo background. */
+  logoEvidence: { dominantColors: string[]; backgroundRemoved: boolean } | null;
   /** pt-BR notes about refused or weak photos. */
   warnings: string[];
   writeConfig(config: AnySiteConfig | object): Promise<string>;
@@ -27,12 +39,25 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
   const assets = new Set<string>();
   const warnings: string[] = [];
   let strongPhoto = false;
+  let logoColors: string[] = [];
+  const photoEvidence: Workspace["photoEvidence"] = [];
+  let logoEvidence: Workspace["logoEvidence"] = null;
   for (const asset of await store.listAssets(siteId)) {
     try {
-      const clean = await cleanImage(await store.downloadAsset(asset));
+      const clean = await cleanImage(await store.downloadAsset(asset), { kind: asset.kind });
       await writeFile(join(dir, "assets", `${asset.id}.webp`), clean.data);
       assets.add(asset.id);
       if (asset.kind === "image" && clean.strong) strongPhoto = true;
+      if (asset.kind === "logo" && clean.dominantColors.length > 0) {
+        logoColors = clean.dominantColors;
+        logoEvidence = {
+          dominantColors: clean.dominantColors,
+          backgroundRemoved: clean.logoBackgroundRemoved,
+        };
+      }
+      if (asset.kind === "image") {
+        photoEvidence.push(clean.evidence);
+      }
     } catch (error) {
       warnings.push(photoWarning(asset, error));
     }
@@ -41,6 +66,9 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
     dir,
     assets,
     strongPhoto,
+    logoColors,
+    photoEvidence,
+    logoEvidence,
     warnings,
     async writeConfig(config) {
       const path = join(dir, "site-config.json");

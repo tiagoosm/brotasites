@@ -16,8 +16,7 @@ import {
 } from "@brotasites/catalog";
 import { familyInfo, type Identity, type SectionId, type Tuning } from "@brotasites/schema/v1.2";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import type { EngineInput } from "./input.js";
-import { seedFor } from "./input.js";
+import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
 import { directionPersonalities } from "./personality.js";
 import {
   avoidFor,
@@ -225,7 +224,7 @@ function drawIdentity(
       personality,
       random,
       mode: options.mode,
-      brandColors: input.brandColors,
+      brandColors: effectiveBrandColors(input),
       keepBrandColor: options.keepBrandColor,
       hueShift: options.hueShift,
       ...(options.harmony ? { harmony: options.harmony } : {}),
@@ -322,6 +321,12 @@ export function drawDirections(
         ...optionsFor(id, personality, random, firstMode, forcedMode),
         ...drawStyle(subSeed, input, personality),
       };
+      if (!forcedMode) {
+        const photoMode = preferredPaletteMode(input);
+        if (photoMode && personalityPalettes[personality].modes.includes(photoMode)) {
+          options.mode = photoMode;
+        }
+      }
       // "Contraste" always explores; the others take a recommended composition part of the time.
       const recommended =
         id === "contraste" ? [] : fittingRecommended(input, variants, personality, weights);

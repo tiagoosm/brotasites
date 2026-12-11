@@ -7,6 +7,7 @@ import {
   inTuningRange,
   type PaletteMode,
   type Personality,
+  personalityPalettes,
   type Variant,
 } from "@brotasites/catalog";
 import {
@@ -35,7 +36,7 @@ import {
   optionsFor,
 } from "./directions.js";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, seedFor } from "./input.js";
+import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
 import {
   avoidFor,
   lastRoundPersonalities,
@@ -233,6 +234,12 @@ export function composeDirections(
     const subSeed = `${seed}|${id}|composed`;
     const random = createRandom(subSeed);
     const options = optionsFor(id, choice.personality, random, firstMode, forcedMode);
+    if (!forcedMode) {
+      const photoMode = preferredPaletteMode(input);
+      if (photoMode && personalityPalettes[choice.personality].modes.includes(photoMode)) {
+        options.mode = photoMode;
+      }
+    }
     const style = drawStyle(subSeed, input, choice.personality);
     const harmony = choice.harmony ?? style.harmony;
     const marks = grammar[choice.personality].marks;
@@ -245,7 +252,7 @@ export function composeDirections(
         personality: choice.personality,
         random,
         mode: options.mode,
-        brandColors: input.brandColors,
+        brandColors: effectiveBrandColors(input),
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
         harmony,

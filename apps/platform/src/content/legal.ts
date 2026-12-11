@@ -56,10 +56,12 @@ export const privacySections: LegalSection[] = [
       {
         list: [
           "Seu nome, seu e-mail e sua senha, quando você cria a conta (a senha é guardada só de forma cifrada, ninguém consegue lê-la). O WhatsApp da conta é opcional.",
+          "Os dados necessários à conta e à contratação: plano escolhido, valor, status do pagamento, data, forma de pagamento e códigos do pedido e do provedor de pagamento.",
           "A data e a versão dos Termos e da Política de Privacidade que você aceitou.",
           "As respostas que você dá no formulário: nome, tipo e cidade do negócio, textos, endereço, telefone, WhatsApp, e-mail de contato do negócio, horários e redes sociais.",
-          "As fotos que você envia.",
-          "Os dados técnicos necessários para manter você conectado (a sessão de login) e para proteger as contas contra abuso: o endereço IP e o e-mail, guardados apenas de forma cifrada e por pouco tempo para limitar tentativas seguidas.",
+          "As fotos que você envia, inclusive dados de autorização que indicam se pessoas ou menores aparecem nelas.",
+          "Dados técnicos de acesso e segurança, como endereço IP, navegador, registros de sessão, eventos de proteção e diagnóstico, conforme os recursos utilizados.",
+          "Comunicações enviadas ao suporte e informações necessárias para atender, corrigir problemas ou responder a solicitações.",
         ],
       },
       "Você paga na página da Stripe, que processa o pagamento: o cartão é digitado lá, e o Pix é pago pelo aplicativo do seu banco. Nós não vemos nem guardamos o número do cartão. Guardamos o valor, o plano, a forma de pagamento (cartão ou Pix), a data e os códigos do pagamento na Stripe.",
@@ -170,6 +172,38 @@ export const privacySections: LegalSection[] = [
       "Quando esta política mudar, a data no topo da página será atualizada. Mudanças importantes serão avisadas antes de entrarem em vigor.",
     ],
   },
+  {
+    id: "bases",
+    title: "Por que podemos tratar os dados",
+    blocks: [
+      "O tratamento pode acontecer para executar o serviço solicitado, tomar providências antes de contratar, cumprir obrigação legal, exercer direitos ou proteger contas e incidentes, conforme o caso.",
+      "A base legal depende da operação: criar e administrar a conta, gerar e publicar o site, processar o pagamento, prestar suporte e prevenir fraude são finalidades necessárias ao serviço ou à legislação. Quando uma finalidade depender de consentimento, pediremos essa autorização separadamente e você poderá revogá-la.",
+    ],
+  },
+  {
+    id: "transferencia",
+    title: "Transferência para terceiros",
+    blocks: [
+      "Os dados podem ser compartilhados com fornecedores que ajudam a BrotaSites a funcionar, como serviços de hospedagem, pagamento e suporte. Esses fornecedores são selecionados com cuidado e recebem apenas os dados necessários para realizar suas funções.",
+      "Esse compartilhamento não torna o fornecedor dono dos dados. Cada fornecedor recebe apenas o necessário à tarefa contratada e deve tratá-los conforme nossas instruções e a legislação.",
+    ],
+  },
+  {
+    id: "visitantes",
+    title: "Dados dos visitantes dos sites dos clientes",
+    blocks: [
+      "Os sites publicados podem receber dados de visitantes por ferramentas adicionadas pelo cliente, como formulários, anúncios, pixels ou análises. Nesse caso, o cliente decide a finalidade e a integração e deve informar aos visitantes como os dados são usados.",
+      "O BrotaSites pode atuar como fornecedor técnico e tratar dados conforme a configuração e as instruções do serviço. Cada site criado no BrotaSites não deve ser usado para coletar dados pessoais desnecessários ou sem base adequada.",
+    ],
+  },
+  {
+    id: "menores",
+    title: "Crianças e adolescentes",
+    blocks: [
+      "A plataforma é destinada a quem pode contratar o serviço. Não pedimos dados pessoais de menores para fins públicos do site. Uma foto de menor só pode ser enviada com a confirmação de autorização que a plataforma solicita.",
+      "Se identificarmos tratamento inadequado de dados de menores, adotaremos as medidas cabíveis conforme a legislação.",
+    ],
+  },
 ];
 
 /**
@@ -246,11 +280,11 @@ export function termsSectionsFor(domainAutomated: boolean): LegalSection[] {
     },
     {
       id: "conteudo",
-      title: "Seu conteúdo",
+      title: "Seu conteúdo e a criação por inteligência artificial",
       blocks: [
         "Você é responsável pelas informações, textos e fotos que coloca no site. Ao enviar, você declara que as informações são verdadeiras e que tem o direito de usar as fotos.",
-        "O conteúdo continua sendo seu. Você nos autoriza a guardá-lo, processá-lo e exibi-lo apenas para prestar o serviço: criar as direções, montar o site, guardar o rascunho e publicar o site quando você pedir.",
-        "O BrotaSites não inventa informações sobre o seu negócio. Preços, horários, endereço, contatos e depoimentos vêm só do que você informar.",
+        "A geração pode usar ferramentas automatizadas e inteligência artificial. A prévia é usada para conferência, não é garantia de resultado comercial nem substitui a revisão do seu nome, endereço, preços, horários, contatos e imagens antes da publicação.",
+        "Nem tudo que aparece em uma sugestão automática pode ser considerado verdadeiro por si só. O BrotaSites não cria depoimentos, números, certificados, fatos ou resultados fictícios. Você não deve publicar afirmações falsas, enganosas ou sem autorização.",
       ],
     },
     {

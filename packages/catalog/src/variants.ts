@@ -85,7 +85,7 @@ export const variants: readonly Variant[] = [
   variant(
     "hero-fullbleed",
     "hero",
-    ["food", "beauty", "events-creative", "automotive", "home-services"],
+    ["food", "beauty", "events-creative", "automotive", "home-services", "education"],
     ["elegante", "moderno", "robusto"],
     "required",
     true,
@@ -100,7 +100,7 @@ export const variants: readonly Variant[] = [
   variant(
     "hero-bento",
     "hero",
-    ["food", "events-creative", "retail"],
+    ["food", "events-creative", "retail", "education"],
     ["moderno", "ousado", "acolhedor"],
     "optional",
   ),

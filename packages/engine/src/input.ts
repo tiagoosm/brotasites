@@ -12,6 +12,10 @@ export interface EngineInput {
   family: Family;
   feelings: readonly Feeling[];
   brandColors: readonly string[];
+  /** Optional colors extracted from the uploaded logo, not selected by the client. */
+  extractedBrandColors?: readonly string[];
+  photoEvidence?: readonly PhotoEvidence[];
+  logoEvidence?: LogoEvidence | null;
   hasLogo: boolean;
   photos: PhotoQuality;
   /** Sections after the hero; the family's defaults when omitted. */
@@ -22,6 +26,19 @@ export interface EngineInput {
   previous?: readonly PreviousDirection[];
   /** E41: what the client did not like about the last round (optional chips and note). */
   feedback?: RedoFeedback;
+}
+
+export interface PhotoEvidence {
+  dominantColors: readonly string[];
+  light: "dark" | "balanced" | "bright";
+  saturation: "muted" | "balanced" | "vivid";
+  orientation: "square" | "portrait" | "landscape";
+  strong: boolean;
+}
+
+export interface LogoEvidence {
+  dominantColors: readonly string[];
+  backgroundRemoved: boolean;
 }
 
 /** Lowercase, no accents, single spaces: "  Padaria do ZÉ " and "padaria do ze" seed alike. */
@@ -39,4 +56,36 @@ export function seedFor(
   const parts = [normalizeText(input.name), normalizeText(input.city), input.category, input.round];
   const reasons = input.feedback?.reasons ?? [];
   return [...parts, ...(reasons.length > 0 ? [reasons.join(",")] : [])].join("|");
+}
+
+export function effectiveBrandColors(
+  input: Pick<EngineInput, "brandColors" | "extractedBrandColors" | "photoEvidence">,
+): string[] {
+  const selected = input.brandColors ?? [];
+  const extracted = input.extractedBrandColors ?? [];
+  const photos = (input.photoEvidence ?? [])
+    .filter((photo) => photo.strong)
+    .flatMap((photo) => photo.dominantColors);
+  return [
+    ...new Map(
+      [...selected, ...extracted, ...photos].map((color) => [
+        color.toUpperCase(),
+        color.toUpperCase(),
+      ]),
+    ).keys(),
+  ].slice(0, 3);
+}
+
+export function preferredPaletteMode(
+  input: Pick<EngineInput, "photoEvidence" | "feedback">,
+): "light" | "dark" | undefined {
+  const evidence = input.photoEvidence ?? [];
+  if (evidence.length === 0) return undefined;
+  const strong = evidence.filter((photo) => photo.strong);
+  const sample = strong.length > 0 ? strong : evidence;
+  const dark = sample.filter((photo) => photo.light === "dark").length;
+  const bright = sample.filter((photo) => photo.light === "bright").length;
+  if (dark > bright) return "dark";
+  if (bright > dark) return "light";
+  return undefined;
 }

@@ -1,3 +1,4 @@
+import { variants as catalogVariants } from "@brotasites/catalog";
 import { contrastRatio } from "@brotasites/schema";
 import { contrastIssues, identitySchema, parseSiteConfig } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
@@ -190,5 +191,87 @@ describe("the approved site", () => {
     if (!direction) throw new Error("no direction");
     config.design = approveDirection(config.design, direction);
     expect(parseSiteConfig(config).error?.issues).toBeUndefined();
+  });
+});
+
+describe("category art direction", () => {
+  it("uses strong, sport-fit personalities for martial arts", () => {
+    const result = drawDirections(
+      {
+        name: "Nação Muay Thai",
+        city: "São Paulo",
+        category: "artes-marciais",
+        family: "education",
+        feelings: [],
+        brandColors: [],
+        hasLogo: false,
+        photos: "good",
+        round: 0,
+      },
+      catalogVariants,
+    );
+
+    expect(result.directions.map((direction) => direction.identity.personality)).toEqual([
+      "robusto",
+      "ousado",
+      "moderno",
+    ]);
+  });
+});
+
+describe("brand colors", () => {
+  it("keeps selected colors first and fills missing slots with extracted logo colors", async () => {
+    const { effectiveBrandColors } = await import("../src/index.js");
+    expect(
+      effectiveBrandColors({
+        brandColors: ["#123456"],
+        extractedBrandColors: ["#123456", "#ABCDEF", "#FFFFFF"],
+      }),
+    ).toEqual(["#123456", "#ABCDEF", "#FFFFFF"]);
+  });
+});
+
+describe("visual evidence", () => {
+  it("uses strong photos as a fallback palette source", async () => {
+    const { effectiveBrandColors } = await import("../src/index.js");
+    expect(
+      effectiveBrandColors({
+        brandColors: [],
+        extractedBrandColors: [],
+        photoEvidence: [
+          {
+            dominantColors: ["#123456"],
+            light: "dark",
+            saturation: "balanced",
+            orientation: "landscape",
+            strong: true,
+          },
+        ],
+      }),
+    ).toEqual(["#123456"]);
+  });
+
+  it("prefers dark or light mode from strong photos", async () => {
+    const { preferredPaletteMode } = await import("../src/index.js");
+    expect(
+      preferredPaletteMode({
+        photoEvidence: [
+          {
+            dominantColors: [],
+            light: "dark",
+            saturation: "muted",
+            orientation: "landscape",
+            strong: true,
+          },
+          {
+            dominantColors: [],
+            light: "dark",
+            saturation: "balanced",
+            orientation: "portrait",
+            strong: true,
+          },
+        ],
+      }),
+    ).toBe("dark");
   });
 });
