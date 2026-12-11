@@ -58,6 +58,11 @@ describe("admin navigation", () => {
     ]);
     expect(sectionOf("/admin/receita")?.href).toBe("/admin/receita");
     expect(sectionOf("/admin/qualidade")?.id).toBe("qualidade");
+    // E56 PR 8: "IA e gosto" is the section's second page.
+    expect(sectionOf("/admin/qualidade/ia")?.pages).toEqual([
+      { href: "/admin/qualidade", label: "Qualidade" },
+      { href: "/admin/qualidade/ia", label: "IA e gosto" },
+    ]);
     expect(sectionOf("/admin/funil")?.pages.map((page) => page.href)).toEqual([
       "/admin/funil",
       "/admin/visao-geral",

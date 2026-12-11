@@ -1,3 +1,4 @@
+import { varietyReport } from "@brotasites/ai/evals/variety";
 import { describe, expect, it } from "vitest";
 import { type QualityInput, summarizeAiQuality } from "./ai-quality";
 
@@ -164,6 +165,67 @@ describe("summarizeAiQuality", () => {
     expect(quality.variety.directions).toBe(4);
     expect(quality.variety.heroes).toBe(3);
     expect(quality.variety.heroShare).toBe(0.75);
+  });
+
+  it("counts variety exactly as the taste regression's varietyReport does", () => {
+    const full = (
+      hero: string,
+      font: string,
+      accent: string,
+      layouts?: object,
+      piece?: string,
+    ) => ({
+      ...identity(hero),
+      fontPair: font,
+      palette: { primary: "#1f3a5f", accent },
+      typeScale: "1.25",
+      sectionVariants: { sobre: `sobre-${hero}` },
+      ...(layouts ? { layouts } : {}),
+      ...(piece ? { ornamentPiece: { fingerprint: piece } } : {}),
+    });
+    const identities = [
+      full("h1", "f1", "#d9822b"),
+      full(
+        "h1",
+        "f2",
+        "#2b7ad9",
+        { servicos: { arrangement: "grid", columns: 3, look: "cards" } },
+        "p1",
+      ),
+      full(
+        "h2",
+        "f1",
+        "#d9822b",
+        { servicos: { arrangement: "list", columns: 1, look: "plain" } },
+        "p1",
+      ),
+    ];
+    const quality = summarizeAiQuality({
+      ...empty,
+      directions: identities.map((item, index) => ({
+        siteId: `s${index}`,
+        family: "food",
+        direction: "evolucao",
+        identity: item,
+        features: {},
+      })),
+    });
+    const report = varietyReport(
+      identities.map((item) => ({
+        family: `f${Math.random()}`,
+        directions: [{ id: "evolucao", identity: item, features: {} } as never],
+      })),
+    );
+    expect(quality.variety).toMatchObject({
+      directions: report.directions,
+      heroes: report.distinct.heroes,
+      compositions: report.distinct.compositions,
+      fontPairs: report.distinct.fontPairs,
+      palettes: report.distinct.palettes,
+      structures: report.layouts.structures,
+      arrangements: report.layouts.arrangements,
+      pieces: report.pieces.distinct,
+    });
   });
 
   it("lists the variants clients pushed up and down, as numbers", () => {

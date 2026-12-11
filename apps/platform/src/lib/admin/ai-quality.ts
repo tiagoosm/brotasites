@@ -1,27 +1,11 @@
-import { type MeasuredDirection, varietyReport } from "@brotasites/ai/evals/variety";
+import { type QualityCriterion, qualityCriteria } from "./quality-criteria";
 
 // E56 PR 8, "IA e gosto" (docs/ai-and-reviewer.md, "Team panel"): what the team reads about the
 // visual critic, the review's incidents, the variety of what clients are shown, the weights the
 // catalog learned and the evaluator's runs. Only numbers, check names, subdomains and dates
 // leave here: a report's config, the findings' messages and the prompts never do.
 
-/** The critic's five criteria (packages/reviewer/src/critic.ts, criticCriteria). */
-export const qualityCriteria = [
-  "hierarchy",
-  "rhythm",
-  "legibility",
-  "briefFit",
-  "imageUse",
-] as const;
-export type QualityCriterion = (typeof qualityCriteria)[number];
-
-export const criterionLabels: Record<QualityCriterion, string> = {
-  hierarchy: "Hierarquia",
-  rhythm: "Ritmo",
-  legibility: "Legibilidade",
-  briefFit: "Coerência com o briefing",
-  imageUse: "Uso de imagem",
-};
+export { criterionLabels, type QualityCriterion, qualityCriteria } from "./quality-criteria";
 
 export interface QualityInput {
   reports: {
@@ -141,55 +125,53 @@ function blockingCheck(report: Record<string, unknown>): string {
   return blocking?.check ?? "outro";
 }
 
+/**
+ * The distinct counts of varietyReport (packages/ai/src/evals/variety.ts), the taste regression's
+ * own measure, written out here: that module loads the catalog's font files and cannot be
+ * bundled by Next. A unit test keeps the two equal.
+ */
 function varietyOf(directions: QualityInput["directions"]): AiQuality["variety"] {
-  const empty = {
-    directions: 0,
-    heroes: 0,
-    compositions: 0,
-    fontPairs: 0,
-    palettes: 0,
-    structures: 0,
-    arrangements: 0,
-    pieces: 0,
-    heroShare: null,
-  };
   // Only identities with the fields the report reads; an older or broken one is left out.
-  const usable = directions.filter((item) => {
-    const identity = item.identity;
-    return (
-      isRecord(identity) &&
-      typeof identity.heroVariant === "string" &&
-      isRecord(identity.palette) &&
-      typeof identity.palette.accent === "string"
+  const identities = directions
+    .map((item) => item.identity)
+    .filter(
+      (identity): identity is Record<string, unknown> & { palette: Record<string, unknown> } =>
+        isRecord(identity) &&
+        typeof identity.heroVariant === "string" &&
+        isRecord(identity.palette) &&
+        typeof identity.palette.accent === "string",
     );
-  });
-  if (usable.length === 0) return empty;
-  const sites = new Map<string, { family: string; directions: MeasuredDirection[] }>();
-  for (const item of usable) {
-    const site = sites.get(item.siteId) ?? { family: item.family, directions: [] };
-    site.directions.push({
-      id: item.direction,
-      identity: item.identity,
-      features: item.features,
-    } as MeasuredDirection);
-    sites.set(item.siteId, site);
-  }
-  try {
-    const report = varietyReport([...sites.values()]);
-    return {
-      directions: report.directions,
-      heroes: report.distinct.heroes,
-      compositions: report.distinct.compositions,
-      fontPairs: report.distinct.fontPairs,
-      palettes: report.distinct.palettes,
-      structures: report.layouts.structures,
-      arrangements: report.layouts.arrangements,
-      pieces: report.pieces.distinct,
-      heroShare: Math.round((report.distinct.heroes / report.directions) * 100) / 100,
-    };
-  } catch {
-    return empty;
-  }
+  const distinct = (values: unknown[]) => new Set(values.map((value) => String(value))).size;
+  const layoutsOf = (identity: Record<string, unknown>) =>
+    isRecord(identity.layouts) ? identity.layouts : {};
+  const arrangements = identities.flatMap((identity) =>
+    Object.entries(layoutsOf(identity)).map(([section, layout]) => {
+      const item = isRecord(layout) ? layout : {};
+      return `${section}|${item.arrangement}|${item.columns}|${item.look}`;
+    }),
+  );
+  const pieces = identities.flatMap((identity) =>
+    isRecord(identity.ornamentPiece) ? [identity.ornamentPiece.fingerprint] : [],
+  );
+  const heroes = distinct(identities.map((identity) => identity.heroVariant));
+  return {
+    directions: identities.length,
+    heroes,
+    compositions: distinct(
+      identities.map((i) =>
+        [i.personality, i.heroVariant, i.fontPair, i.typeScale, i.shape].join("|"),
+      ),
+    ),
+    fontPairs: distinct(identities.map((identity) => identity.fontPair)),
+    palettes: distinct(identities.map((i) => `${i.palette.primary}|${i.palette.accent}`)),
+    structures: distinct(
+      identities.map((i) => JSON.stringify([i.heroVariant, i.sectionVariants, layoutsOf(i)])),
+    ),
+    arrangements: distinct(arrangements),
+    pieces: distinct(pieces),
+    heroShare:
+      identities.length === 0 ? null : Math.round((heroes / identities.length) * 100) / 100,
+  };
 }
 
 function learnedOf(rows: QualityInput["learned"]): AiQuality["learned"] {
