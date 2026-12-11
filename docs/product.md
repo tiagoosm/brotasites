@@ -33,6 +33,10 @@ Creating, editing and seeing the directions and the finished site: free. Charged
 
 Every plan builds the same site: a home page plus the pages the client's content earns (schema 1.3, `docs/schema-1.3.md`). The client turns pages on in step 3 of the form; the content decides, the same for every plan: at or above a page's threshold it is its own page with a navbar item, from its minimum up it is a part of the home page, below it it does not show. Nothing shows up empty. The site's page in Meus sites lists what would earn a page ("Adicione mais 3 fotos para ganhar a página Galeria"). Changes after approval (in the plan's change period) include turning pages on or off and editing their items.
 
+## Quality of the look (E56)
+
+Every site gets the visual critic's scores (hierarchy, rhythm, legibility, fit with the brief, use of images) with its review. They are for the team (`/admin/qualidade/ia` and the site's admin page); the client never sees a score, only the site. A low score does not hold a site: only measured problems do (E46), and they go through the review cascade before becoming an incident. The AI cost of a site has a target of US$ 0.70 to 0.90 and a ceiling of US$ 2, past which the engine works alone; neither changes the price.
+
 ## Limits (E24)
 
 All values live in `apps/platform/src/config/limits.ts`; the database enforces them.

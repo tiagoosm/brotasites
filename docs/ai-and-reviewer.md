@@ -104,3 +104,20 @@ In `packages/reviewer`. `reviewSite` runs the whole review; each part can also b
 - **Calibration** (`@brotasites/reviewer/calibration`, `pnpm --filter @brotasites/reviewer calibrate`): 20 sites with one known defect each and 5 clean sites, built from the 1.2 fixture. Current result: 20 of 20 defects caught, no false alarm; the 7 variant-matrix sites (every variant in the catalog) also come out clean. CI runs it in the browser suite (`test:e2e`) and fails on a miss or a false alarm.
 - **Where it runs.** The browser checks need Chromium, so in production the review runs in the generation job's worker, not in a Vercel function; the queue chosen in E10 must allow it (to verify then).
 
+
+## Team panel (E56 PR 8)
+
+What the team reads about the AI, all on the admin host, team only, `no-store`, with no client text in the answers:
+
+- **Custos** (`/admin/custos`, E56 PR 1): cost per day, per site, per task and per model, from `ai_calls`. Since PR 8 the "Por site" section opens with the month's average against the target (US$ 0.70 to 0.90, `ai.targetPerSiteUsd` in `config/limits.ts`: "abaixo", "dentro" or "acima da meta"); the alert stays at US$ 1.20 (`ai.alertAveragePerSiteUsd`).
+- **Qualidade › IA e gosto** (`/admin/qualidade/ia`, route `/api/admin/ai-quality?dias=7|30|90`, `apps/platform/src/lib/admin/ai-quality.ts`):
+  - *Notas visuais*: the critic's score (`agentScore`) and its five criteria averaged over the reports that have them (older reports are counted, not averaged), how many were below the bar or went to the final critic, a weekly bar chart of the mean, and the lowest-scored sites, linked to their page.
+  - *Incidentes da revisão*: reviews that ended in `needs_attention`, grouped by the first blocking check (a measured problem; the AI's opinion never holds a site, E46).
+  - *Variedade*: the directions shown to clients in the period, counted exactly as the taste regression's `varietyReport` (a unit test keeps the two equal): heroes, compositions, font pairs, palettes, page structures, block arrangements and generated pieces, with a link to the pieces in Catálogo, where a piece is retired.
+  - *Pesos aprendidos*: the variants the catalog learning (PR 7) raised and lowered, with how often each was shown, chosen, redone and approved.
+  - *Avaliações do modelo*: the latest evaluator runs (`ai_eval_runs`) with the recommendation per task.
+  - It reads at most 2,000 reports and 3,000 directions per period and says so when it hits that.
+- **The site's page** (`/admin/sites/[id]`): the critic's notes of the last review ("Notas do crítico · N de 100"), the five criteria, and whether it went to the final critic.
+- **Sistema › Categorias pedidas** (`/admin/categorias`, PR 2) and **Sistema › Catálogo** (generated pieces with "Aposentar", PR 6b) are unchanged.
+
+Measurements at the end of E56: `docs/ai-evals/variety-2026-12-11.md` (variety), `docs/ai-evals/baseline-2026-12-11/` (contact sheets) and `docs/ai-evals/cost-2026-12-11.md` (real cost so far and the estimate per site).

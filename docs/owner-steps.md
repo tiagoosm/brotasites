@@ -249,6 +249,7 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 3. **Read the result:** tell Claude Code it finished; it reads the report from `ai_eval_runs` and commits it to `docs/ai-evals/`, with the recommendation per task.
 4. **Set the models** in the jobs' environment (Trigger.dev, production) as the report recommends, for example `AI_MODEL_DIRECTIONS`, `AI_MODEL_COPY`, `AI_MODEL_REPAIR`, `AI_MODEL_CRITIC_FINAL`. Unset variables keep using `AI_MODEL_ID`, so you can set one at a time. Redeploy the jobs after changing them.
 5. **Ceiling per site:** `AI_MAX_COST_PER_SITE_USD` (default 2) in the jobs' environment, if you want another value. The Custos panel warns when the average per site passes US$ 1.20.
+6. **Follow it on the panel (E56 PR 8, nothing to set):** "Custos" says whether the month's average per site is below, within or above the target (US$ 0.70 to 0.90); "Qualidade › IA e gosto" shows the critic's scores, the review incidents, the variety and the evaluator's runs. Until step 2 runs, the cost per site is an estimate (`docs/ai-evals/cost-2026-12-11.md`: about US$ 0.31 for a typical site, US$ 0.59 for a busy one, all on claude-opus-5-5); tell Claude Code after the first real sites to replace it with the measurement.
 
 ## Decisions to review
 

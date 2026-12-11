@@ -44,6 +44,8 @@ All pending legal review (`legalReviewed: false`), in the Terms ("Preço, renova
 
 7. **Advertising rules of regulated professions (E56 PR 3).** Since E56 the default review policy (`REVIEW_POLICY=automatic`) shows a site to the client with no person before it. Automatic gates apply the rules of `docs/categories.md`: no cure or result promises, no "o melhor", no comparisons, no before-and-after, the registration in the footer, no testimonials in psychology. The legal validation of those rules against the councils' codes (CFM, CFO, COFFITO, CFP, CFN and others) and the OAB's is still pending, and the automation does not replace it. The team keeps the button to take a site offline (E42); the review queue's "Amostragem" list lets a person look at released sites afterwards (optional, never blocking).
 
+**Team panel on AI quality (E56 PR 8): no new gap.** "IA e gosto" reads the stored review reports, directions and catalog weights and answers only numbers, check names and the site's address: no client text, photo or contact detail leaves the server (a route test checks it). It stores nothing new, so retention and "Baixar meus dados" are unchanged.
+
 ## Sources (secondary, quoting the laws)
 
 - CDC art. 49: [modeloinicial.com.br](https://modeloinicial.com.br/peticao/11199898/contestacao-direito-arrependimento), [idec.org.br](https://idec.org.br/node/21404), [jus.com.br](https://jus.com.br/artigos/30766/consideracoes-sobre-o-direito-ao-arrependimento-no-direito-do-consumidor)

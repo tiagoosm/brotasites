@@ -173,6 +173,8 @@ Trigger.dev compute (pricing page and `llms-full.txt`, through search results on
 
 Managed domains (E51): each costs the registrar's price, recorded on the order (`price_usd`, `renewal_usd`) from the registrar's own answer at the time, and shown on `/admin/dominios`; no price is fixed here. A domain above `DOMAINS_MAX_PRICE_USD` (default USD 20) is never registered. The Cloudflare zone of each domain is on the Free plan; Workers Custom Domains add no charge per the Workers pricing page as read (to verify on the account). The plan's price (`pricing.ts`) is not changed by any of this.
 
+AI per site (E56): not a hosting cost, but paid per site like one. The estimate and the real spend so far are in `docs/ai-evals/cost-2026-12-11.md` (target US$ 0.70 to 0.90, ceiling `AI_MAX_COST_PER_SITE_USD`); the team reads the month's average on `/admin/custos`.
+
 R2 and Workers: see the table in `CLAUDE.md` (checked on 2026-10-25). The platform (Next.js) runs on Vercel (Pro before charging clients).
 
 Workers KV, from the official pages (developers.cloudflare.com/kv/platform/pricing and /limits) through search results on 2026-10-28, because this session's network could not open the site, so **to verify** in the account:
