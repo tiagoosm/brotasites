@@ -1,0 +1,300 @@
+import { type MeasuredDirection, varietyReport } from "@brotasites/ai/evals/variety";
+
+// E56 PR 8, "IA e gosto" (docs/ai-and-reviewer.md, "Team panel"): what the team reads about the
+// visual critic, the review's incidents, the variety of what clients are shown, the weights the
+// catalog learned and the evaluator's runs. Only numbers, check names, subdomains and dates
+// leave here: a report's config, the findings' messages and the prompts never do.
+
+/** The critic's five criteria (packages/reviewer/src/critic.ts, criticCriteria). */
+export const qualityCriteria = [
+  "hierarchy",
+  "rhythm",
+  "legibility",
+  "briefFit",
+  "imageUse",
+] as const;
+export type QualityCriterion = (typeof qualityCriteria)[number];
+
+export const criterionLabels: Record<QualityCriterion, string> = {
+  hierarchy: "Hierarquia",
+  rhythm: "Ritmo",
+  legibility: "Legibilidade",
+  briefFit: "Coerência com o briefing",
+  imageUse: "Uso de imagem",
+};
+
+export interface QualityInput {
+  reports: {
+    siteId: string;
+    subdomain: string | null;
+    createdAt: string;
+    status: string;
+    report: Record<string, unknown>;
+  }[];
+  directions: {
+    siteId: string;
+    family: string;
+    direction: string;
+    identity: unknown;
+    features: unknown;
+  }[];
+  learned: {
+    kind: string;
+    ref: string;
+    weight: number | string;
+    suggested: number;
+    chosen: number;
+    redone: number;
+    approved: number;
+    updated_at: string;
+  }[];
+  evalRuns: {
+    created_at: string;
+    spent_usd: number | string;
+    stopped: boolean;
+    report: Record<string, unknown>;
+  }[];
+  /** A read hit its row cap: the numbers cover the most recent rows only. */
+  capped: boolean;
+}
+
+export interface LearnedRowView {
+  ref: string;
+  weight: number;
+  suggested: number;
+  chosen: number;
+  redone: number;
+  approved: number;
+}
+
+export interface AiQuality {
+  reviews: number;
+  scored: number;
+  criteria: Record<QualityCriterion, number> | null;
+  meanScore: number | null;
+  belowBar: number;
+  escalated: number;
+  weekly: { key: string; label: string; value: number | null }[];
+  lowest: { siteId: string; subdomain: string | null; score: number; createdAt: string }[];
+  incidents: {
+    byCheck: { check: string; count: number }[];
+    latest: { siteId: string; subdomain: string | null; createdAt: string; check: string }[];
+  };
+  variety: {
+    directions: number;
+    heroes: number;
+    compositions: number;
+    fontPairs: number;
+    palettes: number;
+    structures: number;
+    arrangements: number;
+    pieces: number;
+    /** Distinct heroes per direction shown; null without directions. */
+    heroShare: number | null;
+  };
+  learned: { up: LearnedRowView[]; down: LearnedRowView[]; updatedAt: string | null };
+  evalRuns: {
+    createdAt: string;
+    spentUsd: number;
+    capUsd: number | null;
+    stopped: boolean;
+    recommendation: Record<string, string>;
+  }[];
+  capped: boolean;
+}
+
+const LIST = 10;
+const mean = (values: number[]) =>
+  values.length === 0 ? null : Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const finite = (value: unknown): number | null => {
+  const number = typeof value === "string" ? Number(value) : value;
+  return typeof number === "number" && Number.isFinite(number) ? number : null;
+};
+
+function criteriaOf(report: Record<string, unknown>): Record<QualityCriterion, number> | null {
+  const raw = report.criteria;
+  if (!isRecord(raw)) return null;
+  const values = qualityCriteria.map((key) => finite(raw[key]));
+  if (values.some((value) => value === null)) return null;
+  return Object.fromEntries(qualityCriteria.map((key, i) => [key, values[i]])) as Record<
+    QualityCriterion,
+    number
+  >;
+}
+
+/** The Monday (UTC) of a date's week, as YYYY-MM-DD. */
+function weekOf(iso: string): string {
+  const date = new Date(iso);
+  const day = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - day);
+  return date.toISOString().slice(0, 10);
+}
+
+function blockingCheck(report: Record<string, unknown>): string {
+  const findings = Array.isArray(report.findings) ? report.findings : [];
+  const blocking = findings.find(
+    (finding) =>
+      isRecord(finding) && finding.blocking === true && typeof finding.check === "string",
+  ) as { check: string } | undefined;
+  return blocking?.check ?? "outro";
+}
+
+function varietyOf(directions: QualityInput["directions"]): AiQuality["variety"] {
+  const empty = {
+    directions: 0,
+    heroes: 0,
+    compositions: 0,
+    fontPairs: 0,
+    palettes: 0,
+    structures: 0,
+    arrangements: 0,
+    pieces: 0,
+    heroShare: null,
+  };
+  // Only identities with the fields the report reads; an older or broken one is left out.
+  const usable = directions.filter((item) => {
+    const identity = item.identity;
+    return (
+      isRecord(identity) &&
+      typeof identity.heroVariant === "string" &&
+      isRecord(identity.palette) &&
+      typeof identity.palette.accent === "string"
+    );
+  });
+  if (usable.length === 0) return empty;
+  const sites = new Map<string, { family: string; directions: MeasuredDirection[] }>();
+  for (const item of usable) {
+    const site = sites.get(item.siteId) ?? { family: item.family, directions: [] };
+    site.directions.push({
+      id: item.direction,
+      identity: item.identity,
+      features: item.features,
+    } as MeasuredDirection);
+    sites.set(item.siteId, site);
+  }
+  try {
+    const report = varietyReport([...sites.values()]);
+    return {
+      directions: report.directions,
+      heroes: report.distinct.heroes,
+      compositions: report.distinct.compositions,
+      fontPairs: report.distinct.fontPairs,
+      palettes: report.distinct.palettes,
+      structures: report.layouts.structures,
+      arrangements: report.layouts.arrangements,
+      pieces: report.pieces.distinct,
+      heroShare: Math.round((report.distinct.heroes / report.directions) * 100) / 100,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function learnedOf(rows: QualityInput["learned"]): AiQuality["learned"] {
+  const views = rows
+    .filter((row) => row.kind === "variant")
+    .map((row) => ({
+      ref: row.ref,
+      weight: finite(row.weight) ?? 1,
+      suggested: row.suggested,
+      chosen: row.chosen,
+      redone: row.redone,
+      approved: row.approved,
+    }));
+  const updatedAt = rows.reduce<string | null>(
+    (latest, row) => (latest === null || row.updated_at > latest ? row.updated_at : latest),
+    null,
+  );
+  return {
+    up: views
+      .filter((row) => row.weight > 1)
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, LIST),
+    down: views
+      .filter((row) => row.weight < 1)
+      .sort((a, b) => a.weight - b.weight)
+      .slice(0, LIST),
+    updatedAt,
+  };
+}
+
+export function summarizeAiQuality(input: QualityInput): AiQuality {
+  const scored = input.reports.flatMap((item) => {
+    const criteria = criteriaOf(item.report);
+    if (!criteria) return [];
+    const score =
+      finite(item.report.agentScore) ??
+      Math.round(qualityCriteria.reduce((sum, key) => sum + criteria[key], 0) / 5);
+    return [{ ...item, criteria, score }];
+  });
+  const criteria =
+    scored.length === 0
+      ? null
+      : (Object.fromEntries(
+          qualityCriteria.map((key) => [key, mean(scored.map((item) => item.criteria[key]))]),
+        ) as Record<QualityCriterion, number>);
+  const weeks = new Map<string, number[]>();
+  for (const item of scored) {
+    const key = weekOf(item.createdAt);
+    weeks.set(key, [...(weeks.get(key) ?? []), item.score]);
+  }
+  const incidents = input.reports
+    .filter((item) => item.status === "needsAttention")
+    .map((item) => ({
+      siteId: item.siteId,
+      subdomain: item.subdomain,
+      createdAt: item.createdAt,
+      check: blockingCheck(item.report),
+    }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const byCheck = new Map<string, number>();
+  for (const item of incidents) byCheck.set(item.check, (byCheck.get(item.check) ?? 0) + 1);
+  return {
+    reviews: input.reports.length,
+    scored: scored.length,
+    criteria,
+    meanScore: mean(scored.map((item) => item.score)),
+    belowBar: scored.filter((item) => item.report.belowBar === true).length,
+    escalated: scored.filter((item) => item.report.escalated === true).length,
+    weekly: [...weeks.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, values]) => ({
+        key,
+        label: `${key.slice(8, 10)}/${key.slice(5, 7)}`,
+        value: mean(values),
+      })),
+    lowest: [...scored]
+      .sort((a, b) => a.score - b.score)
+      .slice(0, LIST)
+      .map((item) => ({
+        siteId: item.siteId,
+        subdomain: item.subdomain,
+        score: item.score,
+        createdAt: item.createdAt,
+      })),
+    incidents: {
+      byCheck: [...byCheck.entries()]
+        .map(([check, count]) => ({ check, count }))
+        .sort((a, b) => b.count - a.count || a.check.localeCompare(b.check)),
+      latest: incidents.slice(0, LIST),
+    },
+    variety: varietyOf(input.directions),
+    learned: learnedOf(input.learned),
+    evalRuns: input.evalRuns.map((run) => ({
+      createdAt: run.created_at,
+      spentUsd: finite(run.spent_usd) ?? 0,
+      capUsd: finite(run.report.capUsd),
+      stopped: run.stopped,
+      recommendation: isRecord(run.report.recommendation)
+        ? (Object.fromEntries(
+            Object.entries(run.report.recommendation).filter(
+              (entry): entry is [string, string] => typeof entry[1] === "string",
+            ),
+          ) as Record<string, string>)
+        : {},
+    })),
+    capped: input.capped,
+  };
+}

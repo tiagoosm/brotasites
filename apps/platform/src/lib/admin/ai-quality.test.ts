@@ -1,0 +1,225 @@
+import { describe, expect, it } from "vitest";
+import { type QualityInput, summarizeAiQuality } from "./ai-quality";
+
+// E56 PR 8, "IA e gosto": the numbers the team reads about the critic, the review's incidents,
+// the variety of what clients are shown, the learned weights and the evaluator's runs.
+
+const empty: QualityInput = {
+  reports: [],
+  directions: [],
+  learned: [],
+  evalRuns: [],
+  capped: false,
+};
+
+const criteria = (value: number) => ({
+  hierarchy: value,
+  rhythm: value,
+  legibility: value,
+  briefFit: value,
+  imageUse: value,
+});
+
+const report = (
+  siteId: string,
+  createdAt: string,
+  status: string,
+  body: Record<string, unknown>,
+): QualityInput["reports"][number] => ({
+  siteId,
+  subdomain: `site-${siteId}`,
+  createdAt,
+  status,
+  report: body,
+});
+
+const identity = (hero: string) => ({
+  fontPair: "fraunces-inter",
+  heroVariant: hero,
+  palette: { primary: "#1f3a5f", accent: "#d9822b" },
+  personality: "acolhedor",
+  scale: "1.25",
+  shape: "suave",
+});
+
+describe("summarizeAiQuality", () => {
+  it("answers an empty period with empty sections and no NaN", () => {
+    const quality = summarizeAiQuality(empty);
+    expect(quality).toMatchObject({
+      reviews: 0,
+      scored: 0,
+      criteria: null,
+      meanScore: null,
+      belowBar: 0,
+      escalated: 0,
+      lowest: [],
+      incidents: { byCheck: [], latest: [] },
+      learned: { up: [], down: [], updatedAt: null },
+      evalRuns: [],
+      capped: false,
+    });
+    expect(quality.variety.directions).toBe(0);
+    expect(quality.variety.heroShare).toBeNull();
+    expect(JSON.stringify(quality)).not.toContain("NaN");
+  });
+
+  it("averages only the reviews the critic scored, and counts the bar and escalations", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-08T10:00:00Z", "passed", {
+          agentScore: 80,
+          criteria: criteria(80),
+          escalated: false,
+          belowBar: false,
+        }),
+        report("b", "2026-12-09T10:00:00Z", "changesNeeded", {
+          agentScore: 55,
+          criteria: { ...criteria(60), rhythm: 35 },
+          escalated: true,
+          belowBar: true,
+        }),
+        // Before PR 7: no criteria, read but not averaged.
+        report("c", "2026-12-01T10:00:00Z", "passed", { agentScore: 90 }),
+      ],
+    });
+    expect(quality.reviews).toBe(3);
+    expect(quality.scored).toBe(2);
+    expect(quality.criteria).toEqual({
+      hierarchy: 70,
+      rhythm: 58,
+      legibility: 70,
+      briefFit: 70,
+      imageUse: 70,
+    });
+    expect(quality.meanScore).toBe(68);
+    expect(quality.belowBar).toBe(1);
+    expect(quality.escalated).toBe(1);
+    expect(quality.lowest.map((item) => [item.subdomain, item.score])).toEqual([
+      ["site-b", 55],
+      ["site-a", 80],
+    ]);
+    // 2026-12-08 is a Tuesday: both fall in the week of Monday 2026-12-07.
+    expect(quality.weekly).toEqual([{ key: "2026-12-07", label: "07/12", value: 68 }]);
+  });
+
+  it("groups the review's incidents by the first blocking check, others as 'outro'", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-08T10:00:00Z", "needsAttention", {
+          findings: [
+            { check: "contrast", severity: "low" },
+            { check: "overflow", severity: "high", blocking: true },
+          ],
+        }),
+        report("b", "2026-12-09T10:00:00Z", "needsAttention", { findings: [] }),
+        report("c", "2026-12-09T11:00:00Z", "passed", { findings: [] }),
+      ],
+    });
+    expect(quality.incidents.byCheck).toEqual([
+      { check: "outro", count: 1 },
+      { check: "overflow", count: 1 },
+    ]);
+    expect(quality.incidents.latest.map((item) => [item.subdomain, item.check])).toEqual([
+      ["site-b", "outro"],
+      ["site-a", "overflow"],
+    ]);
+  });
+
+  it("counts variety over the directions shown, as the taste regression does", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      directions: [
+        {
+          siteId: "a",
+          family: "food",
+          direction: "fiel-a-marca",
+          identity: identity("h1"),
+          features: {},
+        },
+        {
+          siteId: "a",
+          family: "food",
+          direction: "evolucao",
+          identity: identity("h2"),
+          features: {},
+        },
+        {
+          siteId: "b",
+          family: "beauty",
+          direction: "contraste",
+          identity: identity("h2"),
+          features: {},
+        },
+        {
+          siteId: "b",
+          family: "beauty",
+          direction: "evolucao",
+          identity: identity("h3"),
+          features: {},
+        },
+      ],
+    });
+    expect(quality.variety.directions).toBe(4);
+    expect(quality.variety.heroes).toBe(3);
+    expect(quality.variety.heroShare).toBe(0.75);
+  });
+
+  it("lists the variants clients pushed up and down, as numbers", () => {
+    const row = (ref: string, weight: number | string) => ({
+      kind: "variant",
+      ref,
+      weight,
+      suggested: 9,
+      chosen: 3,
+      redone: 1,
+      approved: 2,
+      updated_at: "2026-12-10T06:27:00Z",
+    });
+    const quality = summarizeAiQuality({
+      ...empty,
+      learned: [row("a", "1.40"), row("b", 0.6), row("c", 1), row("d", 1.9), row("e", "0.80")],
+    });
+    expect(quality.learned.up.map((item) => [item.ref, item.weight])).toEqual([
+      ["d", 1.9],
+      ["a", 1.4],
+    ]);
+    expect(quality.learned.down.map((item) => [item.ref, item.weight])).toEqual([
+      ["b", 0.6],
+      ["e", 0.8],
+    ]);
+    expect(quality.learned.updatedAt).toBe("2026-12-10T06:27:00Z");
+  });
+
+  it("reads an evaluator run, a partial one included", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      evalRuns: [
+        {
+          created_at: "2026-12-11T10:00:00Z",
+          spent_usd: "4.2000",
+          stopped: false,
+          report: { capUsd: 15, recommendation: { copy: "claude-sonnet-5-5" } },
+        },
+        { created_at: "2026-12-10T10:00:00Z", spent_usd: 1, stopped: true, report: {} },
+      ],
+    });
+    expect(quality.evalRuns).toEqual([
+      {
+        createdAt: "2026-12-11T10:00:00Z",
+        spentUsd: 4.2,
+        capUsd: 15,
+        stopped: false,
+        recommendation: { copy: "claude-sonnet-5-5" },
+      },
+      {
+        createdAt: "2026-12-10T10:00:00Z",
+        spentUsd: 1,
+        capUsd: null,
+        stopped: true,
+        recommendation: {},
+      },
+    ]);
+  });
+});
