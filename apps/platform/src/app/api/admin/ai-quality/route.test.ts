@@ -46,6 +46,7 @@ const rows: Record<string, unknown[]> = {
 function chain(table: string) {
   const result = { data: rows[table] ?? [], error: null };
   const builder: Record<string, unknown> = {
+    // biome-ignore lint/suspicious/noThenProperty: a fake of the query builder, which is awaitable
     then: (resolve: (value: typeof result) => unknown) => resolve(result),
   };
   for (const method of ["select", "order", "limit", "eq", "in"]) {
