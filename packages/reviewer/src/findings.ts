@@ -11,7 +11,9 @@ export type Fix =
   | { type: "rewrite-copy" }
   | { type: "repair-colors" }
   /** E57 PR 2: re-derive the stored header decision from the logo and the final palette. */
-  | { type: "logo-header" };
+  | { type: "logo-header" }
+  /** E57 PR 3: shorten a compact hero's title and subtitle to the limits (`shortenHero`). */
+  | { type: "hero-text" };
 
 export interface Finding {
   /** The check that found it ("overflow", "external-request", "agent:repetition", ...). */

@@ -25,7 +25,7 @@ import {
 import { AGENT_SCORE_THRESHOLD, type ReviewerAgent } from "./agent.js";
 import { type BrowserResult, checkInBrowser, MAX_BROWSER_PAGES } from "./browser-checks.js";
 import type { ComplianceChecker } from "./compliance.js";
-import { checkConfig } from "./config-checks.js";
+import { checkConfig, shortenHeroText } from "./config-checks.js";
 import { belowBarCriteria, type Criteria } from "./critic.js";
 import { type Finding, findingKey, isAgentFinding, originOf } from "./findings.js";
 import { checkGates, checkGatesHtml } from "./gates.js";
@@ -281,6 +281,14 @@ export async function applyFixes(
   if (findings.some((finding) => finding.fix?.type === "logo-header")) {
     next = rederiveLogoHeader(next);
     fixes.push("cabeçalho refeito a partir da logo");
+  }
+  // E57 PR 3: before the copy rewrite, so a rewrite starts from the short hero.
+  if (findings.some((finding) => finding.fix?.type === "hero-text")) {
+    const shortened = shortenHeroText(next);
+    if (shortened !== next) {
+      next = shortened;
+      fixes.push("texto do topo encurtado");
+    }
   }
   const copyFindings = findings.filter((finding) => finding.fix?.type === "rewrite-copy");
   if (copyFindings.length > 0 && options.rewriteCopy) {
