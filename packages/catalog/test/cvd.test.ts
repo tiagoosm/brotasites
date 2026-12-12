@@ -54,7 +54,8 @@ describe("color blindness", () => {
       }
     }
     expect(checked).toBeGreaterThan(2000);
-  });
+    // ~0.5 s alone, but CI runs every package at once and it has hit the 5 s default there.
+  }, 30_000);
 
   it("keeps a palette that already passes", () => {
     const palette = enforceContrast({ ...base, primary: "#1D3557", accent: "#B7791F" });
