@@ -36,9 +36,12 @@ Owner's standing rule: no questions. The calls below are mine and are marked as 
 3. **A marker on new 1.3 configs (chosen).** Schema 1.3 gets an optional `design.heroText:
    "compact"`. The form's 1.3 builder writes it on every new config; with it, the 1.3 schema
    enforces the limits, the AI writes to them, the reviewer checks them and the templates draw the
-   new compact hero. Configs without it (all 1.2 sites, the one 1.3 site already waiting) keep
-   their text and their look until they are created again. Cost if wrong: a path that rebuilds
-   `design` from scratch would drop the marker; tests cover the pipeline keeping it.
+   new compact hero. Stored configs without it (all 1.2 sites, the 1.3 config already waiting)
+   keep parsing and rendering as before. The jobs rebuild a 1.3 config from the form draft on every
+   run (`apps/jobs/src/pipeline.ts`, `formToSiteConfig13`), so the waiting site, which is not
+   approved, gets the compact hero when its build runs again; nothing approved or published
+   changes. Cost if wrong: a path that rebuilds `design` without `formToSiteConfig13` would drop
+   the marker; the pipeline tests cover it.
 
 ## The rules (one module)
 
@@ -58,7 +61,9 @@ Owner's standing rule: no questions. The calls below are mine and are marked as 
 
 - **Schema 1.3:** `design` is `designSchema.extend({ heroText: z.literal("compact").optional() })`.
   With the marker, the superRefine reports each `heroTextIssues` item on
-  `sections.<hero>.content.title|subtitle` (messages in pt-BR). `toConfig13` (form13.ts) sets it.
+  `sections.<hero>.content.title|subtitle` (messages in pt-BR). `formToSiteConfig13` (form13.ts)
+  sets it and passes its hero text (the business name and the description's first sentence)
+  through `shortenHero`, so a long name still builds; the AI copy rewrites it afterwards.
 - **AI copy:** `copySchema(config)` uses `line(48)` with a 7-word refine and `text(100)` for a
   compact config. The playbook (`common.md`) and the copy system prompt state the limits; bump
   `COPY_PROMPT_VERSION` and the playbook version. `checkStyle` gets a `long-hero` issue kind
