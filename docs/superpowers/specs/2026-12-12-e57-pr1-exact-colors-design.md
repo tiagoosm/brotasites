@@ -74,17 +74,18 @@ distributed, never by the hue or lightness of a color the client chose.
   else the text color; those two variants use it. For every palette made before E57 the
   primary already reaches 3:1, so the token equals the primary and nothing changes.
 - **`colorUsage` (schema 1.3 `brand.colorUsage`, optional):** `{ colors: [{ hex, role:
-  "primary"|"support"|"detail", usage: "text"|"button"|"band"|"decorative" }], cvdMerge:
+  "primary"|"accent"|"detail", usage: "text"|"button"|"band"|"decorative" }], cvdMerge:
   boolean }`. Usage: `text` at 4.5:1 on the background, `button` at 3:1, `band` for a primary
-  under 3:1 (filled areas with `onPrimary`), `decorative` for a support or detail color under
-  3:1. Written by `formToSiteConfig13` at build when the approved palette holds the chosen
+  under 3:1 (filled areas with `onPrimary`), `decorative` for an accent or detail color under
+  3:1. Written by the build job (`apps/jobs/src/pipeline.ts`) when the approved palette holds the chosen
   colors exactly; a direction drawn before E57 gets none, and keeps its look.
 - **Detail color:** emitted as `--color-detail` for 1.3 sites with a 3rd color and used for
   the ornaments of `surface` sections (`--ornament: var(--color-detail, var(--color-accent))`).
   Without it the fallback is the accent, so 1.2 sites render the same.
 - **CVD:** `fixCvd` does not move a brand accent; the merge goes to `cvdMerge`. Templates
-  already pair color with shape or text (buttons have labels, links are underlined), which the
-  test of this PR asserts on the rendered page.
+  pair color with text or shape: buttons and the WhatsApp, phone and email actions carry
+  labels, the current menu item is underlined (`v13/nav.css`). Running-text links are not
+  underlined everywhere; making them so belongs to PR 5 (sections), not here.
 - **Labels (ids unchanged):** "Do seu jeito" (fiel-a-marca), "Um passo além" (evolucao),
   "Outro caminho" (contraste). The owner's examples "Fiel e clássica / moderna / ousada"
   describe the personality, but the first direction follows the client's feeling (it can be
