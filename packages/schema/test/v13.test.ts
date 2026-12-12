@@ -31,6 +31,29 @@ describe("schema 1.3", () => {
     expect(parseAnySiteConfig({ ...example12, schemaVersion: "9" }).success).toBe(false);
   });
 
+  // E57 PR 1: where each chosen color is used, recorded only in 1.3.
+  it("accepts brand.colorUsage in 1.3 and rejects it in 1.2", () => {
+    const usage = {
+      colors: [
+        { hex: "#6B1E1E", role: "primary", usage: "button" },
+        { hex: "#F2C230", role: "support", usage: "decorative" },
+      ],
+      cvdMerge: false,
+    };
+    const with13 = clone();
+    with13.brand.colorUsage = usage;
+    expect(siteConfig13Schema.safeParse(with13).error?.issues).toBeUndefined();
+    const with12 = structuredClone(example12);
+    with12.brand.colorUsage = usage;
+    expect(parseAnySiteConfig(with12).success).toBe(false);
+    const bad = clone();
+    bad.brand.colorUsage = {
+      colors: [{ hex: "#6B1E1E", role: "primary", usage: "fundo" }],
+      cvdMerge: false,
+    };
+    expect(paths(bad)).toContain("brand.colorUsage.colors.0.usage");
+  });
+
   it("rejects an unknown page, a repeated page and a long price", () => {
     const unknown = clone();
     unknown.pages.push({ id: "blog", enabled: true, content: {} });

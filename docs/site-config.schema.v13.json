@@ -779,6 +779,56 @@
               "ousado"
             ]
           }
+        },
+        "colorUsage": {
+          "type": "object",
+          "properties": {
+            "colors": {
+              "minItems": 1,
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "hex": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "primary",
+                      "support",
+                      "detail"
+                    ]
+                  },
+                  "usage": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "button",
+                      "band",
+                      "decorative"
+                    ]
+                  }
+                },
+                "required": [
+                  "hex",
+                  "role",
+                  "usage"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "cvdMerge": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "colors",
+            "cvdMerge"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

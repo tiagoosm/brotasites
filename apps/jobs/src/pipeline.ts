@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import type { AiDirector } from "@brotasites/ai";
+import { brandColorUsage, isExactBrandPalette } from "@brotasites/catalog";
 import {
   applyOverrides,
   choicesOfIdentity,
@@ -292,6 +293,19 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         },
       ),
     );
+    // E57 PR 1: where each chosen color is used, recorded only when the approved palette holds
+    // them exactly (a direction drawn before E57 keeps its look and gets no record).
+    const brandColors = answers.brand.brandColors;
+    if (
+      answers.schemaVersion === "1.3" &&
+      brandColors.length > 0 &&
+      isExactBrandPalette(brandColors, direction.identity.palette)
+    ) {
+      answers.brand = {
+        ...answers.brand,
+        colorUsage: brandColorUsage(brandColors, direction.identity.palette),
+      };
+    }
     // Colors changed after approval: kept with AA contrast, the identity itself stays locked.
     const colors = site.draft.colorOverrides;
     const form =

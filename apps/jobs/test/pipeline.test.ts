@@ -61,6 +61,50 @@ describe("pipeline", { timeout: 240_000 }, () => {
     ]);
   });
 
+  // E57 PR 1: the chosen colors stay exact and the build records where each one is used.
+  it("records brand.colorUsage when the approved palette holds the chosen colors", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      if (draft.brand) draft.brand.brandColors = ["#6B1E1E", "#111111", "#F2C230"];
+    });
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const directions = store.directions.filter((d) => d.siteId === siteId);
+    for (const direction of directions) {
+      expect(direction.identity.palette.primary).toBe("#6B1E1E");
+      expect(direction.identity.palette.accent).toBe("#111111");
+    }
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = directions[2]?.id ?? null;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.colorUsage?.colors.map((color) => [color.hex, color.role])).toEqual([
+      ["#6B1E1E", "primary"],
+      ["#111111", "support"],
+      ["#F2C230", "detail"],
+    ]);
+  });
+
+  it("records no colorUsage for a direction drawn before E57 (hue moved)", async () => {
+    const { store, siteId, deps } = setup();
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const [chosen] = store.directions.filter((d) => d.siteId === siteId);
+    if (chosen)
+      chosen.identity = {
+        ...chosen.identity,
+        palette: { ...chosen.identity.palette, primary: "#2F6B3F" },
+      };
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = chosen?.id ?? null;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.colorUsage).toBeUndefined();
+  });
+
   it("keeps colors changed after approval, with AA contrast", async () => {
     const { store, siteId, deps } = setup((draft) => {
       // A light primary that would make white button text unreadable.

@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { hexColorSchema } from "../primitives.js";
 import {
+  brandSchema,
   type SiteConfig as SiteConfig12,
   siteConfigSchema as siteConfig12Schema,
   siteConfigRules,
@@ -17,10 +19,33 @@ export const navigation13Schema = z.strictObject({
   style: z.enum(navStyles).optional(),
 });
 
+/**
+ * E57 PR 1: where each color the client chose is used on the approved palette (1st primary,
+ * 2nd support, 3rd detail), and whether the first two merge for a color-blind visitor.
+ * Written at build only when the palette holds the chosen colors exactly; the reviewer's
+ * "cor da marca alterada" check reads it.
+ */
+export const colorUsageSchema = z.strictObject({
+  colors: z
+    .array(
+      z.strictObject({
+        hex: hexColorSchema,
+        role: z.enum(["primary", "support", "detail"]),
+        usage: z.enum(["text", "button", "band", "decorative"]),
+      }),
+    )
+    .min(1)
+    .max(3),
+  cvdMerge: z.boolean(),
+});
+
+export const brand13Schema = brandSchema.extend({ colorUsage: colorUsageSchema.optional() });
+
 export const siteConfig13Schema = z
   .strictObject({
     ...siteConfigShape,
     schemaVersion: z.literal("1.3"),
+    brand: brand13Schema,
     navigation: navigation13Schema,
     pages: pagesSchema,
   })
