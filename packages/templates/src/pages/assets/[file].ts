@@ -1,7 +1,7 @@
 import { GRAIN_SVG } from "@brotasites/catalog";
 import type { APIRoute, GetStaticPaths } from "astro";
 import { loadAnyConfig } from "../../lib/config";
-import { resolveTheme } from "../../v12/lib/theme";
+import { detailColor, resolveTheme } from "../../v12/lib/theme";
 
 // Files of a 1.2 site generated at build time: its stylesheet of tokens and the grain texture.
 // 1.1 sites have none.
@@ -16,5 +16,7 @@ export const GET: APIRoute = ({ params }) => {
   }
   const loaded = loadAnyConfig();
   if (loaded.version === "1.1") return new Response(null, { status: 404 });
-  return new Response(resolveTheme(loaded.config).css, { headers: { "Content-Type": "text/css" } });
+  // E57 PR 1: a 1.3 site's 3rd brand color draws the ornaments of surface bands.
+  const css = resolveTheme(loaded.config, { detail: detailColor(loaded.config) }).css;
+  return new Response(css, { headers: { "Content-Type": "text/css" } });
 };

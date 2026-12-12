@@ -15,7 +15,7 @@ import Footer from "../v12/components/Footer.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
-import { dividerFor, resolveTheme, tonesFor } from "../v12/lib/theme";
+import { detailColor, dividerFor, resolveTheme, tonesFor } from "../v12/lib/theme";
 import { baseVariants, componentFor, variantComponents } from "../v12/variants";
 import Head from "./Head.astro";
 import { localBusinessJsonLd, navStyleFor, ownPage, shortText } from "./lib";
@@ -34,7 +34,7 @@ interface Props {
 const { config } = Astro.props;
 const shared = asV12(config);
 const { business, seo, design } = config;
-const theme = resolveTheme(shared);
+const theme = resolveTheme(shared, { detail: detailColor(config) });
 const url = siteUrl12(config);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const plan = planPages(config);

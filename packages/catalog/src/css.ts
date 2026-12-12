@@ -1,4 +1,5 @@
 import type { Palette, Tuning } from "@brotasites/schema/v1.2";
+import { primaryTextColor } from "./exact-brand.js";
 import { type FontPair, fontFaceCss, fontStack } from "./fonts.js";
 import type { MotionPreset } from "./motion.js";
 import { PATTERN_STRENGTH } from "./patterns.js";
@@ -16,6 +17,8 @@ export interface Tokens {
   motion: MotionPreset;
   /** E56 PR 6a: the identity's continuous parameters; absent means today's look. */
   tuning?: Tuning;
+  /** E57 PR 1: the client's 3rd color, for ornaments; absent falls back to the accent. */
+  detail?: string;
 }
 
 const kebab = (role: string) => role.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
@@ -26,6 +29,9 @@ export function tokenVariables(tokens: Tokens): Record<string, string> {
   );
   const variables: Record<string, string> = {
     ...colors,
+    // E57 PR 1: a pale brand primary cannot color a display word; the text color does instead.
+    "--color-primary-text": primaryTextColor(tokens.palette),
+    ...(tokens.detail ? { "--color-detail": tokens.detail } : {}),
     "--pattern-color": `color-mix(in oklab, var(--color-text) ${PATTERN_STRENGTH}%, transparent)`,
     "--font-heading": fontStack(tokens.fontPair.heading),
     "--font-body": fontStack(tokens.fontPair.body),

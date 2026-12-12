@@ -41,8 +41,9 @@ function find<T extends { id: string }>(list: readonly T[], id: string, what: st
 
 const tones: Record<SectionTone, string> = {
   base: "--bg:var(--color-background);--fg:var(--color-text);--fg-muted:var(--color-text-muted);--ornament:var(--color-accent);--button-bg:var(--color-primary);--button-fg:var(--color-on-primary);--card:var(--color-surface)",
+  // E57 PR 1: the client's 3rd color, when there is one, draws the ornaments of surface bands.
   surface:
-    "--bg:var(--color-surface);--fg:var(--color-text);--fg-muted:var(--color-text-muted);--ornament:var(--color-accent);--button-bg:var(--color-primary);--button-fg:var(--color-on-primary);--card:var(--color-background)",
+    "--bg:var(--color-surface);--fg:var(--color-text);--fg-muted:var(--color-text-muted);--ornament:var(--color-detail, var(--color-accent));--button-bg:var(--color-primary);--button-fg:var(--color-on-primary);--card:var(--color-background)",
   // Inverse and brand tones only use pairs that are already AA (text/background, onPrimary/primary).
   inverse:
     "--bg:var(--color-text);--fg:var(--color-background);--fg-muted:var(--color-background);--ornament:var(--color-background);--button-bg:var(--color-background);--button-fg:var(--color-text);--card:var(--color-text)",
@@ -50,7 +51,23 @@ const tones: Record<SectionTone, string> = {
     "--bg:var(--color-primary);--fg:var(--color-on-primary);--fg-muted:var(--color-on-primary);--ornament:var(--color-on-primary);--button-bg:var(--color-on-primary);--button-fg:var(--color-primary);--card:var(--color-primary)",
 };
 
-export function resolveTheme(config: Pick<SiteConfig, "design">): Theme {
+export interface ThemeOptions {
+  /** E57 PR 1: the client's 3rd brand color (1.3 sites with `brand.colorUsage`). */
+  detail?: string;
+}
+
+/** E57 PR 1: the detail color a 1.3 config recorded, if any. */
+export function detailColor(config: { brand?: object }): string | undefined {
+  const brand = config.brand as
+    | { colorUsage?: { colors: { hex: string; role: string }[] } }
+    | undefined;
+  return brand?.colorUsage?.colors.find((color) => color.role === "detail")?.hex;
+}
+
+export function resolveTheme(
+  config: Pick<SiteConfig, "design">,
+  options: ThemeOptions = {},
+): Theme {
   const { identity, overrides } = config.design;
   if (!identity) throw new Error("O site ainda não tem uma direção aprovada.");
   const palette: Palette = { ...identity.palette, ...overrides.colors };
@@ -70,6 +87,7 @@ export function resolveTheme(config: Pick<SiteConfig, "design">): Theme {
         shape: find(shapes, identity.shape, "shape"),
         motion: find(motionPresets, identity.motionPreset, "motion preset"),
         ...(identity.tuning ? { tuning: identity.tuning } : {}),
+        ...(options.detail ? { detail: options.detail } : {}),
       },
       // Relative to /assets/site.css, so a site served under a sub-path still finds its fonts.
       "../fonts/",
