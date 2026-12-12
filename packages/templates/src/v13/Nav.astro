@@ -6,6 +6,7 @@ import type { NavStyle, PageId, PlannedPage, SiteConfig13 } from "@brotasites/sc
 import Button from "../v12/components/Button.astro";
 import Mark from "../v12/components/Mark.astro";
 import { primaryContact } from "../v12/lib/links";
+import type { LogoBrand } from "../v12/lib/theme";
 import { navItems, pageHref } from "./nav";
 
 interface Props {
@@ -15,17 +16,19 @@ interface Props {
   markStyle: string;
   navStyle: NavStyle;
   base: string;
+  /** E57 PR 2: the logo decision; the header and its phone menu take its colors. */
+  logo?: LogoBrand;
 }
 
-const { config, plan, current, markStyle, navStyle, base } = Astro.props;
+const { config, plan, current, markStyle, navStyle, base, logo } = Astro.props;
 const { business, navigation, brand } = config;
 const items = navItems(plan, current, base);
 ---
 
-<header class:list={["site-header", "tone-base", `nav-${navStyle}`, navigation.sticky && "is-sticky"]}>
+<header class:list={["site-header", "tone-base", `nav-${navStyle}`, navigation.sticky && "is-sticky", logo && "logo-header"]}>
   <div class="container header-row">
     <a href={pageHref("inicio", base)} class="header-home">
-      <Mark name={business.name} style={markStyle} logoAsset={brand.logoAsset} />
+      <Mark name={business.name} style={markStyle} logoAsset={brand.logoAsset} logo={logo} />
     </a>
     {items.length > 1 && (
       <nav class="site-nav" aria-label="Principal">

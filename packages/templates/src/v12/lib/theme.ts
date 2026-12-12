@@ -17,6 +17,7 @@ import {
   treatmentCss,
   typeScales,
 } from "@brotasites/catalog";
+import { contrastRatio } from "@brotasites/schema";
 import type { Identity, Palette, SiteConfig } from "@brotasites/schema/v1.2";
 
 // The approved identity of a 1.2 site, resolved into catalog tokens and the CSS the site ships.
@@ -54,6 +55,86 @@ const tones: Record<SectionTone, string> = {
 export interface ThemeOptions {
   /** E57 PR 1: the client's 3rd brand color (1.3 sites with `brand.colorUsage`). */
   detail?: string;
+  /** E57 PR 2: the logo decision of a 1.3 site with `brand.logo`. */
+  logo?: LogoBrand;
+}
+
+/** E57 PR 2: how the header, menu and footer carry the logo (docs/art-direction.md, "Logo"). */
+export interface LogoBrand {
+  header: { background: string; text: string; buttonBg: string; buttonFg: string };
+  plate: boolean;
+  plateColor?: string;
+  shape: "wide" | "square" | "regular";
+  /** The header height in px; the footer shows it at twice that. Never above the file's own. */
+  height: number;
+  /** A logo without letters shows the business name beside it. */
+  showName: boolean;
+  /** The footer background does not suit the logo: the mark sits on a tile of the header color. */
+  footerTile: boolean;
+}
+
+const LOGO_HEIGHTS = { wide: 40, square: 48, regular: 44 } as const;
+
+interface StoredLogo {
+  facts: {
+    background: { kind: string; hex?: string };
+    content: { color: string };
+    shape: "wide" | "square" | "regular";
+    height: number;
+  };
+  header: {
+    background: string;
+    text: string;
+    buttonBg: string;
+    buttonFg: string;
+    plate: { color: string } | null;
+  };
+}
+
+/** E57 PR 2: the logo decision a 1.3 config recorded (only directions drawn after E57 PR 2). */
+export function logoBrand(config: {
+  brand?: object;
+  design: Pick<SiteConfig["design"], "identity" | "overrides">;
+}): LogoBrand | undefined {
+  const brand = config.brand as
+    | { logo?: StoredLogo; fontMatch?: { hasText: boolean | null } }
+    | undefined;
+  const logo = brand?.logo;
+  const identity = config.design.identity;
+  if (!logo || !identity) return undefined;
+  const palette: Palette = { ...identity.palette, ...config.design.overrides.colors };
+  const { facts, header } = logo;
+  // The footer is the inverse tone: its background is the palette's text color.
+  const footer = palette.text.toUpperCase();
+  const footerTile =
+    header.plate === null &&
+    (facts.background.kind === "solid" && header.background === facts.background.hex
+      ? footer !== header.background
+      : contrastRatio(facts.content.color, footer) < 4.5);
+  return {
+    header: {
+      background: header.background,
+      text: header.text,
+      buttonBg: header.buttonBg,
+      buttonFg: header.buttonFg,
+    },
+    plate: header.plate !== null,
+    ...(header.plate ? { plateColor: header.plate.color } : {}),
+    shape: facts.shape,
+    height: Math.min(LOGO_HEIGHTS[facts.shape], facts.height),
+    showName: brand?.fontMatch?.hasText === false,
+    footerTile,
+  };
+}
+
+function logoCss(logo: LogoBrand): string {
+  const { background, text, buttonBg, buttonFg } = logo.header;
+  return [
+    // Doubled class: wins over .tone-base on the header; the phone menu reads the same vars.
+    `.site-header.logo-header{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg}}`,
+    logo.plateColor ? `.mark-plate{background:${logo.plateColor}}` : "",
+    logo.footerTile ? `.mark-tile{background:${background}}` : "",
+  ].join("");
 }
 
 /** E57 PR 1: the detail color a 1.3 config recorded, if any. */
@@ -101,6 +182,7 @@ export function resolveTheme(
     // Every treatment ships (about 2 KB): some variants frame their photos their own way.
     treatmentCss(treatment),
     ...imageTreatments.filter((item) => item.id !== treatment.id).map((item) => item.css),
+    ...(options.logo ? [logoCss(options.logo)] : []),
   ].join("\n");
 
   return {
