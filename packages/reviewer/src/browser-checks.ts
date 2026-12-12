@@ -53,6 +53,8 @@ export interface PageMetrics {
   images: { real: number; total: number };
   /** The first primary button of the content starts above the first 900 px. */
   ctaAboveFold: boolean;
+  /** E57 PR 3: on a compact hero, the text block's height over the hero's (0 to 1). */
+  heroTextRatio?: number;
 }
 
 export interface BrowserResult {
@@ -62,6 +64,65 @@ export interface BrowserResult {
 }
 
 type MeasuredPage = Omit<PageMetrics, "path" | "width">;
+
+/** E57 PR 3: the text block may take at most this share of a compact hero's height. */
+export const HERO_TEXT_MAX_RATIO = 0.45;
+/** E57 PR 3: on the phone the hero's main button ends within this many px of the page top. */
+export const HERO_FIRST_SCREEN_PX = 740;
+
+interface HeroMeasure {
+  /** The text block's height over the hero's, on a compact hero. */
+  ratio?: number;
+  /** Bottom of the hero's first primary button, from the page top (px). */
+  buttonBottom?: number;
+}
+
+/**
+ * E57 PR 3: on `#abertura.hero-compact`, the text block is the union of the boxes of its h1,
+ * paragraphs, tags and actions that are not decoration (`aria-hidden`).
+ */
+async function measureHero(page: Page): Promise<HeroMeasure> {
+  return page.evaluate(() => {
+    const hero = document.querySelector("#abertura.hero-compact");
+    if (!hero) return {};
+    const box = hero.getBoundingClientRect();
+    let top = Number.POSITIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+    for (const el of hero.querySelectorAll("h1, p, .hero-tags, .hero-actions")) {
+      if (el.closest("[aria-hidden='true']")) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.height === 0) continue;
+      top = Math.min(top, rect.top);
+      bottom = Math.max(bottom, rect.bottom);
+    }
+    const button = hero.querySelector(".btn-primary");
+    const result: { ratio?: number; buttonBottom?: number } = {};
+    if (box.height > 0 && bottom > top) result.ratio = (bottom - top) / box.height;
+    if (button) result.buttonBottom = button.getBoundingClientRect().bottom + window.scrollY;
+    return result;
+  });
+}
+
+function heroFindings(hero: HeroMeasure, width: number): Finding[] {
+  const findings: Finding[] = [];
+  if (width >= 1024 && hero.ratio !== undefined && hero.ratio > HERO_TEXT_MAX_RATIO) {
+    findings.push({
+      check: "hero-text-area",
+      severity: "high",
+      where: "hero",
+      message: `Texto ocupa ${Math.round(hero.ratio * 100)}% da altura do topo (máximo ${Math.round(HERO_TEXT_MAX_RATIO * 100)}%).`,
+    });
+  }
+  if (width <= 480 && hero.buttonBottom !== undefined && hero.buttonBottom > HERO_FIRST_SCREEN_PX) {
+    findings.push({
+      check: "hero-first-screen",
+      severity: "high",
+      where: "hero",
+      message: "O botão do topo fica fora da primeira tela do celular.",
+    });
+  }
+  return findings;
+}
 
 async function measure(page: Page): Promise<MeasuredPage> {
   return page.evaluate(() => {
@@ -372,8 +433,16 @@ export async function checkInBrowser(
           });
         }
 
+        const hero = await measureHero(page);
+        for (const item of heroFindings(hero, width)) push(item);
+
         const path = `/${sitePage.path}`;
-        metrics.push({ path, width, ...(await measure(page)) });
+        metrics.push({
+          path,
+          width,
+          ...(await measure(page)),
+          ...(hero.ratio !== undefined ? { heroTextRatio: hero.ratio } : {}),
+        });
         // E56 PR 7: every page is photographed for the critic, not only the home.
         if ((options.screenshotWidths ?? [360, 1280]).includes(width)) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
