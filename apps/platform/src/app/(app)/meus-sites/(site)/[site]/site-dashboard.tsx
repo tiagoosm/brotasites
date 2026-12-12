@@ -14,6 +14,7 @@ import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
 import { adjustmentsPeriod, planOf, pricing } from "@/config/pricing";
+import { yourColors } from "@/lib/brand-colors";
 import { chosenPlan } from "@/lib/chosen-plan";
 import { isFinishing } from "@/lib/dashboard";
 import { extraRoundRule, nextRoundAt, redoUsage } from "@/lib/limits-copy";
@@ -292,6 +293,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
               <DirectionCard
                 key={direction.id}
                 direction={direction}
+                brandColors={site.draft.brand?.brandColors ?? []}
                 renders={renders}
                 busy={acting !== null}
                 choosing={acting === direction.id}
@@ -607,12 +609,15 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
 
 function DirectionCard({
   direction,
+  brandColors,
   renders,
   busy,
   choosing,
   onChoose,
 }: {
   direction: DirectionRow;
+  /** E57 PR 1: the colors the client chose; the same in the 3 directions. */
+  brandColors: readonly string[];
   renders: Record<string, string>;
   busy: boolean;
   choosing: boolean;
@@ -622,7 +627,11 @@ function DirectionCard({
   const desktop = direction.screenshots.find((path) => path.endsWith("-1280.png"));
   const phone = direction.screenshots.find((path) => path.endsWith("-390.png"));
   const label = directionLabels[direction.direction];
-  const colors = Object.values(direction.identity.palette ?? {})
+  const palette = direction.identity.palette;
+  const chosen = palette?.background
+    ? yourColors(brandColors, { background: palette.background })
+    : [];
+  const colors = Object.values(palette ?? {})
     .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
     .slice(0, 5);
 
@@ -647,16 +656,39 @@ function DirectionCard({
         <h3 className="text-[1.125rem] font-semibold">{label}</h3>
         <p className="text-sm text-ink-soft">{directionNotes[direction.direction]}</p>
       </div>
-      {colors.length > 0 && (
-        <div className="flex gap-1.5" aria-hidden="true">
-          {colors.map((color) => (
-            <span
-              key={color}
-              className="size-5 rounded-full border border-border"
-              style={{ backgroundColor: color }}
-            />
-          ))}
+      {chosen.length > 0 ? (
+        <div className="grid gap-2">
+          <p id={`cores-${direction.id}`} className="text-sm font-semibold">
+            Suas cores
+          </p>
+          <ul aria-labelledby={`cores-${direction.id}`} className="grid gap-1.5">
+            {chosen.map((color) => (
+              <li key={color.hex} className="flex items-start gap-2 text-sm">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 shrink-0 rounded-full border border-border"
+                  style={{ backgroundColor: color.hex }}
+                />
+                <span className="grid">
+                  <span className="font-mono text-[0.8125rem]">{color.hex}</span>
+                  {color.note && <span className="text-ink-soft">{color.note}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
+      ) : (
+        colors.length > 0 && (
+          <div className="flex gap-1.5" aria-hidden="true">
+            {colors.map((color) => (
+              <span
+                key={color}
+                className="size-5 rounded-full border border-border"
+                style={{ backgroundColor: color }}
+              />
+            ))}
+          </div>
+        )
       )}
       {confirming ? (
         <div className="mt-auto grid gap-2">

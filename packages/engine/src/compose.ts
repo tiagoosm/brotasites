@@ -31,6 +31,7 @@ import {
   directionLabels,
   drawStyle,
   EngineError,
+  exactOptions,
   MIN_DIRECTION_DISTANCE,
   MIN_SITE_DISTANCE,
   optionsFor,
@@ -233,7 +234,10 @@ export function composeDirections(
     const choice = choices.find((item) => item.id === id) as DirectionChoice;
     const subSeed = `${seed}|${id}|composed`;
     const random = createRandom(subSeed);
-    const options = optionsFor(id, choice.personality, random, firstMode, forcedMode);
+    const options = {
+      ...optionsFor(id, choice.personality, random, firstMode, forcedMode),
+      ...exactOptions(input),
+    };
     if (!forcedMode) {
       const photoMode = preferredPaletteMode(input);
       if (photoMode && personalityPalettes[choice.personality].modes.includes(photoMode)) {
@@ -255,6 +259,8 @@ export function composeDirections(
         brandColors: effectiveBrandColors(input),
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
+        ...(options.exactBrand ? { exactBrand: true } : {}),
+        ...(options.keepMode ? { keepMode: true } : {}),
         harmony,
       }),
       shape: choice.shape,

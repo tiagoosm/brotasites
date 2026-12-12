@@ -220,14 +220,22 @@ describe("category art direction", () => {
 });
 
 describe("brand colors", () => {
-  it("keeps selected colors first and fills missing slots with extracted logo colors", async () => {
+  // E57 PR 1: the client's own choice wins alone; logo colors only when they chose none.
+  it("uses only the selected colors when the client chose any", async () => {
     const { effectiveBrandColors } = await import("../src/index.js");
     expect(
       effectiveBrandColors({
         brandColors: ["#123456"],
         extractedBrandColors: ["#123456", "#ABCDEF", "#FFFFFF"],
       }),
-    ).toEqual(["#123456", "#ABCDEF", "#FFFFFF"]);
+    ).toEqual(["#123456"]);
+  });
+
+  it("falls back to the logo colors when the client chose none", async () => {
+    const { effectiveBrandColors } = await import("../src/index.js");
+    expect(
+      effectiveBrandColors({ brandColors: [], extractedBrandColors: ["#abcdef", "#FFFFFF"] }),
+    ).toEqual(["#ABCDEF", "#FFFFFF"]);
   });
 });
 

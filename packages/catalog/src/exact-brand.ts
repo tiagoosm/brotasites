@@ -169,7 +169,7 @@ export function exactBrandPalette(options: PaletteOptions, mode: PaletteMode): P
   const palette = build(mode);
   if (contrastRatio(palette.primary, palette.background) >= PRIMARY_ON_PAGE) return palette;
   const other: PaletteMode = mode === "light" ? "dark" : "light";
-  if (!config.modes.includes(other)) return palette;
+  if (options.keepMode || !config.modes.includes(other)) return palette;
   const flipped = build(other);
   return contrastRatio(flipped.primary, flipped.background) >= PRIMARY_ON_PAGE ? flipped : palette;
 }

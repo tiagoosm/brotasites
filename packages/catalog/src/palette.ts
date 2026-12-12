@@ -216,6 +216,8 @@ export interface PaletteOptions {
    * neutrals and `onPrimary` move around them instead (`exact-brand.ts`).
    */
   exactBrand?: boolean;
+  /** E57 PR 1: the client asked for this mode ("Mais claro", "Mais escuro"): never flipped. */
+  keepMode?: boolean;
 }
 
 const wrap = (hue: number) => ((hue % 360) + 360) % 360;

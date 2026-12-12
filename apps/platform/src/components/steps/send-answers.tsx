@@ -145,9 +145,9 @@ export function SendReview({ sender }: { sender: Sender }) {
         </div>
       ) : (
         <p className="text-[0.9375rem]">
-          Depois do envio vêm 3 visuais: <strong>Fiel à marca</strong>, <strong>Evolução</strong> e{" "}
-          <strong>Contraste</strong>. Escolha um ou peça outros 3: são {redos} refazeres grátis.
-          Leva alguns minutos.
+          Depois do envio vêm 3 visuais: <strong>Do seu jeito</strong>,{" "}
+          <strong>Um passo além</strong> e <strong>Outro caminho</strong>. Escolha um ou peça outros
+          3: são {redos} refazeres grátis. Leva alguns minutos.
         </p>
       )}
       {sender.error && (

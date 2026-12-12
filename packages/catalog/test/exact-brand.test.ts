@@ -123,6 +123,22 @@ describe("fitAroundBrand", () => {
     expect(contrastRatio(palette.primary, palette.background)).toBeGreaterThanOrEqual(3);
   });
 
+  it("keeps a mode the client asked for, with the brand as a band", () => {
+    const palette = generatePalette({
+      personality: "moderno",
+      mode: "dark",
+      keepMode: true,
+      random: createRandom("black-kept"),
+      brandColors: ["#000000"],
+      exactBrand: true,
+      keepBrandColor: true,
+      hueShift: 0,
+    });
+    expect(light(palette)).toBe(false);
+    expect(palette.primary).toBe("#000000");
+    expect(brandColorUsage(["#000000"], palette).colors[0]?.usage).toBe("band");
+  });
+
   it("gives white or near-black text on the primary", () => {
     const base = generatePalette({
       personality: "elegante",

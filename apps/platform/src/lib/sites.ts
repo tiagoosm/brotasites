@@ -62,9 +62,9 @@ const SITE_COLUMNS =
   "id, subdomain, status, round, schema_version, status_message, preview_token, approved_direction, offline_by, offline_public_reason, delete_after, deletion_by, created_at, updated_at";
 
 export const directionLabels: Record<DirectionRow["direction"], string> = {
-  "fiel-a-marca": "Fiel à marca",
-  evolucao: "Evolução",
-  contraste: "Contraste",
+  "fiel-a-marca": "Do seu jeito",
+  evolucao: "Um passo além",
+  contraste: "Outro caminho",
 };
 
 export async function listSites(

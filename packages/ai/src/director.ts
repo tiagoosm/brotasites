@@ -666,7 +666,7 @@ ${JSON.stringify({ reasons: input.feedback?.reasons ?? [] })}
 <recommended>
 ${JSON.stringify(recommended)}
 </recommended>
-Compositions that clients approved often. Fiel à marca or Evolução may reuse one when it suits this business; Contraste always explores something else.
+Compositions that clients approved often. The first two directions ("fiel-a-marca", "evolucao") may reuse one when it suits this business; "contraste" always explores something else.
 `
         : "";
     // E56: the catalog is the same for every site of a family and photo state, so it goes in
