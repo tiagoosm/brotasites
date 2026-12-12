@@ -1,7 +1,13 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cleanImage, ImageRejected } from "@brotasites/generator";
+import {
+  cleanImage,
+  ImageRejected,
+  LOGO_LOW_RESOLUTION_WARNING,
+  type LogoFacts,
+  logoVisionPng,
+} from "@brotasites/generator";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import type { AssetRecord, PipelineStore } from "./store.js";
 
@@ -26,6 +32,10 @@ export interface Workspace {
   }>;
   /** Evidence about the logo background. */
   logoEvidence: { dominantColors: string[]; backgroundRemoved: boolean } | null;
+  /** E57 PR 2: the logo's measured facts (kept apart: the art director's input stays as it was). */
+  logoFacts?: LogoFacts;
+  /** E57 PR 2: the cleaned logo as a small PNG for the logo_style vision task. */
+  logoPng?: { data: string; hash: string };
   /** pt-BR notes about refused or weak photos. */
   warnings: string[];
   writeConfig(config: AnySiteConfig | object): Promise<string>;
@@ -42,6 +52,8 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
   let logoColors: string[] = [];
   const photoEvidence: Workspace["photoEvidence"] = [];
   let logoEvidence: Workspace["logoEvidence"] = null;
+  let logoPng: Workspace["logoPng"];
+  let logoFacts: Workspace["logoFacts"];
   for (const asset of await store.listAssets(siteId)) {
     try {
       const clean = await cleanImage(await store.downloadAsset(asset), { kind: asset.kind });
@@ -54,6 +66,11 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
           dominantColors: clean.dominantColors,
           backgroundRemoved: clean.logoBackgroundRemoved,
         };
+      }
+      if (asset.kind === "logo" && clean.logo) {
+        logoFacts = clean.logo;
+        logoPng = await logoVisionPng(clean.data);
+        if (clean.logo.lowResolution) warnings.push(LOGO_LOW_RESOLUTION_WARNING);
       }
       if (asset.kind === "image") {
         photoEvidence.push(clean.evidence);
@@ -69,6 +86,8 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
     logoColors,
     photoEvidence,
     logoEvidence,
+    ...(logoPng ? { logoPng } : {}),
+    ...(logoFacts ? { logoFacts } : {}),
     warnings,
     async writeConfig(config) {
       const path = join(dir, "site-config.json");

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { luminance } from "@brotasites/schema";
 import sharp, { type Metadata, type OutputInfo } from "sharp";
 
 // The photo pipeline of docs/security.md (Images). Every photo a client sends goes through it
@@ -76,7 +78,37 @@ export interface CleanImage {
   logoBackgroundRemoved: boolean;
   /** Deterministic visual facts about a photo or a logo. */
   evidence: PhotoEvidence;
+  /** E57 PR 2: what the header needs to know about a logo (logos only). */
+  logo?: LogoFacts;
 }
+
+/** E57 PR 2: a logo's background, content and shape, measured after the matte. */
+export interface LogoFacts {
+  background:
+    | { kind: "solid"; hex: string }
+    | { kind: "transparent" }
+    | { kind: "complex"; border: string };
+  content: { tone: "light" | "dark" | "mixed"; color: string };
+  aspect: number;
+  width: number;
+  height: number;
+  /** wide: aspect >= 2.5; square: aspect <= 1.3. */
+  shape: "wide" | "square" | "regular";
+  /** Longest side under 200 px, or a wide wordmark under 88 px tall (44 px on 2x screens). */
+  lowResolution: boolean;
+}
+
+/** E57 PR 2: the cleaned logo as a PNG of at most 512 px (base64) and its sha256, for vision. */
+export async function logoVisionPng(cleaned: Buffer): Promise<{ data: string; hash: string }> {
+  const png = await sharp(cleaned)
+    .resize(512, 512, { fit: "inside", withoutEnlargement: true })
+    .png()
+    .toBuffer();
+  return { data: png.toString("base64"), hash: createHash("sha256").update(png).digest("hex") };
+}
+
+export const LOGO_LOW_RESOLUTION_WARNING =
+  "A logo é pequena e pode aparecer pouco nítida. Se tiver uma versão maior, prefira ela.";
 
 export async function cleanImage(
   input: Uint8Array,
@@ -129,12 +161,20 @@ export async function cleanImage(
   let width = info.width;
   let height = info.height;
   let logoBackgroundRemoved = false;
+  let logo: LogoFacts | undefined;
   if (options?.kind === "logo") {
+    const transparent = await hasTransparentBorder(data);
+    const border = transparent ? null : await meanBorderColor(data);
     const matte = await matteUniformLogoBackground(data);
     data = matte.data;
     width = matte.width;
     height = matte.height;
     logoBackgroundRemoved = matte.removed;
+    logo = await logoFacts(data, width, height, {
+      transparent,
+      solid: matte.removed ? (matte.corner ?? null) : null,
+      border,
+    });
   }
 
   const warnings: string[] = [];
@@ -224,6 +264,7 @@ export async function cleanImage(
     warnings,
     logoBackgroundRemoved,
     evidence,
+    ...(logo ? { logo } : {}),
   };
 }
 
@@ -232,6 +273,120 @@ interface MatteResult {
   width: number;
   height: number;
   removed: boolean;
+  /** The removed background color (the median corner), when one was removed. */
+  corner?: string;
+}
+
+const toHex = (r: number, g: number, b: number) =>
+  `#${[r, g, b]
+    .map((channel) =>
+      Math.max(0, Math.min(255, Math.round(channel)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase()}`;
+
+/** Border pixels of a raw image, as offsets. */
+function borderOffsets(width: number, height: number, channels: number): number[] {
+  const offsets: number[] = [];
+  for (let x = 0; x < width; x++) {
+    offsets.push(x * channels, ((height - 1) * width + x) * channels);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    offsets.push(y * width * channels, (y * width + width - 1) * channels);
+  }
+  return offsets;
+}
+
+/** The source has alpha and at least 60% of its border is (almost) see-through. */
+async function hasTransparentBorder(data: Buffer): Promise<boolean> {
+  const { data: pixels, info } = await sharp(data)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const offsets = borderOffsets(info.width, info.height, info.channels);
+  const clear = offsets.filter((offset) => (pixels[offset + 3] ?? 255) < 16).length;
+  return offsets.length > 0 && clear / offsets.length >= 0.6;
+}
+
+async function meanBorderColor(data: Buffer): Promise<string> {
+  const { data: pixels, info } = await sharp(data)
+    .flatten({ background: "#FFFFFF" })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const offsets = borderOffsets(info.width, info.height, info.channels);
+  const sum = [0, 0, 0];
+  for (const offset of offsets) {
+    for (const c of [0, 1, 2]) sum[c] = (sum[c] ?? 0) + (pixels[offset + c] ?? 0);
+  }
+  const n = Math.max(1, offsets.length);
+  return toHex((sum[0] ?? 0) / n, (sum[1] ?? 0) / n, (sum[2] ?? 0) / n);
+}
+
+/** E57 PR 2: the facts of a logo already matted; see LogoFacts. */
+async function logoFacts(
+  data: Buffer,
+  width: number,
+  height: number,
+  source: { transparent: boolean; solid: string | null; border: string | null },
+): Promise<LogoFacts> {
+  const { data: pixels, info } = await sharp(data)
+    .ensureAlpha()
+    .resize(128, 128, { fit: "inside", withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const buckets = new Map<string, { r: number; g: number; b: number; count: number }>();
+  let opaque = 0;
+  let luminanceTotal = 0;
+  for (let i = 0; i < pixels.length; i += info.channels) {
+    if ((pixels[i + 3] ?? 0) < 128) continue;
+    const r = pixels[i] ?? 0;
+    const g = pixels[i + 1] ?? 0;
+    const b = pixels[i + 2] ?? 0;
+    opaque++;
+    luminanceTotal += luminance(toHex(r, g, b));
+    const key = [r, g, b].map((channel) => Math.min(255, Math.round(channel / 32) * 32)).join(",");
+    const bucket = buckets.get(key);
+    if (bucket) {
+      bucket.r += r;
+      bucket.g += g;
+      bucket.b += b;
+      bucket.count++;
+    } else {
+      buckets.set(key, { r, g, b, count: 1 });
+    }
+  }
+  const main = [...buckets.values()].sort((a, b) => b.count - a.count)[0];
+  const color = main
+    ? toHex(main.r / main.count, main.g / main.count, main.b / main.count)
+    : "#000000";
+  const meanLuminance = opaque > 0 ? luminanceTotal / opaque : 0.5;
+  const tone =
+    opaque === 0
+      ? "mixed"
+      : meanLuminance < 0.35
+        ? "dark"
+        : meanLuminance > 0.6
+          ? "light"
+          : "mixed";
+  const safeHeight = Math.max(1, height);
+  const aspect = Math.max(1, width) / safeHeight;
+  const shape = aspect >= 2.5 ? "wide" : aspect <= 1.3 ? "square" : "regular";
+  const background: LogoFacts["background"] = source.transparent
+    ? { kind: "transparent" }
+    : source.solid
+      ? { kind: "solid", hex: source.solid }
+      : { kind: "complex", border: source.border ?? "#FFFFFF" };
+  return {
+    background,
+    content: { tone, color },
+    aspect: Math.round(aspect * 100) / 100,
+    width,
+    height,
+    shape,
+    lowResolution: Math.max(width, height) < 200 || (shape === "wide" && height < 88),
+  };
 }
 
 const colorDistance = (a: readonly number[], r: number, g: number, b: number) =>
@@ -361,12 +516,24 @@ export async function matteUniformLogoBackground(data: Buffer): Promise<MatteRes
     const matte = await sharp(rgba, { raw: { width, height, channels } })
       .webp({ quality: 92 })
       .toBuffer();
-    return { data: matte, width, height, removed: true };
+    return {
+      data: matte,
+      width,
+      height,
+      removed: true,
+      corner: toHex(...(medianCorner as [number, number, number])),
+    };
   }
 
   const matte = await sharp(rgba, { raw: { width, height, channels } })
     .extract({ left, top, width: cropWidth, height: cropHeight })
     .webp({ quality: 92 })
     .toBuffer();
-  return { data: matte, width: cropWidth, height: cropHeight, removed: true };
+  return {
+    data: matte,
+    width: cropWidth,
+    height: cropHeight,
+    removed: true,
+    corner: toHex(...(medianCorner as [number, number, number])),
+  };
 }
