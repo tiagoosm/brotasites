@@ -2,11 +2,13 @@ import { z } from "zod";
 import { hexColorSchema } from "../primitives.js";
 import {
   brandSchema,
+  designSchema,
   type SiteConfig as SiteConfig12,
   siteConfigSchema as siteConfig12Schema,
   siteConfigRules,
   siteConfigShape,
 } from "../v1.2/site-config.js";
+import { heroIssueMessages, heroTextIssues } from "./hero.js";
 import { beforeAfterFamilies, navStyles, pagesSchema } from "./pages.js";
 
 // Schema 1.3 (docs/schema-1.3.md): the 1.2 config plus `pages` and an optional navbar style.
@@ -94,11 +96,21 @@ export const brand13Schema = brandSchema.extend({
   fontMatch: fontMatchSchema.optional(),
 });
 
+/**
+ * E57 PR 3: `heroText: "compact"` marks a config built since the compact hero. With it the
+ * schema enforces the hero limits (hero.ts) and the templates draw the compact hero; stored
+ * configs without it keep their text and look.
+ */
+export const design13Schema = designSchema.extend({
+  heroText: z.literal("compact").optional(),
+});
+
 export const siteConfig13Schema = z
   .strictObject({
     ...siteConfigShape,
     schemaVersion: z.literal("1.3"),
     brand: brand13Schema,
+    design: design13Schema,
     navigation: navigation13Schema,
     pages: pagesSchema,
   })
@@ -108,6 +120,20 @@ export const siteConfig13Schema = z
     const enabled = (id: string) => config.pages.some((item) => item.id === id && item.enabled);
     if (enabled("antes-depois") && !beforeAfterFamilies.includes(config.business.family)) {
       issue("Antes e depois não é usado neste tipo de negócio.");
+    }
+    if (config.design.heroText === "compact") {
+      const index = config.sections.findIndex((section) => section.id === "hero");
+      const hero = config.sections[index];
+      if (hero?.id === "hero") {
+        for (const item of heroTextIssues(hero.content)) {
+          const field = item.startsWith("title") ? "title" : "subtitle";
+          ctx.addIssue({
+            code: "custom",
+            path: ["sections", index, "content", field],
+            message: heroIssueMessages[item],
+          });
+        }
+      }
     }
   });
 
