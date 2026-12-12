@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { yourColors } from "./brand-colors";
+import { holdsBrandColors, yourColors } from "./brand-colors";
 
 // E57 PR 1: "Suas cores" on the choice screen, with a note when a color cannot be text.
 const light = { background: "#FFFFFF", primary: "#6B1E1E", accent: "#111111" };
@@ -25,5 +25,19 @@ describe("yourColors", () => {
 
   it("is empty when the client chose no colors", () => {
     expect(yourColors([], light)).toEqual([]);
+  });
+});
+
+// E57 PR 1: a direction drawn before E57 moved the hue; its card must not say "Suas cores".
+describe("holdsBrandColors", () => {
+  const palette = { background: "#FFFFFF", primary: "#6B1E1E", accent: "#111111" };
+  it("is true when the primary (and the accent, with 2 colors) are the chosen ones", () => {
+    expect(holdsBrandColors(["#6b1e1e"], palette)).toBe(true);
+    expect(holdsBrandColors(["#6B1E1E", "#111111", "#F2C230"], palette)).toBe(true);
+  });
+  it("is false for a moved primary or accent, or no chosen colors", () => {
+    expect(holdsBrandColors(["#2F6B3F"], palette)).toBe(false);
+    expect(holdsBrandColors(["#6B1E1E", "#F2C230"], palette)).toBe(false);
+    expect(holdsBrandColors([], palette)).toBe(false);
   });
 });

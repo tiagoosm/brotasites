@@ -89,6 +89,13 @@ function textOn(primary: string): string {
   return contrastRatio(best, primary) >= 4.5 ? best : "#000000";
 }
 
+/** Light or dark, read from a background: whichever of near-black or white text reads better. */
+export function pageMode(background: string): PaletteMode {
+  return contrastRatio("#111111", background) > contrastRatio("#FFFFFF", background)
+    ? "light"
+    : "dark";
+}
+
 /**
  * Places the brand colors and moves only their neighbors: `onPrimary`; the background (and
  * the surface with it) toward white on a light page or black on a dark one until the primary

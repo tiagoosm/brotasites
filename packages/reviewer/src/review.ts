@@ -6,10 +6,10 @@ import {
   enforceContrast,
   fitAroundBrand,
   type PhotoQuality,
+  pageMode,
   type Variant,
 } from "@brotasites/catalog";
 import { allowedVariants, applyOverrides, type EngineInput } from "@brotasites/engine";
-import { contrastRatio } from "@brotasites/schema";
 import { riskOf } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
@@ -167,12 +167,11 @@ function restoreBrandColors(config: AnySiteConfig): AnySiteConfig {
   if (config.schemaVersion !== "1.3" || !identity || config.brand.brandColors.length === 0) {
     return config;
   }
-  const mode =
-    contrastRatio("#111111", identity.palette.background) >
-    contrastRatio("#FFFFFF", identity.palette.background)
-      ? "light"
-      : "dark";
-  const palette = fitAroundBrand(identity.palette, config.brand.brandColors, mode);
+  const palette = fitAroundBrand(
+    identity.palette,
+    config.brand.brandColors,
+    pageMode(identity.palette.background),
+  );
   return {
     ...config,
     brand: { ...config.brand, colorUsage: brandColorUsage(config.brand.brandColors, palette) },
@@ -190,7 +189,13 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
         design: applyOverrides(
           { ...design, overrides: { ...design.overrides, colors: {} } },
           { colors: design.overrides.colors },
-          { repair: true },
+          {
+            repair: true,
+            // E57 PR 1: repaired around the chosen colors, never moving them.
+            ...(config.schemaVersion === "1.3" && config.brand.colorUsage
+              ? { brandColors: config.brand.brandColors }
+              : {}),
+          },
         ),
       };
     }

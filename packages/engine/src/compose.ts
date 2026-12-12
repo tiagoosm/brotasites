@@ -288,7 +288,7 @@ export function composeDirections(
       label: directionLabels[id],
       seed: subSeed,
       identity: { ...identity, fingerprint: fingerprintOf(features) },
-      features,
+      features: options.exactBrand ? { ...features, exactBrand: true } : features,
       harmony,
     });
   }

@@ -14,7 +14,7 @@ import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
 import { adjustmentsPeriod, planOf, pricing } from "@/config/pricing";
-import { yourColors } from "@/lib/brand-colors";
+import { holdsBrandColors, yourColors } from "@/lib/brand-colors";
 import { chosenPlan } from "@/lib/chosen-plan";
 import { isFinishing } from "@/lib/dashboard";
 import { extraRoundRule, nextRoundAt, redoUsage } from "@/lib/limits-copy";
@@ -628,9 +628,12 @@ function DirectionCard({
   const phone = direction.screenshots.find((path) => path.endsWith("-390.png"));
   const label = directionLabels[direction.direction];
   const palette = direction.identity.palette;
-  const chosen = palette?.background
-    ? yourColors(brandColors, { background: palette.background })
-    : [];
+  // E57 PR 1: only a direction that holds the chosen colors says "Suas cores" (one drawn before
+  // E57 may have moved the hue).
+  const chosen =
+    palette?.background && holdsBrandColors(brandColors, palette)
+      ? yourColors(brandColors, { background: palette.background })
+      : [];
   const colors = Object.values(palette ?? {})
     .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
     .slice(0, 5);

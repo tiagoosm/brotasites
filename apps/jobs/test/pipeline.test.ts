@@ -105,6 +105,60 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(config.brand.colorUsage).toBeUndefined();
   });
 
+  it("records no colorUsage for an old direction that kept the colors but has no E57 marker", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      if (draft.brand) draft.brand.brandColors = ["#6B1E1E", "#111111", "#F2C230"];
+    });
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const [chosen] = store.directions.filter((d) => d.siteId === siteId);
+    if (!chosen) throw new Error("no direction");
+    // Before E57 "Fiel à marca" already kept the first colors exactly; only the marker tells.
+    const { exactBrand: _drop, ...old } = chosen.features;
+    chosen.features = old;
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = chosen.id;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.colorUsage).toBeUndefined();
+  });
+
+  it("repairs a client's pale primary around it instead of darkening it", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      if (draft.brand) draft.brand.brandColors = ["#6B1E1E", "#111111"];
+      // White button text on this pale yellow breaks AA, so the build repairs the palette.
+      draft.colorOverrides = { primary: "#FFF4A0" };
+    });
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const [chosen] = store.directions.filter((d) => d.siteId === siteId);
+    if (!chosen) throw new Error("no direction");
+    chosen.identity = {
+      ...chosen.identity,
+      palette: {
+        background: "#FFFFFF",
+        surface: "#F4F4F4",
+        text: "#111111",
+        textMuted: "#4A4A4A",
+        primary: "#6B1E1E",
+        onPrimary: "#FFFFFF",
+        accent: "#111111",
+      },
+    };
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = chosen.id;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.colorUsage).toBeDefined();
+    const palette = { ...config.design.identity?.palette, ...config.design.overrides.colors };
+    expect(palette.primary).toBe("#FFF4A0");
+    expect(contrastIssues(palette as Parameters<typeof contrastIssues>[0])).toEqual([]);
+  });
+
   it("keeps colors changed after approval, with AA contrast", async () => {
     const { store, siteId, deps } = setup((draft) => {
       // A light primary that would make white button text unreadable.

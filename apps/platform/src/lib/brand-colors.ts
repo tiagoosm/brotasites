@@ -13,6 +13,16 @@ export interface YourColor {
 const BAND = "Aparece em faixas e botões, com o texto por cima.";
 const DETAIL = "Aparece só em detalhes, para o texto continuar fácil de ler.";
 
+/** True when the palette holds the chosen colors: the 1st as primary, the 2nd (if any) as accent. */
+export function holdsBrandColors(
+  brandColors: readonly string[],
+  palette: { primary?: string; accent?: string },
+): boolean {
+  const [first, second] = [...new Set(brandColors.map((hex) => hex.toUpperCase()))];
+  if (!first || palette.primary?.toUpperCase() !== first) return false;
+  return second === undefined || palette.accent?.toUpperCase() === second;
+}
+
 export function yourColors(
   brandColors: readonly string[],
   palette: { background: string },

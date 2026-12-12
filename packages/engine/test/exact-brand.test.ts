@@ -21,7 +21,15 @@ describe("directions with chosen colors", () => {
     for (const direction of directions) {
       expect(direction.identity.palette.primary).toBe("#6B1E1E");
       expect(direction.identity.palette.accent).toBe("#111111");
+      expect(direction.features.exactBrand).toBe(true);
     }
+  });
+
+  it("mark nothing when the client chose no colors (the old path, and old directions)", () => {
+    const base = businesses[0];
+    if (!base) throw new Error("fixture");
+    const { directions } = drawDirections({ ...base, brandColors: [], round: 0 }, fixtureVariants);
+    for (const direction of directions) expect(direction.features.exactBrand).toBeUndefined();
   });
 
   it("still differ by the minimum distance for every fixture with 1 to 3 colors", () => {

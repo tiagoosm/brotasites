@@ -205,9 +205,9 @@ export interface PaletteOptions {
   mode?: PaletteMode;
   /** The client's brand colors; the first one leads. */
   brandColors?: readonly string[];
-  /** Rotate the brand hue by this many degrees ("Evolução" direction); 0 keeps it. */
+  /** Rotate the brand hue by this many degrees (`evolucao` direction); 0 keeps it. */
   hueShift?: number;
-  /** Keep the first brand color exactly as the primary ("Fiel à marca"). */
+  /** Keep the first brand color exactly as the primary (`fiel-a-marca`). */
   keepBrandColor?: boolean;
   /** E56 PR 6a: the accent's relation to the primary; the recipe's own shift when omitted. */
   harmony?: Harmony;

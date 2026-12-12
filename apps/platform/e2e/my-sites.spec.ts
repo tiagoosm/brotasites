@@ -99,7 +99,14 @@ test("the choice screen shows the client's own colors", async ({ page, context }
     site: siteRow("awaiting_direction_choice"),
     draft: { ...padaria, brand: { brandColors: ["#B45309", "#FFF4D6"], feelings: [] } },
     completed: allSteps,
-    directions: threeDirections,
+    // E57: all 3 directions hold the chosen colors exactly.
+    directions: threeDirections.map((direction) => ({
+      ...direction,
+      identity: {
+        ...direction.identity,
+        palette: { ...direction.identity.palette, primary: "#B45309", accent: "#FFF4D6" },
+      },
+    })),
   });
   await page.goto(dashboard);
   const cards = page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) });
@@ -112,6 +119,21 @@ test("the choice screen shows the client's own colors", async ({ page, context }
       colors.getByText("Aparece só em detalhes, para o texto continuar fácil de ler."),
     ).toBeVisible();
   }
+});
+
+test("a direction drawn before E57, with the hue moved, does not claim the client's colors", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    site: siteRow("awaiting_direction_choice"),
+    draft: { ...padaria, brand: { brandColors: ["#B45309"], feelings: [] } },
+    completed: allSteps,
+    directions: threeDirections,
+  });
+  await page.goto(dashboard);
+  // Only the first fixture direction kept #B45309 as its primary.
+  await expect(page.getByRole("list", { name: "Suas cores" })).toHaveCount(1);
 });
 
 test("none of the 3 fits: asking for 3 more", async ({ page, context }) => {

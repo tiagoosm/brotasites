@@ -210,9 +210,9 @@ Variety before and after: `docs/ai-evals/variety-2026-12-10.md`.
 ## Brand colors (E57)
 
 - The client's chosen colors (up to 3, `brand.brandColors`) are kept with the same hex in all 3 directions and in redos. Extracted colors (logo, photos) are used only when the client chose none.
-- Roles: the 1st is the primary, the 2nd the accent, the 3rd a detail color (`--color-detail`, the ornaments of surface bands).
-- Uses (schema 1.3, `brand.colorUsage`, recorded only when the palette is exact): `text` (4.5:1 or more on the background), `button` (3:1), `band` (the primary under 3:1: filled bands and buttons with text on top) or `decorative` (details only).
+- Roles (`primary`, `support`, `detail`): the 1st is the primary, the 2nd the accent, the 3rd a detail color (`--color-detail`, the ornaments of surface bands).
+- Uses (schema 1.3, `brand.colorUsage`, recorded only for a direction drawn in exact mode, `features.exactBrand`, so a site approved before E57 never changes look on a rebuild): `text` (4.5:1 or more on the background), `button` (3:1), `band` (the primary under 3:1: filled bands and buttons with text on top) or `decorative` (details only).
 - Display words that use the primary (HeroArch, HeroFeast) read `--color-primary-text`: the primary when it reaches 3:1, else the text color.
 - Color blindness: when the primary and the accent merge for a color-blind reader (`cvdMerge`), the colors are still kept; the templates never use color as the only signal (links and buttons carry text and shape).
-- The reviewer's check "Cor da marca alterada" (`brand-color`, high) holds a 1.3 site whose chosen colors moved; the repair puts them back and fits the neighbors again.
-- The choice screen shows "Suas cores": each chosen color with its hex and, when it cannot be text, where it will appear.
+- The reviewer's check "Cor da marca alterada" (`brand-color`, high) holds a 1.3 site whose chosen colors moved; the repair puts them back and fits the neighbors again. A client's own color change that breaks AA is repaired around the brand colors too (`applyOverrides` with `brandColors`), never by darkening a pale primary.
+- The choice screen shows "Suas cores" (only on a direction that holds the colors): each chosen color with its hex and, when it cannot be text, where it will appear.

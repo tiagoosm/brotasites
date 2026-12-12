@@ -347,7 +347,7 @@ export function drawDirections(
           options.mode = photoMode;
         }
       }
-      // "Contraste" always explores; the others take a recommended composition part of the time.
+      // `contraste` always explores; the others take a recommended composition part of the time.
       const recommended =
         id === "contraste" ? [] : fittingRecommended(input, variants, personality, weights);
       const base =
@@ -382,7 +382,7 @@ export function drawDirections(
         label: directionLabels[id],
         seed: subSeed,
         identity,
-        features,
+        features: options.exactBrand ? { ...features, exactBrand: true } : features,
         harmony: options.harmony,
       };
       if (!best || score > best.score) best = { direction, score, toEarlier };

@@ -74,9 +74,9 @@ distributed, never by the hue or lightness of a color the client chose.
   else the text color; those two variants use it. For every palette made before E57 the
   primary already reaches 3:1, so the token equals the primary and nothing changes.
 - **`colorUsage` (schema 1.3 `brand.colorUsage`, optional):** `{ colors: [{ hex, role:
-  "primary"|"accent"|"detail", usage: "text"|"button"|"band"|"decorative" }], cvdMerge:
+  "primary"|"support"|"detail", usage: "text"|"button"|"band"|"decorative" }], cvdMerge:
   boolean }`. Usage: `text` at 4.5:1 on the background, `button` at 3:1, `band` for a primary
-  under 3:1 (filled areas with `onPrimary`), `decorative` for an accent or detail color under
+  under 3:1 (filled areas with `onPrimary`), `decorative` for a support or detail color under
   3:1. Written by the build job (`apps/jobs/src/pipeline.ts`) when the approved palette holds the chosen
   colors exactly; a direction drawn before E57 gets none, and keeps its look.
 - **Detail color:** emitted as `--color-detail` for 1.3 sites with a 3rd color and used for
