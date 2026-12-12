@@ -5,11 +5,17 @@ import {
   variants as catalogVariants,
   enforceContrast,
   fitAroundBrand,
+  logoHeader,
   type PhotoQuality,
   pageMode,
   type Variant,
 } from "@brotasites/catalog";
-import { allowedVariants, applyOverrides, type EngineInput } from "@brotasites/engine";
+import {
+  allowedVariants,
+  applyOverrides,
+  type EngineInput,
+  effectivePalette,
+} from "@brotasites/engine";
 import { riskOf } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
@@ -216,6 +222,18 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
   };
 }
 
+/** E57 PR 2: the header decision again, from the stored logo facts and the final palette. */
+function rederiveLogoHeader(config: AnySiteConfig): AnySiteConfig {
+  if (config.schemaVersion !== "1.3" || !config.brand.logo) return config;
+  const palette = effectivePalette(config.design);
+  if (!palette) return config;
+  const { facts } = config.brand.logo;
+  return {
+    ...config,
+    brand: { ...config.brand, logo: { facts, header: logoHeader(facts, palette) } },
+  };
+}
+
 /** Exported for tests. */
 export async function applyFixes(
   config: AnySiteConfig,
@@ -258,6 +276,11 @@ export async function applyFixes(
   ) {
     next = repairColors(next);
     fixes.push("cores ajustadas para contraste AA");
+  }
+  // E57 PR 2: after any color repair, so the header follows the palette the site is built with.
+  if (findings.some((finding) => finding.fix?.type === "logo-header")) {
+    next = rederiveLogoHeader(next);
+    fixes.push("cabeçalho refeito a partir da logo");
   }
   const copyFindings = findings.filter((finding) => finding.fix?.type === "rewrite-copy");
   if (copyFindings.length > 0 && options.rewriteCopy) {

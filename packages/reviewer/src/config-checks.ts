@@ -1,4 +1,4 @@
-import { uniqueBrandColors } from "@brotasites/catalog";
+import { type LogoPalette, logoHeader, logoReads, uniqueBrandColors } from "@brotasites/catalog";
 import { effectivePalette } from "@brotasites/engine";
 import {
   type AnySiteConfig,
@@ -72,6 +72,16 @@ export function checkConfig(input: unknown): { config?: AnySiteConfig; findings:
     });
   }
 
+  if (palette && logoHeaderWrong(config, palette)) {
+    findings.push({
+      check: "logo-header",
+      severity: "high",
+      where: "page",
+      message: "Logo com contraste ruim no cabeçalho.",
+      fix: { type: "logo-header" },
+    });
+  }
+
   for (const section of config.sections) {
     if (!section.enabled) continue;
     if (section.id === "sobre" && section.content.text.trim() === "") {
@@ -131,4 +141,17 @@ export function brandColorMoved(config: AnySiteConfig): string | undefined {
   const recorded = new Set(config.brand.colorUsage.colors.map((color) => color.hex));
   const missing = uniqueBrandColors(config.brand.brandColors).filter((hex) => !recorded.has(hex));
   return missing.length > 0 ? `${missing.join(", ")} não aparece no registro de uso.` : undefined;
+}
+
+/**
+ * E57 PR 2: a 1.3 site with `brand.logo` must carry the header decision its logo and its final
+ * palette (overrides included) give, set a complex logo on a plate, and have the logo read on
+ * the header. Sites without the decision (drawn before E57 PR 2, or 1.2) are not checked.
+ */
+export function logoHeaderWrong(config: AnySiteConfig, palette: LogoPalette): boolean {
+  if (config.schemaVersion !== "1.3" || !config.brand.logo) return false;
+  const { facts, header } = config.brand.logo;
+  if (facts.background.kind === "complex" && header.plate === null) return true;
+  if (!logoReads(header, facts)) return true;
+  return JSON.stringify(logoHeader(facts, palette)) !== JSON.stringify(header);
 }
