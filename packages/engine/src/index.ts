@@ -3,6 +3,7 @@
 export * from "./compose.js";
 export * from "./directions.js";
 export * from "./features.js";
+export * from "./font-match.js";
 export * from "./input.js";
 export * from "./lock.js";
 export * from "./personality.js";

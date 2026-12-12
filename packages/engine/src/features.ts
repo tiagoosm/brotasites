@@ -26,7 +26,25 @@ export interface DesignFeatures {
    * the fingerprint.
    */
   exactBrand?: true;
+  /**
+   * E57 PR 2: drawn after the smart logo; the build stores brand.logo only for these. Never part
+   * of the distance or the fingerprint.
+   */
+  smartLogo?: true;
+  /** E57 PR 2: the logo's font match on "Do seu jeito" (applied or not). */
+  fontMatch?: FontMatchFeature;
 }
+
+/** E57 PR 2: the library font closest to the logo's letters (the logo_style task). */
+export interface FontMatch {
+  fontId: string;
+  confidence: number;
+  /** pt-BR, one sentence, for the team. */
+  reason: string;
+  hasText: boolean | null;
+}
+
+export type FontMatchFeature = FontMatch & { applied: boolean };
 
 export function featuresOf(identity: Omit<Identity, "fingerprint">): DesignFeatures {
   const primary = hexToOklch(identity.palette.primary);
@@ -80,7 +98,7 @@ export function designDistance(a: DesignFeatures, b: DesignFeatures): number {
 
 /** 16 hex characters from the features, with the hue rounded to 15° steps. */
 export function fingerprintOf(features: DesignFeatures): string {
-  const { exactBrand: _exact, ...rest } = features;
+  const { exactBrand: _exact, smartLogo: _smart, fontMatch: _match, ...rest } = features;
   const canonical = JSON.stringify({
     ...rest,
     hue: Math.round(features.hue / 15) % 24,
