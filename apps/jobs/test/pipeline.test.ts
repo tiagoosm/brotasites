@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { AiDirector, SimulatedModelClient, SpendingGuard } from "@brotasites/ai";
 import { contrastIssues, siteConfig13Schema } from "@brotasites/schema/v1.3";
-import { describe, expect, it } from "vitest";
+import { templatesRoot } from "@brotasites/templates";
+import { describe, expect, it, vi } from "vitest";
 import { BUILD_ENV, missingBuildEnv } from "../src/env.js";
 import type { MemoryStore, PipelineDeps } from "../src/index.js";
 import { runNext, setup } from "./setup.js";
+
+const LOGO_FIXTURE = "0b6f2a4e-5c1d-4e8a-9f3b-2d7c6a1e4b90.png";
 
 describe("pipeline", { timeout: 240_000 }, () => {
   it("goes from the answers to 3 directions, a reviewed preview and the live site", async () => {
@@ -123,6 +128,64 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(await runNext(deps, store)).toBe("done");
     const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
     expect(config.brand.colorUsage).toBeUndefined();
+  });
+
+  // E57 PR 2: the smart logo, for directions drawn from now on only.
+  function withLogo(setupResult: ReturnType<typeof setup>) {
+    const { store, siteId } = setupResult;
+    const id = LOGO_FIXTURE.replace(/\.png$/, "");
+    store.assets.set(id, {
+      record: { id, bucket: "site-uploads", storagePath: `owner/${siteId}/logo.png`, kind: "logo" },
+      data: readFileSync(join(templatesRoot, "e2e/fixture-v12/assets", LOGO_FIXTURE)),
+    });
+    const record = store.sites.get(siteId);
+    if (record?.draft.brand) record.draft.brand.logoAsset = id;
+    return setupResult;
+  }
+
+  it("marks new directions and stores the logo header at build", async () => {
+    const { store, siteId, deps } = withLogo(setup());
+    const asked = vi.spyOn(deps.ai, "logoStyle");
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    expect(asked).toHaveBeenCalledTimes(1);
+    const directions = store.directions.filter((d) => d.siteId === siteId);
+    for (const direction of directions) expect(direction.features.smartLogo).toBe(true);
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = directions[0]?.id ?? null;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.design.identity?.markStyle).toBe("logo");
+    expect(config.brand.logo?.header.background).toMatch(/^#[0-9A-F]{6}$/);
+    // The simulated logo_style answers below the bar: nothing applied, nothing stored.
+    expect(config.brand.fontMatch).toBeUndefined();
+  });
+
+  it("stores no logo header for a direction drawn before the smart logo", async () => {
+    const { store, siteId, deps } = withLogo(setup());
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const [chosen] = store.directions.filter((d) => d.siteId === siteId);
+    if (!chosen) throw new Error("no direction");
+    const { smartLogo: _drop, ...old } = chosen.features;
+    chosen.features = old;
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = chosen.id;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.logo).toBeUndefined();
+  });
+
+  it("asks nothing about the logo when the client sent none", async () => {
+    const { store, siteId, deps } = setup();
+    const asked = vi.spyOn(deps.ai, "logoStyle");
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it("repairs a client's pale primary around it instead of darkening it", async () => {
