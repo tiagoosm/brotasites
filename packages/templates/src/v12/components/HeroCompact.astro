@@ -1,0 +1,340 @@
+---
+// E57 PR 3: the compact hero (`design.heroText: "compact"`). Each of the seven variants keeps its
+// own composition, but the image (or, without a photo, the brand art) takes most of the area and
+// the text is one compact block (HeroText). On phones the text comes first, then the image.
+import type { SiteConfig } from "@brotasites/schema/v1.2";
+import type { heroParts } from "../lib/hero";
+import type { Theme } from "../lib/theme";
+import HeroArt from "./HeroArt.astro";
+import HeroText from "./HeroText.astro";
+import Ornament from "./Ornament.astro";
+import Photo from "./Photo.astro";
+
+type HeroContent = Extract<SiteConfig["sections"][number], { id: "hero" }>["content"];
+
+export type CompactLayout =
+  | "split"
+  | "poster"
+  | "fullbleed"
+  | "arch"
+  | "bento"
+  | "collage"
+  | "feast";
+
+interface Props {
+  layout: CompactLayout;
+  config: SiteConfig;
+  theme: Theme;
+  content: HeroContent;
+  parts: ReturnType<typeof heroParts>;
+}
+
+const { layout, config, theme, content, parts } = Astro.props;
+const initial = [...parts.business.name.trim()][0]?.toUpperCase() ?? "";
+// A big photo only takes the treatments that keep it full (the frames would shrink it).
+const fill = ["duotone", "grain"].includes(theme.identity.imageTreatment)
+  ? theme.identity.imageTreatment
+  : "none";
+const photo = parts.image && parts.strong ? parts.image : undefined;
+// A weak photo is shown small, as a print on the art, never stretched.
+const print = parts.image && !parts.strong ? parts.image : undefined;
+const services = config.sections.some((section) => section.id === "servicos" && section.enabled);
+const secondary =
+  layout === "feast" && services ? { href: "#servicos", label: "Ver o que tem" } : undefined;
+const sizes =
+  layout === "fullbleed" || layout === "poster" ? "100vw" : "(min-width: 900px) 60vw, 100vw";
+const tone = layout === "poster" ? "tone-brand" : "tone-base";
+---
+
+<section
+  id="abertura"
+  aria-labelledby="abertura-title"
+  class:list={[
+    `hero-${layout}`,
+    "hero-compact",
+    `hc-${layout}`,
+    !photo && "hc-no-photo",
+    "section-hero",
+    tone,
+  ]}
+>
+  {
+    layout === "poster" && (
+      <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-poster-art" />
+    )
+  }
+  <div class="container hc">
+    <div class="hc-text">
+      <HeroText config={config} content={content} parts={parts} secondary={secondary} />
+    </div>
+    {
+      (layout !== "poster" || photo || print) && (
+        <div class="hc-visual" data-anim="reveal" data-anim-delay="150">
+          {photo ? (
+            <Photo image={photo} alt={parts.alt} treatment={fill} sizes={sizes} priority class="hc-photo" />
+          ) : layout === "poster" ? null : (
+            <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-art" />
+          )}
+          {print && (
+            <Photo image={print} alt={parts.alt} treatment="polaroid" sizes="320px" priority class="hc-print" />
+          )}
+        </div>
+      )
+    }
+    {
+      layout === "bento" &&
+      (photo ? (
+        <div class="hc-tile hc-tile-art" aria-hidden="true">
+          <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-tile-hero-art" />
+        </div>
+      ) : (
+        <div class="hc-tile tone-surface" aria-hidden="true">
+          <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />
+        </div>
+      ))
+    }
+    {
+      layout === "collage" && (
+        <div class="hc-piece" aria-hidden="true">
+          {photo ? (
+            <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-piece-art" />
+          ) : (
+            <span class="hc-piece-ornament tone-surface">
+              <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />
+            </span>
+          )}
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .hero-compact {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(1rem, 2.5vw, 2rem);
+  }
+  .hc {
+    position: relative;
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .hc-text {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+  }
+  .hc-visual {
+    position: relative;
+    min-height: clamp(14rem, 38svh, 22rem);
+    border-radius: var(--radius-image);
+    overflow: hidden;
+  }
+  .hc-visual > :global(.hc-photo),
+  .hc-visual > :global(.hc-art) {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    min-height: 0;
+    border-radius: inherit;
+  }
+  .hc-visual :global(.hc-photo picture),
+  .hc-visual :global(.hc-photo img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hc-visual :global(.hc-photo img) {
+    object-fit: cover;
+  }
+  .hc-visual :global(.hc-print) {
+    position: absolute;
+    z-index: 2;
+    width: min(55%, 16rem);
+    inset: auto 8% 10% auto;
+    margin: 0;
+  }
+
+  /* Poster: the brand band is the whole hero; a photo, if any, is a frame on it. */
+  .hc-poster :global(.hc-poster-art) {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    border-radius: 0;
+  }
+  .hc-poster .hc {
+    z-index: 1;
+  }
+  .hc-poster :global(.hc-poster-art) {
+    place-items: center end;
+    padding-inline: 6%;
+  }
+  /* With a photo framed on the band, the photo is the piece. */
+  .hc-poster:not(.hc-no-photo) :global(.hc-poster-art .hero-art-piece) {
+    display: none;
+  }
+  .hc-poster :global(.hc-poster-art .hero-art-initial) {
+    inset: auto -0.04em -0.18em auto;
+  }
+
+  /* Bento: a small ornament tile under the text. */
+  .hc-tile {
+    display: none;
+    border-radius: var(--radius-image);
+    background: var(--bg);
+    color: var(--ornament);
+    place-items: center;
+    padding: 1.5rem;
+  }
+  .hc-tile-art {
+    padding: 0;
+    overflow: hidden;
+  }
+  .hc-tile :global(.hc-tile-hero-art) {
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hc-tile-art :global(.hero-art-piece) {
+    width: 40%;
+  }
+  .hc-tile :global(svg) {
+    width: min(70%, 9rem);
+    height: auto;
+  }
+
+  /* Collage: a second, smaller piece overlapping the image. */
+  .hc-piece {
+    display: none;
+  }
+  .hc-piece-ornament {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ornament);
+    border-radius: var(--radius-image);
+  }
+  .hc-piece-ornament :global(svg) {
+    width: 60%;
+    height: auto;
+  }
+  .hc-piece :global(.hc-piece-art) {
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 899px) {
+    /* Poster on phones: the art's piece sits under the text, never behind it. */
+    .hc-poster :global(.hc-poster-art) {
+      place-items: end end;
+      padding: 1.25rem;
+    }
+    .hc-poster :global(.hc-poster-art .hero-art-piece) {
+      width: min(36%, 9rem);
+    }
+    .hc-poster.hc-no-photo .hc {
+      padding-bottom: clamp(9rem, 38vw, 12rem);
+    }
+    /* Phones: the text first, the image after it, never taller than about a third. */
+    .hc-fullbleed .hc-visual,
+    .hc-poster .hc-visual {
+      min-height: clamp(12rem, 38svh, 20rem);
+    }
+  }
+
+  @media (min-width: 900px) {
+    .hc {
+      /* The hero fills the first screen under the header (about 4.5rem). */
+      height: min(calc(100svh - 4.5rem - 2 * clamp(1rem, 2.5vw, 2rem)), 52rem);
+      min-height: 32rem;
+      grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+      align-items: center;
+    }
+    .hc-visual {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .hc-arch .hc-visual {
+      border-radius: 999px 999px var(--radius-image) var(--radius-image);
+    }
+
+    /* Full bleed: the image is the whole band, the text sits on a card at its foot. */
+    .hc-fullbleed {
+      padding-block: 0;
+    }
+    .hc-fullbleed .hc {
+      grid-template-columns: minmax(0, 32rem);
+      align-items: end;
+      padding-block: 2rem;
+      position: static;
+    }
+    .hc-fullbleed .hc-visual {
+      position: absolute;
+      inset: 0;
+      height: auto;
+      border-radius: 0;
+    }
+    .hc-fullbleed :global(.hc-art) {
+      place-items: center end;
+      padding-inline: 10%;
+    }
+    .hc-fullbleed .hc-text {
+      background: var(--bg);
+      color: var(--fg);
+      padding: clamp(1.25rem, 2.5vw, 2rem);
+      border-radius: var(--radius-image);
+    }
+
+    .hc-poster .hc-visual {
+      height: 82%;
+      align-self: center;
+    }
+
+    .hc-bento .hc {
+      grid-template-columns: minmax(0, 27rem) minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) minmax(0, 12rem);
+      align-items: stretch;
+    }
+    .hc-bento .hc-text {
+      align-self: center;
+    }
+    .hc-bento .hc-visual {
+      grid-column: 2 / 4;
+      grid-row: 1 / 3;
+    }
+    .hc-bento .hc-tile {
+      display: grid;
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .hc-collage .hc-visual {
+      width: 86%;
+      height: 86%;
+      justify-self: end;
+      align-self: start;
+    }
+    .hc-collage .hc-piece {
+      display: block;
+      position: absolute;
+      z-index: 1;
+      width: clamp(9rem, 16vw, 14rem);
+      aspect-ratio: 1;
+      right: calc((100% - 27rem - clamp(1.5rem, 3vw, 3rem)) * 0.7);
+      bottom: 0;
+      rotate: -3deg;
+    }
+
+    .hc-feast .hc {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    }
+    .hc-feast .hc-visual {
+      order: -1;
+    }
+  }
+</style>

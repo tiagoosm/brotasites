@@ -1,6 +1,7 @@
 ---
 // E57 PR 3: the compact hero's text block, the same in every variant: up to 3 fact tags, a strong
-// title, one sentence, one main button (and an optional secondary link). No lists, no paragraphs.
+// title, one sentence, one main button (and an optional secondary link). No lists, no paragraphs,
+// and no live open/closed line: the hours tag and the contact section carry that.
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import { fitTitleClass, type heroParts } from "../lib/hero";
 import { heroTags } from "../lib/hero-compact";
@@ -38,15 +39,14 @@ const tags = heroTags(config);
   <div class="hero-actions">
     <Button link={parts.link} label={parts.label} />
     {secondary && <a class="hero-secondary" href={safe(secondary.href)}>{secondary.label}</a>}
-    <p class="hero-today" data-open-status hidden></p>
   </div>
 </div>
 
 <style>
   .hero-copy {
     display: grid;
-    gap: clamp(0.75rem, 1.6vw, 1.25rem);
-    max-width: 34rem;
+    gap: clamp(0.75rem, 1.2vw, 1rem);
+    max-width: 30rem;
   }
   .hero-copy-center {
     justify-items: center;
@@ -70,15 +70,16 @@ const tags = heroTags(config);
     white-space: nowrap;
   }
   .hero-title {
-    font-size: min(var(--step-5), calc(100cqi / (var(--longest-word) * 0.62)));
-    line-height: 1;
+    font-size: min(var(--step-5), 2.5rem, calc(100cqi / (var(--longest-word) * 0.62)));
+    line-height: 1.02;
     margin: 0;
     text-wrap: balance;
   }
   .hero-subtitle {
-    font-size: var(--step-1);
+    font-size: var(--step-0);
+    line-height: 1.5;
     color: var(--fg-muted);
-    max-width: 32ch;
+    max-width: 40ch;
     margin: 0;
   }
   .hero-actions {
@@ -92,12 +93,10 @@ const tags = heroTags(config);
     justify-content: center;
   }
   .hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: inherit;
     text-underline-offset: 0.2em;
-  }
-  .hero-today {
-    margin: 0;
-    font-size: var(--step--1);
-    color: var(--fg-muted);
   }
 </style>
