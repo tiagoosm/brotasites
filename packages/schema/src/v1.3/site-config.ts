@@ -39,7 +39,53 @@ export const colorUsageSchema = z.strictObject({
   cvdMerge: z.boolean(),
 });
 
-export const brand13Schema = brandSchema.extend({ colorUsage: colorUsageSchema.optional() });
+/**
+ * E57 PR 2: the logo as measured at build and the header decision taken from it (catalog
+ * `logoHeader`). Written only for directions drawn after E57 PR 2; the reviewer re-derives it.
+ */
+export const logoFactsSchema = z.strictObject({
+  background: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("solid"), hex: hexColorSchema }),
+    z.strictObject({ kind: z.literal("transparent") }),
+    z.strictObject({ kind: z.literal("complex"), border: hexColorSchema }),
+  ]),
+  content: z.strictObject({
+    tone: z.enum(["light", "dark", "mixed"]),
+    color: hexColorSchema,
+  }),
+  aspect: z.number().positive().max(100),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  shape: z.enum(["wide", "square", "regular"]),
+  lowResolution: z.boolean(),
+});
+
+export const logoHeaderSchema = z.strictObject({
+  background: hexColorSchema,
+  text: z.enum(["#111111", "#FFFFFF"]),
+  buttonBg: hexColorSchema,
+  buttonFg: hexColorSchema,
+  plate: z.strictObject({ color: hexColorSchema }).nullable(),
+  source: z.enum(["site", "logo", "picked"]),
+});
+
+/**
+ * E57 PR 2: the library font closest to the logo's letters (the logo_style task). `applied`
+ * says whether the headings use it; the product never claims it is the logo's own font.
+ */
+export const fontMatchSchema = z.strictObject({
+  fontId: z.string().min(1).max(60),
+  confidence: z.number().min(0).max(1),
+  reason: z.string().trim().min(1).max(200),
+  applied: z.boolean(),
+  hasText: z.boolean().nullable(),
+});
+
+export const brand13Schema = brandSchema.extend({
+  colorUsage: colorUsageSchema.optional(),
+  logo: z.strictObject({ facts: logoFactsSchema, header: logoHeaderSchema }).optional(),
+  fontMatch: fontMatchSchema.optional(),
+});
 
 export const siteConfig13Schema = z
   .strictObject({
