@@ -180,7 +180,7 @@ export function resolveTheme(
     ...Object.entries(tones).map(([tone, vars]) => `.tone-${tone}{${vars}}`),
     pattern.background === "none"
       ? ""
-      : `.section.has-pattern{background:${pattern.background},var(--bg)}`,
+      : `.section.has-pattern,.hero-art.has-pattern{background:${pattern.background},var(--bg)}`,
     // Doubled class: this file loads before the page's own CSS, where .section sets a plain background.
     `.gradient-bg.gradient-bg{background:${gradient.background}}.gradient-bg::after{${gradient.grain}}`,
     // Every treatment ships (about 2 KB): some variants frame their photos their own way.

@@ -1,0 +1,103 @@
+---
+// E57 PR 3: the compact hero's text block, the same in every variant: up to 3 fact tags, a strong
+// title, one sentence, one main button (and an optional secondary link). No lists, no paragraphs.
+import type { SiteConfig } from "@brotasites/schema/v1.2";
+import { fitTitleClass, type heroParts } from "../lib/hero";
+import { heroTags } from "../lib/hero-compact";
+import { safe } from "../lib/links";
+import Button from "./Button.astro";
+
+type HeroContent = Extract<SiteConfig["sections"][number], { id: "hero" }>["content"];
+
+interface Props {
+  config: SiteConfig;
+  content: HeroContent;
+  parts: ReturnType<typeof heroParts>;
+  align?: "start" | "center";
+  secondary?: { href: string; label: string };
+}
+
+const { config, content, parts, align = "start", secondary } = Astro.props;
+const tags = heroTags(config);
+---
+
+<div class:list={["hero-copy", `hero-copy-${align}`]}>
+  {
+    tags.length > 0 && (
+      <p class="hero-tags" data-anim="reveal">
+        {tags.map((tag) => (
+          <span>{tag}</span>
+        ))}
+      </p>
+    )
+  }
+  <div class="fit-title-box">
+    <h1 id="abertura-title" class:list={["hero-title", fitTitleClass(content.title)]}>{content.title}</h1>
+  </div>
+  {content.subtitle && <p class="hero-subtitle" data-anim="reveal" data-anim-delay="100">{content.subtitle}</p>}
+  <div class="hero-actions">
+    <Button link={parts.link} label={parts.label} />
+    {secondary && <a class="hero-secondary" href={safe(secondary.href)}>{secondary.label}</a>}
+    <p class="hero-today" data-open-status hidden></p>
+  </div>
+</div>
+
+<style>
+  .hero-copy {
+    display: grid;
+    gap: clamp(0.75rem, 1.6vw, 1.25rem);
+    max-width: 34rem;
+  }
+  .hero-copy-center {
+    justify-items: center;
+    text-align: center;
+    margin-inline: auto;
+  }
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--step--1);
+  }
+  .hero-copy-center .hero-tags {
+    justify-content: center;
+  }
+  .hero-tags span {
+    padding: 0.2em 0.75em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .hero-title {
+    font-size: min(var(--step-5), calc(100cqi / (var(--longest-word) * 0.62)));
+    line-height: 1;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .hero-subtitle {
+    font-size: var(--step-1);
+    color: var(--fg-muted);
+    max-width: 32ch;
+    margin: 0;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+  .hero-copy-center .hero-actions {
+    justify-content: center;
+  }
+  .hero-secondary {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+  .hero-today {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--fg-muted);
+  }
+</style>
