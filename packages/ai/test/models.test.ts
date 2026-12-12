@@ -17,7 +17,7 @@ describe("modelIdFor", () => {
 });
 
 describe("modelsFromEnv", () => {
-  it("has the nine tasks", () => {
+  it("has the ten tasks", () => {
     expect(MODEL_TASKS).toEqual([
       "brief",
       "directions",
@@ -28,6 +28,7 @@ describe("modelsFromEnv", () => {
       "critic_final",
       "compliance",
       "repair",
+      "logo_style",
     ]);
   });
 

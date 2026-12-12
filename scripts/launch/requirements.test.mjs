@@ -19,6 +19,15 @@ import {
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
 describe("what production needs (E34)", () => {
+  it("lists AI_MODEL_<TASK> for every model task (E56, E57 PR 2)", () => {
+    const source = readFileSync(join(root, "packages/ai/src/model.ts"), "utf8");
+    const block = /MODEL_TASKS = \[([\s\S]*?)\]/.exec(source)?.[1] ?? "";
+    const tasks = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+    expect(tasks).toContain("logo_style");
+    const listed = new Set(VARIABLES.map((v) => v.name));
+    for (const task of tasks) expect(listed).toContain(`AI_MODEL_${task.toUpperCase()}`);
+  });
+
   it("keeps the platform's generation list equal to generationReady()'s", () => {
     const source = readFileSync(join(root, "apps/platform/src/lib/server/generation.ts"), "utf8");
     const block = /GENERATION_VARIABLES = \[([\s\S]*?)\]/.exec(source)?.[1] ?? "";

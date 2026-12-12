@@ -614,6 +614,7 @@ export const VARIABLES = [
     "CRITIC_FINAL",
     "COMPLIANCE",
     "REPAIR",
+    "LOGO_STYLE",
   ].map((task) => ({
     name: `AI_MODEL_${task}`,
     target: "trigger",
