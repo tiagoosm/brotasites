@@ -4,9 +4,11 @@ import type { AiDirector } from "@brotasites/ai";
 import { brandColorUsage, isExactBrandPalette } from "@brotasites/catalog";
 import {
   applyOverrides,
+  avoidFor,
   choicesOfIdentity,
   compositionKey,
   type EngineInput,
+  finishDirections,
 } from "@brotasites/engine";
 import { buildStaticSite } from "@brotasites/generator";
 import {
@@ -29,6 +31,7 @@ import {
   sectionsOf,
 } from "@brotasites/schema/v1.3";
 import { runCascade } from "./cascade.js";
+import { withSmartLogo } from "./logo-brand.js";
 import type { PreviewHost, Publisher } from "./previews.js";
 import type { Purger } from "./purge.js";
 import type { Screenshotter } from "./screenshots.js";
@@ -173,21 +176,41 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
         ? { feedback: feedback.data }
         : {}),
     };
-    const result = await deps.ai.generateDirections({
+    const drawn = await deps.ai.generateDirections({
       siteId: site.id,
       accountId: site.ownerId,
       input,
       weights: await store.catalogWeights(),
     });
+    // E57 PR 2: the logo's letters, once per logo, then every direction is marked smartLogo
+    // and "Do seu jeito" takes the closest font above the bar ("Outras fontes" still wins).
+    const fontMatch =
+      input.hasLogo && workspace.logoPng
+        ? await deps.ai.logoStyle({
+            png: workspace.logoPng.data,
+            hash: workspace.logoPng.hash,
+            siteId: site.id,
+            accountId: site.ownerId,
+          })
+        : null;
+    const avoidFonts = avoidFor(input.feedback?.reasons ?? [], input.previous ?? []).fontPairs;
+    const result = {
+      ...drawn,
+      directions: finishDirections(drawn.directions, fontMatch, avoidFonts),
+    };
 
     const saved = [];
     for (const direction of result.directions) {
-      const config = formToSiteConfig13(site.draft, {
-        identity: direction.identity,
-        availableAssets: workspace.assets,
-        round: site.round,
-        seed: result.seed,
-      });
+      const config = withSmartLogo(
+        formToSiteConfig13(site.draft, {
+          identity: direction.identity,
+          availableAssets: workspace.assets,
+          round: site.round,
+          seed: result.seed,
+        }),
+        direction.features,
+        workspace.logoFacts,
+      );
       const outDir = await build(deps, workspace, config, `direction-${direction.id}`);
       const screenshots: string[] = [];
       for (const shot of await deps.screenshot(outDir)) {
@@ -310,7 +333,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     }
     // Colors changed after approval: kept with AA contrast, the identity itself stays locked.
     const colors = site.draft.colorOverrides;
-    const form =
+    const overridden =
       colors && Object.keys(colors).length > 0
         ? {
             ...answers,
@@ -326,6 +349,11 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
             ),
           }
         : answers;
+    // E57 PR 2: on the palette as it ends, for directions drawn after the smart logo only.
+    const form =
+      overridden.schemaVersion === "1.3"
+        ? withSmartLogo(overridden, direction.features, workspace.logoFacts)
+        : overridden;
     const input = engineInputOf(site, workspace);
     await deps.ai.recordApproved(site.id, input.family, input.city, {
       id: direction.direction,

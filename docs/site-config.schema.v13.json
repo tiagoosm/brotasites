@@ -829,6 +829,233 @@
             "cvdMerge"
           ],
           "additionalProperties": false
+        },
+        "logo": {
+          "type": "object",
+          "properties": {
+            "facts": {
+              "type": "object",
+              "properties": {
+                "background": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "solid"
+                        },
+                        "hex": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-Fa-f]{6}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "hex"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "transparent"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "complex"
+                        },
+                        "border": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-Fa-f]{6}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "border"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "content": {
+                  "type": "object",
+                  "properties": {
+                    "tone": {
+                      "type": "string",
+                      "enum": [
+                        "light",
+                        "dark",
+                        "mixed"
+                      ]
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9A-Fa-f]{6}$"
+                    }
+                  },
+                  "required": [
+                    "tone",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                },
+                "aspect": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "width": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "height": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "shape": {
+                  "type": "string",
+                  "enum": [
+                    "wide",
+                    "square",
+                    "regular"
+                  ]
+                },
+                "lowResolution": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "background",
+                "content",
+                "aspect",
+                "width",
+                "height",
+                "shape",
+                "lowResolution"
+              ],
+              "additionalProperties": false
+            },
+            "header": {
+              "type": "object",
+              "properties": {
+                "background": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "text": {
+                  "type": "string",
+                  "enum": [
+                    "#111111",
+                    "#FFFFFF",
+                    "#000000"
+                  ]
+                },
+                "buttonBg": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "buttonFg": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "plate": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9A-Fa-f]{6}$"
+                        }
+                      },
+                      "required": [
+                        "color"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "site",
+                    "logo",
+                    "picked"
+                  ]
+                }
+              },
+              "required": [
+                "background",
+                "text",
+                "buttonBg",
+                "buttonFg",
+                "plate",
+                "source"
+              ],
+              "additionalProperties": false
+            },
+            "hasText": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "facts",
+            "header"
+          ],
+          "additionalProperties": false
+        },
+        "fontMatch": {
+          "type": "object",
+          "properties": {
+            "fontId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "applied": {
+              "type": "boolean"
+            },
+            "hasText": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "fontId",
+            "confidence",
+            "reason",
+            "applied",
+            "hasText"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

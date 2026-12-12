@@ -13,6 +13,7 @@ export * from "./director.js";
 export * from "./draft.js";
 export * from "./facts.js";
 export * from "./limits.js";
+export * from "./logo-style.js";
 export * from "./model.js";
 export * from "./playbooks.js";
 export * from "./prices.js";

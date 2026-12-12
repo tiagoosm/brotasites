@@ -37,6 +37,7 @@ export const aiTaskLabels: Record<string, string> = {
   critic_final: "Revisor final",
   compliance: "Conformidade",
   repair: "Texto refeito",
+  logo_style: "Estilo da logo",
   // Rows written before E56.
   rewrite: "Texto refeito (antigo)",
   review: "Revisor (antigo)",

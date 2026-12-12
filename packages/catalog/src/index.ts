@@ -9,6 +9,7 @@ export * from "./dividers.js";
 export * from "./exact-brand.js";
 export * from "./fonts.js";
 export * from "./grammar.js";
+export * from "./logo-header.js";
 export * from "./marks.js";
 export * from "./motion.js";
 export * from "./oklch.js";

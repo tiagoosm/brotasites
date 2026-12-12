@@ -13,7 +13,7 @@ begin
   insert into public.sites (owner_id, subdomain, status) values (owner, 'medida', 'draft')
     returning id into site;
   foreach task in array array['brief', 'directions', 'copy', 'assets', 'classify', 'critic_first',
-    'critic_final', 'compliance', 'repair', 'review', 'rewrite'] loop
+    'critic_final', 'compliance', 'repair', 'logo_style', 'review', 'rewrite'] loop
     insert into public.ai_calls (task, model, cost_usd) values (task, 'claude-opus-5-5', 0.01);
   end loop;
   begin

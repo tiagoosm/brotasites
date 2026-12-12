@@ -17,6 +17,7 @@ import { simulatedClassify } from "./classify.js";
 import { compositionOf, layoutSectionsOf } from "./composition.js";
 import type { CopyInput } from "./copy.js";
 import { draftCopy } from "./draft.js";
+import { simulatedLogoStyle } from "./logo-style.js";
 import { type ModelClient, ModelError, type ModelRequest, type ModelResponse } from "./model.js";
 
 // The "simulated" mode (docs/ai-and-reviewer.md, Providers): answers in the shape of the real
@@ -29,7 +30,8 @@ export type SimulatedPayload =
   | { task: "assets"; motif: Motif; personality: Personality }
   | { task: "copy"; input: CopyInput }
   | { task: "copy-editor"; copy: unknown }
-  | { task: "classify"; text: string };
+  | { task: "classify"; text: string }
+  | { task: "logo-style" };
 
 export class SimulatedModelClient implements ModelClient {
   readonly modelId = "simulated";
@@ -56,6 +58,8 @@ export class SimulatedModelClient implements ModelClient {
       answer = payload.copy;
     } else if (payload.task === "classify") {
       answer = simulatedClassify(payload.text);
+    } else if (payload.task === "logo-style") {
+      answer = simulatedLogoStyle();
     } else {
       // The reviewer has its own simulated agent (packages/reviewer).
       throw new ModelError(`The simulated model does not answer ${request.task}`, false);

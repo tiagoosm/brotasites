@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { limits } from "@/config/limits";
 import {
+  aiTaskLabels,
   cacheSavingUsd,
   costTarget,
   monthProjectionUsd,
@@ -72,5 +73,11 @@ describe("costTarget (E56 PR 8)", () => {
     expect(costTarget(1.05)?.place).toBe("above");
     expect(costTarget(1.05)?.text).toMatch(/US\$\s1,05.*US\$\s0,70 a US\$\s0,90/);
     expect(costTarget(null)).toBeNull();
+  });
+});
+
+describe("aiTaskLabels", () => {
+  it("names every model task in pt-BR, the logo style included (E57 PR 2)", () => {
+    expect(aiTaskLabels.logo_style).toBe("Estilo da logo");
   });
 });

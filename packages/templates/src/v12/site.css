@@ -322,6 +322,61 @@ svg.ornament {
   height: 96px;
 }
 
+/* E57 PR 2: the logo sized by its shape (docs/art-direction.md, "Logo"); the footer doubles it.
+   The file is resized to that height (never above its own), so the box follows the file. */
+.mark-logo-wide,
+.mark-logo-square,
+.mark-logo-regular {
+  height: auto;
+}
+
+.mark-logo-wide {
+  max-height: 40px;
+  max-width: min(220px, 52vw);
+}
+
+.mark-logo-square {
+  max-height: 48px;
+}
+
+.mark-logo-regular {
+  max-height: 44px;
+}
+
+.mark-large .mark-logo-wide {
+  height: auto;
+  max-height: 80px;
+  max-width: min(440px, 80vw);
+}
+
+.mark-large .mark-logo-square {
+  height: auto;
+  max-height: 96px;
+}
+
+.mark-large .mark-logo-regular {
+  height: auto;
+  max-height: 88px;
+}
+
+/* On a phone the wide logo leaves room for the menu and the contact button, kept on one line. */
+.logo-header .header-cta {
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .mark-small .mark-logo-wide {
+    max-width: 28vw;
+  }
+}
+
+.mark-plate,
+.mark-tile {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: var(--radius-md);
+}
+
 .monogram {
   display: inline-grid;
   place-items: center;

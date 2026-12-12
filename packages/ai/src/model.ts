@@ -11,7 +11,8 @@ export type AiTask =
   | "copy"
   | "reviewer"
   | "classify"
-  | "compliance";
+  | "compliance"
+  | "logo-style";
 
 /** E56: the tasks that each have their own model (AI_MODEL_<TASK>, else AI_MODEL_ID). */
 export const MODEL_TASKS = [
@@ -24,6 +25,7 @@ export const MODEL_TASKS = [
   "critic_final",
   "compliance",
   "repair",
+  "logo_style",
 ] as const;
 
 export type ModelTask = (typeof MODEL_TASKS)[number];

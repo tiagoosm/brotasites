@@ -16,6 +16,7 @@ import {
   type DirectionsResponse,
   type EngineInput,
   type EngineProvider,
+  type FontMatch,
   featuresOf,
   NO_WEIGHTS,
   type UniquenessRegistry,
@@ -69,7 +70,22 @@ import {
   type ModelCall,
   SpendingGuard,
 } from "./limits.js";
-import { type AiTask, type ModelClient, ModelError, type ModelTask } from "./model.js";
+import {
+  LOGO_FONT_REFERENCE,
+  LOGO_STYLE_PROMPT_VERSION,
+  type LogoStyleAnswer,
+  logoStyleAnswerSchema,
+  logoStylePrompt,
+  logoStyleSystem,
+  resolveLogoStyle,
+} from "./logo-style.js";
+import {
+  type AiTask,
+  type ModelClient,
+  ModelError,
+  type ModelImage,
+  type ModelTask,
+} from "./model.js";
 import { playbookFor } from "./playbooks.js";
 import { costOf } from "./prices.js";
 import {
@@ -231,6 +247,7 @@ export class AiDirector implements EngineProvider {
     payload: unknown,
     maxTokens: number,
     reference?: string,
+    images?: ModelImage[],
   ): Promise<{ value?: T; problems: string[]; costUsd: number }> {
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
     try {
@@ -240,6 +257,7 @@ export class AiDirector implements EngineProvider {
         task,
         system,
         ...(reference ? { reference } : {}),
+        ...(images && images.length > 0 ? { images } : {}),
         prompt,
         schema: jsonSchema,
         maxTokens,
@@ -340,6 +358,65 @@ export class AiDirector implements EngineProvider {
       });
     }
     return resolveClassification(text, answer);
+  }
+
+  /**
+   * E57 PR 2: the logo's letters as the closest library heading font (logo-style.ts holds the
+   * rules). Once per logo (cached by its hash and the prompt version); never throws: any refusal
+   * or failure is no match, and the directions are drawn as before.
+   */
+  async logoStyle(request: { png: string; hash: string } & Caller): Promise<FontMatch | null> {
+    const caller = { siteId: request.siteId, accountId: request.accountId };
+    const key = cacheKey({
+      task: "logo-style",
+      model: this.modelFor("logo_style").modelId,
+      prompt: LOGO_STYLE_PROMPT_VERSION,
+      hash: request.hash,
+    });
+    const cached = (await this.cache.get(key)) as LogoStyleAnswer | undefined;
+    if (cached) {
+      this.emit({ type: "cache-hit", task: "logo-style", siteId: caller.siteId });
+      return resolveLogoStyle(cached);
+    }
+    try {
+      const skipped = await this.admitted("logo-style", caller);
+      if (skipped) {
+        this.emit({ type: "fallback", task: "logo-style", siteId: caller.siteId, reason: skipped });
+        return null;
+      }
+      for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+        const result = await this.ask(
+          "logo-style",
+          { task: "logo_style", caller },
+          logoStyleAnswerSchema,
+          logoStyleSystem,
+          logoStylePrompt(),
+          { task: "logo-style" },
+          400,
+          LOGO_FONT_REFERENCE,
+          [{ mediaType: "image/png", data: request.png }],
+        );
+        if (result.value) {
+          await this.cache.set(key, result.value);
+          return resolveLogoStyle(result.value);
+        }
+        this.emit({
+          type: "rejected",
+          task: "logo-style",
+          siteId: caller.siteId,
+          attempt,
+          problems: result.problems,
+        });
+      }
+    } catch (error) {
+      this.emit({
+        type: "fallback",
+        task: "logo-style",
+        siteId: caller.siteId,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return null;
   }
 
   async generateDirections(request: AiDirectionsRequest): Promise<AiDirectionsResponse> {

@@ -2,26 +2,46 @@
 import { Image } from "astro:assets";
 import { monogramLetters } from "@brotasites/catalog";
 import { findAsset } from "../lib/assets";
+import type { LogoBrand } from "../lib/theme";
 
 // How the business signs the header and footer: its logo, its name, or a monogram.
+// E57 PR 2: a 1.3 site with the logo decision sizes the logo by its shape, sets a complex logo on
+// a plate, tiles it in the footer when the footer color does not suit it, and shows the name
+// beside a logo without letters.
 
 interface Props {
   name: string;
   style: string;
   logoAsset: string | null;
   size?: "small" | "large";
+  logo?: LogoBrand;
+  /** The footer mark: sit on a tile of the header color when `logo.footerTile`. */
+  footer?: boolean;
 }
 
-const { name, style, logoAsset, size = "small" } = Astro.props;
+const { name, style, logoAsset, size = "small", logo: brand, footer = false } = Astro.props;
 const logo = style === "logo" ? findAsset(logoAsset) : undefined;
 const letters = monogramLetters(name);
 const shape = style.startsWith("monogram-") ? style.replace("monogram-", "") : null;
+const scale = size === "large" ? 2 : 1;
+const height = brand ? brand.height * scale : size === "large" ? 96 : 44;
+const tile = brand !== undefined && footer && brand.footerTile;
+const imageClass = ["mark-logo", brand && `mark-logo-${brand.shape}`];
 ---
 
 <span class:list={["mark", `mark-${size}`]}>
   {
     logo ? (
-      <Image src={logo} alt={name} height={size === "large" ? 96 : 44} class="mark-logo" />
+      <>
+        {brand?.plate || tile ? (
+          <span class:list={[brand?.plate ? "mark-plate" : "mark-tile"]}>
+            <Image src={logo} alt={name} height={height} class:list={imageClass} />
+          </span>
+        ) : (
+          <Image src={logo} alt={name} height={height} class:list={imageClass} />
+        )}
+        {brand?.showName && <span class="mark-name">{name}</span>}
+      </>
     ) : (
       <>
         {shape && letters && (

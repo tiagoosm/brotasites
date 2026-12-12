@@ -9,7 +9,9 @@ export type Severity = "low" | "medium" | "high";
 export type Fix =
   | { type: "swap-variant"; section: SectionId }
   | { type: "rewrite-copy" }
-  | { type: "repair-colors" };
+  | { type: "repair-colors" }
+  /** E57 PR 2: re-derive the stored header decision from the logo and the final palette. */
+  | { type: "logo-header" };
 
 export interface Finding {
   /** The check that found it ("overflow", "external-request", "agent:repetition", ...). */
