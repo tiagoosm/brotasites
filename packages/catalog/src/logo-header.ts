@@ -16,7 +16,8 @@ export interface LogoFactsLike {
 
 export interface LogoHeaderDecision {
   background: string;
-  text: "#111111" | "#FFFFFF";
+  /** #111111 or white; pure black on a mid-tone where neither reaches 4.5:1. */
+  text: "#111111" | "#FFFFFF" | "#000000";
   buttonBg: string;
   buttonFg: string;
   /** A complex or photo logo sits on a rounded plate of its own border color. */
@@ -44,7 +45,13 @@ function finish(
   plate: LogoHeaderDecision["plate"] = null,
 ): LogoHeaderDecision {
   const bg = upper(background);
-  const text = contrastRatio(bg, "#111111") >= contrastRatio(bg, "#FFFFFF") ? "#111111" : "#FFFFFF";
+  const soft = contrastRatio(bg, "#111111") >= contrastRatio(bg, "#FFFFFF") ? "#111111" : "#FFFFFF";
+  // A mid-tone logo color (#3A7BD5, #2E8B57) reaches 4.5:1 only with pure black.
+  const text =
+    contrastRatio(bg, soft) < LOGO_TEXT_RATIO &&
+    contrastRatio(bg, "#000000") > contrastRatio(bg, soft)
+      ? "#000000"
+      : soft;
   const primaryReads = contrastRatio(palette.primary, bg) >= LOGO_BUTTON_RATIO;
   return {
     background: bg,

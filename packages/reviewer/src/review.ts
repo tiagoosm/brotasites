@@ -227,10 +227,10 @@ function rederiveLogoHeader(config: AnySiteConfig): AnySiteConfig {
   if (config.schemaVersion !== "1.3" || !config.brand.logo) return config;
   const palette = effectivePalette(config.design);
   if (!palette) return config;
-  const { facts } = config.brand.logo;
+  const logo = config.brand.logo;
   return {
     ...config,
-    brand: { ...config.brand, logo: { facts, header: logoHeader(facts, palette) } },
+    brand: { ...config.brand, logo: { ...logo, header: logoHeader(logo.facts, palette) } },
   };
 }
 

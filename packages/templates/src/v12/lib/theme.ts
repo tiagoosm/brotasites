@@ -91,6 +91,7 @@ interface StoredLogo {
     buttonFg: string;
     plate: { color: string } | null;
   };
+  hasText?: boolean;
 }
 
 /** E57 PR 2: the logo decision a 1.3 config recorded (only directions drawn after E57 PR 2). */
@@ -124,7 +125,7 @@ export function logoBrand(config: {
     ...(header.plate ? { plateColor: header.plate.color } : {}),
     shape: facts.shape,
     height: Math.min(LOGO_HEIGHTS[facts.shape], facts.height),
-    showName: brand?.fontMatch?.hasText === false,
+    showName: logo.hasText === false || brand?.fontMatch?.hasText === false,
     footerTile,
     ownBackground: header.background.toUpperCase() !== palette.background.toUpperCase(),
   };

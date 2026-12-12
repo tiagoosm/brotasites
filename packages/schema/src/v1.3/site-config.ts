@@ -53,7 +53,7 @@ export const logoFactsSchema = z.strictObject({
     tone: z.enum(["light", "dark", "mixed"]),
     color: hexColorSchema,
   }),
-  aspect: z.number().positive().max(100),
+  aspect: z.number().positive(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   shape: z.enum(["wide", "square", "regular"]),
@@ -62,7 +62,7 @@ export const logoFactsSchema = z.strictObject({
 
 export const logoHeaderSchema = z.strictObject({
   background: hexColorSchema,
-  text: z.enum(["#111111", "#FFFFFF"]),
+  text: z.enum(["#111111", "#FFFFFF", "#000000"]),
   buttonBg: hexColorSchema,
   buttonFg: hexColorSchema,
   plate: z.strictObject({ color: hexColorSchema }).nullable(),
@@ -83,7 +83,14 @@ export const fontMatchSchema = z.strictObject({
 
 export const brand13Schema = brandSchema.extend({
   colorUsage: colorUsageSchema.optional(),
-  logo: z.strictObject({ facts: logoFactsSchema, header: logoHeaderSchema }).optional(),
+  logo: z
+    .strictObject({
+      facts: logoFactsSchema,
+      header: logoHeaderSchema,
+      /** Whether the logo has letters (the logo_style answer); false shows the name beside it. */
+      hasText: z.boolean().optional(),
+    })
+    .optional(),
   fontMatch: fontMatchSchema.optional(),
 });
 

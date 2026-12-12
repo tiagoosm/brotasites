@@ -33,6 +33,8 @@ export interface DesignFeatures {
   smartLogo?: true;
   /** E57 PR 2: the logo's font match on "Do seu jeito" (applied or not). */
   fontMatch?: FontMatchFeature;
+  /** E57 PR 2: whether the logo has letters, on every direction (any confidence). */
+  logoHasText?: boolean;
 }
 
 /** E57 PR 2: the library font closest to the logo's letters (the logo_style task). */
@@ -98,7 +100,13 @@ export function designDistance(a: DesignFeatures, b: DesignFeatures): number {
 
 /** 16 hex characters from the features, with the hue rounded to 15° steps. */
 export function fingerprintOf(features: DesignFeatures): string {
-  const { exactBrand: _exact, smartLogo: _smart, fontMatch: _match, ...rest } = features;
+  const {
+    exactBrand: _exact,
+    smartLogo: _smart,
+    fontMatch: _match,
+    logoHasText: _text,
+    ...rest
+  } = features;
   const canonical = JSON.stringify({
     ...rest,
     hue: Math.round(features.hue / 15) % 24,

@@ -76,4 +76,13 @@ describe("brand.logo and brand.fontMatch", () => {
     };
     expect(siteConfig13Schema.safeParse(withBrand({ logo: complex })).success).toBe(true);
   });
+
+  it("accepts a line-like logo, black header text and whether the logo has letters", () => {
+    const wide = {
+      facts: { ...logo.facts, aspect: 140, width: 2100, height: 15 },
+      header: { ...logo.header, background: "#3A7BD5", text: "#000000" },
+      hasText: false,
+    };
+    expect(siteConfig13Schema.safeParse(withBrand({ logo: wide })).success).toBe(true);
+  });
 });

@@ -99,4 +99,16 @@ describe("finishDirections", () => {
     };
     expect(fingerprintOf(marked)).toBe(fingerprintOf(direction.features));
   });
+
+  it("records whether the logo has letters on every direction, whatever the confidence", () => {
+    const answer = { ...match("archivo", 0.3), hasText: false };
+    for (const direction of finishDirections(drawn(), answer)) {
+      expect(direction.features.logoHasText).toBe(false);
+      expect(direction.identity.fingerprint).toBe(fingerprintOf(direction.features));
+    }
+    const unknown = { ...match("archivo", 0.3), hasText: null };
+    for (const direction of finishDirections(drawn(), unknown)) {
+      expect(direction.features.logoHasText).toBeUndefined();
+    }
+  });
 });

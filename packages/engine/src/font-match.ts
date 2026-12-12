@@ -15,9 +15,11 @@ export function finishDirections(
   avoidFontPairs: ReadonlySet<string> = new Set(),
 ): Direction[] {
   return directions.map((direction) => {
+    // Whether the logo has letters holds for every direction, whatever the font confidence.
+    const hasText = match && match.hasText !== null ? { logoHasText: match.hasText } : {};
     const marked: Direction = {
       ...direction,
-      features: { ...direction.features, smartLogo: true },
+      features: { ...direction.features, smartLogo: true, ...hasText },
     };
     if (direction.id !== "fiel-a-marca" || !match || match.confidence < FONT_MATCH_BAR) {
       return marked;
@@ -41,6 +43,7 @@ export function finishDirections(
         ...features,
         ...(direction.features.exactBrand ? { exactBrand: true as const } : {}),
         smartLogo: true,
+        ...hasText,
         fontMatch: { ...match, applied: true },
       },
     };

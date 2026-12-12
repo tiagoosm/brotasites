@@ -105,4 +105,12 @@ describe("logo theme", () => {
     expect(logoBrand(config)?.showName).toBe(false);
     expect(logoBrand(noText)?.showName).toBe(true);
   });
+
+  it("shows the name when the logo has no letters, even below the font bar", () => {
+    const config = withLogo({ kind: "transparent" }, "#1A1A1A");
+    const logo = config.brand.logo;
+    if (!logo) throw new Error("fixture");
+    const noText = { ...config, brand: { ...config.brand, logo: { ...logo, hasText: false } } };
+    expect(logoBrand(noText)?.showName).toBe(true);
+  });
 });

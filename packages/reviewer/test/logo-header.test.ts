@@ -101,4 +101,21 @@ describe("logo-header fix", () => {
     const fixed = report.config.schemaVersion === "1.3" ? report.config.brand.logo : undefined;
     expect(fixed?.header.background).not.toBe("#FFFFFF");
   });
+
+  it("keeps whether the logo has letters when it re-derives the header", async () => {
+    const config = withLogo(whiteLogo, (header) => {
+      header.background = "#FFFFFF";
+    });
+    if (!config.brand.logo) throw new Error("fixture");
+    config.brand.logo = { ...config.brand.logo, hasText: false };
+    const report = await reviewSite({
+      config,
+      form: fixture13(),
+      build: async () => ({ distDir: fakeDist(cleanHtml, cleanFiles) }),
+      agent: new SimulatedReviewerAgent(),
+      browser: async (): Promise<BrowserResult> => ({ findings: [], screenshots: [], metrics: [] }),
+    });
+    const fixed = report.config.schemaVersion === "1.3" ? report.config.brand.logo : undefined;
+    expect(fixed?.hasText).toBe(false);
+  });
 });

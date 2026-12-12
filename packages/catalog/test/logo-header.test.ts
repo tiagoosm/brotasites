@@ -103,4 +103,12 @@ describe("logoReads", () => {
     // The logo's main color is its own border: on its plate it is the client's design.
     expect(logoReads(logoHeader(complex, light), complex)).toBe(true);
   });
+
+  it("a mid-tone solid header gets black text when neither #111111 nor white reaches AA", () => {
+    for (const hex of ["#3A7BD5", "#2E8B57", "#787878"]) {
+      const decision = logoHeader(facts({ kind: "solid", hex }, "#FFFFFF"), light);
+      expect(decision.background).toBe(hex);
+      expect(contrastRatio(decision.background, decision.text)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

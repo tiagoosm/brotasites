@@ -913,8 +913,7 @@
                 },
                 "aspect": {
                   "type": "number",
-                  "exclusiveMinimum": 0,
-                  "maximum": 100
+                  "exclusiveMinimum": 0
                 },
                 "width": {
                   "type": "integer",
@@ -960,7 +959,8 @@
                   "type": "string",
                   "enum": [
                     "#111111",
-                    "#FFFFFF"
+                    "#FFFFFF",
+                    "#000000"
                   ]
                 },
                 "buttonBg": {
@@ -1009,6 +1009,9 @@
                 "source"
               ],
               "additionalProperties": false
+            },
+            "hasText": {
+              "type": "boolean"
             }
           },
           "required": [

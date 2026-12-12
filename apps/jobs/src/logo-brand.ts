@@ -21,7 +21,11 @@ export function withSmartLogo<T extends SiteConfig13 | SiteConfig13Input>(
     ...config,
     brand: {
       ...config.brand,
-      logo: { facts, header: logoHeader(facts, palette) },
+      logo: {
+        facts,
+        header: logoHeader(facts, palette),
+        ...(features.logoHasText !== undefined ? { hasText: features.logoHasText } : {}),
+      },
       ...(features.fontMatch ? { fontMatch: features.fontMatch } : {}),
     },
   };

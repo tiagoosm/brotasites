@@ -88,4 +88,10 @@ describe("withSmartLogo", () => {
       withSmartLogo(monogram, features({ smartLogo: true }), facts).brand.logo,
     ).toBeUndefined();
   });
+
+  it("stores whether the logo has letters, for every direction", () => {
+    const config = withSmartLogo(example, features({ smartLogo: true, logoHasText: false }), facts);
+    expect(config.brand.logo?.hasText).toBe(false);
+    expect(siteConfig13Schema.safeParse(config).success).toBe(true);
+  });
 });
