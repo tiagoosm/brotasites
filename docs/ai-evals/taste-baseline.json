@@ -1,6 +1,6 @@
 {
   "versions": {
-    "artDirector": "art-director-2026-12-10.3",
+    "artDirector": "art-director-2026-12-12.1",
     "criticFirst": "critic-first-2026-12-10.1",
     "criticFinal": "critic-final-2026-12-10.1",
     "simulatedCritic": "simulated-critic-2026-12-10.1",
@@ -118,10 +118,10 @@
       "slug": "barbearia-do-tonho",
       "scores": [
         98,
-        98,
+        100,
         93
       ],
-      "mean": 96
+      "mean": 97
     },
     {
       "slug": "unhas-da-je",
@@ -146,9 +146,9 @@
       "scores": [
         100,
         100,
-        100
+        96
       ],
-      "mean": 100
+      "mean": 99
     },
     {
       "slug": "clinica-pele-leve",
@@ -297,8 +297,8 @@
     {
       "slug": "oficina-do-tonho",
       "scores": [
-        96,
         100,
+        96,
         100
       ],
       "mean": 99
@@ -317,7 +317,7 @@
       "scores": [
         95,
         99,
-        98
+        96
       ],
       "mean": 97
     },
@@ -326,9 +326,9 @@
       "scores": [
         100,
         94,
-        97
+        86
       ],
-      "mean": 97
+      "mean": 93
     },
     {
       "slug": "ribeiro-contabilidade",
@@ -354,14 +354,14 @@
     "rhythm": 100,
     "legibility": 100,
     "briefFit": 100,
-    "imageUse": 99
+    "imageUse": 98
   },
   "variety": {
     "structures": 109,
-    "compositions": 102,
+    "compositions": 101,
     "heroes": 7,
     "fontPairs": 19,
-    "palettes": 111,
+    "palettes": 79,
     "arrangements": 23
   },
   "highFindings": 3
