@@ -50,7 +50,16 @@ describe("logo theme", () => {
     const config = withLogo({ kind: "solid", hex: "#000000" }, "#FFFFFF");
     const css = resolveTheme(config, { logo: logoBrand(config) }).css;
     expect(css).toContain(".site-header.logo-header{--bg:#000000;--fg:#FFFFFF");
+    // The current page pill reads on a dark logo header: it mixes from the header colors.
+    expect(css).toContain("--card:color-mix(in oklab,#FFFFFF 14%,#000000)");
     expect(logoBrand(config)).toMatchObject({ shape: "wide", height: 40, plate: false });
+  });
+
+  it("keeps the site's pill color when the header keeps the site background", () => {
+    const config = withLogo({ kind: "transparent" }, "#1A1A1A");
+    const css = resolveTheme(config, { logo: logoBrand(config) }).css;
+    expect(css).toContain(".site-header.logo-header{--bg:#FFFBEB");
+    expect(css).not.toContain("--card:color-mix");
   });
 
   it("a complex logo sits on a plate of its border color", () => {

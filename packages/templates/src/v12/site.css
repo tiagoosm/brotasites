@@ -359,6 +359,17 @@ svg.ornament {
   max-height: 88px;
 }
 
+/* On a phone the wide logo leaves room for the menu and the contact button, kept on one line. */
+.logo-header .header-cta {
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .mark-small .mark-logo-wide {
+    max-width: 28vw;
+  }
+}
+
 .mark-plate,
 .mark-tile {
   display: inline-flex;

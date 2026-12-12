@@ -71,6 +71,8 @@ export interface LogoBrand {
   showName: boolean;
   /** The footer background does not suit the logo: the mark sits on a tile of the header color. */
   footerTile: boolean;
+  /** The header left the site background: the current page pill mixes from its colors. */
+  ownBackground: boolean;
 }
 
 const LOGO_HEIGHTS = { wide: 40, square: 48, regular: 44 } as const;
@@ -124,6 +126,7 @@ export function logoBrand(config: {
     height: Math.min(LOGO_HEIGHTS[facts.shape], facts.height),
     showName: brand?.fontMatch?.hasText === false,
     footerTile,
+    ownBackground: header.background.toUpperCase() !== palette.background.toUpperCase(),
   };
 }
 
@@ -131,7 +134,7 @@ function logoCss(logo: LogoBrand): string {
   const { background, text, buttonBg, buttonFg } = logo.header;
   return [
     // Doubled class: wins over .tone-base on the header; the phone menu reads the same vars.
-    `.site-header.logo-header{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg}}`,
+    `.site-header.logo-header{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg}${logo.ownBackground ? `;--card:color-mix(in oklab,${text} 14%,${background})` : ""}}`,
     logo.plateColor ? `.mark-plate{background:${logo.plateColor}}` : "",
     logo.footerTile ? `.mark-tile{background:${background}}` : "",
   ].join("");

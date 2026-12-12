@@ -216,3 +216,20 @@ Variety before and after: `docs/ai-evals/variety-2026-12-10.md`.
 - Color blindness: when the primary and the accent merge for a color-blind reader (`cvdMerge`), the colors are still kept; the templates never use color as the only signal (links and buttons carry text and shape).
 - The reviewer's check "Cor da marca alterada" (`brand-color`, high) holds a 1.3 site whose chosen colors moved; the repair puts them back and fits the neighbors again. A client's own color change that breaks AA is repaired around the brand colors too (`applyOverrides` with `brandColors`), never by darkening a pale primary.
 - The choice screen shows "Suas cores" (only on a direction that holds the colors): each chosen color with its hex and, when it cannot be text, where it will appear.
+
+## Logo (E57 PR 2)
+
+- **Measured, never changed.** The cleaning step measures the logo after the matte (`LogoFacts`, `packages/generator/src/image-pipeline.ts`): its background (`solid` with the hex, `transparent`, or `complex` with the border color), its content (tone `dark`, `light` or `mixed`, and the main color), its aspect and its shape (`wide` from 2.5:1, `square` up to 1.3:1, else `regular`). The logo is never recolored, cropped or redrawn.
+- **The header follows the logo** (`logoHeader`, `packages/catalog/src/logo-header.ts`):
+  - a solid background: the header takes that hex, so the logo sits on its own color (a near-white solid on a light site keeps the site header);
+  - a transparent background: the first of background, surface, text, primary, accent, #FFFFFF, #111111 where the logo's main color reaches 4.5:1, else black or white;
+  - a complex background (a photo, a gradient): the site header, with the logo on a plate (`.mark-plate`, 6 px padding, the theme's medium radius).
+  - The header text is #111111 or #FFFFFF, whichever reads best; the button is the primary when it reaches 3:1 on the header, else the text color. The phone menu panel takes the same colors.
+- **Sizes by shape:** wide 40 px high (at most `min(220px, 52vw)` wide), square 48 px, regular 44 px; the footer doubles them. The file is resized to that height, never above its own, so a small logo is not blown up.
+- **Footer:** when the footer color does not suit the logo (under 4.5:1 for its main color, or a solid logo off its own color), the logo sits on a tile of the header color (`.mark-tile`).
+- **A logo without letters** (`brand.fontMatch.hasText === false`) shows the business name beside it.
+- **"Do seu jeito" headings:** the library font closest to the logo's letters (the `logo_style` task, `docs/ai-and-reviewer.md`) replaces the heading font of `fiel-a-marca` only when the answer's confidence reaches 0.7 and a font pair of the same personality uses it. The product never says it is the logo's own font. "Outras fontes" undoes it like any font choice.
+- **Low resolution:** a logo under 200 px on its longest side (or a wide one under 88 px high) gets the notice "A logo é pequena e pode aparecer pouco nítida. Se tiver uma versão maior, prefira ela."
+- **Only new directions:** a direction drawn after E57 PR 2 is marked `features.smartLogo`; its build stores the facts and the decision in `brand.logo` (schema 1.3). Directions drawn before keep their header exactly.
+- The reviewer's check "Logo com contraste ruim no cabeçalho" (`logo-header`, high) re-derives the decision on the final palette and blocks a mismatch; the repair re-derives it.
+
