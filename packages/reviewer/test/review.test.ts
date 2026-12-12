@@ -7,7 +7,7 @@ import {
   reviewSite,
   SimulatedReviewerAgent,
 } from "../src/index.js";
-import { cleanFiles, cleanHtml, fakeDist, fixture } from "./helpers.js";
+import { cleanFiles, cleanHtml, fakeDist, fixture, fixture13 } from "./helpers.js";
 
 const build = async () => ({ distDir: fakeDist(cleanHtml, cleanFiles) });
 const browserSequence = (...rounds: Finding[][]) => {
@@ -115,6 +115,22 @@ describe("reviewSite", () => {
       browser: browserSequence([]),
     });
     expect(report.rounds[0]?.fixes).toContain("cores ajustadas para contraste AA");
+    expect(report.status).toBe("passed");
+  });
+
+  it("puts the client's colors back when a stage moved them (E57 PR 1)", async () => {
+    const config = fixture13();
+    if (!config.design.identity) throw new Error("fixture");
+    config.design.identity.palette.primary = "#7A2E0A";
+    const report = await reviewSite({
+      config,
+      form: fixture13(),
+      build,
+      agent: new SimulatedReviewerAgent(),
+      browser: browserSequence([]),
+    });
+    expect(report.rounds[0]?.fixes).toContain("cores da marca restauradas");
+    expect(report.config.design.identity?.palette.primary).toBe("#B45309");
     expect(report.status).toBe("passed");
   });
 

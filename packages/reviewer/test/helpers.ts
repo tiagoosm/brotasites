@@ -2,12 +2,28 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type SiteConfig, siteConfigSchema } from "@brotasites/schema/v1.2";
+import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { templatesRoot } from "@brotasites/templates";
 
 export const fixture = (): SiteConfig =>
   siteConfigSchema.parse(
     JSON.parse(readFileSync(join(templatesRoot, "e2e/fixture-v12/site-config.json"), "utf8")),
   );
+
+/** E57 PR 1: the 1.3 fixture, its palette holding the chosen colors, with where each is used. */
+export const fixture13 = (): SiteConfig13 => {
+  const config = siteConfig13Schema.parse(
+    JSON.parse(readFileSync(join(templatesRoot, "e2e/fixture-v13/site-config.json"), "utf8")),
+  );
+  config.brand.colorUsage = {
+    colors: [
+      { hex: "#B45309", role: "primary", usage: "text" },
+      { hex: "#78350F", role: "support", usage: "text" },
+    ],
+    cvdMerge: false,
+  };
+  return config;
+};
 
 /** A tiny built site on disk: index.html plus the files given. */
 export function fakeDist(html: string, files: Record<string, string | Buffer> = {}): string {

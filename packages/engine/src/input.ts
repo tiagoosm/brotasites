@@ -62,16 +62,17 @@ export function effectiveBrandColors(
   input: Pick<EngineInput, "brandColors" | "extractedBrandColors" | "photoEvidence">,
 ): string[] {
   const selected = input.brandColors ?? [];
+  // E57 PR 1: the client's own colors win alone; the logo and photos only fill an empty choice.
+  if (selected.length > 0) {
+    return [...new Set(selected.map((color) => color.toUpperCase()))].slice(0, 3);
+  }
   const extracted = input.extractedBrandColors ?? [];
   const photos = (input.photoEvidence ?? [])
     .filter((photo) => photo.strong)
     .flatMap((photo) => photo.dominantColors);
   return [
     ...new Map(
-      [...selected, ...extracted, ...photos].map((color) => [
-        color.toUpperCase(),
-        color.toUpperCase(),
-      ]),
+      [...extracted, ...photos].map((color) => [color.toUpperCase(), color.toUpperCase()]),
     ).keys(),
   ].slice(0, 3);
 }

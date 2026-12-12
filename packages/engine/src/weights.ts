@@ -3,7 +3,7 @@ import type { Identity, SectionId } from "@brotasites/schema/v1.2";
 
 // The admin's catalog decisions (docs/catalog-promotion.md, E11): a composition or a variant is
 // "recommended" (drawn more often) or "retired" (never drawn). Weights have a cap and the draw
-// keeps exploring: the "Contraste" direction never takes a recommended composition, and the other
+// keeps exploring: the `contraste` direction never takes a recommended composition, and the other
 // two take one only part of the time, so well over 20% of suggestions stay outside them. Weights
 // never override contrast, photo requirements, distances or review: they only steer the draw.
 

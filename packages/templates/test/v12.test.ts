@@ -129,6 +129,20 @@ describe("theme (1.2)", () => {
   });
 });
 
+describe("brand colors (E57 PR 1)", () => {
+  it("uses the client's detail color for ornaments on surface bands, the accent otherwise", () => {
+    const plain = resolveTheme(example).css;
+    expect(plain).not.toContain("--color-detail:");
+    expect(plain).toContain("--ornament:var(--color-detail, var(--color-accent))");
+    const css = resolveTheme(example, { detail: "#F2C230" }).css;
+    expect(css).toContain("--color-detail:#F2C230");
+  });
+
+  it("gives display words a readable color", () => {
+    expect(resolveTheme(example).css).toContain("--color-primary-text:");
+  });
+});
+
 describe("variant components", () => {
   it("exist for every variant in the catalog", () => {
     const registry = readFileSync(new URL("../src/v12/variants/index.ts", import.meta.url), "utf8");

@@ -36,9 +36,11 @@ import {
   variantWeight,
 } from "./weights.js";
 
-// The 3 directions of a round: "Fiel à marca" keeps the client's brand color and first
-// feeling, "Evolução" moves the hue and uses the second feeling, "Contraste" takes the opposite
-// personality and, where it can, the opposite light mode. Each direction is redrawn (with a
+// The 3 directions of a round: "fiel-a-marca" keeps the client's brand color and first
+// feeling, "evolucao" uses the second feeling, "contraste" takes the opposite personality and,
+// where it can, the opposite light mode. E57 PR 1: when the client chose colors they stay exact
+// in all 3 (`exactBrand`); only without a choice does "evolucao" move the hue and "contraste"
+// take a far one. Each direction is redrawn (with a
 // sub-seed, so it stays deterministic) until it is far enough from the other directions and
 // from the sites of the same family in the same city.
 
@@ -46,9 +48,9 @@ export const directionIds = ["fiel-a-marca", "evolucao", "contraste"] as const;
 export type DirectionId = (typeof directionIds)[number];
 
 export const directionLabels: Record<DirectionId, string> = {
-  "fiel-a-marca": "Fiel à marca",
-  evolucao: "Evolução",
-  contraste: "Contraste",
+  "fiel-a-marca": "Do seu jeito",
+  evolucao: "Um passo além",
+  contraste: "Outro caminho",
 };
 
 /** Minimum distance between the 3 directions of a round. */
@@ -179,6 +181,10 @@ export interface DrawOptions {
   mode?: PaletteMode;
   keepBrandColor: boolean;
   hueShift: number;
+  /** E57 PR 1: the client chose colors; they stay exact whatever the direction. */
+  exactBrand?: boolean;
+  /** E57 PR 1: the client asked for this mode in a redo; the palette never flips it. */
+  keepMode?: boolean;
   /** E56 PR 6a. */
   harmony?: Harmony;
   tuning?: Tuning;
@@ -227,6 +233,8 @@ function drawIdentity(
       brandColors: effectiveBrandColors(input),
       keepBrandColor: options.keepBrandColor,
       hueShift: options.hueShift,
+      ...(options.exactBrand ? { exactBrand: true } : {}),
+      ...(options.keepMode ? { keepMode: true } : {}),
       ...(options.harmony ? { harmony: options.harmony } : {}),
     }),
     shape: weighted(random, rules.shapes),
@@ -254,7 +262,9 @@ export function optionsFor(
 ): DrawOptions {
   const modes = personalityPalettes[personality].modes;
   const options = baseOptions(id, personality, random, firstMode, modes);
-  if (forcedMode && modes.includes(forcedMode)) return { ...options, mode: forcedMode };
+  if (forcedMode && modes.includes(forcedMode)) {
+    return { ...options, mode: forcedMode, keepMode: true };
+  }
   return options;
 }
 
@@ -279,6 +289,15 @@ function baseOptions(
     keepBrandColor: false,
     hueShift: Math.round(random.range(120, 240)),
   };
+}
+
+/** E57 PR 1: with chosen colors, no direction moves the hue; the other axes carry the variety. */
+export function exactOptions(
+  input: Pick<EngineInput, "brandColors">,
+): Partial<Pick<DrawOptions, "exactBrand" | "keepBrandColor" | "hueShift">> {
+  return (input.brandColors ?? []).length > 0
+    ? { exactBrand: true, keepBrandColor: true, hueShift: 0 }
+    : {};
 }
 
 export interface DirectionsResult {
@@ -320,6 +339,7 @@ export function drawDirections(
       const options = {
         ...optionsFor(id, personality, random, firstMode, forcedMode),
         ...drawStyle(subSeed, input, personality),
+        ...exactOptions(input),
       };
       if (!forcedMode) {
         const photoMode = preferredPaletteMode(input);
@@ -327,7 +347,7 @@ export function drawDirections(
           options.mode = photoMode;
         }
       }
-      // "Contraste" always explores; the others take a recommended composition part of the time.
+      // `contraste` always explores; the others take a recommended composition part of the time.
       const recommended =
         id === "contraste" ? [] : fittingRecommended(input, variants, personality, weights);
       const base =
@@ -362,7 +382,7 @@ export function drawDirections(
         label: directionLabels[id],
         seed: subSeed,
         identity,
-        features,
+        features: options.exactBrand ? { ...features, exactBrand: true } : features,
         harmony: options.harmony,
       };
       if (!best || score > best.score) best = { direction, score, toEarlier };

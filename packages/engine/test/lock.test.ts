@@ -62,6 +62,36 @@ describe("identity lock", () => {
     expect(contrastIssues(palette)).toEqual([]);
   });
 
+  // E57 PR 1: a pale brand primary is a band color; repairing the client's other changes must
+  // not move it (the contrast repair used to pull it to 3:1).
+  it("repairs around the chosen colors when given them", () => {
+    const band = {
+      ...approved,
+      identity: {
+        ...(approved.identity as NonNullable<typeof approved.identity>),
+        palette: {
+          background: "#FFFFFF",
+          surface: "#F4F4F4",
+          text: "#111111",
+          textMuted: "#4A4A4A",
+          primary: "#F2C230",
+          onPrimary: "#111111",
+          accent: "#6B1E1E",
+        },
+      },
+    };
+    const repaired = applyOverrides(
+      band,
+      { colors: { text: "#DDDDDD" } },
+      { repair: true, brandColors: ["#F2C230", "#6B1E1E"] },
+    );
+    const palette = effectivePalette(repaired);
+    if (!palette) throw new Error("no palette");
+    expect(contrastIssues(palette)).toEqual([]);
+    expect(palette.primary).toBe("#F2C230");
+    expect(palette.accent).toBe("#6B1E1E");
+  });
+
   it("accepts only font pairs that suit the personality", () => {
     expect(applyOverrides(approved, { fontPair: "young-serif-dm-sans" }).overrides.fontPair).toBe(
       "young-serif-dm-sans",

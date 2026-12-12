@@ -78,7 +78,7 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
         {
           slug: "o-que-sao-as-direcoes",
           question: "O que são as 3 direções?",
-          answer: `3 propostas de visual feitas com as suas respostas: Fiel à marca, Evolução e Contraste. Escolha uma ou peça outras 3: são ${limits.freeDirectionRounds - 1} refazeres grátis, depois 1 por hora.`,
+          answer: `3 propostas de visual feitas com as suas respostas: Do seu jeito, Um passo além e Outro caminho. Se você escolheu cores, as 3 usam exatamente essas cores e mudam o resto: letras, formas, claro ou escuro. Escolha uma ou peça outras 3: são ${limits.freeDirectionRounds - 1} refazeres grátis, depois 1 por hora.`,
         },
       ],
     },

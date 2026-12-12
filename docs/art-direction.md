@@ -86,7 +86,7 @@ Per family: 4 heroes. Shared sections: 3 variants each (sobre, servicos, como-fu
 `packages/catalog` holds the tokens; the engine (E4) picks among them and the templates (E5, E6) read them as CSS variables.
 
 - **Grammar** (`grammar.ts`): per personality, the weighted lists of type scales, shapes, patterns, dividers, ornament sets, photo treatments, rhythms and mark styles the engine may draw from.
-- **Palettes** (`palette.ts`): OKLCH recipes per personality, light and dark where they fit, with the hue from the brand color or the seed. Every palette is forced to AA: text 7:1 when reachable and never under 4.5:1, muted text and button text 4.5:1, buttons and ornaments 3:1 against the page. The "Fiel à marca" direction keeps the brand color exactly when it reaches 3:1 on the background.
+- **Palettes** (`palette.ts`): OKLCH recipes per personality, light and dark where they fit, with the hue from the brand color or the seed. Every palette is forced to AA: text 7:1 when reachable and never under 4.5:1, muted text and button text 4.5:1, buttons and ornaments 3:1 against the page. When the client chose colors (E57), every direction keeps them exactly (`exact-brand.ts`): neutrals (chroma 0.012 or less) take the background, surface and text; button text is #FFFFFF or #111111; contrast is fixed by moving the neighbors (the background toward white or black, then the light or dark mode when the personality allows it and the client did not force it), never the chosen colors. A chosen color that cannot reach 3:1 becomes a band color (a filled band with readable text on top) or a detail color, never body text.
 - **Type scales** (`scale.ts`): 4 modular scales with fluid `clamp()` sizes from 360 to 1280 px, a large title-to-text jump and a display step for the giant name.
 - **Shapes, patterns, rhythms, marks, motion**: radius sets; CSS-only patterns; section tone sequences (base, surface, inverse, brand, all pairs already AA); monogram styles with initials from the meaningful words of the name; the single motion preset of `default-motion.md`.
 - **Dividers and ornaments** (`dividers.ts`, `ornaments.ts`): inline SVG built from geometry (seals, stars, sparkles, flowers, blobs, a hand-drawn arrow, waves, zigzags, drips, arches, thin grids, a dotted thread). Inline because the sites' CSP (`img-src 'self'`) blocks `data:` URIs. They carry no text: a fact such as "Desde 1998" is written over a seal by the template, only when the client gave it.
@@ -102,9 +102,11 @@ Hero and section variants are not in the catalog yet: they arrive with the varia
 
 - **Seed:** name, city, category and round, normalized (case, accents, spaces), so the same answers always give the same directions and a redo (round + 1) gives new ones.
 - **Directions:**
-  - "Fiel à marca" starts from the first feeling (or the family's default personality) and keeps the client's brand color as the primary when it reads on the page.
-  - "Evolução" uses the second feeling and turns the hue 25 to 60 degrees.
-  - "Contraste" takes the opposite personality, the opposite light mode when it has one, and a hue 120 to 240 degrees away.
+  - The ids `fiel-a-marca`, `evolucao` and `contraste` never change; the labels the client sees are "Do seu jeito", "Um passo além" and "Outro caminho" (E57).
+  - `fiel-a-marca` starts from the first feeling (or the family's default personality) and keeps the client's brand color as the primary when it reads on the page.
+  - `evolucao` uses the second feeling and turns the hue 25 to 60 degrees.
+  - `contraste` takes the opposite personality, the opposite light mode when it has one, and a hue 120 to 240 degrees away.
+  - When the client chose colors (E57), no direction turns the hue: all 3 use exactly the chosen colors and differ in personality, type, hero, shapes, light or dark and how the colors are spread. The 30 fixture businesses still reach the 0.45 distance.
 - **Choices:** every token comes from the catalog grammar of the direction's personality, with its weights. Variants and photo treatments that need photos the client does not have are never offered. A client with a logo gets the "logo" mark; otherwise a monogram style.
 - **Distance:** designs are compared on weighted features (personality, font pair, hero, scale, shape, ornaments, pattern, divider, photo treatment, rhythm, mark, light or dark, and the primary hue). 0 is the same design, 1 nothing in common. The 3 directions must be at least 0.45 apart, and each must be at least 0.3 from every site of the same family in the same city. A direction that misses is redrawn with a sub-seed (still deterministic), up to 24 times; if none reaches it, the best one is kept with a warning for the admin.
 - **Redo (E41, `redo.ts`).** A redo used to change only the seed; with the same feelings and brand color, round 2 looked like round 1. Now every round after the first gets every direction of the earlier rounds of the site (`previous`, rebuilt from the identities in `site_directions`) and:
@@ -112,7 +114,7 @@ Hero and section variants are not in the catalog yet: they arrive with the varia
   - differs from each of them on at least 2 **visible** axes: the primary hue (35° or more), light or dark, the font pair, the hero, the personality (`visibleDifferences`);
   - rotates personalities: at least 2 of the 3 did not appear in the round right before (`redoPersonalities`; the catalog order is rotated by round);
   - follows the client's chips (`RedoFeedback`, `packages/schema/src/v1.2/redo.ts`): "Mais sóbrio" (elegante or robusto, no ousado), "Mais clássico" (elegante or acolhedor, no ousado), "Mais moderno" (moderno or ousado, no acolhedor), "Mais colorido" (ousado, moderno or acolhedor, light mode, no elegante), "Mais claro" (light), "Mais escuro" (dark wherever the personality has it), "Layout diferente" (heroes and section variants not used before, when the catalog has others) and "Outras fontes" (font pairs not used before, when the personality has others). The chips go into the seed, so the same answers, round and chips give the same directions.
-  - "Fiel à marca" still keeps the brand color: in a redo it changes the other axes (fonts, hero, ornaments, mode, rhythm).
+  - `fiel-a-marca` still keeps the brand color: in a redo it changes the other axes (fonts, hero, ornaments, mode, rhythm).
   - Same 24 attempts; if no attempt meets the rules, the best one is kept and the admin sees "ficou parecida com uma rodada anterior". Round 0 draws exactly as before.
   - `composeDirections` checks the AI's proposal against the same rules and rejects a repeat with the reasons (then the AI retries once, then the engine).
 - **Fingerprint:** 16 hex characters from the features, stored in `design.identity.fingerprint`.
@@ -204,3 +206,13 @@ An elegant site is never dense, a bold one never still: the ranges per personali
 The accent follows a color harmony chosen per direction (`analoga`, `complementar`, `triade`, `dividida`, `monocromatica`, weighted per personality). Every palette is then checked for the three common color blindnesses (protanopia, deuteranopia, tritanopia, Machado matrices, OKLab distance): the primary must stay apart from the accent (0.08) and from the background (0.06). When the primary and accent merge, the accent's lightness is stepped until they part; as a last resort the accent becomes the text color, kept only when that helps. This also applies to a second brand color the client gave: telling the two colors apart for every visitor comes first, the hue stays. A primary close to the background is left to the AA rule (3:1). AA contrast is enforced before and after.
 
 Variety before and after: `docs/ai-evals/variety-2026-12-10.md`.
+
+## Brand colors (E57)
+
+- The client's chosen colors (up to 3, `brand.brandColors`) are kept with the same hex in all 3 directions and in redos. Extracted colors (logo, photos) are used only when the client chose none.
+- Roles (`primary`, `support`, `detail`): the 1st is the primary, the 2nd the accent, the 3rd a detail color (`--color-detail`, the ornaments of surface bands).
+- Uses (schema 1.3, `brand.colorUsage`, recorded only for a direction drawn in exact mode, `features.exactBrand`, so a site approved before E57 never changes look on a rebuild): `text` (4.5:1 or more on the background), `button` (3:1), `band` (the primary under 3:1: filled bands and buttons with text on top) or `decorative` (details only).
+- Display words that use the primary (HeroArch, HeroFeast) read `--color-primary-text`: the primary when it reaches 3:1, else the text color.
+- Color blindness: when the primary and the accent merge for a color-blind reader (`cvdMerge`), the colors are still kept; the templates never use color as the only signal (links and buttons carry text and shape).
+- The reviewer's check "Cor da marca alterada" (`brand-color`, high) holds a 1.3 site whose chosen colors moved; the repair puts them back and fits the neighbors again. A client's own color change that breaks AA is repaired around the brand colors too (`applyOverrides` with `brandColors`), never by darkening a pale primary.
+- The choice screen shows "Suas cores" (only on a direction that holds the colors): each chosen color with its hex and, when it cannot be text, where it will appear.

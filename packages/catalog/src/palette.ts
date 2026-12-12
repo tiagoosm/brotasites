@@ -1,6 +1,7 @@
 import { contrastRatio } from "@brotasites/schema";
 import type { Palette } from "@brotasites/schema/v1.2";
 import { cvdIssues } from "./cvd.js";
+import { exactBrandPalette } from "./exact-brand.js";
 import { ensureContrast, hexToOklch, type Oklch, oklchToHex } from "./oklch.js";
 import type { Personality } from "./personality.js";
 import type { Random } from "./random.js";
@@ -65,7 +66,7 @@ export const harmonyWeights: Record<Personality, readonly (readonly [Harmony, nu
   ],
 };
 
-type Tone = { l: number; c: number; hueShift?: number; fixedHue?: number };
+export type Tone = { l: number; c: number; hueShift?: number; fixedHue?: number };
 
 export interface PaletteRecipe {
   background: Tone;
@@ -204,17 +205,24 @@ export interface PaletteOptions {
   mode?: PaletteMode;
   /** The client's brand colors; the first one leads. */
   brandColors?: readonly string[];
-  /** Rotate the brand hue by this many degrees ("Evolução" direction); 0 keeps it. */
+  /** Rotate the brand hue by this many degrees (`evolucao` direction); 0 keeps it. */
   hueShift?: number;
-  /** Keep the first brand color exactly as the primary ("Fiel à marca"). */
+  /** Keep the first brand color exactly as the primary (`fiel-a-marca`). */
   keepBrandColor?: boolean;
   /** E56 PR 6a: the accent's relation to the primary; the recipe's own shift when omitted. */
   harmony?: Harmony;
+  /**
+   * E57: the client chose these colors; they stay exact (1st primary, 2nd accent) and the
+   * neutrals and `onPrimary` move around them instead (`exact-brand.ts`).
+   */
+  exactBrand?: boolean;
+  /** E57 PR 1: the client asked for this mode ("Mais claro", "Mais escuro"): never flipped. */
+  keepMode?: boolean;
 }
 
 const wrap = (hue: number) => ((hue % 360) + 360) % 360;
 
-function tone(spec: Tone, hue: number): string {
+export function tone(spec: Tone, hue: number): string {
   const color: Oklch = {
     l: spec.l,
     c: spec.c,
@@ -248,6 +256,7 @@ export function generatePalette(options: PaletteOptions): Palette {
   const mode = options.mode && config.modes.includes(options.mode) ? options.mode : config.modes[0];
   const recipe = (mode === "dark" ? config.dark : config.light) ?? config.light;
   const brand = options.brandColors?.[0];
+  if (brand && options.exactBrand) return exactBrandPalette(options, mode ?? "light");
 
   let hue: number;
   if (brand) {
@@ -277,7 +286,7 @@ export function generatePalette(options: PaletteOptions): Palette {
   return fixCvd(enforceContrast(palette));
 }
 
-function accentTone(spec: Tone, harmony: Harmony | undefined): Tone {
+export function accentTone(spec: Tone, harmony: Harmony | undefined): Tone {
   if (!harmony || spec.fixedHue !== undefined) return spec;
   return { ...spec, hueShift: harmonyShift[harmony] };
 }

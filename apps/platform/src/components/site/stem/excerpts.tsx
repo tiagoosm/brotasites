@@ -147,9 +147,9 @@ function ContactExcerpt() {
 
 function DirectionExcerpt() {
   const directions = [
-    { name: "Fiel à marca", colors: ["#B45309", "#FFF7EC"] },
-    { name: "Evolução", colors: ["#1F5130", "#F4F1E8"] },
-    { name: "Contraste", colors: ["#2B2350", "#F3F0FA"] },
+    { name: "Do seu jeito", colors: ["#B45309", "#FFF7EC"] },
+    { name: "Um passo além", colors: ["#B45309", "#F4F1E8"] },
+    { name: "Outro caminho", colors: ["#B45309", "#1C1917"] },
   ];
   return (
     <Card className="grid grid-cols-3 gap-2.5">

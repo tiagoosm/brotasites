@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { copyFromConfig } from "@brotasites/ai";
 import {
+  brandColorUsage,
   variants as catalogVariants,
   enforceContrast,
+  fitAroundBrand,
   type PhotoQuality,
+  pageMode,
   type Variant,
 } from "@brotasites/catalog";
 import { allowedVariants, applyOverrides, type EngineInput } from "@brotasites/engine";
@@ -155,6 +158,27 @@ function swapVariant(
   return options.slice(index + 1).find((id) => id !== current) ?? others[0];
 }
 
+/**
+ * E57 PR 1: puts the client's chosen colors back on the identity palette and moves only their
+ * neighbors (`fitAroundBrand`), then records the usage again.
+ */
+function restoreBrandColors(config: AnySiteConfig): AnySiteConfig {
+  const identity = config.design.identity;
+  if (config.schemaVersion !== "1.3" || !identity || config.brand.brandColors.length === 0) {
+    return config;
+  }
+  const palette = fitAroundBrand(
+    identity.palette,
+    config.brand.brandColors,
+    pageMode(identity.palette.background),
+  );
+  return {
+    ...config,
+    brand: { ...config.brand, colorUsage: brandColorUsage(config.brand.brandColors, palette) },
+    design: { ...config.design, identity: { ...identity, palette } },
+  };
+}
+
 function repairColors(config: AnySiteConfig): AnySiteConfig {
   const design = config.design;
   if (!design.identity) return config;
@@ -165,7 +189,13 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
         design: applyOverrides(
           { ...design, overrides: { ...design.overrides, colors: {} } },
           { colors: design.overrides.colors },
-          { repair: true },
+          {
+            repair: true,
+            // E57 PR 1: repaired around the chosen colors, never moving them.
+            ...(config.schemaVersion === "1.3" && config.brand.colorUsage
+              ? { brandColors: config.brand.brandColors }
+              : {}),
+          },
         ),
       };
     }
@@ -174,6 +204,9 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
       design: { ...design, overrides: { ...design.overrides, colors: undefined } },
     };
   }
+  // E57 PR 1: a palette built around the client's colors is repaired around them again;
+  // enforceContrast would move a pale brand primary.
+  if (config.schemaVersion === "1.3" && config.brand.colorUsage) return restoreBrandColors(config);
   return {
     ...config,
     design: {
@@ -214,7 +247,15 @@ export async function applyFixes(
     next = { ...next, design: { ...next.design, identity: nextIdentity } };
     fixes.push(`${fix.section}: variante trocada para ${id}`);
   }
-  if (findings.some((finding) => finding.fix?.type === "repair-colors")) {
+  if (findings.some((finding) => finding.check === "brand-color")) {
+    next = restoreBrandColors(next);
+    fixes.push("cores da marca restauradas");
+  }
+  if (
+    findings.some(
+      (finding) => finding.fix?.type === "repair-colors" && finding.check !== "brand-color",
+    )
+  ) {
     next = repairColors(next);
     fixes.push("cores ajustadas para contraste AA");
   }

@@ -20,6 +20,12 @@ export interface DesignFeatures {
   /** Hue (degrees) and chroma of the primary color. */
   hue: number;
   chroma: number;
+  /**
+   * E57 PR 1: the palette was drawn around the client's chosen colors (exact mode). Stored with
+   * the direction; a direction without it was drawn before E57. Never part of the distance or
+   * the fingerprint.
+   */
+  exactBrand?: true;
 }
 
 export function featuresOf(identity: Omit<Identity, "fingerprint">): DesignFeatures {
@@ -74,8 +80,9 @@ export function designDistance(a: DesignFeatures, b: DesignFeatures): number {
 
 /** 16 hex characters from the features, with the hue rounded to 15° steps. */
 export function fingerprintOf(features: DesignFeatures): string {
+  const { exactBrand: _exact, ...rest } = features;
   const canonical = JSON.stringify({
-    ...features,
+    ...rest,
     hue: Math.round(features.hue / 15) % 24,
     chroma: Math.round(features.chroma * 20),
   });

@@ -1,4 +1,9 @@
-import { compatibleFontPairs, enforceContrast } from "@brotasites/catalog";
+import {
+  compatibleFontPairs,
+  enforceContrast,
+  fitAroundBrand,
+  pageMode,
+} from "@brotasites/catalog";
 import {
   contrastIssues,
   type Identity,
@@ -47,7 +52,15 @@ export function editIdentity(design: Design, patch: Partial<Identity>): Design {
 export function applyOverrides(
   design: Design,
   overrides: { colors?: Partial<Palette>; fontPair?: string },
-  options: { repair?: boolean } = {},
+  options: {
+    repair?: boolean;
+    /**
+     * E57 PR 1: the client's chosen colors, for a site built around them (`brand.colorUsage`).
+     * The repair then moves only the neighbors and keeps the brand primary and accent as they are
+     * (the client's own, or the chosen ones); a pale primary is a legal band color there.
+     */
+    brandColors?: readonly string[];
+  } = {},
 ): Design {
   const identity = design.identity;
   if (!identity || design.directionStatus !== "approved") {
@@ -69,7 +82,14 @@ export function applyOverrides(
           "Essas cores deixam o texto difícil de ler. Escolha cores com mais contraste.",
         );
       }
-      const repaired = enforceContrast(merged);
+      const repaired =
+        options.brandColors && options.brandColors.length > 0
+          ? fitAroundBrand(
+              merged,
+              options.brandColors.length > 1 ? [merged.primary, merged.accent] : [merged.primary],
+              pageMode(merged.background),
+            )
+          : enforceContrast(merged);
       next.colors = Object.fromEntries(
         Object.entries(repaired).filter(
           ([role, hex]) => identity.palette[role as keyof Palette] !== hex,

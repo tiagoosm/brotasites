@@ -37,7 +37,7 @@ test("sending the answers starts the directions and opens the dashboard", async 
     "href",
     `/criar/${SITE}/negocio`,
   );
-  await expect(review.getByText(/Fiel à marca/)).toBeVisible();
+  await expect(review.getByText(/Do seu jeito/)).toBeVisible();
   await page.getByRole("button", { name: "Enviar e ver as direções" }).click();
   await expect(page).toHaveURL(new RegExp(`${dashboard}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Padaria do Zé");
@@ -73,13 +73,15 @@ test("choosing one of the 3 directions, after a confirmation", async ({ page, co
   await page.goto(dashboard);
   const cards = page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) });
   await expect(cards.getByRole("heading", { level: 3 })).toHaveText([
-    "Fiel à marca",
-    "Evolução",
-    "Contraste",
+    "Do seu jeito",
+    "Um passo além",
+    "Outro caminho",
   ]);
-  await expect(page.getByRole("img", { name: "Direção Evolução, no computador" })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Direção Um passo além, no computador" }),
+  ).toBeVisible();
 
-  const evolution = cards.filter({ hasText: "Evolução" });
+  const evolution = cards.filter({ hasText: "Um passo além" });
   await evolution.getByRole("button", { name: "Escolher esta" }).click();
   await expect(evolution.getByText("A identidade fica fixa depois disso.")).toBeVisible();
   await evolution.getByRole("button", { name: "Sim, escolher" }).click();
@@ -88,6 +90,50 @@ test("choosing one of the 3 directions, after a confirmation", async ({ page, co
     name: "choose_direction",
     body: { p_site_id: SITE, p_direction_id: threeDirections[1]?.id },
   });
+});
+
+// E57 PR 1: the colors the client chose, the same in the 3 cards, with a note when one is
+// only a detail.
+test("the choice screen shows the client's own colors", async ({ page, context }) => {
+  await withSite(context, {
+    site: siteRow("awaiting_direction_choice"),
+    draft: { ...padaria, brand: { brandColors: ["#B45309", "#FFF4D6"], feelings: [] } },
+    completed: allSteps,
+    // E57: all 3 directions hold the chosen colors exactly.
+    directions: threeDirections.map((direction) => ({
+      ...direction,
+      identity: {
+        ...direction.identity,
+        palette: { ...direction.identity.palette, primary: "#B45309", accent: "#FFF4D6" },
+      },
+    })),
+  });
+  await page.goto(dashboard);
+  const cards = page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) });
+  await expect(cards).toHaveCount(3);
+  for (const card of await cards.all()) {
+    const colors = card.getByRole("list", { name: "Suas cores" });
+    await expect(colors.getByRole("listitem")).toHaveCount(2);
+    await expect(colors.getByText("#B45309")).toBeVisible();
+    await expect(
+      colors.getByText("Aparece só em detalhes, para o texto continuar fácil de ler."),
+    ).toBeVisible();
+  }
+});
+
+test("a direction drawn before E57, with the hue moved, does not claim the client's colors", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    site: siteRow("awaiting_direction_choice"),
+    draft: { ...padaria, brand: { brandColors: ["#B45309"], feelings: [] } },
+    completed: allSteps,
+    directions: threeDirections,
+  });
+  await page.goto(dashboard);
+  // Only the first fixture direction kept #B45309 as its primary.
+  await expect(page.getByRole("list", { name: "Suas cores" })).toHaveCount(1);
 });
 
 test("none of the 3 fits: asking for 3 more", async ({ page, context }) => {

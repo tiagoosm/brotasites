@@ -1,3 +1,4 @@
+import { uniqueBrandColors } from "@brotasites/catalog";
 import { effectivePalette } from "@brotasites/engine";
 import {
   type AnySiteConfig,
@@ -60,6 +61,17 @@ export function checkConfig(input: unknown): { config?: AnySiteConfig; findings:
     }
   }
 
+  const moved = brandColorMoved(config);
+  if (moved) {
+    findings.push({
+      check: "brand-color",
+      severity: "high",
+      where: "page",
+      message: `Cor da marca alterada: ${moved}`,
+      fix: { type: "repair-colors" },
+    });
+  }
+
   for (const section of config.sections) {
     if (!section.enabled) continue;
     if (section.id === "sobre" && section.content.text.trim() === "") {
@@ -97,4 +109,26 @@ export function checkConfig(input: unknown): { config?: AnySiteConfig; findings:
     }
   }
   return { config, findings };
+}
+
+/**
+ * E57 PR 1: a 1.3 site that recorded `brand.colorUsage` must keep the client's chosen colors
+ * exactly in its identity palette (1st primary, 2nd accent), and the record must list each of
+ * them. Colors the client changed after approval are their own choice and are not checked.
+ * Returns what moved, in pt-BR, or undefined.
+ */
+export function brandColorMoved(config: AnySiteConfig): string | undefined {
+  if (config.schemaVersion !== "1.3" || !config.brand.colorUsage) return undefined;
+  const palette = config.design.identity?.palette;
+  if (!palette) return undefined;
+  const [primary, support] = uniqueBrandColors(config.brand.brandColors);
+  if (primary && palette.primary !== primary) {
+    return `a cor principal deveria ser ${primary} e está ${palette.primary}.`;
+  }
+  if (support && palette.accent !== support) {
+    return `a segunda cor deveria ser ${support} e está ${palette.accent}.`;
+  }
+  const recorded = new Set(config.brand.colorUsage.colors.map((color) => color.hex));
+  const missing = uniqueBrandColors(config.brand.brandColors).filter((hex) => !recorded.has(hex));
+  return missing.length > 0 ? `${missing.join(", ")} não aparece no registro de uso.` : undefined;
 }
