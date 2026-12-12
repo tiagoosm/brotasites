@@ -1,3 +1,4 @@
+import { shortenHero } from "@brotasites/schema/v1.3";
 import type { Copy, CopyInput } from "./copy.js";
 
 // Copy without the AI: the client's own text, with plain fallbacks where a field is empty. It is
@@ -45,8 +46,9 @@ export function draftCopy(input: CopyInput): Copy {
 
   const copy: Copy = {
     hero: {
-      title: clip(heroTitle, 80),
-      subtitle: clip(heroSubtitle, 200),
+      ...(input.compactHero
+        ? shortenHero({ title: clip(heroTitle, 80), subtitle: clip(heroSubtitle, 200) })
+        : { title: clip(heroTitle, 80), subtitle: clip(heroSubtitle, 200) }),
       ctaLabel: clip(ctaLabel, 30),
     },
     seo: {

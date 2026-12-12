@@ -1,10 +1,11 @@
+import { heroTextIssues } from "@brotasites/schema/v1.3";
 import { normalize } from "./facts.js";
 
 // The second pass over the copy (docs/ai-and-reviewer.md, Copy): banned phrases from the
 // playbooks, generic copy (a hero that says nothing about this business), shouting and markup.
 
 export interface StyleIssue {
-  kind: "banned" | "generic" | "exclamation" | "markup";
+  kind: "banned" | "generic" | "exclamation" | "markup" | "long-hero";
   value: string;
   field: string;
 }
@@ -14,6 +15,7 @@ export function checkStyle(
   banned: readonly string[],
   specifics: readonly string[],
   heroFields: readonly string[],
+  options: { compactHero?: boolean } = {},
 ): StyleIssue[] {
   const issues: StyleIssue[] = [];
   const bannedKeys = banned.map(normalize);
@@ -33,6 +35,15 @@ export function checkStyle(
     }
   }
   if (exclamations > 1) issues.push({ kind: "exclamation", value: `${exclamations}`, field: "*" });
+
+  // E57 PR 3: a compact hero is at most 7 words and 48 characters, then one sentence of 100.
+  if (options.compactHero) {
+    const [title = "", subtitle = ""] = heroFields.map((field) => fields[field] ?? "");
+    const problems = heroTextIssues({ title, subtitle });
+    if (problems.length > 0) {
+      issues.push({ kind: "long-hero", value: problems.join(", "), field: "hero" });
+    }
+  }
 
   const hero = normalize(heroFields.map((field) => fields[field] ?? "").join(" "));
   const keys = specifics.map(normalize).filter((key) => key.length >= 3);

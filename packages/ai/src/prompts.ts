@@ -9,7 +9,7 @@ export const ART_DIRECTOR_PROMPT_VERSION = "art-director-2026-12-12.1";
 export const ASSETS_PROMPT_VERSION = "assets-2026-12-10.1";
 // E56 PR 6a: the creative brief (brief.ts) the art director reads first.
 export const BRIEF_PROMPT_VERSION = "brief-2026-12-10.1";
-export const COPY_PROMPT_VERSION = "copy-2026-12-10.2";
+export const COPY_PROMPT_VERSION = "copy-2026-12-12.1";
 // Short: "copy-…+editor-…" must fit ai.promptVersion (40 characters).
 export const COPY_EDITOR_PROMPT_VERSION = "editor-2026-11-13.1";
 

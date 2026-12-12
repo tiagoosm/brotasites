@@ -27,6 +27,7 @@ import {
   blockedTopic,
   type Family,
   familyInfo,
+  isCompactHero,
   safeParseAnySiteConfig,
 } from "@brotasites/schema/v1.3";
 import type { z } from "zod";
@@ -813,10 +814,14 @@ ${delimit({
         ...checkFacts(fields, sources).map(
           (issue) => `${issue.field}: "${issue.value}" is not in the data (${issue.kind})`,
         ),
-        ...checkStyle(fields, playbook.banned, specifics, heroFields).map((issue) =>
+        ...checkStyle(fields, playbook.banned, specifics, heroFields, {
+          compactHero: isCompactHero(config),
+        }).map((issue) =>
           issue.kind === "generic"
             ? "the hero names no concrete fact of this business"
-            : `${issue.field}: ${issue.kind} "${issue.value}"`,
+            : issue.kind === "long-hero"
+              ? `the hero passes its limits (${issue.value}): at most 7 words and 48 characters in the title, one sentence of at most 100 characters in the subtitle`
+              : `${issue.field}: ${issue.kind} "${issue.value}"`,
         ),
       ];
       if (problems.length > 0) return { problems };
