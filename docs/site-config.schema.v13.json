@@ -1506,6 +1506,10 @@
         "heroText": {
           "type": "string",
           "const": "compact"
+        },
+        "footer": {
+          "type": "string",
+          "const": "rich"
         }
       },
       "required": [

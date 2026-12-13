@@ -103,6 +103,11 @@ export const brand13Schema = brandSchema.extend({
  */
 export const design13Schema = designSchema.extend({
   heroText: z.literal("compact").optional(),
+  /**
+   * E57 PR 4: `footer: "rich"` marks a config built since the new footer (four styles, contact,
+   * hours and the call band); stored configs without it keep the old footer.
+   */
+  footer: z.literal("rich").optional(),
 });
 
 export const siteConfig13Schema = z
