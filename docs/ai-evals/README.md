@@ -31,3 +31,8 @@ Limits: the simulated critic measures proxies (sizes, spacing, images, the text 
 - `variety-2026-12-11.md`: variety against the PR 1 baseline (compositions 186 to 234, font pairs 9 to 20, 79 of 270 directions with their own block layout, 22 distinct generated pieces).
 - `cost-2026-12-11.md`: the real cost so far (one test site on the old pipeline, US$ 1.53) and the estimate for the E56 pipeline (about US$ 0.31 a typical site, 0.59 a busy one, against the US$ 0.70–0.90 target). The real-model evaluator is still an owner step.
 - The team reads the same measures over real sites on "Qualidade › IA e gosto" (`/admin/qualidade/ia`) and "Custos" (`/admin/custos`).
+
+## End of E57 (2026-12-13)
+
+- `baseline-2026-12-13/`: the contact sheets on the code at the end of E57. `critique.md` there compares them with `baseline-2026-12-11/`. New: `logos.jpg` and `logos.json`, Padaria do Zé once per synthetic logo case of E57 PR 2 (black, white JPEG, transparent dark and light, gradient, photo, very wide, very small), drawn from SVG at run time, with the header and plate each direction got (`pnpm --filter @brotasites/jobs contact-sheet --logos`).
+- `e57-comparison-2026-12-13.md`: the taste regression and the variety evaluator at the end of E56 against the end of E57, what the smart logo decided for each logo case, and the cost of the `logo_style` task (an estimate: about US$ 0.005 per logo on claude-opus-5-5).
