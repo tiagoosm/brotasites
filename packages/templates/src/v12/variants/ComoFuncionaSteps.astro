@@ -2,10 +2,12 @@
 // como-funciona-steps: numbered steps; on large screens the big number stays in view while its
 // step scrolls by (position: sticky, the scroll is never held).
 import SectionShell from "../components/SectionShell.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"como-funciona">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="como-funciona" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Passo a passo">
@@ -13,7 +15,7 @@ const { content, tone, previousTone, divider } = Astro.props;
     {
       content.steps.map((step, index) => (
         <li class="step" data-anim="reveal">
-          <span class="step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <span class="step-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{String(index + 1).padStart(2, "0")}</span>
           <div>
             <h3 class="step-title">{step.title}</h3>
             <p class="step-text">{step.text}</p>

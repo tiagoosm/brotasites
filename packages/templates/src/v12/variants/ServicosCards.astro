@@ -2,21 +2,29 @@
 // servicos-cards: one card per service, with its icon, description and price when given.
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import ServiceOrder from "../components/ServiceOrder.astro";
+import { isRich, ordinal } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"servicos">;
-const { content, tone, previousTone, divider, theme } = Astro.props;
+const { content, tone, previousTone, divider, theme, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="servicos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="O que fazemos" pattern={theme.identity.pattern !== "none"}>
   <ul class="cards" data-anim="stagger">
     {
-      content.items.map((item) => (
+      content.items.map((item, index) => (
         <li class="card">
-          {item.icon && <Icon name={item.icon} class="card-icon" />}
+          {item.icon ? <Icon name={item.icon} class="card-icon" /> : rich && <span class="rich-badge" data-piece aria-hidden="true">{ordinal(index)}</span>}
           <h3 class="card-title">{item.name}</h3>
           {item.description && <p class="card-text">{item.description}</p>}
-          {item.price && <p class="card-price">{item.price}</p>}
+          {(item.price || rich) && (
+            <div class="rich-foot">
+              {item.price && <p class:list={["card-price", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</p>}
+              <ServiceOrder config={config} name={item.name} />
+            </div>
+          )}
         </li>
       ))
     }

@@ -1,6 +1,7 @@
 ---
 import Ornament from "../components/Ornament.astro";
 import Photo from "../components/Photo.astro";
+import RichFacts from "../components/RichFacts.astro";
 import SectionShell from "../components/SectionShell.astro";
 import { findAsset, isStrongPhoto } from "../lib/assets";
 import type { VariantProps } from "./types";
@@ -30,6 +31,7 @@ const wide = isStrongPhoto(image);
     }
     <div class="sobre-card tone-brand" data-anim="reveal" data-anim-delay="100">
       <p>{content.text}</p>
+      <RichFacts config={config} />
       {image && !wide && <Photo image={image} alt={content.image?.alt ?? ""} treatment="polaroid" sizes="12rem" class="sobre-card-print" />}
     </div>
   </div>

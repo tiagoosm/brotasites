@@ -3,6 +3,7 @@
 // (or an ornament when there is none).
 import Ornament from "../components/Ornament.astro";
 import Photo from "../components/Photo.astro";
+import RichFacts from "../components/RichFacts.astro";
 import SectionShell from "../components/SectionShell.astro";
 import Words from "../components/Words.astro";
 import { findAsset } from "../lib/assets";
@@ -16,6 +17,7 @@ const image = findAsset(content.image?.assetId);
 <SectionShell id="sobre" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Nossa história">
   <div class:list={["sobre-grid", !image && "no-photo"]}>
     <Words text={content.text} anim="words-lit" class="sobre-text" />
+    <RichFacts config={config} />
     {
       image ? (
         <div data-anim="reveal">

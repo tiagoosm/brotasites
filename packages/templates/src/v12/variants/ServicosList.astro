@@ -1,12 +1,15 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import ServiceOrder from "../components/ServiceOrder.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // servicos-list: an editorial list, one service per row with a large number, the name, the
 // description and the price (when given), separated by thin rules.
 
 type Props = VariantProps<"servicos">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="servicos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Serviços">
@@ -14,10 +17,11 @@ const { content, tone, previousTone, divider } = Astro.props;
     {
       content.items.map((item, index) => (
         <li class="row">
-          <span class="row-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <span class="row-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{String(index + 1).padStart(2, "0")}</span>
           <h3 class="row-name">{item.name}</h3>
           {item.description && <p class="row-text">{item.description}</p>}
-          {item.price && <p class="row-price">{item.price}</p>}
+          {item.price && <p class:list={["row-price", rich && "price-tag"]}>{item.price}</p>}
+          <ServiceOrder config={config} name={item.name} />
         </li>
       ))
     }

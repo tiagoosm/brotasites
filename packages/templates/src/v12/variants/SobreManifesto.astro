@@ -4,13 +4,16 @@
 // below as a tilted print, smaller when it is weak.
 import Ornament from "../components/Ornament.astro";
 import Photo from "../components/Photo.astro";
+import RichFacts from "../components/RichFacts.astro";
 import SectionShell from "../components/SectionShell.astro";
 import Words from "../components/Words.astro";
 import { findAsset, isStrongPhoto } from "../lib/assets";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"sobre">;
 const { config, theme, content, tone, previousTone, divider, index } = Astro.props;
+const rich = isRich(config);
 const image = findAsset(content.image?.assetId);
 const year = config.business.foundedYear;
 // A long story reads better smaller.
@@ -22,7 +25,7 @@ const long = content.text.length > 320;
     <div class="manifesto-side">
       {
         year ? (
-          <p class="manifesto-year">
+          <p class="manifesto-year" data-piece={rich ? "" : undefined}>
             <span class="manifesto-year-label">desde</span>
             <span data-anim="count">{year}</span>
           </p>
@@ -35,6 +38,7 @@ const long = content.text.length > 320;
     </div>
     <div class="manifesto-body">
       <Words text={content.text} anim="words-lit" class:list={["manifesto-text", long && "is-long"]} />
+      <RichFacts config={config} skipYear />
       {
         image && (
           <div class:list={["manifesto-photo", !isStrongPhoto(image) && "is-small"]} data-anim="reveal">
@@ -67,6 +71,15 @@ const long = content.text.length > 320;
     font-size: calc(var(--step-display) * 1.35);
     line-height: 0.9;
     display: grid;
+  }
+  /* E57 PR 5: on rich sections the year column fits the year, so it never covers the text. */
+  @media (min-width: 900px) {
+    :global(.sections-rich) .manifesto {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+  }
+  :global(.sections-rich) .manifesto-year {
+    font-size: clamp(3.5rem, 9vw, 7rem);
   }
   .manifesto-year-label {
     font-family: var(--font-label);

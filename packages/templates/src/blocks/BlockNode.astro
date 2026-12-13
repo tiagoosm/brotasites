@@ -12,6 +12,7 @@ import Words from "../v12/components/Words.astro";
 import { findAsset } from "../v12/lib/assets";
 import { hoursRows, hoursSummary } from "../v12/lib/hours";
 import { ctaLink, orderLink } from "../v12/lib/links";
+import { isRich } from "../v12/lib/rich";
 import type { Theme } from "../v12/lib/theme";
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
 }
 
 const { block, config, theme } = Astro.props;
+const rich = isRich(config);
 const treatment = theme.identity.imageTreatment;
 const business = config.business;
 
@@ -125,7 +127,7 @@ const cta: Cta | undefined =
           ))}
           <h3 class="b-card-title">{item.title}</h3>
           {item.text && <p class="b-card-text">{item.text}</p>}
-          {item.price && <p class="b-card-price">{item.price}</p>}
+          {item.price && <p class:list={["b-card-price", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</p>}
           {(() => {
             const button = order(item.title, item.order);
             return button && <Button link={button.link} label={ORDER} ariaLabel={button.ariaLabel} kind="ghost" class="b-order" />;
@@ -156,7 +158,7 @@ const cta: Cta | undefined =
       <li class="b-price-row">
         <div class="b-price-head">
           <h3 class="b-price-name">{item.name}</h3>
-          {item.price && <p class="b-price-value">{item.price}</p>}
+          {item.price && <p class:list={["b-price-value", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</p>}
         </div>
         {item.description && <p class="b-price-text">{item.description}</p>}
         {(() => {

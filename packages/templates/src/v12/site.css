@@ -735,6 +735,228 @@ body:has(.whatsapp-float) .footer-rich {
   margin-top: 1rem;
 }
 
+/* Rich sections (E57 PR 5): only on configs with design.sections "rich" (body.sections-rich).
+   Depth, a short tag on every section, highlighted prices and numerals, the "Pedir" link. */
+
+.sections-rich .section {
+  padding-block: calc(clamp(4.5rem, 10vw, 8rem) * var(--density, 1));
+}
+
+.sections-rich .section-title {
+  font-size: var(--step-5);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.sections-rich .section-head .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sections-rich .section-head .label::before {
+  content: "";
+  width: 1.75rem;
+  height: 2px;
+  background: var(--ornament);
+  border-radius: 2px;
+}
+
+/* Cards with depth: a shadow tinted with the text color, a 2 px lift on hover, a ring on focus. */
+.sections-rich :is(.card, .step-card, .quote, .note, .item, .faq-item, .menu, .rich-hours) {
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--color-text) 8%, transparent),
+    0 10px 30px -12px color-mix(in oklab, var(--color-text) 22%, transparent);
+}
+
+.sections-rich :is(.card, .step-card, .quote, .item):focus-within {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sections-rich :is(.card, .step-card, .quote, .item) {
+    transition:
+      translate 0.25s var(--anim-ease, ease),
+      box-shadow 0.25s var(--anim-ease, ease);
+  }
+  .sections-rich :is(.card, .step-card, .quote, .item):hover {
+    translate: 0 -2px;
+    box-shadow:
+      0 2px 4px color-mix(in oklab, var(--color-text) 10%, transparent),
+      0 18px 40px -14px color-mix(in oklab, var(--color-text) 30%, transparent);
+  }
+}
+
+.sections-rich .item {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+}
+
+/* Prices the client gave, highlighted. */
+.price-tag {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.rich-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.rich-foot .card-price {
+  margin: 0;
+}
+
+.service-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-button, 999px);
+  border: 1.5px solid currentColor;
+  color: var(--fg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.service-order:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.service-order-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.menu-item .service-order {
+  margin-top: 0.5rem;
+}
+
+/* Ordinal numerals and badges (layout, never a claim). */
+.rich-badge,
+.rich-numeral {
+  font-family: var(--font-heading);
+  line-height: 1;
+  color: var(--ornament);
+}
+
+.rich-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+.rich-numeral {
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  font-weight: 700;
+}
+
+.sections-rich .item .rich-numeral {
+  float: right;
+  margin: -0.25rem 0 0.5rem 1rem;
+}
+
+.sections-rich :is(.check, .ribbon-list li) {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.sections-rich :is(.step-number, .step-card-number) {
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  color: var(--ornament);
+}
+
+/* Testimonials: a large quote mark. */
+.rich-quote-mark {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 4.5rem;
+  line-height: 0.6;
+  height: 2.25rem;
+  color: var(--ornament);
+}
+
+/* "Sobre": facts from the form. */
+.rich-facts {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.rich-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--fg) 30%, transparent);
+  font-weight: 600;
+}
+
+.rich-fact-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--ornament);
+}
+
+/* FAQ in cards. */
+.sections-rich .faq-item {
+  background: var(--card);
+  border-radius: var(--radius-md);
+  border: 0;
+  padding-inline: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.sections-rich .faq {
+  border-top: 0;
+}
+
+/* A section that became its own page: the identity's ornament beside the link. */
+.teaser-ornament {
+  display: block;
+  width: clamp(3.5rem, 8vw, 5rem);
+  margin-top: 1.5rem;
+  color: var(--ornament);
+}
+
+.teaser-ornament svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Gallery grid: a wide first tile gives the mosaic rhythm. */
+@media (min-width: 640px) {
+  .sections-rich .grid-photos > li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
 /* WhatsApp floating button */
 
 .whatsapp-float {

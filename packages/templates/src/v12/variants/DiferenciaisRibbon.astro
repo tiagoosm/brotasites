@@ -1,13 +1,15 @@
 ---
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import { isRich, ordinal } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // diferenciais-ribbon: the reasons scroll by on a tilted ribbon (pure CSS, a copy hidden from
 // screen readers), with the full list below for reading.
 
 type Props = VariantProps<"diferenciais">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 const titles = content.items.map((item) => item.title);
 ---
 
@@ -18,8 +20,9 @@ const titles = content.items.map((item) => item.title);
   </div>
   <ul class="ribbon-list">
     {
-      content.items.map((item) => (
+      content.items.map((item, index) => (
         <li>
+          {rich && <span class="rich-numeral" data-piece aria-hidden="true">{ordinal(index)}</span>}
           <Icon name={item.icon} class="ribbon-icon" />
           <div>
             <h3 class="ribbon-title">{item.title}</h3>

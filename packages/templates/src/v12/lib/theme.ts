@@ -213,3 +213,27 @@ export function tonesFor(theme: Theme, count: number): SectionTone[] {
 export function dividerFor(theme: Theme) {
   return find(dividers, theme.identity.dividerStyle, "divider");
 }
+
+/**
+ * E57 PR 5: on rich sections the tones alternate (a section never repeats the tone before it;
+ * the hero is on the base tone) and the closing call always sits on the brand tone (the client's
+ * exact primary color), with no brand neighbor.
+ */
+export function richTones(tones: readonly SectionTone[], ids: readonly string[]): SectionTone[] {
+  const out = [...tones];
+  const at = ids.indexOf("cta-final");
+  if (at >= 0 && at < out.length) {
+    out[at] = "brand";
+    for (const near of [at - 1, at + 1]) {
+      if (out[near] === "brand") out[near] = "surface";
+    }
+  }
+  let previous: SectionTone = "base";
+  out.forEach((tone, index) => {
+    if (index !== at && tone === previous) {
+      out[index] = previous === "base" ? "surface" : "base";
+    }
+    previous = out[index] as SectionTone;
+  });
+  return out;
+}

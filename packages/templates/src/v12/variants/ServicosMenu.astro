@@ -3,10 +3,13 @@
 // the client gave (no price, no leader), with the description underneath.
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import ServiceOrder from "../components/ServiceOrder.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"servicos">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 const twoColumns = content.items.length > 4;
 ---
 
@@ -21,11 +24,12 @@ const twoColumns = content.items.length > 4;
             {item.price && (
               <>
                 <span class="menu-leader" aria-hidden="true" />
-                <span class="menu-price">{item.price}</span>
+                <span class:list={["menu-price", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</span>
               </>
             )}
           </div>
           {item.description && <p class="menu-text">{item.description}</p>}
+          <ServiceOrder config={config} name={item.name} />
         </li>
       ))
     }

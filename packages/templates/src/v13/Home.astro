@@ -16,7 +16,15 @@ import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
-import { detailColor, dividerFor, logoBrand, resolveTheme, tonesFor } from "../v12/lib/theme";
+import { richLabel } from "../v12/lib/rich";
+import {
+  detailColor,
+  dividerFor,
+  logoBrand,
+  resolveTheme,
+  richTones,
+  tonesFor,
+} from "../v12/lib/theme";
 import { baseVariants, componentFor, variantComponents } from "../v12/variants";
 import Head from "./Head.astro";
 import { localBusinessJsonLd, navStyleFor, ownPage, shortText } from "./lib";
@@ -94,7 +102,33 @@ for (const section of orderedSections(
 placeOwn();
 
 const hero = config.sections.find((section) => section.id === "hero" && section.enabled);
-const tones = tonesFor(theme, items.length);
+// E57 PR 5: configs built since the rich sections carry `design.sections: "rich"`.
+const richSections = config.design.sections === "rich";
+const itemIds = items.map((item) =>
+  item.kind === "teaser"
+    ? item.id
+    : item.kind === "recipe"
+      ? item.recipe.composition.id
+      : item.section.id,
+);
+// E57 PR 5: a recipe without a short tag gets one; without a photo, the identity's ornament.
+const photoBlocks = new Set(["imagem", "galeria"]);
+const richRecipe = (recipe: Recipe): Recipe =>
+  richSections
+    ? {
+        ...recipe,
+        frame: {
+          ...recipe.frame,
+          label: recipe.frame.label ?? richLabel(recipe.composition.id, business.name),
+          ornament:
+            recipe.frame.ornament ||
+            !recipe.composition.blocks.some((block) => photoBlocks.has(block.type)),
+        },
+      }
+    : recipe;
+const tones = richSections
+  ? richTones(tonesFor(theme, items.length), itemIds)
+  : tonesFor(theme, items.length);
 const divider = dividerFor(theme);
 const week = weekSchedule(business.openingHours);
 const HeroComponent = componentFor("hero", design.identity?.heroVariant);
@@ -118,7 +152,7 @@ const richFooter = config.design.footer === "rich";
       jsonLd={(image) => localBusinessJsonLd(config, url, image)}
     />
   </head>
-  <body id={richFooter ? "top" : undefined}>
+  <body id={richFooter ? "top" : undefined} class={richSections ? "sections-rich" : undefined}>
     <a href="#inicio" class="skip-link">Pular para o conteúdo</a>
     <Nav config={config} plan={plan} current="inicio" markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} logo={logo} />
     <main id="inicio">
@@ -128,10 +162,10 @@ const richFooter = config.design.footer === "rich";
           const tone = toneAt(index);
           const previousTone = previousAt(index);
           if (item.kind === "teaser") {
-            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} tone={tone} previousTone={previousTone} divider={divider} />;
+            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} tone={tone} previousTone={previousTone} divider={divider} rich={richSections ? { label: "Veja também", set: theme.identity.ornamentSet, piece: theme.identity.ornamentPiece, seed: config.design.seed, index } : undefined} />;
           }
           if (item.kind === "recipe") {
-            return <BlockSection recipe={item.recipe} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
+            return <BlockSection recipe={richRecipe(item.recipe)} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
           }
           const section = item.section;
           const chosen = design.identity?.sectionVariants[section.id];
@@ -139,8 +173,8 @@ const richFooter = config.design.footer === "rich";
           // E56 PR 6b: a layout the art director chose replaces the section's variant.
           const layout = design.identity?.layouts?.[section.id as LayoutSection];
           if (layout || isBlockRecipe(variantId)) {
-            const recipe = layout ? layoutRecipe(section, layout, { hasAsset }) : recipeFor(section, { hasAsset });
-            return recipe && <BlockSection recipe={recipe} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
+            const recipe = layout ? layoutRecipe(section, layout, { hasAsset, rich: richSections }) : recipeFor(section, { hasAsset, rich: richSections });
+            return recipe && <BlockSection recipe={richRecipe(recipe)} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
           }
           const Component = componentFor(section.id, chosen);
           return <Component config={shared} theme={theme} content={section.content} tone={tone} previousTone={previousTone} divider={divider} index={index} week={week} />;

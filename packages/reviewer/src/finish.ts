@@ -52,6 +52,8 @@ export async function measureSections(page: Page, bodyPx: number): Promise<Secti
       // Content a reader meets: decoration (aria-hidden) left out.
       const visible = (el: Element) => {
         if (el.closest("[aria-hidden='true'], .divider-wrap, .sr-only")) return false;
+        // The answer of a closed <details> keeps a box under its summary but is not shown.
+        if (el.closest("details:not([open])") && !el.closest("summary")) return false;
         const style = getComputedStyle(el);
         if (style.visibility === "hidden" || style.display === "none") return false;
         const rect = el.getBoundingClientRect();
@@ -67,12 +69,18 @@ export async function measureSections(page: Page, bodyPx: number): Promise<Secti
         return "rgb(255, 255, 255)";
       };
       const phone = innerWidth <= phoneMax;
-      const sections = Array.from(document.querySelectorAll("main section[id]")).filter(
-        (section) => section.id !== "abertura" && !section.parentElement?.closest("main section"),
+      // A slight tilt is decoration: measured without it, a rotated card's text does not grow
+      // into its neighbor. Rotation never moves the layout, so nothing else changes.
+      const straight = document.createElement("style");
+      straight.textContent = "main * { rotate: none !important; }";
+      document.head.append(straight);
+      const topLevel = Array.from(document.querySelectorAll("main section[id]")).filter(
+        (section) => !section.parentElement?.closest("main section"),
       );
+      const sections = topLevel.filter((section) => section.id !== "abertura");
       const textSelector =
         "p, h1, h2, h3, h4, li, dt, dd, blockquote, figcaption, a, button, summary, [data-piece]";
-      return sections.map((section, index) => {
+      const result = sections.map((section) => {
         const passed: string[] = [];
         const own = section.getBoundingClientRect();
         const ownBackground = background(section);
@@ -118,7 +126,8 @@ export async function measureSections(page: Page, bodyPx: number): Promise<Secti
           if (space >= (phone ? spacePhone : spaceDesktop)) passed.push("space");
         }
 
-        const previous = sections[index - 1];
+        // The section before, the opening included.
+        const previous = topLevel[topLevel.indexOf(section) - 1];
         const before = previous ? background(previous) : background(document.body);
         if (
           before !== ownBackground ||
@@ -147,6 +156,8 @@ export async function measureSections(page: Page, bodyPx: number): Promise<Secti
         }
         return { id: section.id, passed: passed as never, overlap };
       });
+      straight.remove();
+      return result;
     },
     {
       bodyPx,
