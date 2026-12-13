@@ -65,7 +65,7 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
   }
   <div class="container hc">
     <div class="hc-text">
-      <HeroText config={config} content={content} parts={parts} secondary={secondary} />
+      <HeroText config={config} content={content} parts={parts} secondary={secondary} headingWidth={theme.headingWidth} />
     </div>
     {
       (layout !== "poster" || photo || print) && (

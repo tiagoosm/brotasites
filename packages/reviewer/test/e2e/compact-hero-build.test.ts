@@ -30,7 +30,13 @@ afterAll(async () => {
   for (const dir of dirs) await rm(dir, { recursive: true, force: true });
 });
 
-async function build(variant: string, photo: boolean, compact = true) {
+async function build(
+  variant: string,
+  photo: boolean,
+  compact = true,
+  heroTitle = title,
+  fontPair?: string,
+) {
   const work = await mkdtemp(join(tmpdir(), "brotasites-compact-hero-"));
   dirs.push(work);
   const site = join(work, "site");
@@ -39,8 +45,9 @@ async function build(variant: string, photo: boolean, compact = true) {
   const config = JSON.parse(await readFile(configPath, "utf8"));
   config.design.identity.heroVariant = variant;
   if (compact) config.design.heroText = "compact";
+  if (fontPair) config.design.identity.fontPair = fontPair;
   const hero = config.sections.find((section: { id: string }) => section.id === "hero");
-  hero.content.title = title;
+  hero.content.title = heroTitle;
   hero.content.subtitle = subtitle;
   if (!photo) hero.content.image = null;
   await writeFile(configPath, JSON.stringify(config));
@@ -85,6 +92,31 @@ describe("compact hero build", () => {
         expect(problems).toEqual([]);
       });
     }
+  }
+
+  // A short title is drawn larger (heroTitleCap): it must still leave the image most of the hero.
+  for (const variant of ["hero-split", "hero-poster", "hero-fullbleed"]) {
+    it(`${variant} with a short title`, { timeout: 240_000 }, async () => {
+      const { dist } = await build(variant, false, true, "Pão quentinho todo");
+      const result = await checkInBrowser(dist, { widths: [360, 1280] });
+      expect(result.findings.filter((finding) => heroProblems.has(finding.check))).toEqual([]);
+    });
+  }
+
+  // A wide display font (Syne, about 0.84 em per character) once cut "Sobrancelh/as" and wrapped a
+  // short title into three tall lines, past 45% (heroTitleCap sizes by the font's width).
+  for (const [variant, wide] of [
+    ["hero-arch", "Olhar Design de Sobrancelhas"],
+    ["hero-split", "Tinta Preta Tattoo"],
+    ["hero-poster", "Olhar Design de Sobrancelhas"],
+  ] as const) {
+    it(`${variant} in a wide display font: "${wide}"`, { timeout: 240_000 }, async () => {
+      const { dist } = await build(variant, true, true, wide, "syne-manrope");
+      const result = await checkInBrowser(dist, { widths: [360, 1280] });
+      expect(result.findings.filter((finding) => heroProblems.has(finding.check))).toEqual([]);
+      const desktop = result.metrics.find((metric) => metric.path === "/" && metric.width >= 1024);
+      expect(desktop?.heroTextRatio).toBeLessThan(0.45);
+    });
   }
 
   it("keeps the old hero without the marker", { timeout: 240_000 }, async () => {

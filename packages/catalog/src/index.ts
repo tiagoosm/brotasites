@@ -7,6 +7,7 @@ export * from "./css.js";
 export * from "./cvd.js";
 export * from "./dividers.js";
 export * from "./exact-brand.js";
+export * from "./font-widths.js";
 export * from "./fonts.js";
 export * from "./grammar.js";
 export * from "./logo-header.js";

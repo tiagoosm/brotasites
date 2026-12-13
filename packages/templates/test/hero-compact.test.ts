@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
-import { compactHero, heroTags } from "../src/v12/lib/hero-compact";
+import { compactHero, heroTags, heroTitleCap } from "../src/v12/lib/hero-compact";
 
 // E57 PR 3: the compact hero's tags come only from facts the client gave, at most 3.
 
@@ -54,6 +54,27 @@ describe("hero tags", () => {
     const tags = heroTags(example);
     expect(tags.length).toBeLessThanOrEqual(3);
     for (const tag of tags) expect(tag).not.toMatch(/…$/);
+  });
+});
+
+describe("hero title cap", () => {
+  it("draws a short title large and a long one smaller", () => {
+    expect(heroTitleCap("Pão quentinho todo", 0.5)).toBe("hero-cap-52");
+    expect(heroTitleCap("Pão de fermentação natural assado todo dia", 0.5)).toBe("hero-cap-40");
+  });
+
+  it("shrinks the title in a wide display font so it keeps to two or three lines", () => {
+    // Syne (0.84 em per character): three lines at 52px pushed the text past 45% of the hero.
+    expect(heroTitleCap("Tinta Preta Tattoo", 0.84)).toBe("hero-cap-44");
+  });
+
+  it("keeps the longest word whole in the text column", () => {
+    // "Sobrancelhas" broke as "Sobrancelh/as" at 44px in Syne.
+    expect(heroTitleCap("Olhar Design de Sobrancelhas", 0.84)).toBe("hero-cap-36");
+  });
+
+  it("never goes below 28px", () => {
+    expect(heroTitleCap("Desenvolvimentos extraordinariamente", 0.99)).toBe("hero-cap-28");
   });
 });
 
