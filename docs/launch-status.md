@@ -95,9 +95,9 @@ Status: deploy dos jobs bloqueado pelo Trigger.dev: `Deployments are not availab
 - **`AI_COPY_EDITOR`** (Trigger.dev, optional): on by default; `false` turns it off. Ignored in simulated mode.
 - **O que o dono roda** (passo do dono, gasta créditos): `AI_MODE=live AI_MODEL_ID=… ANTHROPIC_API_KEY=… pnpm --filter @brotasites/ai eval` prints, for the 30 businesses, `editorApplied`, `editorDiscarded`, `editorFailed`, `editorInventedFacts` and `editorBannedPhrases` (both must be 0 in the final sites; the ones caught are counted here), the mean of changed fields and the length ratio. In CI (simulated) the editor is off.
 
-### Visual problems still open at the end of E56 (2026-12-11)
+### Visual problems still open at the end of E57 (2026-12-13)
 
-The end-of-E56 contact sheets (`docs/ai-evals/baseline-2026-12-11/critique.md`) still show three layout problems from the first baseline, to fix in the templates before many real sites go out: the display year ("2009") overlapping its paragraph, very long business names filling the first screen (the WhatsApp button falls below it), and a weak photo still taking the hero in some directions. Long service lists were fixed by the pages (E56 PR 5a).
+The end-of-E57 contact sheets (`docs/ai-evals/baseline-2026-12-13/critique.md`) fix the three layout problems left at the end of E56: the display year no longer overlaps its paragraph, a long business name fits the first screen with WhatsApp on it, and a weak photo never fills the hero. One smaller problem remains: with a very long name (the form allows 80 characters) the brand text in the phone header wraps to three or four lines. Before and after in numbers: `docs/ai-evals/e57-comparison-2026-12-13.md`.
 
 ## Order of the remaining steps
 
