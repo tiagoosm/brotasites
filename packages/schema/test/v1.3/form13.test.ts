@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   contentAnswersSchema,
@@ -249,5 +250,32 @@ describe("review fixes (E56 PR 5b)", () => {
     expect(JSON.stringify(about)).toContain("Começamos em 1998");
     const extras = config.pages.find((page) => page.id === "sobre");
     expect(JSON.stringify(extras ?? {})).not.toContain("Começamos em 1998");
+  });
+});
+
+describe("rich footer marker (E57 PR 4)", () => {
+  const v13Example = () =>
+    JSON.parse(
+      readFileSync(
+        new URL("../../../../docs/site-config.example.v13.json", import.meta.url),
+        "utf8",
+      ),
+    );
+
+  it("marks a form config with the rich footer", () => {
+    const config = siteConfig13Schema.parse(formToSiteConfig13(base("padaria")));
+    expect(config.design.footer).toBe("rich");
+  });
+
+  it("accepts a stored config without the footer marker", () => {
+    const stored = v13Example();
+    delete stored.design.footer;
+    expect(siteConfig13Schema.safeParse(stored).success).toBe(true);
+  });
+
+  it("rejects an unknown footer value", () => {
+    const stored = v13Example();
+    stored.design.footer = "big";
+    expect(siteConfig13Schema.safeParse(stored).success).toBe(false);
   });
 });

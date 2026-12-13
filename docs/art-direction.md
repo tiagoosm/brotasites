@@ -244,3 +244,17 @@ New 1.3 sites (`design.heroText: "compact"`, written by `formToSiteConfig13`) ge
 - **Seven layouts** (`HeroCompact.astro`, one per hero variant): on a computer the text is one column of at most 27rem and the image or art takes the rest (at least 55% of the width), the hero filling the first screen up to 52rem high. A strong photo is drawn full (duotone or grain only); a weak photo becomes a small print on the art; poster keeps a brand band; bento adds a tile; collage overlaps a piece; feast adds the link "Ver o que tem" to the services. On phones the text comes first and the image is capped at about 38% of the screen height, so the button stays on the first screen.
 - **Without a photo** (`HeroArt.astro`): the brand color field with the site's pattern, a large piece from the bank or the monogram, never an empty gradient (`.gradient-bg` is not used).
 - **Measured by the reviewer:** `hero-text-area` (text over 45% of the hero's height at 1024 px or more) and `hero-first-screen` (the button past 740 px at 480 px or less), both on `.hero-compact` only (`docs/ai-and-reviewer.md`).
+
+## Footer (E57 PR 4)
+
+1.3 configs built since this PR carry `design.footer: "rich"` and get `FooterRich.astro`; 1.2 sites and stored 1.3 configs keep `Footer.astro` unchanged.
+
+- **Style** (`footerStyle`, `packages/templates/src/v12/lib/footer.ts`): one of two per personality, picked by the seed (`<seed>|footer`): elegante centered or columns; acolhedor columns or compact; moderno giant or compact; ousado and robusto giant or columns. All four styles are on the inverse tone, because the logo tile of PR 2 is measured against it; they differ by layout:
+  - *columns*: brand, pages, contact and hours in four columns on the computer, two on a tablet, one on the phone;
+  - *centered*: the brand on top, the groups centered under it;
+  - *compact*: the same groups with tighter spacing;
+  - *giant*: the columns plus the business name edge to edge, cut at the bottom (aria-hidden, as before).
+- **Content** (`footerPlan`): only the client's facts. The brand column has the mark, the tagline when there is one, and Instagram and Facebook as 44 px icon links named "Instagram de <nome>". The pages column is the 1.3 site map (none for a one-page site). The contact column has WhatsApp, phone and email, then the address with "Como chegar" for a fixed address, or "Atendemos: ..." for a service area. Hours are the weekly rows, or the one-line summary. The bottom bar has © year and name, the professional registration when there is one, and "Voltar ao topo".
+- **Call band**: "Vamos conversar?" with the site's main contact, only on a page without a closing call (`cta-final` off), so a page never asks twice.
+- **Left out on purpose**: legal links (client sites have no legal pages and collect nothing) and a BrotaSites credit (no watermark on client sites, decision of 2026-10-25).
+- **Checked by** `packages/reviewer/test/e2e/footer-build.test.ts`: the four styles at 360 and 1280 px, with no overflow, cut text, touch target, contrast or axe finding.

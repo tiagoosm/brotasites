@@ -12,6 +12,7 @@ import { pageRecipe, pageTitle } from "../blocks/page-recipes";
 import { isBlockRecipe, layoutRecipe, type Recipe, recipeFor } from "../blocks/recipes";
 import { siteUrl12 } from "../lib/config";
 import Footer from "../v12/components/Footer.astro";
+import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
@@ -99,6 +100,8 @@ const week = weekSchedule(business.openingHours);
 const HeroComponent = componentFor("hero", design.identity?.heroVariant);
 const toneAt = (index: number) => tones[index] ?? "base";
 const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1));
+// E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`.
+const richFooter = config.design.footer === "rich";
 ---
 
 <!doctype html>
@@ -115,7 +118,7 @@ const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1))
       jsonLd={(image) => localBusinessJsonLd(config, url, image)}
     />
   </head>
-  <body>
+  <body id={richFooter ? "top" : undefined}>
     <a href="#inicio" class="skip-link">Pular para o conteúdo</a>
     <Nav config={config} plan={plan} current="inicio" markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} logo={logo} />
     <main id="inicio">
@@ -144,7 +147,13 @@ const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1))
         })
       }
     </main>
-    <Footer config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} logo={logo} />
+    {
+      richFooter ? (
+        <FooterRich config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} closingCall={config.sections.some((item) => item.id === "cta-final" && item.enabled)} logo={logo} />
+      ) : (
+        <Footer config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} logo={logo} />
+      )
+    }
     {config.integrations.whatsappFloatingButton && business.contact.whatsapp && <WhatsAppFloat number={business.contact.whatsapp} />}
     <div hidden data-schedule data-week={JSON.stringify(week)} data-tz={timeZoneForState(business.address.state)}></div>
     <script>

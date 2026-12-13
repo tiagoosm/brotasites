@@ -10,6 +10,7 @@ import { pageRecipe } from "../blocks/page-recipes";
 import { type Recipe, recipeFor } from "../blocks/recipes";
 import { siteUrl12 } from "../lib/config";
 import Footer from "../v12/components/Footer.astro";
+import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
@@ -74,6 +75,8 @@ const intro = own && "intro" in own.content ? own.content.intro : undefined;
 const description = shortText(
   intro || `${planned.label} · ${business.name}. ${business.description}`.trim(),
 );
+// E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`.
+const richFooter = config.design.footer === "rich";
 ---
 
 <!doctype html>
@@ -90,14 +93,20 @@ const description = shortText(
       jsonLd={() => subPageJsonLd(config, url, planned, own)}
     />
   </head>
-  <body>
+  <body id={richFooter ? "top" : undefined}>
     <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
     <Nav config={config} plan={plan} current={planned.id} markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} logo={logo} />
     <main id="conteudo" class="subpage">
       <BlockSection recipe={main} config={shared} theme={theme} tone="base" previousTone="base" divider={divider} index={0} heading="h1" />
       {closingRecipe && <BlockSection recipe={closingRecipe} config={shared} theme={theme} tone={tones[1] ?? "surface"} previousTone="base" divider={divider} index={1} />}
     </main>
-    <Footer config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} logo={logo} />
+    {
+      richFooter ? (
+        <FooterRich config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} closingCall={Boolean(closing)} logo={logo} />
+      ) : (
+        <Footer config={shared} markStyle={theme.identity.markStyle} personality={theme.personality} siteMap={siteMapItems(plan, base)} logo={logo} />
+      )
+    }
     {config.integrations.whatsappFloatingButton && business.contact.whatsapp && <WhatsAppFloat number={business.contact.whatsapp} />}
     <div hidden data-schedule data-week={JSON.stringify(week)} data-tz={timeZoneForState(business.address.state)}></div>
     <script>

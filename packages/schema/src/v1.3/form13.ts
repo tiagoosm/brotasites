@@ -142,7 +142,7 @@ export function formToSiteConfig13(
   return {
     ...config,
     schemaVersion: "1.3",
-    design: { ...config.design, heroText: "compact" },
+    design: { ...config.design, heroText: "compact", footer: "rich" },
     sections,
     navigation: { ...config.navigation },
     pages,

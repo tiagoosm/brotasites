@@ -1,0 +1,138 @@
+---
+// E57 PR 4: the rich footer of 1.3 sites marked `design.footer: "rich"` (docs/art-direction.md,
+// "Footer"). Four styles chosen by the identity; the content plan (lib/footer.ts) decides what
+// shows, this component only draws it. Always the inverse tone: the logo tile of PR 2 is
+// measured against it.
+import type { Personality } from "@brotasites/catalog";
+import type { SiteConfig } from "@brotasites/schema/v1.2";
+import Icon from "../../components/Icon.astro";
+import { type FooterLink, footerPlan, footerStyle } from "../lib/footer";
+import { safe } from "../lib/links";
+import type { LogoBrand } from "../lib/theme";
+import Mark from "./Mark.astro";
+
+interface Props {
+  config: SiteConfig;
+  markStyle: string;
+  personality: Personality;
+  siteMap: FooterLink[];
+  /** True when the page already ends with a closing call (then no call band). */
+  closingCall: boolean;
+  logo?: LogoBrand;
+}
+
+const { config, markStyle, personality, siteMap, closingCall, logo } = Astro.props;
+const { business, brand } = config;
+const style = footerStyle(personality, config.design.seed);
+const plan = footerPlan(config, { siteMap, closingCall });
+const year = new Date().getFullYear();
+const external = { target: "_blank", rel: "noopener noreferrer" };
+---
+
+<footer class={`site-footer footer-rich footer-style-${style} tone-inverse`} data-footer-style={style}>
+  {
+    plan.band && (
+      <div class="footer-band">
+        <div class="container footer-band-row">
+          <p class="footer-band-title">Vamos conversar?</p>
+          <a
+            class="btn btn-primary"
+            href={safe(plan.band.href)}
+            {...(plan.band.external ? external : {})}
+          >
+            Fale com a gente
+          </a>
+        </div>
+      </div>
+    )
+  }
+  <div class="container footer-main">
+    <div class="footer-brand">
+      <Mark name={business.name} style={markStyle} logoAsset={brand.logoAsset} size="large" logo={logo} footer />
+      {plan.tagline && <p class="footer-tagline">{plan.tagline}</p>}
+      {
+        plan.social.length > 0 && (
+          <ul class="footer-icons">
+            {plan.social.map((item) => (
+              <li>
+                <a href={item.href} aria-label={item.label} {...external}>
+                  <Icon name={item.icon} class="footer-icon" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+    {
+      plan.siteMap.length > 0 && (
+        <nav class="footer-col" aria-label="Mapa do site">
+          <h2 class="footer-heading">Páginas</h2>
+          <ul class="footer-links">
+            {plan.siteMap.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+    {
+      (plan.contact.length > 0 || plan.address || plan.area) && (
+        <div class="footer-col">
+          <h2 class="footer-heading">Contato</h2>
+          <ul class="footer-links">
+            {plan.contact.map((item) => (
+              <li>
+                <a href={item.href} {...(item.external ? external : {})}>
+                  <Icon name={item.icon} class="footer-link-icon" />
+                  <span>{item.label}</span>
+                </a>
+              </li>
+            ))}
+            {plan.address && (
+              <li class="footer-address">
+                <span class="footer-address-line">
+                  <Icon name="pin" class="footer-link-icon" />
+                  <span>{plan.address.line}</span>
+                </span>
+                <a href={plan.address.href} {...external}>
+                  Como chegar
+                </a>
+              </li>
+            )}
+            {plan.area && <li class="footer-area">{plan.area}</li>}
+          </ul>
+        </div>
+      )
+    }
+    {
+      plan.hours && (
+        <div class="footer-col">
+          <h2 class="footer-heading">Horários</h2>
+          {plan.hours.summary ? (
+            <p class="footer-hours-summary">{plan.hours.summary}</p>
+          ) : (
+            <dl class="footer-hours">
+              {plan.hours.rows.map((row) => (
+                <div>
+                  <dt>{row.label}</dt>
+                  <dd>{row.hours}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      )
+    }
+  </div>
+  <div class="container">
+    <div class="footer-bottom">
+      <p>© {year} {business.name}</p>
+      {plan.registration && <p>{plan.registration}</p>}
+      <a href="#top" class="footer-top">Voltar ao topo</a>
+    </div>
+  </div>
+  {style === "giant" && <p class="footer-giant" aria-hidden="true">{business.name}</p>}
+</footer>
