@@ -85,6 +85,14 @@ const twoColumns = content.items.length > 4;
     font-size: var(--step-1);
     white-space: nowrap;
   }
+  /* E57 PR 5: a long price in its pill drops under the name instead of leaving the screen. */
+  :global(.sections-rich) .menu-line {
+    flex-wrap: wrap;
+  }
+  :global(.sections-rich) .menu-price {
+    white-space: normal;
+    max-width: 100%;
+  }
   .menu-text {
     margin: 0.35rem 0 0;
     color: var(--fg-muted);

@@ -27,7 +27,14 @@ import { draftOf } from "../blind-test/businesses.js";
 import { MemoryStore } from "../memory-store.js";
 import { JOB_KINDS, runJob } from "../pipeline.js";
 import { CHROMIUM_ARGS } from "../screenshots.js";
-import { catalogFingerprint, compareTaste, type TasteReport, tasteMarkdown } from "./regression.js";
+import {
+  aggregateFinish,
+  catalogFingerprint,
+  compareTaste,
+  finishKey,
+  type TasteReport,
+  tasteMarkdown,
+} from "./regression.js";
 
 // E56 PR 7: the taste regression. Every evaluation business and niche, with good photos, goes
 // through the real directions job in simulated mode (no API call); each direction is built,
@@ -146,6 +153,7 @@ async function scoreBusiness(item: Facts) {
   if (outcome !== "done") throw new Error(`${item.name}: ${outcome}`);
   const directions = store.directions.filter((direction) => direction.siteId === siteId);
   const scored: { score: number; criteria: Criteria }[] = [];
+  const finish: { key: string; score: number }[] = [];
   const problems: string[] = [];
   for (const [index, direction] of directions.entries()) {
     const shot = measured[index];
@@ -170,20 +178,25 @@ async function scoreBusiness(item: Facts) {
     });
     if (review.score === undefined || !review.criteria) throw new Error("No score");
     scored.push({ score: review.score, criteria: review.criteria });
+    for (const entry of review.finish ?? []) {
+      finish.push({ key: finishKey(direction.identity, entry.section), score: entry.score });
+    }
   }
-  return { directions, scored, problems };
+  return { directions, scored, problems, finish };
 }
 
 const only = new Set(values.only ?? []);
 const businesses: TasteReport["businesses"] = [];
 const allCriteria: Criteria[] = [];
 const sites: Parameters<typeof varietyReport>[0][number][] = [];
+const finishEntries: { key: string; score: number }[] = [];
 let highFindings = 0;
 try {
   for (const item of [...facts, ...niches]) {
     const itemSlug = slug(item.name);
     if (only.size > 0 && !only.has(itemSlug)) continue;
-    const { directions, scored, problems } = await scoreBusiness(item);
+    const { directions, scored, problems, finish } = await scoreBusiness(item);
+    finishEntries.push(...finish);
     const scores = scored.map((entry) => entry.score);
     businesses.push({
       slug: itemSlug,
@@ -237,6 +250,7 @@ const report: TasteReport = {
     arrangements: variety.layouts.arrangements,
   },
   highFindings,
+  ...aggregateFinish(finishEntries),
 };
 
 const out = resolve(values.out ?? "taste-report");

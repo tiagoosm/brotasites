@@ -39,10 +39,17 @@ interface Options {
   whatsapp?: boolean;
   /** Keep the fixture's own pages (services and about leave the home for them). */
   pages?: boolean;
+  /** A last change to the config before the build. */
+  edit?: (config: EditableConfig) => void;
+}
+
+interface EditableConfig {
+  design: { identity: { sectionVariants: Record<string, string> } };
+  sections: { id: string; content: { items?: { name: string; price?: string }[] } }[];
 }
 
 async function build(options: Options = {}) {
-  const { rich = true, set = 0, personality, whatsapp = true, pages = false } = options;
+  const { rich = true, set = 0, personality, whatsapp = true, pages = false, edit } = options;
   const work = await mkdtemp(join(tmpdir(), "brotasites-sections-"));
   dirs.push(work);
   const site = join(work, "site");
@@ -65,6 +72,7 @@ async function build(options: Options = {}) {
   for (const [section, ids] of bySection) {
     config.design.identity.sectionVariants[section] = ids[set % ids.length];
   }
+  edit?.(config);
   await writeFile(configPath, JSON.stringify(config));
   const dist = join(work, "dist");
   const result = await buildStaticSite(configPath, dist);
@@ -118,6 +126,21 @@ describe("rich sections in the markup (E57 PR 5)", () => {
     expect(html).toMatch(
       /href="https:\/\/wa\.me\/\d+\?text=[^"]*"[^>]*aria-label="Pedir este item: /,
     );
+  }, 120_000);
+
+  it("keeps a long price on the phone screen in the menu", async () => {
+    const { dist } = await build({
+      edit: (config) => {
+        config.design.identity.sectionVariants.servicos = "servicos-menu";
+        const services = config.sections.find((section) => section.id === "servicos");
+        for (const item of services?.content.items ?? []) {
+          item.name = "Bolo de chocolate com morango";
+          item.price = "R$ 95,00 o quilo";
+        }
+      },
+    });
+    const result = await checkInBrowser(dist, { browser, widths: [360], screenshotWidths: [] });
+    expect(result.findings.filter((finding) => finding.check === "overflow")).toEqual([]);
   }, 120_000);
 
   it("shows no order link without WhatsApp", async () => {

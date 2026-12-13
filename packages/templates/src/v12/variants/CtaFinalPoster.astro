@@ -2,6 +2,7 @@
 import Button from "../components/Button.astro";
 import SectionShell from "../components/SectionShell.astro";
 import { ctaLink } from "../lib/links";
+import { isRich, richLabel } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // cta-final-poster: the last call centered on the seeded gradient, very large. It always takes
@@ -11,7 +12,7 @@ type Props = VariantProps<"cta-final">;
 const { config, content, previousTone, divider } = Astro.props;
 ---
 
-<SectionShell id="cta-final" title={content.title} tone="base" previousTone={previousTone} divider={divider} class="cta-poster gradient-bg">
+<SectionShell id="cta-final" label={isRich(config) ? richLabel("cta-final", config.business.name) : undefined} title={content.title} tone="base" previousTone={previousTone} divider={divider} class="cta-poster gradient-bg">
   <div class="cta-poster-body">
     {content.subtitle && <p class="cta-poster-subtitle" data-anim="reveal">{content.subtitle}</p>}
     <Button link={ctaLink(content.cta, config.business)} label={content.cta.label} />

@@ -44,7 +44,7 @@ export interface PageMetrics {
   width: number;
   /** Font size of the first h1 (px), 0 without one. */
   h1Px: number;
-  /** The most common paragraph font size (px). */
+  /** The most common paragraph font size (px), display-sized paragraphs (over 1.4rem) aside. */
   bodyPx: number;
   /** The longest paragraph line, in characters, estimated from its width and font size. */
   maxLineChars: number;
@@ -145,7 +145,14 @@ async function measure(page: Page): Promise<MeasuredPage> {
       );
       if (chars > maxLineChars) maxLineChars = chars;
     }
-    const bodyPx = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 16;
+    // E57 PR 5: a long lead set in display type is not body text. Body copy is the most common
+    // size up to 1.4rem; only a page with nothing that small falls back to every paragraph.
+    const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const common = (entries: [number, number][]) => entries.sort((a, b) => b[1] - a[1])[0]?.[0];
+    const bodyPx =
+      common([...sizes.entries()].filter(([size]) => size <= rootPx * 1.4)) ??
+      common([...sizes.entries()]) ??
+      16;
     const sections = Array.from(document.querySelectorAll("main section")).filter(
       (section) => !section.parentElement?.closest("main section"),
     );
