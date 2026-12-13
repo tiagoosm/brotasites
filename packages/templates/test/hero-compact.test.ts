@@ -41,6 +41,20 @@ describe("hero tags", () => {
     ]);
   });
 
+  it("uses the city when the district is too long for a tag, and drops a long city too", () => {
+    const longDistrict = withBusiness((business) => {
+      business.address.district = "Conjunto Habitacional Presidente Juscelino Kubitschek";
+      business.address.city = "Porto Alegre";
+    });
+    expect(heroTags(longDistrict)[0]).toBe("Porto Alegre");
+    const longCity = withBusiness((business) => {
+      business.address.district = undefined;
+      business.address.city = "São José dos Campos do Alto Paranapanema";
+      business.foundedYear = 2001;
+    });
+    expect(heroTags(longCity)[0]).toBe("Desde 2001");
+  });
+
   it("gives nothing without facts", () => {
     const config = withBusiness((business) => {
       business.address = { ...business.address, district: undefined, city: "" };

@@ -1,7 +1,15 @@
 import { heroTextIssues, type SiteConfig13 } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
-import { applyFixes, checkConfig, type Finding, type ReviewOptions } from "../src/index.js";
-import { fixture13 } from "./helpers.js";
+import {
+  applyFixes,
+  type BrowserResult,
+  checkConfig,
+  type Finding,
+  type ReviewOptions,
+  reviewSite,
+  SimulatedReviewerAgent,
+} from "../src/index.js";
+import { cleanFiles, cleanHtml, fakeDist, fixture13 } from "./helpers.js";
 
 // E57 PR 3: on a compact hero (design.heroText "compact") the reviewer measures the hero text
 // against the limits and shortens it; the fields the client edited by hand stay as they are.
@@ -84,5 +92,43 @@ describe("hero text check", () => {
     const applied = await applyFixes(config, [finding as Finding], options, []);
     expect(applied.fixes).toEqual([]);
     expect(heroOf(applied.config).title).toBe(longTitle);
+  });
+});
+
+describe("hero text repair in the review loop", () => {
+  const review = (config: SiteConfig13) =>
+    reviewSite({
+      config,
+      form: fixture13(),
+      build: async () => ({ distDir: fakeDist(cleanHtml, cleanFiles) }),
+      agent: new SimulatedReviewerAgent(),
+      browser: async (): Promise<BrowserResult> => ({ findings: [], screenshots: [], metrics: [] }),
+    });
+
+  it("shortens a long compact hero and the site passes", async () => {
+    const report = await review(withHero(true));
+    expect(report.rounds[0]?.fixes).toContain("texto do topo encurtado");
+    expect(report.status).toBe("passed");
+    expect(heroTextIssues(heroOf(report.config))).toEqual([]);
+  });
+
+  it("repairs the client's colors in the same round as a long hero", async () => {
+    const config = withHero(true);
+    config.design.overrides = { colors: { text: "#EEEEEE" } };
+    const report = await review(config);
+    expect(report.rounds[0]?.fixes).toEqual(
+      expect.arrayContaining(["cores ajustadas para contraste AA", "texto do topo encurtado"]),
+    );
+    expect(report.status).toBe("passed");
+  });
+
+  it("shortens a long title when the hero has no subtitle", async () => {
+    const config = withHero(true);
+    const content = heroOf(config);
+    delete content.subtitle;
+    const report = await review(config);
+    expect(report.rounds[0]?.findings.map((finding) => finding.check)).toContain("hero-text");
+    expect(report.status).toBe("passed");
+    expect(heroTextIssues(heroOf(report.config))).toEqual([]);
   });
 });

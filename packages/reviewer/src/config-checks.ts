@@ -44,8 +44,10 @@ const compactHeroText = (config: HeroShape) => {
   if (config.design?.heroText !== "compact") return undefined;
   const index = config.sections?.findIndex((section) => section.id === "hero") ?? -1;
   const content = index >= 0 ? config.sections?.[index]?.content : undefined;
-  if (typeof content?.title !== "string" || typeof content.subtitle !== "string") return undefined;
-  return { index, title: content.title, subtitle: content.subtitle };
+  if (typeof content?.title !== "string") return undefined;
+  // The subtitle is optional: a long title alone still gets the finding and the fix.
+  const subtitle = typeof content.subtitle === "string" ? content.subtitle : undefined;
+  return { index, title: content.title, subtitle };
 };
 
 /**
@@ -60,7 +62,10 @@ export function shortenHeroText<T>(config: T): T {
   const edited = new Set(
     Array.isArray(shape.ai?.userEditedFields) ? (shape.ai.userEditedFields as string[]) : [],
   );
-  const short = shortenHero({ title: hero.title, subtitle: hero.subtitle });
+  const short = shortenHero({
+    title: hero.title,
+    ...(hero.subtitle !== undefined ? { subtitle: hero.subtitle } : {}),
+  });
   const title = edited.has("sections.hero.content.title") ? hero.title : short.title;
   const subtitle = edited.has("sections.hero.content.subtitle") ? hero.subtitle : short.subtitle;
   if (title === hero.title && subtitle === hero.subtitle) return config;
@@ -71,14 +76,14 @@ export function shortenHeroText<T>(config: T): T {
     content: {
       ...section?.content,
       title,
-      subtitle,
+      ...(subtitle !== undefined ? { subtitle } : {}),
     },
   };
   return { ...config, sections } as T;
 }
 
 /** The hero-text finding for a compact hero past its limits, if any. */
-function heroTextFinding(input: unknown): Finding | undefined {
+export function heroTextFinding(input: unknown): Finding | undefined {
   if (typeof input !== "object" || input === null) return undefined;
   const hero = compactHeroText(input as HeroShape);
   const issues = hero ? heroTextIssues(hero) : [];

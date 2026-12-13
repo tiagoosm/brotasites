@@ -45,6 +45,20 @@ describe("hero text limits", () => {
       heroTextIssues({ title: "Pão", subtitle: "Atendimento com a Dra. Ana no Centro." }),
     ).toEqual([]);
   });
+
+  it("does not count address and company abbreviations as sentence ends", () => {
+    for (const subtitle of [
+      "Rua das Flores, 120, Jd. América.",
+      "Ateliê da Profª. Maria em S. Paulo.",
+      "Na Av. Brasil, Qd. 4, Lt. 12, Ed. Central.",
+      "Loja na Al. Santos, Lj. 3, Pq. das Nações.",
+      "Feito pela Silva & Cia. Ltda. no Centro.",
+      "Na Vl. Madalena, perto da Est. da Luz.",
+      "Atendimento com o Cel. Souza na Gal. Paulista.",
+    ]) {
+      expect(heroTextIssues({ title: "Pão", subtitle }), subtitle).toEqual([]);
+    }
+  });
 });
 
 describe("shortenHero", () => {

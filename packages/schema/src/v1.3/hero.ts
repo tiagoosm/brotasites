@@ -39,6 +39,35 @@ const abbreviations = new Set([
   "tv",
   "rod",
   "km",
+  // Addresses: Jardim, Parque, Vila, Alameda, Edifício, Loja, Quadra, Lote, Bloco, Conjunto,
+  // Estrada or Estação, Santa, Santo, Apartamento, Residencial, Condomínio, Galeria.
+  "jd",
+  "pq",
+  "vl",
+  "al",
+  "ed",
+  "lj",
+  "qd",
+  "lt",
+  "bl",
+  "cj",
+  "conj",
+  "est",
+  "sta",
+  "sto",
+  "ap",
+  "apto",
+  "res",
+  "cond",
+  "gal",
+  // People and companies.
+  "profª",
+  "cel",
+  "cap",
+  "eng",
+  "arq",
+  "cia",
+  "ltda",
 ]);
 
 /** Where the first sentence ends (the index after its final mark), or -1 when it never ends early. */
@@ -48,7 +77,12 @@ function firstSentenceEnd(text: string): number {
     const before = text.slice(0, match.index);
     const word = before.split(/\s+/).at(-1) ?? "";
     // A one-letter word or a known abbreviation before the period: not a sentence end.
-    if (match[0] === "." && (word.length <= 1 || abbreviations.has(word.toLowerCase()))) continue;
+    // An ordinal ("1º.", "2ª.") is not one either.
+    if (
+      match[0] === "." &&
+      (word.length <= 1 || abbreviations.has(word.toLowerCase()) || /^\d+[ºª]$/.test(word))
+    )
+      continue;
     return match.index + match[0].length;
   }
   return -1;

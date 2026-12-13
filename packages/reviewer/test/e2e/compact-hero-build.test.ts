@@ -36,6 +36,7 @@ async function build(
   compact = true,
   heroTitle = title,
   fontPair?: string,
+  district?: string,
 ) {
   const work = await mkdtemp(join(tmpdir(), "brotasites-compact-hero-"));
   dirs.push(work);
@@ -46,6 +47,7 @@ async function build(
   config.design.identity.heroVariant = variant;
   if (compact) config.design.heroText = "compact";
   if (fontPair) config.design.identity.fontPair = fontPair;
+  if (district) config.business.address.district = district;
   const hero = config.sections.find((section: { id: string }) => section.id === "hero");
   hero.content.title = heroTitle;
   hero.content.subtitle = subtitle;
@@ -118,6 +120,15 @@ describe("compact hero build", () => {
       expect(desktop?.heroTextRatio).toBeLessThan(0.45);
     });
   }
+
+  // A long district cannot wrap inside its tag: heroTags gives way to the city.
+  it("a long district does not overflow the phone", { timeout: 240_000 }, async () => {
+    const district = "Conjunto Habitacional Presidente Juscelino Kubitschek";
+    const { dist, heroHtml } = await build("hero-split", true, true, title, undefined, district);
+    expect(heroHtml).not.toContain(district);
+    const result = await checkInBrowser(dist, { widths: [360] });
+    expect(result.findings.filter((finding) => heroProblems.has(finding.check))).toEqual([]);
+  });
 
   it("keeps the old hero without the marker", { timeout: 240_000 }, async () => {
     const { heroHtml } = await build("hero-split", true, false);

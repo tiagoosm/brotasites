@@ -25,7 +25,7 @@ import {
 import { AGENT_SCORE_THRESHOLD, type ReviewerAgent } from "./agent.js";
 import { type BrowserResult, checkInBrowser, MAX_BROWSER_PAGES } from "./browser-checks.js";
 import type { ComplianceChecker } from "./compliance.js";
-import { checkConfig, shortenHeroText } from "./config-checks.js";
+import { checkConfig, heroTextFinding, shortenHeroText } from "./config-checks.js";
 import { belowBarCriteria, type Criteria } from "./critic.js";
 import { type Finding, findingKey, isAgentFinding, originOf } from "./findings.js";
 import { checkGates, checkGatesHtml } from "./gates.js";
@@ -283,12 +283,10 @@ export async function applyFixes(
     fixes.push("cabeçalho refeito a partir da logo");
   }
   // E57 PR 3: before the copy rewrite, so a rewrite starts from the short hero.
+  // checkConfig already hands the loop the shortened config; the fix counts once the text fits.
   if (findings.some((finding) => finding.fix?.type === "hero-text")) {
-    const shortened = shortenHeroText(next);
-    if (shortened !== next) {
-      next = shortened;
-      fixes.push("texto do topo encurtado");
-    }
+    next = shortenHeroText(next);
+    if (!heroTextFinding(next)) fixes.push("texto do topo encurtado");
   }
   const copyFindings = findings.filter((finding) => finding.fix?.type === "rewrite-copy");
   if (copyFindings.length > 0 && options.rewriteCopy) {
@@ -446,14 +444,23 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
     }
     if (!checked.config) {
       // Colors the client picked that break AA are the one invalid config the loop can fix.
+      // A compact hero past its limits does not stop it: the next round shortens the text again.
       if (
         round < maxFixRounds &&
-        findings.every((finding) => finding.fix?.type === "repair-colors")
+        findings.some((finding) => finding.fix?.type === "repair-colors") &&
+        findings.every(
+          (finding) => finding.fix?.type === "repair-colors" || finding.fix?.type === "hero-text",
+        )
       ) {
         config = repairColors(config);
+        const heroText = findings.some((finding) => finding.fix?.type === "hero-text");
+        if (heroText) config = shortenHeroText(config);
         rounds.push({
           findings,
-          fixes: ["cores ajustadas para contraste AA"],
+          fixes: [
+            "cores ajustadas para contraste AA",
+            ...(heroText && !heroTextFinding(config) ? ["texto do topo encurtado"] : []),
+          ],
           costUsd: roundCost,
           agent: agentRan,
         });

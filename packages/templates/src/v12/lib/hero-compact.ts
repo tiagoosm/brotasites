@@ -10,10 +10,20 @@ export function compactHero(config: { design: object }): boolean {
   return isCompactHero(config);
 }
 
-/** Up to 3 short facts: the district (or the city), "Desde <year>", the hours summary. */
+/** A tag longer than this cannot sit on one line of a phone (it never wraps). */
+const TAG_MAX_CHARS = 28;
+const fits = (text: string | undefined) => {
+  const value = text?.trim() ?? "";
+  return value.length > 0 && [...value].length <= TAG_MAX_CHARS ? value : "";
+};
+
+/**
+ * Up to 3 short facts: the district (or the city), "Desde <year>", the hours summary. A district
+ * too long for a tag gives way to the city; a city too long is left out.
+ */
 export function heroTags(config: Pick<SiteConfig, "business">): string[] {
   const { business } = config;
-  const place = business.address.district?.trim() || business.address.city.trim();
+  const place = fits(business.address.district) || fits(business.address.city);
   return [
     place,
     business.foundedYear ? `Desde ${business.foundedYear}` : "",
