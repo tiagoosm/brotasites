@@ -119,9 +119,17 @@ describe("finish rubric in the taste regression (E57 PR 5)", () => {
       sectionVariants: { servicos: "servicos-list", sobre: "sobre-split" },
       layouts: { sobre: { arrangement: "band" } },
     };
-    expect(finishKey(identity, "servicos")).toBe("servicos-list");
-    expect(finishKey(identity, "sobre")).toBe("layout:sobre-band");
-    expect(finishKey(identity, "contato")).toBe("section:contato");
+    expect(finishKey(identity, { section: "servicos", path: "/" })).toBe("servicos-list");
+    expect(finishKey(identity, { section: "sobre", path: "/" })).toBe("layout:sobre-band");
+    expect(finishKey(identity, { section: "contato", path: "/" })).toBe("section:contato");
+  });
+
+  it("keeps teasers and own pages apart from the home's variants", () => {
+    const identity = { sectionVariants: { sobre: "sobre-split", "cta-final": "cta-final-poster" } };
+    expect(finishKey(identity, { section: "sobre", path: "/", teaser: true })).toBe("teaser:sobre");
+    expect(finishKey(identity, { section: "cta-final", path: "/cardapio/" })).toBe(
+      "page:cta-final",
+    );
   });
 
   it("aggregates the lowest and the mean score per key", () => {

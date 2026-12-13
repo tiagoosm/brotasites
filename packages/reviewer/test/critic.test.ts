@@ -7,6 +7,7 @@ import {
   CRITIC_FIRST_PROMPT_VERSION,
   type Criteria,
   criticAnswerSchema,
+  finishFindings,
   isDoubtful,
   overallOf,
   SIMULATED_CRITIC_VERSION,
@@ -331,5 +332,13 @@ describe("finish rubric in the critic (E57 PR 5)", () => {
     expect(CRITIC_FIRST_PROMPT_VERSION).toBe("critic-first-2026-12-13.1");
     expect(CRITIC_FINAL_PROMPT_VERSION).toBe("critic-final-2026-12-13.1");
     expect(SIMULATED_CRITIC_VERSION).toBe("simulated-critic-2026-12-13.1");
+  });
+
+  it("files a finish note on a section it knows, or on the page", () => {
+    const notes = finishFindings([
+      { path: "/", width: 360, section: "servicos", score: 3, missing: ["piece"] },
+      { path: "/", width: 360, section: "Serviços (cards)", score: 2, missing: [] },
+    ]);
+    expect(notes.map((note) => note.where)).toEqual(["servicos", "page"]);
   });
 });

@@ -1,10 +1,11 @@
 ---
 // E57 PR 5: "Pedir" on a service of a rich-sections site, to WhatsApp with the item's name
-// (the same link and accessible name as the blocks' "Pedir este item"). Nothing without WhatsApp.
+// (the same link and accessible name as the blocks' "Pedir este item"). Only for food and retail
+// (`ordersItems`), and nothing without WhatsApp.
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import Icon from "../../components/Icon.astro";
 import { orderLink } from "../lib/links";
-import { isRich } from "../lib/rich";
+import { ordersItems } from "../lib/rich";
 
 interface Props {
   config: SiteConfig;
@@ -12,7 +13,7 @@ interface Props {
 }
 
 const { config, name } = Astro.props;
-const href = isRich(config) ? orderLink(config.business, name) : null;
+const href = ordersItems(config) ? orderLink(config.business, name) : null;
 ---
 
 {href && (

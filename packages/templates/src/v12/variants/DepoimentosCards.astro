@@ -1,12 +1,10 @@
 ---
 // depoimentos-cards: real, authorized testimonials only (the schema refuses any other).
 import SectionShell from "../components/SectionShell.astro";
-import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"depoimentos">;
-const { content, tone, previousTone, divider, config } = Astro.props;
-const rich = isRich(config);
+const { content, tone, previousTone, divider } = Astro.props;
 ---
 
 <SectionShell id="depoimentos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Quem já veio">
@@ -14,7 +12,6 @@ const rich = isRich(config);
     {
       content.items.map((item) => (
         <li class="quote">
-          {rich && <span class="rich-quote-mark" data-piece aria-hidden="true">“</span>}
           <blockquote>
             <p>{item.text}</p>
           </blockquote>

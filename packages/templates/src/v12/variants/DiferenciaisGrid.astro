@@ -2,20 +2,17 @@
 // diferenciais-grid: a grid of line icons with short reasons to choose the business.
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
-import { isRich, ordinal } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"diferenciais">;
-const { content, tone, previousTone, divider, config } = Astro.props;
-const rich = isRich(config);
+const { content, tone, previousTone, divider } = Astro.props;
 ---
 
 <SectionShell id="diferenciais" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Por que a gente">
   <ul class="grid" data-anim="stagger">
     {
-      content.items.map((item, index) => (
+      content.items.map((item) => (
         <li class="item">
-          {rich && <span class="rich-numeral" data-piece aria-hidden="true">{ordinal(index)}</span>}
           <span class="badge">
             <Icon name={item.icon} class="badge-icon" />
           </span>

@@ -7,6 +7,7 @@ import { templatesRoot } from "@brotasites/templates";
 import { chromium } from "@playwright/test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkInBrowser, FINISH_MIN } from "../../src/index.js";
+import { serveDir } from "../../src/serve.js";
 
 // E57 PR 5, the variant audit: with `design.sections: "rich"`, every section variant of the
 // catalog (its 1st, 2nd and 3rd per section), under two personalities, scores at least
@@ -44,6 +45,7 @@ interface Options {
 }
 
 interface EditableConfig {
+  business: { family: string; category: string };
   design: { identity: { sectionVariants: Record<string, string> } };
   sections: { id: string; content: { items?: { name: string; price?: string }[] } }[];
 }
@@ -141,6 +143,44 @@ describe("rich sections in the markup (E57 PR 5)", () => {
     });
     const result = await checkInBrowser(dist, { browser, widths: [360], screenshotWidths: [] });
     expect(result.findings.filter((finding) => finding.check === "overflow")).toEqual([]);
+  }, 120_000);
+
+  it("puts the poster closing on the base tone, with a matching divider after it", async () => {
+    const { dist } = await build({
+      edit: (config) => {
+        config.design.identity.sectionVariants["cta-final"] = "cta-final-poster";
+      },
+    });
+    const html = await readFile(join(dist, "index.html"), "utf8");
+    expect(html).toMatch(/<section[^>]*id="cta-final"[^>]*tone-base/);
+    const after = html.slice(html.indexOf('id="cta-final"'));
+    const next = after.slice(after.indexOf("<section", 1));
+    expect(next).toMatch(/^<section[^>]*>\s*<div class="divider-wrap tone-base/);
+  }, 120_000);
+
+  it("gives the block cards depth", async () => {
+    const { dist } = await build();
+    const server = await serveDir(dist);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(server.url);
+    const shadows = await page.$$eval(".b-cards-card .b-card", (cards) =>
+      cards.map((card) => getComputedStyle(card).boxShadow),
+    );
+    await page.close();
+    await server.close();
+    expect(shadows.length).toBeGreaterThan(0);
+    for (const shadow of shadows) expect(shadow).not.toBe("none");
+  }, 120_000);
+
+  it("offers no Pedir on the services of a beauty business", async () => {
+    const { dist } = await build({
+      edit: (config) => {
+        config.business.family = "beauty";
+        config.business.category = "salao-beleza";
+      },
+    });
+    const html = await readFile(join(dist, "index.html"), "utf8");
+    expect(html).not.toContain("Pedir este item");
   }, 120_000);
 
   it("shows no order link without WhatsApp", async () => {

@@ -27,7 +27,7 @@ interface Props {
 const { id, title, text, href, tone, previousTone, divider, rich } = Astro.props;
 ---
 
-<SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider} label={rich?.label}>
+<SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider} label={rich?.label} class={rich ? "teaser-section" : undefined}>
   <p class="teaser" data-anim="reveal">
     <a href={href} class="btn btn-ghost teaser-link"><span>{text}</span></a>
   </p>

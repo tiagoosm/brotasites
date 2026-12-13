@@ -10,6 +10,7 @@ import {
   outputSchema,
 } from "@brotasites/ai";
 import type { RiskLevel } from "@brotasites/schema/v1.2";
+import { type SectionId, sectionIds } from "@brotasites/schema/v1.3";
 import { z } from "zod";
 import {
   AGENT_SCORE_THRESHOLD,
@@ -90,6 +91,9 @@ const checkNames: Record<FinishCheck, string> = {
  * E57 PR 5: one low note per section and page whose finish is under FINISH_MIN at some width
  * (the lowest width named). Low notes never hold a site.
  */
+const knownSection = (id: string): id is SectionId =>
+  (sectionIds as readonly string[]).includes(id);
+
 export function finishFindings(entries: readonly FinishEntry[]): Finding[] {
   const worst = new Map<string, FinishEntry>();
   for (const entry of entries) {
@@ -107,7 +111,8 @@ export function finishFindings(entries: readonly FinishEntry[]): Finding[] {
     return {
       check: "agent:finish",
       severity: "low" as const,
-      where: entry.section as Finding["where"],
+      // A model may name a section loosely; only a known id is a place, the rest is the page.
+      where: knownSection(entry.section) ? entry.section : "page",
       message: `Seção ${entry.section} com acabamento ${entry.score}/5 ${device}${missing}${pageLabel(entry.path)}.`,
     };
   });
@@ -243,6 +248,7 @@ export class SimulatedCritic implements ReviewerAgent {
         section: section.id,
         score: section.score,
         missing: section.missing,
+        ...(section.teaser ? { teaser: true } : {}),
       })),
     );
     const criteria = siteCriteria(pages) as Criteria;

@@ -16,7 +16,7 @@ import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
-import { richLabel } from "../v12/lib/rich";
+import { ordersItems, richLabel } from "../v12/lib/rich";
 import {
   detailColor,
   dividerFor,
@@ -127,7 +127,12 @@ const richRecipe = (recipe: Recipe): Recipe =>
       }
     : recipe;
 const tones = richSections
-  ? richTones(tonesFor(theme, items.length), itemIds)
+  ? richTones(
+      tonesFor(theme, items.length),
+      itemIds,
+      // The poster paints its own gradient on the base tone; the divider after it must match.
+      design.identity?.sectionVariants["cta-final"] === "cta-final-poster" ? "base" : "brand",
+    )
   : tonesFor(theme, items.length);
 const divider = dividerFor(theme);
 const week = weekSchedule(business.openingHours);
@@ -173,7 +178,7 @@ const richFooter = config.design.footer === "rich";
           // E56 PR 6b: a layout the art director chose replaces the section's variant.
           const layout = design.identity?.layouts?.[section.id as LayoutSection];
           if (layout || isBlockRecipe(variantId)) {
-            const recipe = layout ? layoutRecipe(section, layout, { hasAsset, rich: richSections }) : recipeFor(section, { hasAsset, rich: richSections });
+            const recipe = layout ? layoutRecipe(section, layout, { hasAsset, order: ordersItems(config) }) : recipeFor(section, { hasAsset, order: ordersItems(config) });
             return recipe && <BlockSection recipe={richRecipe(recipe)} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
           }
           const Component = componentFor(section.id, chosen);

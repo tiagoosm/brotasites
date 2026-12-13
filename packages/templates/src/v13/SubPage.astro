@@ -14,6 +14,7 @@ import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
+import { ordersItems } from "../v12/lib/rich";
 import { detailColor, dividerFor, logoBrand, resolveTheme, tonesFor } from "../v12/lib/theme";
 import Head from "./Head.astro";
 import { navStyleFor, ownPage, shortText, subPageJsonLd } from "./lib";
@@ -47,7 +48,7 @@ const section = config.sections.find((item) => item.id === planned.id);
 const recipe: Recipe | null = own
   ? pageRecipe(own, config, { hasAsset })
   : section
-    ? recipeFor(section, { hasAsset, rich: richSections })
+    ? recipeFor(section, { hasAsset, order: ordersItems(config) })
     : null;
 if (!recipe) throw new Error(`A página "${id}" não tem conteúdo para mostrar.`);
 // E57 PR 5: on rich sections the page's section keeps its ornament, takes the surface tone and

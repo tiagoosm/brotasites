@@ -452,7 +452,8 @@ export async function checkInBrowser(
           path,
           width,
           ...measured,
-          sections: await measureSections(page, measured.bodyPx),
+          // A low-severity rubric: a failure here never stops the mandatory checks.
+          sections: await measureSections(page, measured.bodyPx).catch(() => undefined),
           ...(hero.ratio !== undefined ? { heroTextRatio: hero.ratio } : {}),
         });
         // E56 PR 7: every page is photographed for the critic, not only the home.

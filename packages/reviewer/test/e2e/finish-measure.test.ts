@@ -23,7 +23,7 @@ section{position:relative}
 </style></head><body><main>
 <section id="rich" class="rich"><p class="label">Etiqueta</p><h2 class="section-title">Título grande</h2>
 <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg><p>Texto.</p></section>
-<section id="bare" class="bare"><h2>Pequeno</h2><p>Texto.</p></section>
+<section id="bare" class="bare teaser-section"><h2>Pequeno</h2><p>Texto.</p></section>
 <section id="over" class="over"><p class="label">Etiqueta</p><h2 class="section-title">Título</h2><p>Primeiro parágrafo sobreposto</p><p>Segundo parágrafo sobreposto</p></section>
 <section id="faq" class="over2"><p class="label">Dúvidas</p><h2 class="section-title">Perguntas</h2><details><summary>Pergunta?</summary><p>Resposta escondida.</p></details></section>
 <section id="tilt" class="deco"><p class="label">Recados</p><h2 class="section-title">Notas</h2><div class="tilted"><p>Primeira linha de um recado bem comprido que ocupa a largura inteira do cartão girado</p><p class="close">Assinatura</p></div></section>
@@ -61,5 +61,8 @@ describe("finish measured in the browser (E57 PR 5)", () => {
     expect(of("deco").overlap).toBe(false);
     expect(of("faq").overlap).toBe(false);
     expect(of("tilt").overlap).toBe(false);
+    // A short section that links to an own page is told apart from the variants.
+    expect(of("bare").teaser).toBe(true);
+    expect(of("rich").teaser).toBeUndefined();
   }, 60_000);
 });

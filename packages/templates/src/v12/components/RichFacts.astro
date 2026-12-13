@@ -21,12 +21,10 @@ const facts = isRich(config)
         : null,
       city ? { icon: "pin", text: city } : null,
       business.registration
-        ? {
-            icon: "check",
-            text: `${business.registration.council} ${business.registration.number}`,
-          }
+        ? // No icon: a check mark beside it could read as a badge the platform gave.
+          { icon: null, text: `${business.registration.council} ${business.registration.number}` }
         : null,
-    ].filter((fact): fact is { icon: string; text: string } => fact !== null)
+    ].filter((fact): fact is { icon: string | null; text: string } => fact !== null)
   : [];
 ---
 
@@ -34,7 +32,7 @@ const facts = isRich(config)
   <ul class="rich-facts" data-anim="reveal">
     {facts.map((fact) => (
       <li class="rich-fact">
-        <Icon name={fact.icon} class="rich-fact-icon" />
+        {fact.icon && <Icon name={fact.icon} class="rich-fact-icon" />}
         <span>{fact.text}</span>
       </li>
     ))}

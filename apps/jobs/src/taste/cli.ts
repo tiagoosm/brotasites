@@ -179,7 +179,7 @@ async function scoreBusiness(item: Facts) {
     if (review.score === undefined || !review.criteria) throw new Error("No score");
     scored.push({ score: review.score, criteria: review.criteria });
     for (const entry of review.finish ?? []) {
-      finish.push({ key: finishKey(direction.identity, entry.section), score: entry.score });
+      finish.push({ key: finishKey(direction.identity, entry), score: entry.score });
     }
   }
   return { directions, scored, problems, finish };

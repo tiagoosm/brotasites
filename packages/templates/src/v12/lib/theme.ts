@@ -216,16 +216,23 @@ export function dividerFor(theme: Theme) {
 
 /**
  * E57 PR 5: on rich sections the tones alternate (a section never repeats the tone before it;
- * the hero is on the base tone) and the closing call always sits on the brand tone (the client's
- * exact primary color), with no brand neighbor.
+ * the hero is on the base tone) and the closing call sits on the brand tone (the client's exact
+ * primary color), or on the base tone for the poster, which paints its own; no neighbor shares it.
  */
-export function richTones(tones: readonly SectionTone[], ids: readonly string[]): SectionTone[] {
+export function richTones(
+  tones: readonly SectionTone[],
+  ids: readonly string[],
+  /** The tone the closing call draws: brand, or base for a variant that paints its own. */
+  closing: SectionTone = "brand",
+): SectionTone[] {
   const out = [...tones];
   const at = ids.indexOf("cta-final");
   if (at >= 0 && at < out.length) {
-    out[at] = "brand";
+    out[at] = closing;
     for (const near of [at - 1, at + 1]) {
-      if (out[near] === "brand") out[near] = "surface";
+      if (out[near] === "brand" || out[near] === closing) {
+        out[near] = closing === "surface" ? "base" : "surface";
+      }
     }
   }
   let previous: SectionTone = "base";

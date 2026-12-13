@@ -53,14 +53,21 @@ export function catalogFingerprint(): string {
   return createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 16);
 }
 
-/** What drew a section: its block layout, else its catalog variant, else just its id. */
+/**
+ * What drew a section: on the home, its block layout, else its catalog variant, else its id.
+ * A teaser (`teaser:<id>`) and a section of an own page (`page:<id>`) are kept apart, so their
+ * scores never count for the home's variant.
+ */
 export function finishKey(
   identity: {
     sectionVariants?: Partial<Record<string, string>>;
     layouts?: Partial<Record<string, { arrangement: string }>>;
   },
-  section: string,
+  entry: { section: string; path: string; teaser?: boolean },
 ): string {
+  const { section } = entry;
+  if (entry.path !== "/") return `page:${section}`;
+  if (entry.teaser) return `teaser:${section}`;
   const layout = identity.layouts?.[section];
   if (layout) return `layout:${section}-${layout.arrangement}`;
   return identity.sectionVariants?.[section] ?? `section:${section}`;

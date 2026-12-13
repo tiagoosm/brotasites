@@ -106,6 +106,8 @@ export interface FinishEntry {
   section: string;
   score: number;
   missing: FinishCheck[];
+  /** The section was a teaser linking to an own page (measured; the models do not say). */
+  teaser?: boolean;
 }
 
 export interface ReviewerAgent {
