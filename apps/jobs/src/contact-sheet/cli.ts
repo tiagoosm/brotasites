@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { aiProviderFromEnv } from "@brotasites/ai";
 import { facts, slug } from "@brotasites/ai/evals";
+import { type LogoPalette, logoHeader } from "@brotasites/catalog";
+import { cleanImage } from "@brotasites/generator";
 import { KEEP_NAMES_SHIM, reviewerAgentFromEnv, serveDir } from "@brotasites/reviewer";
 import type { PhotoAnswer } from "@brotasites/schema/v1.2";
 import { type Browser, chromium } from "@playwright/test";
@@ -15,6 +17,7 @@ import { MemoryStore } from "../memory-store.js";
 import { JOB_KINDS, runJob } from "../pipeline.js";
 import type { Screenshotter } from "../screenshots.js";
 import { CHROMIUM_ARGS } from "../screenshots.js";
+import { LOGO_CASES, type LogoCase, logoSvg } from "./logos.js";
 import {
   draftForState,
   photosForState,
@@ -29,6 +32,9 @@ import {
 // directions side by side, desktop and phone. Later PRs are compared against these sheets.
 //
 //   pnpm --filter @brotasites/jobs contact-sheet [--out docs/ai-evals/baseline-YYYY-MM-DD] [--only <slug>]
+//
+// E57 PR 6: `--logos` makes only the logo sheet (logos.jpg and logos.json): Padaria do Zé with good
+// photos, once per synthetic logo case (contact-sheet/logos.ts), a row per case.
 
 const MAX_HEIGHT = 3000;
 const DESKTOP_W = 300;
@@ -46,6 +52,7 @@ interface SharpChain {
   resize(options: { width: number }): SharpChain;
   blur(sigma: number): SharpChain;
   jpeg(options: { quality: number; mozjpeg?: boolean }): SharpChain;
+  png(): SharpChain;
   composite(layers: { input: Buffer; left: number; top: number }[]): SharpChain;
   toBuffer(): Promise<Buffer>;
 }
@@ -68,6 +75,7 @@ const { values } = parseArgs({
       default: `docs/ai-evals/baseline-${new Date().toISOString().slice(0, 10)}`,
     },
     only: { type: "string", multiple: true },
+    logos: { type: "boolean", default: false },
   },
 });
 
@@ -155,6 +163,14 @@ interface Cell {
   source: string;
   desktop: Buffer;
   phone: Buffer;
+  /** E57 PR 6, logo sheet: what the smart logo decided for this direction. */
+  logo?: {
+    header: string;
+    text: string;
+    plate: string | null;
+    source: string;
+    fontMatch: { fontId: string; confidence: number } | null;
+  };
 }
 
 async function photosFor(store: MemoryStore, siteId: string, state: SheetState) {
@@ -199,6 +215,7 @@ async function directionsFor(
   item: (typeof facts)[number],
   state: SheetState,
   screenshot: Screenshotter,
+  logo?: LogoCase,
 ): Promise<Cell[]> {
   const store = new MemoryStore();
   const env = { AI_MODE: "simulated" };
@@ -214,6 +231,22 @@ async function directionsFor(
     screenshot,
   };
   const siteId = randomUUID();
+  let facts: Awaited<ReturnType<typeof cleanImage>>["logo"];
+  async function withLogo(draft: ReturnType<typeof draftForState>) {
+    if (!logo) return draft;
+    const drawn = sharp(logoSvg(logo));
+    const data =
+      logo.format === "jpeg"
+        ? await drawn.jpeg({ quality: 95 }).toBuffer()
+        : await drawn.png().toBuffer();
+    facts = (await cleanImage(data, { kind: "logo" })).logo;
+    const id = randomUUID();
+    store.assets.set(id, {
+      record: { id, bucket: "site-uploads", storagePath: `sheet/${siteId}/logo`, kind: "logo" },
+      data,
+    });
+    return { ...draft, brand: { ...draft.brand, logoAsset: id } };
+  }
   store.sites.set(siteId, {
     id: siteId,
     ownerId: "sheet",
@@ -222,7 +255,7 @@ async function directionsFor(
     subdomain: slug(item.name),
     approvedDirection: null,
     previewToken: null,
-    draft: draftForState(item, state, await photosFor(store, siteId, state)),
+    draft: await withLogo(draftForState(item, state, await photosFor(store, siteId, state))),
     config: null,
   });
   store.enqueue(siteId, "directions");
@@ -239,18 +272,40 @@ async function directionsFor(
         return Buffer.from(data);
       });
       if (!desktop || !phone) throw new Error(`${item.name}: missing screenshots`);
+      const decided =
+        facts && direction.identity.markStyle === "logo"
+          ? logoHeader(facts, direction.identity.palette as LogoPalette)
+          : undefined;
       return {
         direction: direction.direction,
         personality: direction.identity.personality,
         source: direction.source,
         desktop,
         phone,
+        ...(logo
+          ? {
+              logo: {
+                header: decided?.background ?? "sem logo no cabeçalho",
+                text: decided?.text ?? "",
+                plate: decided?.plate?.color ?? null,
+                source: decided?.source ?? "none",
+                fontMatch: direction.features.fontMatch
+                  ? {
+                      fontId: direction.features.fontMatch.fontId,
+                      confidence: direction.features.fontMatch.confidence,
+                    }
+                  : null,
+              },
+            }
+          : {}),
       };
     });
 }
 
-async function sheetOf(name: string, rows: [SheetState, Cell[]][]): Promise<Buffer> {
-  const width = PAD * 2 + 140 + 3 * COLUMN_W + 2 * PAD;
+async function sheetOf(name: string, rows: [string, Cell[]][]): Promise<Buffer> {
+  // The state labels fit 140 px; the logo cases are longer.
+  const labelW = rows.some(([text]) => text.length > 12) ? 250 : 140;
+  const width = PAD * 2 + labelW + 3 * COLUMN_W + 2 * PAD;
   const rowH = LABEL_H + CELL_H + PAD;
   const height = PAD + LABEL_H + rows.length * rowH;
   const layers: { input: Buffer; left: number; top: number }[] = [
@@ -259,12 +314,12 @@ async function sheetOf(name: string, rows: [SheetState, Cell[]][]): Promise<Buff
   for (const [rowIndex, [state, cells]] of rows.entries()) {
     const top = PAD + LABEL_H + rowIndex * rowH;
     layers.push({
-      input: label(STATE_LABELS[state], 140, LABEL_H, 18, 700),
+      input: label(state, labelW, LABEL_H, 18, 700),
       left: PAD,
       top: top + LABEL_H,
     });
     for (const [column, cell] of cells.entries()) {
-      const left = PAD + 140 + column * (COLUMN_W + PAD);
+      const left = PAD + labelW + column * (COLUMN_W + PAD);
       const title = `${cell.direction} · ${cell.personality}${cell.source === "engine" ? " (motor)" : ""}`;
       layers.push({ input: label(title, COLUMN_W, LABEL_H, 14, 600), left, top });
       const desktop = await sharp(cell.desktop)
@@ -293,6 +348,32 @@ async function sheetOf(name: string, rows: [SheetState, Cell[]][]): Promise<Buff
 const out = resolve(values.out ?? "");
 await mkdir(out, { recursive: true });
 const shooter = fullPageShooter();
+if (values.logos) {
+  const item = facts.find((entry) => slug(entry.name) === "padaria-do-ze");
+  if (!item) throw new Error("Padaria do Zé is not in the evaluation set");
+  const rows: [string, Cell[]][] = [];
+  try {
+    for (const logo of LOGO_CASES) {
+      console.log(`${logo.label}...`);
+      rows.push([logo.label, await directionsFor(item, "good", shooter, logo)]);
+    }
+  } finally {
+    await shooter.close();
+  }
+  await writeFile(join(out, "logos.jpg"), await sheetOf(`${item.name}: casos de logo`, rows));
+  const report = rows.map(([caseLabel, cells], index) => ({
+    case: LOGO_CASES[index]?.id,
+    label: caseLabel,
+    directions: cells.map((cell) => ({
+      direction: cell.direction,
+      personality: cell.personality,
+      ...cell.logo,
+    })),
+  }));
+  await writeFile(join(out, "logos.json"), `${JSON.stringify(report, null, 2)}\n`);
+  console.log(`\nFolha de logos em ${out}`);
+  process.exit(0);
+}
 const only = new Set(values.only ?? []);
 const index: { slug: string; name: string; family: string; states: Record<string, string[]> }[] =
   [];
@@ -300,10 +381,12 @@ try {
   for (const item of facts) {
     const itemSlug = slug(item.name);
     if (only.size > 0 && !only.has(itemSlug)) continue;
-    const rows: [SheetState, Cell[]][] = [];
+    const rows: [string, Cell[]][] = [];
+    const states: SheetState[] = [];
     for (const state of SHEET_STATES) {
       console.log(`${item.name}: ${STATE_LABELS[state]}...`);
-      rows.push([state, await directionsFor(item, state, shooter)]);
+      rows.push([STATE_LABELS[state], await directionsFor(item, state, shooter)]);
+      states.push(state);
     }
     await writeFile(join(out, `${itemSlug}.jpg`), await sheetOf(item.name, rows));
     index.push({
@@ -311,8 +394,8 @@ try {
       name: item.name,
       family: item.family,
       states: Object.fromEntries(
-        rows.map(([state, cells]) => [
-          state,
+        rows.map(([, cells], row) => [
+          states[row],
           cells.map((cell) => `${cell.direction}:${cell.personality}`),
         ]),
       ),
