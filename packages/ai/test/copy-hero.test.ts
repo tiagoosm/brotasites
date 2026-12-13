@@ -1,0 +1,111 @@
+import { MemoryRegistry } from "@brotasites/engine";
+import { heroTextIssues, type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
+import { describe, expect, it } from "vitest";
+import { copyFromConfig, copyInputFrom, copySchema } from "../src/copy.js";
+import { draftCopy } from "../src/draft.js";
+import { AiDirector, ScriptedModelClient, SimulatedModelClient } from "../src/index.js";
+import { checkStyle } from "../src/style.js";
+import { config } from "./helpers.js";
+
+// E57 PR 3: a compact 1.3 site gets hero copy within the limits (7 words, 48 characters; one
+// sentence of 100). Sites without the marker keep the old limits.
+
+const caller = { siteId: "s1", accountId: "a1" };
+
+function compact(heroTitle?: string): SiteConfig13 {
+  const twelve = config();
+  const sections = twelve.sections.map((section) =>
+    section.id === "hero" && heroTitle
+      ? { ...section, content: { ...section.content, title: heroTitle } }
+      : section,
+  );
+  return siteConfig13Schema.parse({
+    ...twelve,
+    schemaVersion: "1.3",
+    design: { ...twelve.design, heroText: "compact" },
+    sections,
+    pages: [],
+  });
+}
+
+const director = (model: ScriptedModelClient | SimulatedModelClient) =>
+  new AiDirector({
+    model,
+    registry: new MemoryRegistry(),
+    copyEditor: false,
+    models: { brief: new SimulatedModelClient() },
+  });
+
+describe("compact hero copy", () => {
+  const answer = (hero: { title: string; subtitle: string }) => ({
+    ...draftCopy(copyInputFrom(compact())),
+    hero: { ...hero, ctaLabel: "Pedir pelo WhatsApp" },
+  });
+
+  it("limits the answer schema for a compact site only", () => {
+    const schema = copySchema(compact());
+    expect(schema.safeParse(answer({ title: "x".repeat(49), subtitle: "" })).success).toBe(false);
+    expect(
+      schema.safeParse(answer({ title: "um dois três quatro cinco seis sete oito", subtitle: "" }))
+        .success,
+    ).toBe(false);
+    expect(
+      schema.safeParse(answer({ title: "Pão quentinho", subtitle: "a".repeat(101) })).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse(answer({ title: "Pão quentinho", subtitle: "No Centro." })).success,
+    ).toBe(true);
+    const old = copySchema(config());
+    expect(
+      old.safeParse(answer({ title: "x".repeat(80), subtitle: "a".repeat(200) })).success,
+    ).toBe(true);
+  });
+
+  it("flags a hero with two sentences as a style problem", () => {
+    const fields = {
+      "sections.hero.content.title": "Pão quentinho",
+      "sections.hero.content.subtitle": "Pães todo dia. Café também.",
+    };
+    const heroFields = Object.keys(fields);
+    expect(
+      checkStyle(fields, [], [], heroFields, { compactHero: true }).map((issue) => issue.kind),
+    ).toContain("long-hero");
+    expect(checkStyle(fields, [], [], heroFields).map((issue) => issue.kind)).not.toContain(
+      "long-hero",
+    );
+  });
+
+  it("keeps the engine's fallback text within the limits", () => {
+    const input = copyInputFrom(compact());
+    const long = {
+      ...input,
+      sections: { ...input.sections, hero: { ...input.sections.hero, title: undefined } },
+      business: {
+        ...input.business,
+        tagline: "A padaria mais querida de todo o bairro do Centro antigo",
+      },
+    };
+    expect(heroTextIssues(draftCopy(long).hero)).toEqual([]);
+  });
+
+  it("writes simulated copy that passes the limits", async () => {
+    const result = await director(new SimulatedModelClient()).writeCopy(compact(), caller);
+    expect(heroTextIssues(copyFromConfig(result.config).hero)).toEqual([]);
+  });
+
+  it("retries an answer over the limits with the reason", async () => {
+    const site = compact();
+    const over = answer({
+      title: "Pão",
+      subtitle: "Pães de fermentação natural no Centro. Café também.",
+    });
+    const fine = answer({
+      title: "Pão quentinho no Centro",
+      subtitle: "Fermentação natural todo dia.",
+    });
+    const model = new ScriptedModelClient([JSON.stringify(over), JSON.stringify(fine)]);
+    const result = await director(model).writeCopy(site, caller);
+    expect(copyFromConfig(result.config).hero.title).toBe("Pão quentinho no Centro");
+    expect(model.requests[1]?.prompt).toMatch(/hero passes its limits/);
+  });
+});

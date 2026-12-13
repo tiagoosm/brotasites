@@ -1,7 +1,9 @@
 ---
 import Button from "../components/Button.astro";
+import HeroCompact from "../components/HeroCompact.astro";
 import Photo from "../components/Photo.astro";
 import { fitTitleClass, heroParts } from "../lib/hero";
+import { compactHero } from "../lib/hero-compact";
 import type { VariantProps } from "./types";
 
 // hero-fullbleed: the photo fills the screen and the title sits on a solid panel cut into its
@@ -12,8 +14,12 @@ import type { VariantProps } from "./types";
 type Props = Omit<VariantProps<"hero">, "previousTone" | "divider" | "index">;
 const { config, theme, content } = Astro.props;
 const parts = heroParts(config, theme, content);
+// E57 PR 3: a config with design.heroText "compact" gets the compact composition.
+const compact = compactHero(config);
 ---
 
+{compact && <HeroCompact layout="fullbleed" config={config} theme={theme} content={content} parts={parts} />}
+{!compact && (
 <section id="abertura" aria-labelledby="abertura-title" class="hero-fullbleed section-hero tone-base">
   <div class:list={["fullbleed-media", !parts.strong && "gradient-bg"]}>
     {parts.image && parts.strong && <Photo image={parts.image} alt={parts.alt} treatment="none" sizes="100vw" priority class="fullbleed-photo" />}
@@ -39,6 +45,7 @@ const parts = heroParts(config, theme, content);
     </div>
   </div>
 </section>
+)}
 
 <style>
   .hero-fullbleed {

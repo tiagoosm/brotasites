@@ -1,0 +1,103 @@
+import { readFileSync } from "node:fs";
+import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
+import { describe, expect, it } from "vitest";
+import { compactHero, heroTags, heroTitleCap } from "../src/v12/lib/hero-compact";
+
+// E57 PR 3: the compact hero's tags come only from facts the client gave, at most 3.
+
+const example = siteConfig13Schema.parse(
+  JSON.parse(
+    readFileSync(new URL("../../../docs/site-config.example.v13.json", import.meta.url), "utf8"),
+  ),
+);
+
+function withBusiness(change: (business: SiteConfig13["business"]) => void): SiteConfig13 {
+  const config = structuredClone(example);
+  change(config.business);
+  return config;
+}
+
+describe("hero tags", () => {
+  it("gives the district, the founding year and the hours summary, in that order", () => {
+    const config = withBusiness((business) => {
+      business.address.district = "Centro";
+      business.foundedYear = 1998;
+      business.openingHours = { mode: "always" } as SiteConfig13["business"]["openingHours"];
+    });
+    expect(heroTags(config)).toEqual(["Centro", "Desde 1998", "Aberto 24 horas"]);
+  });
+
+  it("falls back to the city and skips the facts the client did not give", () => {
+    const config = withBusiness((business) => {
+      business.address.district = undefined;
+      business.foundedYear = undefined;
+      business.openingHours = {
+        mode: "byAppointment",
+      } as SiteConfig13["business"]["openingHours"];
+    });
+    expect(heroTags(config)).toEqual([
+      business(config).address.city,
+      "Atendimento com hora marcada",
+    ]);
+  });
+
+  it("uses the city when the district is too long for a tag, and drops a long city too", () => {
+    const longDistrict = withBusiness((business) => {
+      business.address.district = "Conjunto Habitacional Presidente Juscelino Kubitschek";
+      business.address.city = "Porto Alegre";
+    });
+    expect(heroTags(longDistrict)[0]).toBe("Porto Alegre");
+    const longCity = withBusiness((business) => {
+      business.address.district = undefined;
+      business.address.city = "São José dos Campos do Alto Paranapanema";
+      business.foundedYear = 2001;
+    });
+    expect(heroTags(longCity)[0]).toBe("Desde 2001");
+  });
+
+  it("gives nothing without facts", () => {
+    const config = withBusiness((business) => {
+      business.address = { ...business.address, district: undefined, city: "" };
+      business.foundedYear = undefined;
+      business.openingHours = { mode: "schedule", rules: [] } as never;
+    });
+    expect(heroTags(config)).toEqual([]);
+  });
+
+  it("never gives more than 3 and keeps each one whole", () => {
+    const tags = heroTags(example);
+    expect(tags.length).toBeLessThanOrEqual(3);
+    for (const tag of tags) expect(tag).not.toMatch(/…$/);
+  });
+});
+
+describe("hero title cap", () => {
+  it("draws a short title large and a long one smaller", () => {
+    expect(heroTitleCap("Pão quentinho todo", 0.5)).toBe("hero-cap-52");
+    expect(heroTitleCap("Pão de fermentação natural assado todo dia", 0.5)).toBe("hero-cap-40");
+  });
+
+  it("shrinks the title in a wide display font so it keeps to two or three lines", () => {
+    // Syne (0.84 em per character): three lines at 52px pushed the text past 45% of the hero.
+    expect(heroTitleCap("Tinta Preta Tattoo", 0.84)).toBe("hero-cap-44");
+  });
+
+  it("keeps the longest word whole in the text column", () => {
+    // "Sobrancelhas" broke as "Sobrancelh/as" at 44px in Syne.
+    expect(heroTitleCap("Olhar Design de Sobrancelhas", 0.84)).toBe("hero-cap-36");
+  });
+
+  it("never goes below 28px", () => {
+    expect(heroTitleCap("Desenvolvimentos extraordinariamente", 0.99)).toBe("hero-cap-28");
+  });
+});
+
+describe("compact hero", () => {
+  it("follows the design marker", () => {
+    expect(compactHero(example)).toBe(false);
+    const compact = { ...example, design: { ...example.design, heroText: "compact" as const } };
+    expect(compactHero(compact)).toBe(true);
+  });
+});
+
+const business = (config: SiteConfig13) => config.business;

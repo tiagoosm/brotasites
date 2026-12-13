@@ -1,8 +1,10 @@
 ---
 import Button from "../components/Button.astro";
+import HeroCompact from "../components/HeroCompact.astro";
 import Ornament from "../components/Ornament.astro";
 import Photo from "../components/Photo.astro";
 import { heroParts } from "../lib/hero";
+import { compactHero } from "../lib/hero-compact";
 import type { VariantProps } from "./types";
 
 // hero-arch (beauty, events): asymmetric. The title is anchored at the bottom left and a tall
@@ -12,8 +14,12 @@ import type { VariantProps } from "./types";
 type Props = Omit<VariantProps<"hero">, "previousTone" | "divider" | "index">;
 const { config, theme, content } = Astro.props;
 const parts = heroParts(config, theme, content);
+// E57 PR 3: a config with design.heroText "compact" gets the compact composition.
+const compact = compactHero(config);
 ---
 
+{compact && <HeroCompact layout="arch" config={config} theme={theme} content={content} parts={parts} />}
+{!compact && (
 <section id="abertura" aria-labelledby="abertura-title" class="hero-arch section-hero tone-base">
   <div class="container arch-grid">
     <div class="arch-text">
@@ -44,6 +50,7 @@ const parts = heroParts(config, theme, content);
     </div>
   </div>
 </section>
+)}
 
 <style>
   .arch-grid {

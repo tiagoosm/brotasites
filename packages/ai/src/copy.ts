@@ -2,6 +2,8 @@ import {
   type AnySiteConfig,
   categoryInfo,
   familyInfo,
+  HERO_LIMITS,
+  isCompactHero,
   type OpeningHours,
   type OwnPageId,
   planPages,
@@ -46,7 +48,17 @@ function copyPages(config: SiteConfig) {
 
 export function copySchema(config: SiteConfig) {
   const shape: Record<string, z.ZodType> = {
-    hero: z.strictObject({ title: line(80), subtitle: text(200), ctaLabel: line(30) }),
+    // E57 PR 3: a compact hero (schema 1.3 marker) is a short line and one short sentence.
+    hero: isCompactHero(config)
+      ? z.strictObject({
+          title: line(HERO_LIMITS.titleChars).refine(
+            (value) => value.split(/\s+/).filter(Boolean).length <= HERO_LIMITS.titleWords,
+            `at most ${HERO_LIMITS.titleWords} words`,
+          ),
+          subtitle: text(HERO_LIMITS.subtitleChars),
+          ctaLabel: line(30),
+        })
+      : z.strictObject({ title: line(80), subtitle: text(200), ctaLabel: line(30) }),
     seo: z.strictObject({
       title: line(70),
       description: text(160),
@@ -224,6 +236,8 @@ export function copyInputFrom(config: SiteConfig) {
     about: aboutInput(config),
     pageOrder: sections.filter((item) => item.enabled).map((item) => item.id),
     userEditedFields: config.ai.userEditedFields,
+    // E57 PR 3: only on compact sites, so the cache key of the others does not move.
+    ...(isCompactHero(config) ? { compactHero: true as const } : {}),
   };
 }
 

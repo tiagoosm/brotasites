@@ -4,6 +4,7 @@ import {
   fontPairOf,
   gradientBackground,
   headingHighlights,
+  headingWidthEm,
   imageTreatments,
   motionPresets,
   type Personality,
@@ -31,6 +32,8 @@ export interface Theme {
   rhythm: Rhythm;
   /** Ways a title may highlight a word. */
   highlights: ("italic" | "color" | "underline")[];
+  /** E57 PR 3: the heading font's mean character width in em (headingWidthEm). */
+  headingWidth: number;
   css: string;
 }
 
@@ -163,6 +166,7 @@ export function resolveTheme(
   const pattern = find(patterns, identity.pattern, "pattern");
   const gradient = gradientBackground(createRandom(`${config.design.seed}|gradient`), palette);
 
+  const headingWidth = headingWidthEm(fontPair.heading);
   const css = [
     tokensCss(
       {
@@ -177,10 +181,11 @@ export function resolveTheme(
       // Relative to /assets/site.css, so a site served under a sub-path still finds its fonts.
       "../fonts/",
     ),
+    `:root{--heading-width:${headingWidth}}`,
     ...Object.entries(tones).map(([tone, vars]) => `.tone-${tone}{${vars}}`),
     pattern.background === "none"
       ? ""
-      : `.section.has-pattern{background:${pattern.background},var(--bg)}`,
+      : `.section.has-pattern,.hero-art.has-pattern{background:${pattern.background},var(--bg)}`,
     // Doubled class: this file loads before the page's own CSS, where .section sets a plain background.
     `.gradient-bg.gradient-bg{background:${gradient.background}}.gradient-bg::after{${gradient.grain}}`,
     // Every treatment ships (about 2 KB): some variants frame their photos their own way.
@@ -195,6 +200,7 @@ export function resolveTheme(
     palette,
     rhythm,
     highlights: headingHighlights(fontPair),
+    headingWidth,
     css,
   };
 }

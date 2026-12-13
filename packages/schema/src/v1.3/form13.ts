@@ -10,6 +10,7 @@ import {
   usablePhotos,
 } from "../v1.2/form.js";
 import { cleanText } from "../v1.2/primitives.js";
+import { type HeroText, shortenHero } from "./hero.js";
 import type { PageId } from "./pages.js";
 import { pageLabels, pageRules, planPages } from "./plan.js";
 import { type SiteConfig13, siteConfig13Schema } from "./site-config.js";
@@ -131,7 +132,21 @@ export function formToSiteConfig13(
     });
   }
 
-  return { ...config, schemaVersion: "1.3", navigation: { ...config.navigation }, pages };
+  // E57 PR 3: every config built from the form carries the compact hero, and its fallback text
+  // (the business name, the description's first sentence) already fits; the AI copy rewrites it.
+  const sections = config.sections.map((section) =>
+    section.id === "hero"
+      ? { ...section, content: shortenHero(section.content as HeroText & typeof section.content) }
+      : section,
+  ) as typeof config.sections;
+  return {
+    ...config,
+    schemaVersion: "1.3",
+    design: { ...config.design, heroText: "compact" },
+    sections,
+    navigation: { ...config.navigation },
+    pages,
+  };
 }
 
 type Rule = { min: number; pageAt: number };

@@ -3,9 +3,12 @@
 // menu. A weak photo becomes a tilted print over a gradient; with no photo, the strip turns into
 // a ribbon that scrolls the names of the services.
 import Button from "../components/Button.astro";
+import HeroCompact from "../components/HeroCompact.astro";
 import Ornament from "../components/Ornament.astro";
 import Photo from "../components/Photo.astro";
 import { findAsset, isStrongPhoto } from "../lib/assets";
+import { heroParts } from "../lib/hero";
+import { compactHero } from "../lib/hero-compact";
 import { hoursSummary } from "../lib/hours";
 import { ctaLink, primaryContact } from "../lib/links";
 import type { VariantProps } from "./types";
@@ -29,8 +32,13 @@ const words = content.title.trim().split(/\s+/);
 const lead = words.length > 1 ? words.slice(0, -1).join(" ") : content.title;
 const accent = words.length > 1 ? words.at(-1) : undefined;
 const italic = theme.highlights.includes("italic");
+// E57 PR 3: a config with design.heroText "compact" gets the compact composition.
+const compact = compactHero(config);
+const compactParts = compact ? heroParts(config, theme, content) : undefined;
 ---
 
+{compact && compactParts && <HeroCompact layout="feast" config={config} theme={theme} content={content} parts={compactParts} />}
+{!compact && (
 <section id="abertura" aria-labelledby="abertura-title" class="hero-feast section-hero tone-base">
   <div class="container feast-head">
     <p class="label" data-anim="reveal">{business.address.district ?? business.address.city}</p>
@@ -76,6 +84,7 @@ const italic = theme.highlights.includes("italic");
     }
   </div>
 </section>
+)}
 
 <style>
   .hero-feast {

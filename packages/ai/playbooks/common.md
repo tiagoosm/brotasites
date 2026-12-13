@@ -1,7 +1,7 @@
 ---
 family: common
-version: 3
-updated: 2026-12-10
+version: 4
+updated: 2026-12-12
 ---
 
 # Common rules for every family
@@ -18,6 +18,7 @@ Applies to every site, before the family's own playbook.
 
 ## Specificity rules
 
+- The hero is image first: its text is short. When the data has "compactHero": the title has at most 7 words and 48 characters (a line, no period), and the subtitle is one sentence of at most 100 characters. No lists and no second sentence: the rest of the page says the rest.
 - Every hero must carry at least one fact from the form: the business name, the city or neighborhood, a product or service by name, the year it opened, or the opening hours.
 - Prefer the client's own words. Rewrite only to make them clearer or shorter; keep their expressions when they sound like them.
 - Never add a fact that is not in the data: no numbers, years, prices, awards, certifications, client counts, ratings, names of people, places or brands that the client did not give.

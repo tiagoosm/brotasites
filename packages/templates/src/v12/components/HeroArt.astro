@@ -1,0 +1,72 @@
+---
+// E57 PR 3: the art of a hero without a photo: a brand band with the identity's pattern, the
+// ornament piece drawn large and the business initial at display size. Decoration only.
+import type { Theme } from "../lib/theme";
+import Ornament from "./Ornament.astro";
+
+interface Props {
+  theme: Theme;
+  seed: string;
+  /** The business name's first letter. */
+  initial: string;
+  /** Taller than wide (a side panel) instead of a wide band. */
+  tall?: boolean;
+  class?: string;
+}
+
+const { theme, seed, initial, tall = false, class: className } = Astro.props;
+---
+
+<div
+  class:list={[
+    "hero-art",
+    "tone-brand",
+    theme.identity.pattern !== "none" && "has-pattern",
+    tall && "hero-art-tall",
+    className,
+  ]}
+  aria-hidden="true"
+>
+  <span class="hero-art-initial">{initial}</span>
+  <span class="hero-art-piece" data-anim="float">
+    <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} seed={seed} />
+  </span>
+</div>
+
+<style>
+  .hero-art {
+    --pattern-color: color-mix(in oklab, var(--color-on-primary) 14%, transparent);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: var(--radius-image);
+    min-height: clamp(14rem, 42vw, 30rem);
+    display: grid;
+    place-items: center;
+  }
+  .hero-art-tall {
+    aspect-ratio: 4 / 5;
+    min-height: 0;
+  }
+  .hero-art-initial {
+    position: absolute;
+    inset: auto auto -0.18em -0.04em;
+    font-family: var(--font-heading);
+    font-size: clamp(12rem, 34vw, 30rem);
+    line-height: 0.8;
+    color: color-mix(in oklab, var(--fg) 18%, transparent);
+    pointer-events: none;
+  }
+  .hero-art-piece {
+    position: relative;
+    width: min(62%, 22rem);
+    color: var(--ornament);
+  }
+  .hero-art-piece :global(svg) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+</style>

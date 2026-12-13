@@ -3,8 +3,11 @@ import { effectivePalette } from "@brotasites/engine";
 import {
   type AnySiteConfig,
   contrastIssues,
+  type HeroTextIssue,
+  heroTextIssues,
   type Section,
   safeParseAnySiteConfig,
+  shortenHero,
 } from "@brotasites/schema/v1.3";
 import type { Finding } from "./findings.js";
 
@@ -24,7 +27,86 @@ const limits: [string, (section: Section) => string | undefined, number][] = [
   ["cta-final", (s) => (s.id === "cta-final" ? s.content.subtitle : undefined), 160],
 ];
 
+const heroIssuePhrases: Record<HeroTextIssue, string> = {
+  "title-words": "título com mais de 7 palavras",
+  "title-chars": "título com mais de 48 caracteres",
+  "subtitle-chars": "frase com mais de 100 caracteres",
+  "subtitle-sentences": "mais de uma frase",
+};
+
+interface HeroShape {
+  design?: { heroText?: unknown };
+  sections?: { id?: unknown; content?: { title?: unknown; subtitle?: unknown } }[];
+  ai?: { userEditedFields?: unknown };
+}
+
+const compactHeroText = (config: HeroShape) => {
+  if (config.design?.heroText !== "compact") return undefined;
+  const index = config.sections?.findIndex((section) => section.id === "hero") ?? -1;
+  const content = index >= 0 ? config.sections?.[index]?.content : undefined;
+  if (typeof content?.title !== "string") return undefined;
+  // The subtitle is optional: a long title alone still gets the finding and the fix.
+  const subtitle = typeof content.subtitle === "string" ? content.subtitle : undefined;
+  return { index, title: content.title, subtitle };
+};
+
+/**
+ * E57 PR 3: a compact hero (`design.heroText: "compact"`) shortened to the limits with
+ * `shortenHero`. A field the client edited by hand (`ai.userEditedFields`) is never rewritten.
+ * Anything else is returned as it came.
+ */
+export function shortenHeroText<T>(config: T): T {
+  const shape = config as HeroShape;
+  const hero = compactHeroText(shape);
+  if (!hero || heroTextIssues(hero).length === 0) return config;
+  const edited = new Set(
+    Array.isArray(shape.ai?.userEditedFields) ? (shape.ai.userEditedFields as string[]) : [],
+  );
+  const short = shortenHero({
+    title: hero.title,
+    ...(hero.subtitle !== undefined ? { subtitle: hero.subtitle } : {}),
+  });
+  const title = edited.has("sections.hero.content.title") ? hero.title : short.title;
+  const subtitle = edited.has("sections.hero.content.subtitle") ? hero.subtitle : short.subtitle;
+  if (title === hero.title && subtitle === hero.subtitle) return config;
+  const sections = [...(shape.sections ?? [])];
+  const section = sections[hero.index];
+  sections[hero.index] = {
+    ...section,
+    content: {
+      ...section?.content,
+      title,
+      ...(subtitle !== undefined ? { subtitle } : {}),
+    },
+  };
+  return { ...config, sections } as T;
+}
+
+/** The hero-text finding for a compact hero past its limits, if any. */
+export function heroTextFinding(input: unknown): Finding | undefined {
+  if (typeof input !== "object" || input === null) return undefined;
+  const hero = compactHeroText(input as HeroShape);
+  const issues = hero ? heroTextIssues(hero) : [];
+  if (issues.length === 0) return undefined;
+  return {
+    check: "hero-text",
+    severity: "high",
+    where: "hero",
+    message: `Texto do topo passa do limite (${issues.map((issue) => heroIssuePhrases[issue]).join(", ")}).`,
+    fix: { type: "hero-text" },
+  };
+}
+
 export function checkConfig(input: unknown): { config?: AnySiteConfig; findings: Finding[] } {
+  // E57 PR 3: a compact hero past its limits is a repairable finding, not a schema failure. The
+  // rest of the checks (and the build) run on the shortened text; the fix makes it stick.
+  const heroText = heroTextFinding(input);
+  const result = checkParsed(heroText ? shortenHeroText(input) : input);
+  if (heroText) result.findings.unshift(heroText);
+  return result;
+}
+
+function checkParsed(input: unknown): { config?: AnySiteConfig; findings: Finding[] } {
   const parsed = safeParseAnySiteConfig(input);
   if (!parsed.success) {
     return {

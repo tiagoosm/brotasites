@@ -1,0 +1,131 @@
+---
+// E57 PR 3: the compact hero's text block, the same in every variant: up to 3 fact tags, a strong
+// title, one sentence, one main button (and an optional secondary link). No lists, no paragraphs,
+// and no live open/closed line: the hours tag and the contact section carry that.
+import type { SiteConfig } from "@brotasites/schema/v1.2";
+import { fitTitleClass, type heroParts } from "../lib/hero";
+import { heroTags, heroTitleCap } from "../lib/hero-compact";
+import { safe } from "../lib/links";
+import Button from "./Button.astro";
+
+type HeroContent = Extract<SiteConfig["sections"][number], { id: "hero" }>["content"];
+
+interface Props {
+  config: SiteConfig;
+  content: HeroContent;
+  parts: ReturnType<typeof heroParts>;
+  align?: "start" | "center";
+  secondary?: { href: string; label: string };
+  /** The heading font's mean character width in em (Theme.headingWidth). */
+  headingWidth: number;
+}
+
+const { config, content, parts, align = "start", secondary, headingWidth } = Astro.props;
+const tags = heroTags(config);
+---
+
+<div class:list={["hero-copy", `hero-copy-${align}`]}>
+  {
+    tags.length > 0 && (
+      <p class="hero-tags" data-anim="reveal">
+        {tags.map((tag) => (
+          <span>{tag}</span>
+        ))}
+      </p>
+    )
+  }
+  <div class="fit-title-box">
+    <h1 id="abertura-title" class:list={["hero-title", heroTitleCap(content.title, headingWidth), fitTitleClass(content.title)]}>{content.title}</h1>
+  </div>
+  {content.subtitle && <p class="hero-subtitle" data-anim="reveal" data-anim-delay="100">{content.subtitle}</p>}
+  <div class="hero-actions">
+    <Button link={parts.link} label={parts.label} />
+    {secondary && <a class="hero-secondary" href={safe(secondary.href)}>{secondary.label}</a>}
+  </div>
+</div>
+
+<style>
+  .hero-copy {
+    display: grid;
+    gap: clamp(0.75rem, 1.2vw, 1rem);
+    max-width: 30rem;
+  }
+  .hero-copy-center {
+    justify-items: center;
+    text-align: center;
+    margin-inline: auto;
+  }
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: var(--step--1);
+  }
+  .hero-copy-center .hero-tags {
+    justify-content: center;
+  }
+  .hero-tags span {
+    padding: 0.2em 0.75em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .hero-title {
+    /* The cap comes from the title and the font's width (heroTitleCap); on a narrow column the
+       longest word, at the font's real width, still fits whole. */
+    font-size: min(
+      var(--title-cap),
+      calc(100cqi / (var(--longest-word) * var(--heading-width, 0.62) * 1.1))
+    );
+    line-height: 1.02;
+    margin: 0;
+    text-wrap: balance;
+  }
+  /* Fixed caps, whatever the type scale: a dramatic scale must not push the text past 45%. */
+  .hero-cap-28 {
+    --title-cap: 1.75rem;
+  }
+  .hero-cap-32 {
+    --title-cap: 2rem;
+  }
+  .hero-cap-36 {
+    --title-cap: 2.25rem;
+  }
+  .hero-cap-40 {
+    --title-cap: 2.5rem;
+  }
+  .hero-cap-44 {
+    --title-cap: 2.75rem;
+  }
+  .hero-cap-48 {
+    --title-cap: 3rem;
+  }
+  .hero-cap-52 {
+    --title-cap: 3.25rem;
+  }
+  .hero-subtitle {
+    font-size: var(--step-0);
+    line-height: 1.5;
+    color: var(--fg-muted);
+    max-width: 40ch;
+    margin: 0;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+  .hero-copy-center .hero-actions {
+    justify-content: center;
+  }
+  .hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+</style>

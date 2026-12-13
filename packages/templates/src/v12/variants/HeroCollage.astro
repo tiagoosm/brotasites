@@ -1,9 +1,11 @@
 ---
 import Button from "../components/Button.astro";
+import HeroCompact from "../components/HeroCompact.astro";
 import Ornament from "../components/Ornament.astro";
 import Photo from "../components/Photo.astro";
 import { findAsset } from "../lib/assets";
 import { fitTitleClass, heroParts } from "../lib/hero";
+import { compactHero } from "../lib/hero-compact";
 import type { VariantProps } from "./types";
 
 // hero-collage (events and creatives): tilted prints of the client's photos (the hero one and
@@ -25,8 +27,12 @@ const prints = [...(parts.image ? [{ file: parts.image, alt: parts.alt }] : []),
   0,
   3,
 );
+// E57 PR 3: a config with design.heroText "compact" gets the compact composition.
+const compact = compactHero(config);
 ---
 
+{compact && <HeroCompact layout="collage" config={config} theme={theme} content={content} parts={parts} />}
+{!compact && (
 <section id="abertura" aria-labelledby="abertura-title" class="hero-collage section-hero tone-base">
   <div class="container collage-grid">
     <div class="collage-text">
@@ -61,6 +67,7 @@ const prints = [...(parts.image ? [{ file: parts.image, alt: parts.alt }] : []),
     </div>
   </div>
 </section>
+)}
 
 <style>
   .collage-grid {
