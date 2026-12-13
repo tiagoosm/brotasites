@@ -127,10 +127,12 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
       )
     }
   </div>
-  <div class="container footer-bottom">
-    <p>© {year} {business.name}</p>
-    {plan.registration && <p>{plan.registration}</p>}
-    <a href="#top" class="footer-top">Voltar ao topo</a>
+  <div class="container">
+    <div class="footer-bottom">
+      <p>© {year} {business.name}</p>
+      {plan.registration && <p>{plan.registration}</p>}
+      <a href="#top" class="footer-top">Voltar ao topo</a>
+    </div>
   </div>
   {style === "giant" && <p class="footer-giant" aria-hidden="true">{business.name}</p>}
 </footer>

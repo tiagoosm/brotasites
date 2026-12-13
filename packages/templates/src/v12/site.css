@@ -474,6 +474,13 @@ svg.ornament {
   padding-block: 0 1.5rem;
 }
 
+/* On the phone the floating WhatsApp button sits over the bottom bar: leave it room. */
+@media (max-width: 767px) {
+  .footer-rich {
+    padding-bottom: 5.5rem;
+  }
+}
+
 .footer-band {
   border-bottom: 1px solid color-mix(in oklab, var(--fg) 18%, transparent);
   padding-block: clamp(2rem, 5vw, 3rem);
@@ -512,7 +519,7 @@ svg.ornament {
 
 @media (min-width: 1024px) {
   .footer-main {
-    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 1.3fr) minmax(0, 1fr);
   }
   .footer-brand {
     grid-column: auto;
@@ -577,10 +584,11 @@ svg.ornament {
   align-items: center;
   gap: 0.625rem;
   min-height: 44px;
-  min-width: 44px;
   color: var(--fg);
   text-decoration: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  min-width: 44px;
+  max-width: 100%;
 }
 
 .footer-links a:hover,
@@ -715,7 +723,7 @@ svg.ornament {
 
 @media (min-width: 1024px) {
   .footer-style-compact .footer-main {
-    grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.3fr) minmax(0, 1fr);
   }
 }
 
