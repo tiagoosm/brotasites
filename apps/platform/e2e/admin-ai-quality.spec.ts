@@ -25,7 +25,10 @@ const quality = {
     { siteId: SITE, subdomain: "padaria-do-ze", score: 54, createdAt: "2026-12-09T10:00:00Z" },
   ],
   incidents: {
-    byCheck: [{ check: "overflow", count: 2 }],
+    byCheck: [
+      { check: "overflow", count: 2 },
+      { check: "brand-color", count: 1 },
+    ],
     latest: [
       {
         siteId: SITE,
@@ -34,6 +37,7 @@ const quality = {
         check: "overflow",
       },
     ],
+    brand: { brandColor: 1, logoHeader: 0 },
   },
   variety: {
     directions: 36,
@@ -69,7 +73,7 @@ const empty = {
   escalated: 0,
   weekly: [],
   lowest: [],
-  incidents: { byCheck: [], latest: [] },
+  incidents: { byCheck: [], latest: [], brand: { brandColor: 0, logoHeader: 0 } },
   variety: { ...quality.variety, directions: 0 },
   learned: { rows: 0, up: [], down: [], updatedAt: null },
 };
@@ -115,6 +119,12 @@ test("the team reads the critic's scores, incidents, variety and learned weights
     `/admin/sites/${SITE}`,
   );
   await expect(page.getByRole("row", { name: /hero-split-photo/ })).toContainText("1,40");
+  // E57 PR 6: the two brand checks, by name, and every check named beside its code.
+  await expect(page.getByText("Cor da marca alterada").first()).toBeVisible();
+  await expect(page.getByText("Logo com contraste ruim")).toBeVisible();
+  await expect(
+    page.getByRole("row", { name: /Conteúdo vazando da tela overflow/ }).first(),
+  ).toContainText("2");
   await expect(page.getByText("Nenhuma avaliação ainda.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver as peças geradas" })).toHaveAttribute(
     "href",
@@ -139,6 +149,8 @@ test("an empty period says so in every section", async ({ page, context }) => {
   await open(page, context, empty);
   await expect(page.getByText("Nenhuma revisão com notas neste período.")).toBeVisible();
   await expect(page.getByText("Nenhum incidente neste período.")).toBeVisible();
+  // The two brand counters show even with no incident (zero is an answer).
+  await expect(page.getByText("Logo com contraste ruim")).toBeVisible();
   await expect(page.getByText("Nenhuma direção neste período.")).toBeVisible();
   await expect(page.getByText("Os pesos ainda não foram calculados.")).toBeVisible();
   await expect(page.getByText("Nenhuma avaliação ainda.")).toBeVisible();

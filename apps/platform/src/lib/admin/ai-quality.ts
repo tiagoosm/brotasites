@@ -61,6 +61,8 @@ export interface AiQuality {
   incidents: {
     byCheck: { check: string; count: number }[];
     latest: { siteId: string; subdomain: string | null; createdAt: string; check: string }[];
+    /** E57: sites held by the brand color or the logo-on-header check (any blocking finding). */
+    brand: { brandColor: number; logoHeader: number };
   };
   variety: {
     directions: number;
@@ -126,6 +128,13 @@ function weekSpan(keys: string[]): string[] {
     cursor.setUTCDate(cursor.getUTCDate() + 7);
   }
   return out;
+}
+
+function blocks(report: Record<string, unknown>, check: string): boolean {
+  const findings = Array.isArray(report.findings) ? report.findings : [];
+  return findings.some(
+    (finding) => isRecord(finding) && finding.blocking === true && finding.check === check,
+  );
 }
 
 function blockingCheck(report: Record<string, unknown>): string {
@@ -251,6 +260,11 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
       check: blockingCheck(item.report),
     }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const held = input.reports.filter((item) => item.status === "needsAttention");
+  const brand = {
+    brandColor: held.filter((item) => blocks(item.report, "brand-color")).length,
+    logoHeader: held.filter((item) => blocks(item.report, "logo-header")).length,
+  };
   const byCheck = new Map<string, number>();
   for (const item of incidents) byCheck.set(item.check, (byCheck.get(item.check) ?? 0) + 1);
   return {
@@ -279,6 +293,7 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
         .map(([check, count]) => ({ check, count }))
         .sort((a, b) => b.count - a.count || a.check.localeCompare(b.check)),
       latest: incidents.slice(0, LIST),
+      brand,
     },
     variety: varietyOf(input.directions),
     learned: learnedOf(input.learned),

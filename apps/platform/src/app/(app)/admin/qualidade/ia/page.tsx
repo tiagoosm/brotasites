@@ -7,6 +7,7 @@ import { PanelSection, Stat } from "@/components/admin/panel";
 import { AdminPage, EmptyState, ErrorState } from "@/components/admin/ui";
 import { Loading } from "@/components/shared/page-state";
 import type { AiQuality } from "@/lib/admin/ai-quality";
+import { checkLabel } from "@/lib/admin/check-labels";
 import { adminGet } from "@/lib/admin/client";
 import { dateTime, formatCount, formatUsd } from "@/lib/admin/format";
 import { criterionLabels, qualityCriteria } from "@/lib/admin/quality-criteria";
@@ -199,14 +200,29 @@ function Scores({ quality }: { quality: AiQuality }) {
   );
 }
 
+function CheckName({ check }: { check: string }) {
+  const label = checkLabel(check);
+  return label ? (
+    <span>
+      {label} <code className="text-ink-soft">{check}</code>
+    </span>
+  ) : (
+    <code>{check}</code>
+  );
+}
+
 function Incidents({ quality }: { quality: AiQuality }) {
-  const { byCheck, latest } = quality.incidents;
+  const { byCheck, latest, brand } = quality.incidents;
   return (
     <PanelSection id="incidentes" title="Incidentes da revisão">
       <p className="max-w-[60ch] text-[0.9375rem] text-ink-soft">
         Revisões que terminaram em "precisa de atenção", pela verificação que segurou o site. Só
         problemas medidos seguram um site; a opinião da IA nunca.
       </p>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Stat label="Cor da marca alterada" value={formatCount(brand.brandColor)} />
+        <Stat label="Logo com contraste ruim" value={formatCount(brand.logoHeader)} />
+      </dl>
       {byCheck.length === 0 ? (
         <EmptyState title="Nenhum incidente neste período." />
       ) : (
@@ -215,7 +231,7 @@ function Incidents({ quality }: { quality: AiQuality }) {
             caption="Incidentes por verificação"
             head={["Verificação", "Incidentes"]}
             rows={byCheck.map((item) => [
-              <code key={item.check}>{item.check}</code>,
+              <CheckName key={item.check} check={item.check} />,
               formatCount(item.count),
             ])}
           />
@@ -225,7 +241,7 @@ function Incidents({ quality }: { quality: AiQuality }) {
             head={["Site", "Verificação", "Quando"]}
             rows={latest.map((item) => [
               siteLink(item.siteId, item.subdomain),
-              <code key="check">{item.check}</code>,
+              <CheckName key="check" check={item.check} />,
               dateTime(item.createdAt),
             ])}
           />

@@ -54,7 +54,7 @@ describe("summarizeAiQuality", () => {
       belowBar: 0,
       escalated: 0,
       lowest: [],
-      incidents: { byCheck: [], latest: [] },
+      incidents: { byCheck: [], latest: [], brand: { brandColor: 0, logoHeader: 0 } },
       learned: { rows: 0, up: [], down: [], updatedAt: null },
       evalRuns: [],
       capped: false,
@@ -164,6 +164,30 @@ describe("summarizeAiQuality", () => {
       ["site-b", "outro"],
       ["site-a", "overflow"],
     ]);
+  });
+
+  it("counts the incidents held by the brand color or the logo check (E57)", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-08T10:00:00Z", "needsAttention", {
+          findings: [
+            { check: "overflow", severity: "high", blocking: true },
+            { check: "brand-color", severity: "high", blocking: true },
+          ],
+        }),
+        report("b", "2026-12-09T10:00:00Z", "needsAttention", {
+          findings: [{ check: "logo-header", severity: "high", blocking: true }],
+        }),
+        report("c", "2026-12-09T11:00:00Z", "needsAttention", {
+          findings: [{ check: "brand-color", severity: "high" }],
+        }),
+        report("d", "2026-12-09T12:00:00Z", "passed", {
+          findings: [{ check: "logo-header", severity: "high", blocking: true }],
+        }),
+      ],
+    });
+    expect(quality.incidents.brand).toEqual({ brandColor: 1, logoHeader: 1 });
   });
 
   it("counts variety over the directions shown, as the taste regression does", () => {
