@@ -1,19 +1,22 @@
 ---
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import { isRich, ordinal } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // diferenciais-split: a checklist in two columns, each reason with a check mark and its text.
 
 type Props = VariantProps<"diferenciais">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="diferenciais" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Diferenciais">
   <ul class="checks" data-anim="stagger">
     {
-      content.items.map((item) => (
+      content.items.map((item, index) => (
         <li class="check">
+          {rich && <span class="rich-numeral" data-piece aria-hidden="true">{ordinal(index)}</span>}
           <Icon name="check" class="check-icon" />
           <div>
             <h3 class="check-title">{item.title}</h3>

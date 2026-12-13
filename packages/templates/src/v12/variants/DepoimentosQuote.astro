@@ -1,12 +1,14 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // depoimentos-quote: the first testimonial set large as a pull quote, the others below in a
 // smaller list. Real, authorized testimonials only (the schema refuses any other).
 
 type Props = VariantProps<"depoimentos">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 const [first, ...rest] = content.items;
 ---
 
@@ -14,6 +16,7 @@ const [first, ...rest] = content.items;
   {
     first && (
       <figure class="pull" data-anim="reveal">
+        {rich && <span class="rich-quote-mark" data-piece aria-hidden="true">“</span>}
         <blockquote>
           <p>{first.text}</p>
         </blockquote>

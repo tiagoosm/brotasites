@@ -279,3 +279,30 @@ describe("rich footer marker (E57 PR 4)", () => {
     expect(siteConfig13Schema.safeParse(stored).success).toBe(false);
   });
 });
+
+describe("rich sections marker (E57 PR 5)", () => {
+  const v13Example = () =>
+    JSON.parse(
+      readFileSync(
+        new URL("../../../../docs/site-config.example.v13.json", import.meta.url),
+        "utf8",
+      ),
+    );
+
+  it("marks a form config with the rich sections", () => {
+    const config = siteConfig13Schema.parse(formToSiteConfig13(base("padaria")));
+    expect(config.design.sections).toBe("rich");
+  });
+
+  it("accepts a stored config without the sections marker", () => {
+    const stored = v13Example();
+    delete stored.design.sections;
+    expect(siteConfig13Schema.safeParse(stored).success).toBe(true);
+  });
+
+  it("rejects an unknown sections value", () => {
+    const stored = v13Example();
+    stored.design.sections = "plain";
+    expect(siteConfig13Schema.safeParse(stored).success).toBe(false);
+  });
+});

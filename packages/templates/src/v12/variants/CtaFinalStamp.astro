@@ -3,6 +3,7 @@ import Button from "../components/Button.astro";
 import Ornament from "../components/Ornament.astro";
 import SectionShell from "../components/SectionShell.astro";
 import { ctaLink } from "../lib/links";
+import { isRich, richLabel } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // cta-final-stamp: a big stamp from the identity's seals beside the last call. The stamp shows
@@ -13,7 +14,7 @@ const { config, content, tone, previousTone, divider } = Astro.props;
 const year = config.business.foundedYear;
 ---
 
-<SectionShell id="cta-final" title={content.title} tone={tone} previousTone={previousTone} divider={divider} class="cta-stamp">
+<SectionShell id="cta-final" label={isRich(config) ? richLabel("cta-final", config.business.name) : undefined} title={content.title} tone={tone} previousTone={previousTone} divider={divider} class="cta-stamp">
   <div class="cta-stamp-body">
     <div>
       {content.subtitle && <p class="cta-stamp-subtitle" data-anim="reveal">{content.subtitle}</p>}

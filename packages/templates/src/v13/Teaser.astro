@@ -2,7 +2,9 @@
 // A kind that became its own page leaves a short section on the home page with a link to it
 // (E56 PR 5a), under the same id, so an older "#<id>" button still lands somewhere.
 import type { Divider, SectionTone } from "@brotasites/catalog";
+import Ornament from "../v12/components/Ornament.astro";
 import SectionShell from "../v12/components/SectionShell.astro";
+import type { Theme } from "../v12/lib/theme";
 
 interface Props {
   id: string;
@@ -12,13 +14,26 @@ interface Props {
   tone: SectionTone;
   previousTone: SectionTone;
   divider: Divider;
+  /** E57 PR 5: on rich sections, a short tag and the identity's ornament beside the link. */
+  rich?: {
+    label: string;
+    set: string;
+    piece: Theme["identity"]["ornamentPiece"];
+    seed: string;
+    index: number;
+  };
 }
 
-const { id, title, text, href, tone, previousTone, divider } = Astro.props;
+const { id, title, text, href, tone, previousTone, divider, rich } = Astro.props;
 ---
 
-<SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider}>
+<SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider} label={rich?.label} class={rich ? "teaser-section" : undefined}>
   <p class="teaser" data-anim="reveal">
     <a href={href} class="btn btn-ghost teaser-link"><span>{text}</span></a>
   </p>
+  {rich && (
+    <span class="teaser-ornament" data-anim="float">
+      <Ornament set={rich.set} piece={rich.piece} index={rich.index} seed={rich.seed} />
+    </span>
+  )}
 </SectionShell>

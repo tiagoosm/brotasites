@@ -1,12 +1,14 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // depoimentos-notes: each testimonial as a note pinned at a slight angle, the name signed in
 // the handwritten font. Real, authorized testimonials only.
 
 type Props = VariantProps<"depoimentos">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="depoimentos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Recados">
@@ -14,6 +16,7 @@ const { content, tone, previousTone, divider } = Astro.props;
     {
       content.items.map((item, index) => (
         <li class={`note note-${index % 3}`}>
+          {rich && <span class="rich-quote-mark" data-piece aria-hidden="true">“</span>}
           <blockquote>
             <p>{item.text}</p>
           </blockquote>

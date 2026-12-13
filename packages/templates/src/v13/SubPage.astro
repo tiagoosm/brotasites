@@ -14,6 +14,7 @@ import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
 import { weekSchedule } from "../v12/lib/hours";
+import { ordersItems } from "../v12/lib/rich";
 import { detailColor, dividerFor, logoBrand, resolveTheme, tonesFor } from "../v12/lib/theme";
 import Head from "./Head.astro";
 import { navStyleFor, ownPage, shortText, subPageJsonLd } from "./lib";
@@ -41,15 +42,25 @@ const planned = plan.find((item) => item.id === id && item.mode === "page");
 if (!planned) throw new Error(`A página "${id}" não está no plano do site.`);
 const hasAsset = (assetId: string) => Boolean(findAsset(assetId));
 
+const richSections = config.design.sections === "rich";
 const own = ownPage(config, planned.id as PageId);
 const section = config.sections.find((item) => item.id === planned.id);
 const recipe: Recipe | null = own
   ? pageRecipe(own, config, { hasAsset })
   : section
-    ? recipeFor(section, { hasAsset })
+    ? recipeFor(section, { hasAsset, order: ordersItems(config) })
     : null;
 if (!recipe) throw new Error(`A página "${id}" não tem conteúdo para mostrar.`);
-const main: Recipe = { ...recipe, frame: { ...recipe.frame, ornament: false } };
+// E57 PR 5: on rich sections the page's section keeps its ornament, takes the surface tone and
+// carries the business name as its short tag when the recipe has none.
+const main: Recipe = {
+  ...recipe,
+  frame: {
+    ...recipe.frame,
+    ornament: richSections,
+    ...(richSections && !recipe.frame.label ? { label: business.name } : {}),
+  },
+};
 
 // The closing call; a button that pointed at a home page section opens the main contact here.
 const closing = config.sections.find((item) => item.id === "cta-final" && item.enabled);
@@ -93,12 +104,12 @@ const richFooter = config.design.footer === "rich";
       jsonLd={() => subPageJsonLd(config, url, planned, own)}
     />
   </head>
-  <body id={richFooter ? "top" : undefined}>
+  <body id={richFooter ? "top" : undefined} class={richSections ? "sections-rich" : undefined}>
     <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
     <Nav config={config} plan={plan} current={planned.id} markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} logo={logo} />
     <main id="conteudo" class="subpage">
-      <BlockSection recipe={main} config={shared} theme={theme} tone="base" previousTone="base" divider={divider} index={0} heading="h1" />
-      {closingRecipe && <BlockSection recipe={closingRecipe} config={shared} theme={theme} tone={tones[1] ?? "surface"} previousTone="base" divider={divider} index={1} />}
+      <BlockSection recipe={main} config={shared} theme={theme} tone={richSections ? "surface" : "base"} previousTone="base" divider={divider} index={0} heading="h1" />
+      {closingRecipe && <BlockSection recipe={closingRecipe} config={shared} theme={theme} tone={richSections ? "brand" : (tones[1] ?? "surface")} previousTone={richSections ? "surface" : "base"} divider={divider} index={1} />}
     </main>
     {
       richFooter ? (

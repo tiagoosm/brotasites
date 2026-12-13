@@ -69,4 +69,14 @@ describe("multipage sites in the browser", () => {
     const alt = result.findings.filter((finding) => finding.check === "axe:image-alt");
     expect(alt).toHaveLength(MAX_BROWSER_PAGES - 1);
   });
+
+  it("measures body text without a long display lead (E57 PR 5)", async () => {
+    const lead = `<p style="font-size:42px">${"Cafeteria com cafés especiais. ".repeat(10)}</p>`;
+    const result = await checkInBrowser(site({ sobre: `${lead}<p>Pão de queijo e café.</p>` }), {
+      widths: [1280],
+      screenshotWidths: [],
+    });
+    const sobre = result.metrics.find((m) => m.path === "/sobre/");
+    expect(sobre?.bodyPx).toBe(16);
+  });
 });

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { fontPairs, ornamentSets, variants } from "@brotasites/catalog";
-import type { Criteria } from "@brotasites/reviewer";
+import { type Criteria, FINISH_MIN } from "@brotasites/reviewer";
 
 // E56 PR 7, the taste regression (docs/ai-evals/README.md). Every evaluation business and niche
 // goes through the directions job in simulated mode; each direction is built, measured in the
@@ -32,6 +32,10 @@ export interface TasteReport {
   variety: Record<string, number>;
   /** Grave problems the measured checks found (overflow, accessibility, broken requests). */
   highFindings: number;
+  /** E57 PR 5: the finish rubric (1 to 5) per section variant, the worst width and page. */
+  finish?: Record<string, { min: number; mean: number }>;
+  /** The keys of `finish` whose lowest score is under FINISH_MIN. */
+  finishBelow?: string[];
 }
 
 export interface TasteComparison {
@@ -47,6 +51,42 @@ export function catalogFingerprint(): string {
     ...ornamentSets.map((set) => `o:${set.id}`),
   ].sort();
   return createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 16);
+}
+
+/**
+ * What drew a section: on the home, its block layout, else its catalog variant, else its id.
+ * A teaser (`teaser:<id>`) and a section of an own page (`page:<id>`) are kept apart, so their
+ * scores never count for the home's variant.
+ */
+export function finishKey(
+  identity: {
+    sectionVariants?: Partial<Record<string, string>>;
+    layouts?: Partial<Record<string, { arrangement: string }>>;
+  },
+  entry: { section: string; path: string; teaser?: boolean },
+): string {
+  const { section } = entry;
+  if (entry.path !== "/") return `page:${section}`;
+  if (entry.teaser) return `teaser:${section}`;
+  const layout = identity.layouts?.[section];
+  if (layout) return `layout:${section}-${layout.arrangement}`;
+  return identity.sectionVariants?.[section] ?? `section:${section}`;
+}
+
+export function aggregateFinish(entries: { key: string; score: number }[]): {
+  finish: Record<string, { min: number; mean: number }>;
+  finishBelow: string[];
+} {
+  const byKey = new Map<string, number[]>();
+  for (const { key, score } of entries) byKey.set(key, [...(byKey.get(key) ?? []), score]);
+  const finish: Record<string, { min: number; mean: number }> = {};
+  for (const key of [...byKey.keys()].sort()) {
+    const scores = byKey.get(key) ?? [];
+    const mean = scores.reduce((sum, value) => sum + value, 0) / scores.length;
+    finish[key] = { min: Math.min(...scores), mean: Math.round(mean * 10) / 10 };
+  }
+  const finishBelow = Object.keys(finish).filter((key) => (finish[key]?.min ?? 0) < FINISH_MIN);
+  return { finish, finishBelow };
 }
 
 export function compareTaste(baseline: TasteReport, current: TasteReport): TasteComparison {
@@ -83,6 +123,10 @@ export function compareTaste(baseline: TasteReport, current: TasteReport): Taste
       `Problemas graves medidos subiram de ${baseline.highFindings} para ${current.highFindings}.`,
     );
   }
+  const knownBelow = new Set(baseline.finishBelow ?? []);
+  for (const key of current.finishBelow ?? []) {
+    if (!knownBelow.has(key)) failures.push(`Acabamento abaixo de ${FINISH_MIN}: ${key}.`);
+  }
   for (const [key, value] of Object.entries(current.versions)) {
     const old = baseline.versions[key as keyof TasteReport["versions"]];
     if (old !== value) notes.push(`Versão ${key}: ${old} → ${value}.`);
@@ -106,6 +150,16 @@ export function tasteMarkdown(report: TasteReport, comparison: TasteComparison):
     "|---|---|",
     ...Object.entries(report.variety).map(([key, value]) => `| ${key} | ${value} |`),
     "",
+    ...(report.finish && Object.keys(report.finish).length > 0
+      ? [
+          "| Section variant | Lowest | Mean |",
+          "|---|---|---|",
+          ...Object.entries(report.finish).map(
+            ([key, value]) => `| ${key} | ${value.min} | ${value.mean} |`,
+          ),
+          "",
+        ]
+      : []),
     "| Business | Scores | Mean | Grave problems |",
     "|---|---|---|---|",
     ...report.businesses.map(

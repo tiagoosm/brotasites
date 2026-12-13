@@ -1,0 +1,40 @@
+---
+// E57 PR 5: the "Sobre" fact strip of a rich-sections site, only from the client's answers: the
+// year founded, the city and the professional registration. Nothing when none is given.
+import type { SiteConfig } from "@brotasites/schema/v1.2";
+import Icon from "../../components/Icon.astro";
+import { isRich } from "../lib/rich";
+
+interface Props {
+  config: SiteConfig;
+  /** Leave the year out (a variant that already shows it large). */
+  skipYear?: boolean;
+}
+
+const { config, skipYear = false } = Astro.props;
+const { business } = config;
+const city = [business.address.city, business.address.state].filter(Boolean).join("/");
+const facts = isRich(config)
+  ? [
+      !skipYear && business.foundedYear
+        ? { icon: "clock", text: `Desde ${business.foundedYear}` }
+        : null,
+      city ? { icon: "pin", text: city } : null,
+      business.registration
+        ? // No icon: a check mark beside it could read as a badge the platform gave.
+          { icon: null, text: `${business.registration.council} ${business.registration.number}` }
+        : null,
+    ].filter((fact): fact is { icon: string | null; text: string } => fact !== null)
+  : [];
+---
+
+{facts.length > 0 && (
+  <ul class="rich-facts" data-anim="reveal">
+    {facts.map((fact) => (
+      <li class="rich-fact">
+        {fact.icon && <Icon name={fact.icon} class="rich-fact-icon" />}
+        <span>{fact.text}</span>
+      </li>
+    ))}
+  </ul>
+)}

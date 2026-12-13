@@ -1,11 +1,13 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // como-funciona-cards: the steps side by side as cards, each with its number in a circle.
 
 type Props = VariantProps<"como-funciona">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="como-funciona" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Passo a passo">
@@ -13,7 +15,7 @@ const { content, tone, previousTone, divider } = Astro.props;
     {
       content.steps.map((step, index) => (
         <li class="step-card">
-          <span class="step-card-number" aria-hidden="true">{index + 1}</span>
+          <span class="step-card-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{index + 1}</span>
           <h3 class="step-card-title">{step.title}</h3>
           <p class="step-card-text">{step.text}</p>
         </li>

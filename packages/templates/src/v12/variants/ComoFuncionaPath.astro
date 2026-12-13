@@ -1,11 +1,13 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 // como-funciona-path: the steps zigzag down a dotted path, like a route on a map.
 
 type Props = VariantProps<"como-funciona">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
+const rich = isRich(config);
 ---
 
 <SectionShell id="como-funciona" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Como funciona">
@@ -13,7 +15,7 @@ const { content, tone, previousTone, divider } = Astro.props;
     {
       content.steps.map((step, index) => (
         <li class:list={["path-step", index % 2 === 1 && "is-right"]}>
-          <span class="path-dot" aria-hidden="true">{index + 1}</span>
+          <span class="path-dot" aria-hidden="true" data-piece={rich ? "" : undefined}>{index + 1}</span>
           <div>
             <h3 class="path-title">{step.title}</h3>
             <p class="path-text">{step.text}</p>

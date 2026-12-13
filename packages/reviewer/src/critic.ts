@@ -10,6 +10,7 @@ import {
   outputSchema,
 } from "@brotasites/ai";
 import type { RiskLevel } from "@brotasites/schema/v1.2";
+import { type SectionId, sectionIds } from "@brotasites/schema/v1.3";
 import { z } from "zod";
 import {
   AGENT_SCORE_THRESHOLD,
@@ -17,6 +18,7 @@ import {
   type AgentResult,
   agentAnswerSchema,
   type CriticCall,
+  type FinishEntry,
   findingsFromAnswer,
   pageText,
   type ReviewerAgent,
@@ -24,6 +26,7 @@ import {
 } from "./agent.js";
 import type { PageMetrics, Screenshot } from "./browser-checks.js";
 import type { Finding } from "./findings.js";
+import { FINISH_MIN, FINISH_PHONE_MAX, type FinishCheck } from "./finish.js";
 
 // E56 PR 7, the visual critic (docs/ai-and-reviewer.md, "Visual critic"). Two passes: the cheap
 // `critic_first` model looks at every page (both widths) on its own; only a doubtful or risky
@@ -48,10 +51,10 @@ export const DOUBT_BAND = 10;
 /** Other pages the final critic sees besides the home: the weakest ones. */
 export const FINAL_EXTRA_PAGES = 2;
 
-export const CRITIC_FIRST_PROMPT_VERSION = "critic-first-2026-12-10.1";
-export const CRITIC_FINAL_PROMPT_VERSION = "critic-final-2026-12-10.1";
+export const CRITIC_FIRST_PROMPT_VERSION = "critic-first-2026-12-13.1";
+export const CRITIC_FINAL_PROMPT_VERSION = "critic-final-2026-12-13.1";
 /** The simulated critic's curves: a change re-bases the taste regression. */
-export const SIMULATED_CRITIC_VERSION = "simulated-critic-2026-12-10.1";
+export const SIMULATED_CRITIC_VERSION = "simulated-critic-2026-12-13.1";
 
 const score = z.int().min(0).max(100);
 export const criticAnswerSchema = z.strictObject({
@@ -63,7 +66,57 @@ export const criticAnswerSchema = z.strictObject({
     imageUse: score,
   }),
   findings: agentAnswerSchema.shape.findings,
+  /** E57 PR 5: the finish rubric per section (1 to 5), on the phone and the computer. */
+  finish: z
+    .array(
+      z.strictObject({
+        section: z.string().min(1).max(40),
+        phone: z.int().min(1).max(5),
+        desktop: z.int().min(1).max(5),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
+
+const checkNames: Record<FinishCheck, string> = {
+  identity: "etiqueta",
+  hierarchy: "título em destaque",
+  piece: "peça visual",
+  space: "espaço",
+  edge: "divisão de tom",
+};
+
+/**
+ * E57 PR 5: one low note per section and page whose finish is under FINISH_MIN at some width
+ * (the lowest width named). Low notes never hold a site.
+ */
+const knownSection = (id: string): id is SectionId =>
+  (sectionIds as readonly string[]).includes(id);
+
+export function finishFindings(entries: readonly FinishEntry[]): Finding[] {
+  const worst = new Map<string, FinishEntry>();
+  for (const entry of entries) {
+    if (entry.score >= FINISH_MIN) continue;
+    const key = `${entry.path}|${entry.section}`;
+    const seen = worst.get(key);
+    if (!seen || entry.score < seen.score) worst.set(key, entry);
+  }
+  return [...worst.values()].map((entry) => {
+    const device = entry.width <= FINISH_PHONE_MAX ? "no celular" : "no computador";
+    const missing =
+      entry.missing.length > 0
+        ? `: falta ${entry.missing.map((check) => checkNames[check]).join(", ")}`
+        : "";
+    return {
+      check: "agent:finish",
+      severity: "low" as const,
+      // A model may name a section loosely; only a known id is a place, the rest is the page.
+      where: knownSection(entry.section) ? entry.section : "page",
+      message: `Seção ${entry.section} com acabamento ${entry.score}/5 ${device}${missing}${pageLabel(entry.path)}.`,
+    };
+  });
+}
 
 export function overallOf(criteria: Criteria): number {
   return Math.round(
@@ -188,13 +241,24 @@ export class SimulatedCritic implements ReviewerAgent {
         },
       };
     });
+    const finish: FinishEntry[] = metrics.flatMap((item) =>
+      (item.sections ?? []).map((section) => ({
+        path: item.path,
+        width: item.width,
+        section: section.id,
+        score: section.score,
+        missing: section.missing,
+        ...(section.teaser ? { teaser: true } : {}),
+      })),
+    );
     const criteria = siteCriteria(pages) as Criteria;
     criteria.rhythm = clamp(criteria.rhythm - TEXT_WEIGHT * count("agent:repetition"));
     criteria.briefFit = clamp(
       100 - TEXT_WEIGHT * (count("agent:generic-copy") + count("agent:portuguese")),
     );
     return {
-      findings,
+      findings: [...findings, ...finishFindings(finish)],
+      finish,
       costUsd: 0,
       source: "simulated",
       criteria,
@@ -213,7 +277,9 @@ const criteriaText = `Score each criterion from 0 to 100 (90 or more: an art dir
 - rhythm: sections alternate in weight and density, spacing is consistent, nothing looks crowded or empty, the page does not read as the same block repeated;
 - legibility: text size, line length, contrast between text and its background, nothing cramped or cut;
 - briefFit: the look and the words suit this kind of business and the feelings the client chose;
-- imageUse: photos are used where they help, well cropped, never stretched, blurred or decorative filler; a page that hides missing photos is fine.`;
+- imageUse: photos are used where they help, well cropped, never stretched, blurred or decorative filler; a page that hides missing photos is fine.
+
+Also give each section after the opening a finish score from 1 to 5, on the phone and on the computer, in "finish" (the section is its id, like "servicos" or "faq"). One point each for: a short tag and a title that identify it; a title clearly larger than the text; at least one visual piece (photo, icon, ornament, numeral, highlighted price, card with depth); generous space above and below; a visible change of tone or a divider from the section before. Text that runs into other text caps the section at 2. 4 or more is ready.`;
 
 const reportText = `Also list concrete problems:
 - hierarchy, balance, repetition, generic-copy (text that could be about any business or sounds written by an AI), fit, invented-fact (a number, name, price, award, promise or contact that is not in the client's answers), portuguese (odd or European Portuguese, "tu" mixed with "você"), other.
@@ -242,7 +308,8 @@ ${criteriaText}
 
 ${reportText}`;
 
-type Pass = { criteria: Criteria; findings: Finding[] } | { error: Finding };
+type ModelFinish = { section: string; phone: number; desktop: number }[];
+type Pass = { criteria: Criteria; findings: Finding[]; finish?: ModelFinish } | { error: Finding };
 
 export class TwoPassCritic implements ReviewerAgent {
   constructor(
@@ -316,7 +383,11 @@ export class TwoPassCritic implements ReviewerAgent {
         },
       };
     }
-    return { criteria: parsed.data.criteria, findings: findingsFromAnswer(parsed.data) };
+    return {
+      criteria: parsed.data.criteria,
+      findings: findingsFromAnswer(parsed.data),
+      ...(parsed.data.finish ? { finish: parsed.data.finish } : {}),
+    };
   }
 
   async review(input: AgentInput): Promise<AgentResult> {
@@ -351,6 +422,27 @@ ${delimit({ pageText: pageText(page.html), clientAnswers: copyInputFrom(form) })
         .flatMap((item) =>
           label("error" in item.pass ? [item.pass.error] : item.pass.findings, item.path),
         );
+    // E57 PR 5: the finish comes from the first pass, which sees every page on its own.
+    const finish: FinishEntry[] = firsts.flatMap((item) =>
+      "criteria" in item.pass
+        ? (item.pass.finish ?? []).flatMap((entry) => [
+            {
+              path: item.path,
+              width: 360,
+              section: entry.section,
+              score: entry.phone,
+              missing: [],
+            },
+            {
+              path: item.path,
+              width: 1280,
+              section: entry.section,
+              score: entry.desktop,
+              missing: [],
+            },
+          ])
+        : [],
+    );
     let criteria = siteCriteria(answered);
     let findings = firstFindings(new Set());
     const failed = answered.length < firsts.length;
@@ -400,7 +492,8 @@ ${delimit({
       }
     }
     return {
-      findings,
+      findings: [...findings, ...finishFindings(finish)],
+      finish,
       costUsd: calls.reduce((sum, call) => sum + call.costUsd, 0),
       source: "model",
       ...(criteria ? { criteria, score: overallOf(criteria) } : {}),

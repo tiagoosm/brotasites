@@ -57,6 +57,8 @@ export interface Recipe {
 
 export interface RecipeContext {
   hasAsset: (assetId: string) => boolean;
+  /** E57 PR 5: services offer "Pedir" per item (`ordersItems`; WhatsApp is checked by the link). */
+  order?: boolean;
 }
 
 /** Up to 3 columns, 2 for an even 4, never more than the items. */
@@ -99,6 +101,7 @@ export function recipeFor(section: Section, ctx: RecipeContext): Recipe | null {
             text: item.description || undefined,
             price: item.price || undefined,
             icon: item.icon,
+            ...(ctx.order ? { order: true } : {}),
           })),
         },
       ]);
@@ -238,6 +241,7 @@ export function layoutRecipe(
               name: item.name,
               price: item.price || undefined,
               description: item.description || undefined,
+              ...(ctx.order ? { order: true } : {}),
             })),
           },
         ]);
@@ -255,6 +259,7 @@ export function layoutRecipe(
             text: item.description || undefined,
             price: item.price || undefined,
             icon: item.icon,
+            ...(ctx.order ? { order: true } : {}),
           })),
         },
       ]);

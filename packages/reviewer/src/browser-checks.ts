@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, chromium, type Page } from "@playwright/test";
 import type { Finding } from "./findings.js";
+import { measureSections, type SectionFinish } from "./finish.js";
 import { sitePages } from "./html-checks.js";
 import { serveDir } from "./serve.js";
 
@@ -43,7 +44,7 @@ export interface PageMetrics {
   width: number;
   /** Font size of the first h1 (px), 0 without one. */
   h1Px: number;
-  /** The most common paragraph font size (px). */
+  /** The most common paragraph font size (px), display-sized paragraphs (over 1.4rem) aside. */
   bodyPx: number;
   /** The longest paragraph line, in characters, estimated from its width and font size. */
   maxLineChars: number;
@@ -53,6 +54,8 @@ export interface PageMetrics {
   images: { real: number; total: number };
   /** The first primary button of the content starts above the first 900 px. */
   ctaAboveFold: boolean;
+  /** E57 PR 5: the finish of each section after the hero (finish.ts). */
+  sections?: SectionFinish[];
   /** E57 PR 3: on a compact hero, the text block's height over the hero's (0 to 1). */
   heroTextRatio?: number;
 }
@@ -142,7 +145,14 @@ async function measure(page: Page): Promise<MeasuredPage> {
       );
       if (chars > maxLineChars) maxLineChars = chars;
     }
-    const bodyPx = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 16;
+    // E57 PR 5: a long lead set in display type is not body text. Body copy is the most common
+    // size up to 1.4rem; only a page with nothing that small falls back to every paragraph.
+    const rootPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const common = (entries: [number, number][]) => entries.sort((a, b) => b[1] - a[1])[0]?.[0];
+    const bodyPx =
+      common([...sizes.entries()].filter(([size]) => size <= rootPx * 1.4)) ??
+      common([...sizes.entries()]) ??
+      16;
     const sections = Array.from(document.querySelectorAll("main section")).filter(
       (section) => !section.parentElement?.closest("main section"),
     );
@@ -437,10 +447,13 @@ export async function checkInBrowser(
         for (const item of heroFindings(hero, width)) push(item);
 
         const path = `/${sitePage.path}`;
+        const measured = await measure(page);
         metrics.push({
           path,
           width,
-          ...(await measure(page)),
+          ...measured,
+          // A low-severity rubric: a failure here never stops the mandatory checks.
+          sections: await measureSections(page, measured.bodyPx).catch(() => undefined),
           ...(hero.ratio !== undefined ? { heroTextRatio: hero.ratio } : {}),
         });
         // E56 PR 7: every page is photographed for the critic, not only the home.

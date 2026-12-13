@@ -3,9 +3,14 @@ import { describe, expect, it } from "vitest";
 import type { PageMetrics } from "../src/browser-checks.js";
 import {
   CRITERION_FLOOR,
+  CRITIC_FINAL_PROMPT_VERSION,
+  CRITIC_FIRST_PROMPT_VERSION,
   type Criteria,
+  criticAnswerSchema,
+  finishFindings,
   isDoubtful,
   overallOf,
+  SIMULATED_CRITIC_VERSION,
   SimulatedCritic,
   TwoPassCritic,
 } from "../src/critic.js";
@@ -247,5 +252,93 @@ describe("reviewerAgentFromEnv", () => {
       first: "claude-haiku-5-5",
       final: "claude-opus-5-5",
     });
+  });
+});
+
+describe("finish rubric in the critic (E57 PR 5)", () => {
+  const section = (id: string, score: number) => ({
+    id,
+    score,
+    missing: score < 5 ? (["piece"] as const).slice() : [],
+    overlap: false,
+  });
+
+  it("reports each section's finish and a low note under 4", async () => {
+    const sections = [section("servicos", 3), section("faq", 5)];
+    const result = await new SimulatedCritic().review(
+      input(["/"], {
+        metrics: [metric("/", 360, { sections }), metric("/", 1280, { sections })],
+      }),
+    );
+    expect(result.finish).toContainEqual({
+      path: "/",
+      width: 360,
+      section: "servicos",
+      score: 3,
+      missing: ["piece"],
+    });
+    const notes = result.findings.filter((finding) => finding.check === "agent:finish");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ severity: "low", where: "servicos" });
+    expect(notes[0]?.message).toContain("3/5");
+  });
+
+  it("has nothing to say without measured sections", async () => {
+    const result = await new SimulatedCritic().review(input());
+    expect(result.finish).toEqual([]);
+    expect(result.findings.some((finding) => finding.check === "agent:finish")).toBe(false);
+  });
+
+  it("accepts a model answer with or without finish", () => {
+    expect(criticAnswerSchema.safeParse({ criteria: all(90), findings: [] }).success).toBe(true);
+    expect(
+      criticAnswerSchema.safeParse({
+        criteria: all(90),
+        findings: [],
+        finish: [{ section: "servicos", phone: 3, desktop: 5 }],
+      }).success,
+    ).toBe(true);
+    expect(
+      criticAnswerSchema.safeParse({
+        criteria: all(90),
+        findings: [],
+        finish: [{ section: "servicos", phone: 6, desktop: 5 }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("turns a model's low finish into a note", async () => {
+    const first = new ScriptedModelClient([
+      JSON.stringify({
+        criteria: all(90),
+        findings: [],
+        finish: [{ section: "servicos", phone: 3, desktop: 5 }],
+      }),
+    ]);
+    const result = await new TwoPassCritic(first, new ScriptedModelClient([])).review(input());
+    const notes = result.findings.filter((finding) => finding.check === "agent:finish");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.where).toBe("servicos");
+    expect(result.finish).toContainEqual({
+      path: "/",
+      width: 360,
+      section: "servicos",
+      score: 3,
+      missing: [],
+    });
+  });
+
+  it("bumps the versions", () => {
+    expect(CRITIC_FIRST_PROMPT_VERSION).toBe("critic-first-2026-12-13.1");
+    expect(CRITIC_FINAL_PROMPT_VERSION).toBe("critic-final-2026-12-13.1");
+    expect(SIMULATED_CRITIC_VERSION).toBe("simulated-critic-2026-12-13.1");
+  });
+
+  it("files a finish note on a section it knows, or on the page", () => {
+    const notes = finishFindings([
+      { path: "/", width: 360, section: "servicos", score: 3, missing: ["piece"] },
+      { path: "/", width: 360, section: "Serviços (cards)", score: 2, missing: [] },
+    ]);
+    expect(notes.map((note) => note.where)).toEqual(["servicos", "page"]);
   });
 });
