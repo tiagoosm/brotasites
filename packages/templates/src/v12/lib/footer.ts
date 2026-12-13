@@ -99,8 +99,11 @@ export function footerPlan(
     !fixed && places.length > 0
       ? `Atendemos: ${places.length === 1 ? places[0] : `${places.slice(0, -1).join(", ")} e ${places.at(-1)}`}`
       : null;
-  const rows = hoursRows(business.openingHours);
-  const summary = hoursSummary(business.openingHours);
+  // The client's choice in the contact section ("show hours") holds in the footer too.
+  const contato = config.sections.find((section) => section.id === "contato");
+  const showHours = contato?.id === "contato" ? contato.content.showHours : true;
+  const rows = showHours ? hoursRows(business.openingHours) : [];
+  const summary = showHours ? hoursSummary(business.openingHours) : null;
   const registration = business.registration
     ? `Registro profissional: ${business.registration.council} ${business.registration.number}`
     : null;

@@ -474,11 +474,10 @@ svg.ornament {
   padding-block: 0 1.5rem;
 }
 
-/* On the phone the floating WhatsApp button sits over the bottom bar: leave it room. */
-@media (max-width: 767px) {
-  .footer-rich {
-    padding-bottom: 5.5rem;
-  }
+/* The floating WhatsApp button would sit over the bottom bar at the end of the page: leave it
+   room, only on sites that have the button. */
+body:has(.whatsapp-float) .footer-rich {
+  padding-bottom: 5.5rem;
 }
 
 .footer-band {

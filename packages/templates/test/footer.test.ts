@@ -111,6 +111,15 @@ describe("footerPlan", () => {
     expect(plan.hours).toEqual({ rows: [], summary: "Aberto 24 horas" });
   });
 
+  it("hides the hours when the client turned them off in the contact section", () => {
+    const config = changed((c) => {
+      for (const section of c.sections) {
+        if (section.id === "contato") section.content.showHours = false;
+      }
+    });
+    expect(footerPlan(config, { siteMap: pages, closingCall: true }).hours).toBeNull();
+  });
+
   it("adds the call band only when the page has no closing call", () => {
     expect(footerPlan(example, { siteMap: pages, closingCall: true }).band).toBeNull();
     expect(footerPlan(example, { siteMap: pages, closingCall: false }).band).toEqual({
