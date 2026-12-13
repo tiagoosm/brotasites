@@ -1510,6 +1510,10 @@
         "footer": {
           "type": "string",
           "const": "rich"
+        },
+        "sections": {
+          "type": "string",
+          "const": "rich"
         }
       },
       "required": [

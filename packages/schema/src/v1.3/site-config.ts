@@ -108,6 +108,12 @@ export const design13Schema = designSchema.extend({
    * hours and the call band); stored configs without it keep the old footer.
    */
   footer: z.literal("rich").optional(),
+  /**
+   * E57 PR 5: `sections: "rich"` marks a config built since the richer sections (short tags,
+   * cards with depth, "Pedir" on services, numerals, the brand band on the closing call);
+   * stored configs without it keep the earlier sections.
+   */
+  sections: z.literal("rich").optional(),
 });
 
 export const siteConfig13Schema = z
