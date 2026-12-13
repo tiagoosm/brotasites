@@ -219,7 +219,7 @@ Variety before and after: `docs/ai-evals/variety-2026-12-10.md`.
 
 ## Logo (E57 PR 2)
 
-- **Measured, never changed.** The cleaning step measures the logo after the matte (`LogoFacts`, `packages/generator/src/image-pipeline.ts`): its background (`solid` with the hex, `transparent`, or `complex` with the border color), its content (tone `dark`, `light` or `mixed`, and the main color), its aspect and its shape (`wide` from 2.5:1, `square` up to 1.3:1, else `regular`). The logo is never recolored, cropped or redrawn.
+- **Measured, never changed.** The cleaning step measures the logo after the matte (`LogoFacts`, `packages/generator/src/image-pipeline.ts`): its background (`solid` with the hex, `transparent`, or `complex` with the border color), its content (tone `dark`, `light` or `mixed`, and the main color), its aspect and its shape (`wide` from 2.5:1, `square` up to 1.3:1, else `regular`). The logo is never recolored or redrawn; the matte only removes an empty uniform margin around it.
 - **The header follows the logo** (`logoHeader`, `packages/catalog/src/logo-header.ts`):
   - a solid background: the header takes that hex, so the logo sits on its own color (a near-white solid on a light site keeps the site header);
   - a transparent background: the first of background, surface, text, primary, accent, #FFFFFF, #111111 where the logo's main color reaches 4.5:1, else black or white;
@@ -269,3 +269,6 @@ New 1.3 sites (`design.heroText: "compact"`, written by `formToSiteConfig13`) ge
 - **Depth and states**: cards (the catalog's and the blocks' `.b-card` and `.b-quote`) with a shadow tinted by the text color, a focus ring on the card that holds the focus, and a 2 px lift on hover (with `transform`, which the entrance animation leaves alone) only under `prefers-reduced-motion: no-preference`. Reveals keep the default choreography (at most 900 ms, `docs/default-motion.md`).
 - **Checked by** `packages/reviewer/test/e2e/sections-finish.test.ts`: every catalog section variant (its 1st, 2nd and 3rd per section) under two personalities, and the fixture's own pages, score at least 4 on the finish rubric at 360 and 1280 px with no text running into other text (`docs/ai-and-reviewer.md`, "Finish rubric"); a long menu price stays on the phone screen.
 
+## End of E57 (2026-12-13)
+
+Before and after, with the same tools as the E56 baselines: `docs/ai-evals/e57-comparison-2026-12-13.md`. Contact sheets in `docs/ai-evals/baseline-2026-12-13/` (`critique.md` compares them with `baseline-2026-12-11/`), with a logo sheet (`logos.jpg`, `logos.json`: one business per synthetic logo case of PR 2, `pnpm --filter @brotasites/jobs contact-sheet --logos`). In short: the simulated critic's mean went from 98 to 100, the grave problems from 3 to 0, and distinct palettes fell from 111 to 79 by design (the client's colors stay exact).

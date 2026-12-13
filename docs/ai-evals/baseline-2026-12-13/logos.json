@@ -1,0 +1,314 @@
+[
+  {
+    "case": "solid-black",
+    "label": "Fundo preto",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#000000",
+        "text": "#FFFFFF",
+        "plate": null,
+        "source": "logo",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#000000",
+        "text": "#FFFFFF",
+        "plate": null,
+        "source": "logo",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#000000",
+        "text": "#FFFFFF",
+        "plate": null,
+        "source": "logo",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "solid-white",
+    "label": "Fundo branco (JPEG)",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#FCF9F8",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "transparent-dark",
+    "label": "Transparente, logo escura",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#FCF9F8",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "transparent-light",
+    "label": "Transparente, logo clara",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#29221F",
+        "text": "#FFFFFF",
+        "plate": null,
+        "source": "picked",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#29221F",
+        "text": "#FFFFFF",
+        "plate": null,
+        "source": "picked",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#16100D",
+        "text": "#FFFFFF",
+        "plate": null,
+        "source": "picked",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "gradient",
+    "label": "Fundo em degradê",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": "#BB7D13",
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": "#BB7D13",
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#FCF9F8",
+        "text": "#111111",
+        "plate": "#BB7D13",
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "photo",
+    "label": "Logo sobre foto",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": "#747F69",
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": "#747F69",
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#FCF9F8",
+        "text": "#111111",
+        "plate": "#747F69",
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "wide",
+    "label": "Muito larga",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#FCF9F8",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  },
+  {
+    "case": "tiny",
+    "label": "Muito pequena",
+    "directions": [
+      {
+        "direction": "fiel-a-marca",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "evolucao",
+        "personality": "acolhedor",
+        "header": "#FEF5F0",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      },
+      {
+        "direction": "contraste",
+        "personality": "moderno",
+        "header": "#FCF9F8",
+        "text": "#111111",
+        "plate": null,
+        "source": "site",
+        "check": "passa",
+        "reason": null,
+        "fontMatch": null
+      }
+    ]
+  }
+]

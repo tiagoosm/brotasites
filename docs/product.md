@@ -37,6 +37,16 @@ Every plan builds the same site: a home page plus the pages the client's content
 
 Every site gets the visual critic's scores (hierarchy, rhythm, legibility, fit with the brief, use of images) with its review. They are for the team (`/admin/qualidade/ia` and the site's admin page); the client never sees a score, only the site. A low score does not hold a site: only measured problems do (E46), and they go through the review cascade before becoming an incident. The AI cost of a site has a target of US$ 0.70 to 0.90 and a ceiling of US$ 2, past which the engine works alone; neither changes the price.
 
+## The look of a site (E57)
+
+What a client gets in every plan since E57 (`docs/art-direction.md`):
+
+- **Their colors, exactly.** The colors the client chose stay with the same hex in all 3 directions and in redos; the directions differ in personality, type, hero and shapes, not in hue. Contrast is fixed by moving the neutrals around the color, never the color.
+- **Their logo, readable.** The header takes its color from the logo (a logo made on black gets a black header; a light logo gets a dark one), and a logo on a photo or a gradient sits on a plate of its own edge color. The logo is never redrawn or recolored; only an empty uniform margin around it is removed. When the logo has letters, "Do seu jeito" may use the closest font of the library for its headings (never said to be the logo's own font).
+- **A first screen with little text** (name, one line, one action), a footer with the contact and the hours, and richer sections (the prices the client typed, numbered steps, "Desde <ano>" and the city in About, "Pedir este item" by WhatsApp for food and retail), all from the facts already in the form, with no new field to fill.
+
+Two blocking checks guard this on every site: "Cor da marca alterada" and "Logo com contraste ruim". The team counts them on "IA e gosto". Before and after: `docs/ai-evals/e57-comparison-2026-12-13.md`.
+
 ## Limits (E24)
 
 All values live in `apps/platform/src/config/limits.ts`; the database enforces them.
