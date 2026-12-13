@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { PageMetrics, Screenshot } from "./browser-checks.js";
 import type { Criteria } from "./critic.js";
 import type { Finding } from "./findings.js";
+import type { FinishCheck } from "./finish.js";
 
 // The reviewer agent (docs/ai-and-reviewer.md, Reviewer 2). A clean context that sees the
 // screenshots, the page's text, the content and the client's own answers, and judges what the
@@ -94,6 +95,17 @@ export interface AgentResult {
   escalated?: boolean;
   /** Every model call, for the cost log (E24), each under its own task. */
   calls?: CriticCall[];
+  /** E57 PR 5: the finish of each section (1 to 5) per page and width (finish.ts). */
+  finish?: FinishEntry[];
+}
+
+/** E57 PR 5: one section's finish on one page at one width; `missing` names the failed checks. */
+export interface FinishEntry {
+  path: string;
+  width: number;
+  section: string;
+  score: number;
+  missing: FinishCheck[];
 }
 
 export interface ReviewerAgent {
