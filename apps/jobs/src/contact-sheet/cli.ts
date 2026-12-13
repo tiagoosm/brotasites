@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { aiProviderFromEnv } from "@brotasites/ai";
 import { facts, slug } from "@brotasites/ai/evals";
-import { type LogoPalette, logoHeader } from "@brotasites/catalog";
 import { cleanImage } from "@brotasites/generator";
 import { KEEP_NAMES_SHIM, reviewerAgentFromEnv, serveDir } from "@brotasites/reviewer";
 import type { PhotoAnswer } from "@brotasites/schema/v1.2";
@@ -17,7 +16,7 @@ import { MemoryStore } from "../memory-store.js";
 import { JOB_KINDS, runJob } from "../pipeline.js";
 import type { Screenshotter } from "../screenshots.js";
 import { CHROMIUM_ARGS } from "../screenshots.js";
-import { LOGO_CASES, type LogoCase, logoSvg } from "./logos.js";
+import { LOGO_CASES, type LogoCase, type LogoRow, logoRow, logoSvg } from "./logos.js";
 import {
   draftForState,
   photosForState,
@@ -164,13 +163,7 @@ interface Cell {
   desktop: Buffer;
   phone: Buffer;
   /** E57 PR 6, logo sheet: what the smart logo decided for this direction. */
-  logo?: {
-    header: string;
-    text: string;
-    plate: string | null;
-    source: string;
-    fontMatch: { fontId: string; confidence: number } | null;
-  };
+  logo?: LogoRow & { fontMatch: { fontId: string; confidence: number } | null };
 }
 
 async function photosFor(store: MemoryStore, siteId: string, state: SheetState) {
@@ -231,7 +224,7 @@ async function directionsFor(
     screenshot,
   };
   const siteId = randomUUID();
-  let facts: Awaited<ReturnType<typeof cleanImage>>["logo"];
+  let logoFacts: Awaited<ReturnType<typeof cleanImage>>["logo"];
   async function withLogo(draft: ReturnType<typeof draftForState>) {
     if (!logo) return draft;
     const drawn = sharp(logoSvg(logo));
@@ -239,7 +232,7 @@ async function directionsFor(
       logo.format === "jpeg"
         ? await drawn.jpeg({ quality: 95 }).toBuffer()
         : await drawn.png().toBuffer();
-    facts = (await cleanImage(data, { kind: "logo" })).logo;
+    logoFacts = (await cleanImage(data, { kind: "logo" })).logo;
     const id = randomUUID();
     store.assets.set(id, {
       record: { id, bucket: "site-uploads", storagePath: `sheet/${siteId}/logo`, kind: "logo" },
@@ -272,23 +265,16 @@ async function directionsFor(
         return Buffer.from(data);
       });
       if (!desktop || !phone) throw new Error(`${item.name}: missing screenshots`);
-      const decided =
-        facts && direction.identity.markStyle === "logo"
-          ? logoHeader(facts, direction.identity.palette as LogoPalette)
-          : undefined;
       return {
         direction: direction.direction,
         personality: direction.identity.personality,
         source: direction.source,
         desktop,
         phone,
-        ...(logo
+        ...(logo && logoFacts
           ? {
               logo: {
-                header: decided?.background ?? "sem logo no cabeçalho",
-                text: decided?.text ?? "",
-                plate: decided?.plate?.color ?? null,
-                source: decided?.source ?? "none",
+                ...logoRow(logoFacts, direction.identity, direction.features),
                 fontMatch: direction.features.fontMatch
                   ? {
                       fontId: direction.features.fontMatch.fontId,
@@ -302,9 +288,8 @@ async function directionsFor(
     });
 }
 
-async function sheetOf(name: string, rows: [string, Cell[]][]): Promise<Buffer> {
+async function sheetOf(name: string, rows: [string, Cell[]][], labelW = 140): Promise<Buffer> {
   // The state labels fit 140 px; the logo cases are longer.
-  const labelW = rows.some(([text]) => text.length > 12) ? 250 : 140;
   const width = PAD * 2 + labelW + 3 * COLUMN_W + 2 * PAD;
   const rowH = LABEL_H + CELL_H + PAD;
   const height = PAD + LABEL_H + rows.length * rowH;
@@ -360,7 +345,7 @@ if (values.logos) {
   } finally {
     await shooter.close();
   }
-  await writeFile(join(out, "logos.jpg"), await sheetOf(`${item.name}: casos de logo`, rows));
+  await writeFile(join(out, "logos.jpg"), await sheetOf(`${item.name}: casos de logo`, rows, 250));
   const report = rows.map(([caseLabel, cells], index) => ({
     case: LOGO_CASES[index]?.id,
     label: caseLabel,

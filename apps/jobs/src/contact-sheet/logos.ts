@@ -1,3 +1,5 @@
+import { type LogoFactsLike, type LogoPalette, logoHeader, logoReads } from "@brotasites/catalog";
+
 // E57 PR 6: the hard logo cases of E57 PR 2, drawn at run time from SVG (never a client image),
 // for the logo sheet of the contact sheet: the same business once per case, so the only thing
 // that changes between rows is the logo and what the smart logo decides about it.
@@ -87,4 +89,43 @@ export function logoSvg(item: LogoCase): Buffer {
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${item.width}" height="${item.height}" viewBox="0 0 ${item.width} ${item.height}">${item.body}</svg>`,
   );
+}
+
+/** One direction's line in logos.json: what the header rendered and the reviewer's read check. */
+export interface LogoRow {
+  header: string | null;
+  text: string | null;
+  plate: string | null;
+  source: string | null;
+  /** logoReads, the part of "Logo com contraste ruim" a decision can fail (plate, 3:1). */
+  check: "passa" | "falha" | null;
+  /** Why there is no decision, when there is none. */
+  reason: string | null;
+}
+
+export function logoRow(
+  facts: LogoFactsLike,
+  identity: { markStyle: string; palette: unknown },
+  features: { smartLogo?: boolean },
+): LogoRow {
+  const none = (reason: string): LogoRow => ({
+    header: null,
+    text: null,
+    plate: null,
+    source: null,
+    check: null,
+    reason,
+  });
+  // The same condition as the pipeline's withSmartLogo (apps/jobs/src/logo-brand.ts).
+  if (identity.markStyle !== "logo") return none("sem logo no cabeçalho");
+  if (features.smartLogo !== true) return none("sem logo inteligente nesta direção");
+  const decided = logoHeader(facts, identity.palette as LogoPalette);
+  return {
+    header: decided.background,
+    text: decided.text,
+    plate: decided.plate?.color ?? null,
+    source: decided.source,
+    check: logoReads(decided, facts) ? "passa" : "falha",
+    reason: null,
+  };
 }

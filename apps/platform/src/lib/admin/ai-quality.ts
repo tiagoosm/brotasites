@@ -261,10 +261,10 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
     }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const held = input.reports.filter((item) => item.status === "needsAttention");
-  const brand = {
-    brandColor: held.filter((item) => blocks(item.report, "brand-color")).length,
-    logoHeader: held.filter((item) => blocks(item.report, "logo-header")).length,
-  };
+  // Sites, not reports: the cascade can write several reports for one site.
+  const sitesHeldBy = (check: string) =>
+    new Set(held.filter((item) => blocks(item.report, check)).map((item) => item.siteId)).size;
+  const brand = { brandColor: sitesHeldBy("brand-color"), logoHeader: sitesHeldBy("logo-header") };
   const byCheck = new Map<string, number>();
   for (const item of incidents) byCheck.set(item.check, (byCheck.get(item.check) ?? 0) + 1);
   return {

@@ -1,7 +1,7 @@
 import { facts } from "@brotasites/ai/evals";
 import { formDraftSchema } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
-import { LOGO_CASES, logoSvg } from "../src/contact-sheet/logos.js";
+import { LOGO_CASES, logoRow, logoSvg } from "../src/contact-sheet/logos.js";
 import { draftForState, photosForState, SHEET_STATES } from "../src/contact-sheet/states.js";
 
 // E56: the states of the visual baseline (good photo, weak photo, no photo, long text).
@@ -74,5 +74,49 @@ describe("contact sheet logos", () => {
       expect(item.label.trim().length, item.id).toBeGreaterThan(0);
     }
     expect(LOGO_CASES.find((item) => item.id === "solid-white")?.format).toBe("jpeg");
+  });
+});
+
+// E57 PR 6 review: the logo sheet records what the page rendered and the reviewer's read check.
+describe("logo row", () => {
+  const palette = {
+    background: "#FFFFFF",
+    surface: "#F5F5F4",
+    text: "#1C1917",
+    primary: "#B45309",
+    accent: "#0F766E",
+    onPrimary: "#FFFFFF",
+  };
+  const onBlack = {
+    background: { kind: "solid" as const, hex: "#000000" },
+    content: { tone: "light" as const, color: "#FFFFFF" },
+    shape: "regular" as const,
+  };
+  const photo = {
+    background: { kind: "complex" as const, border: "#3A5A40" },
+    content: { tone: "mixed" as const, color: "#F2E8CF" },
+    shape: "regular" as const,
+  };
+
+  it("has no decision when the direction did not render the smart logo", () => {
+    const row = logoRow(onBlack, { markStyle: "logo", palette }, {});
+    expect(row.header).toBeNull();
+    expect(row.check).toBeNull();
+    expect(row.reason).toBe("sem logo inteligente nesta direção");
+  });
+
+  it("has no decision when the direction draws a monogram", () => {
+    const row = logoRow(onBlack, { markStyle: "monogram", palette }, { smartLogo: true });
+    expect(row.header).toBeNull();
+    expect(row.reason).toBe("sem logo no cabeçalho");
+  });
+
+  it("records the header and the read check of a rendered logo", () => {
+    const black = logoRow(onBlack, { markStyle: "logo", palette }, { smartLogo: true });
+    expect(black.header).toBe("#000000");
+    expect(black.check).toBe("passa");
+    const plated = logoRow(photo, { markStyle: "logo", palette }, { smartLogo: true });
+    expect(plated.plate).toBe("#3A5A40");
+    expect(plated.check).toBe("passa");
   });
 });

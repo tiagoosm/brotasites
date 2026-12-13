@@ -10,6 +10,8 @@
         "text": "#FFFFFF",
         "plate": null,
         "source": "logo",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -19,6 +21,8 @@
         "text": "#FFFFFF",
         "plate": null,
         "source": "logo",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -28,6 +32,8 @@
         "text": "#FFFFFF",
         "plate": null,
         "source": "logo",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -43,6 +49,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -52,6 +60,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -61,6 +71,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -76,6 +88,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -85,6 +99,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -94,6 +110,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -109,6 +127,8 @@
         "text": "#FFFFFF",
         "plate": null,
         "source": "picked",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -118,6 +138,8 @@
         "text": "#FFFFFF",
         "plate": null,
         "source": "picked",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -127,6 +149,8 @@
         "text": "#FFFFFF",
         "plate": null,
         "source": "picked",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -142,6 +166,8 @@
         "text": "#111111",
         "plate": "#BB7D13",
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -151,6 +177,8 @@
         "text": "#111111",
         "plate": "#BB7D13",
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -160,6 +188,8 @@
         "text": "#111111",
         "plate": "#BB7D13",
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -175,6 +205,8 @@
         "text": "#111111",
         "plate": "#747F69",
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -184,6 +216,8 @@
         "text": "#111111",
         "plate": "#747F69",
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -193,6 +227,8 @@
         "text": "#111111",
         "plate": "#747F69",
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -208,6 +244,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -217,6 +255,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -226,6 +266,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]
@@ -241,6 +283,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -250,6 +294,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       },
       {
@@ -259,6 +305,8 @@
         "text": "#111111",
         "plate": null,
         "source": "site",
+        "check": "passa",
+        "reason": null,
         "fontMatch": null
       }
     ]

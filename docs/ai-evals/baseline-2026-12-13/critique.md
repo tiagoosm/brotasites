@@ -13,11 +13,11 @@ The same 30 businesses, the same four states and the same simulated mode as `bas
 
 ## What changed for the better
 
-- **The client's color leads.** In the 14 businesses that chose colors, the 3 directions share the exact brand color (Studio Bella's magenta in all three) and differ in personality, type, hero shape and tone of the bands instead of in hue; before, "Contraste" often moved to another hue (Studio Bella's dark green). Businesses that chose no color (Barbearia do Tonho) still get three different hues, as intended.
+- **The client's color leads.** In the 12 businesses that chose colors, the 3 directions share the exact brand color (Studio Bella's magenta in all three) and differ in personality, type, hero shape and tone of the bands instead of in hue; before, "Contraste" often moved to another hue (Studio Bella's dark green). Businesses that chose no color (Barbearia do Tonho) still get three different hues, as intended.
 - **A calmer first screen.** Name, one line and one action; the long promise and the tags moved down the page.
 - **Sections have an order you can read:** tones alternate (no two neighbors in the same tone), each section has a small label and more space, services carry their price in a pill, and About carries "Desde <ano>" and the city.
 - **The footer** closes every page with the contact, the hours and the site map (PR 4), on the dark tone.
-- **Logos** (`logos.jpg`): a logo made on black gets a black header, a light logo gets a dark one, and a logo on a gradient or a photo sits on a plate of its own edge color; the rest keep the site's own header. All 24 directions pass "Logo com contraste ruim".
+- **Logos** (`logos.jpg`): a logo made on black gets a black header, a light logo gets a dark one, and a logo on a gradient or a photo sits on a plate of its own edge color; the rest keep the site's own header. All 24 directions pass the read check of "Logo com contraste ruim" (`check` in `logos.json`).
 
 ## Still open, most important first
 

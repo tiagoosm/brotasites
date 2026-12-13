@@ -190,6 +190,19 @@ describe("summarizeAiQuality", () => {
     expect(quality.incidents.brand).toEqual({ brandColor: 1, logoHeader: 1 });
   });
 
+  it("counts each held site once, however many reports the cascade wrote (E57)", () => {
+    const held = { findings: [{ check: "brand-color", severity: "high", blocking: true }] };
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-08T10:00:00Z", "needsAttention", held),
+        report("a", "2026-12-08T10:05:00Z", "needsAttention", held),
+        report("b", "2026-12-09T10:00:00Z", "needsAttention", held),
+      ],
+    });
+    expect(quality.incidents.brand).toEqual({ brandColor: 2, logoHeader: 0 });
+  });
+
   it("counts variety over the directions shown, as the taste regression does", () => {
     const quality = summarizeAiQuality({
       ...empty,

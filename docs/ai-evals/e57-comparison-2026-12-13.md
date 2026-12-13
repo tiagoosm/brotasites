@@ -2,7 +2,7 @@
 
 E57 changed the look of generated sites in five pull requests: exact brand colors (PR 1), the smart logo (PR 2), the visual hero with little text (PR 3), the new footer (PR 4) and richer sections (PR 5). This report compares the end of E56 with the end of E57, using the same tools both times. Every number below comes from simulated mode (no API call); the real model's cost is still an estimate (see "Cost per site").
 
-- **Before:** what was committed at the end of E56: the taste baseline at the E56 PR 7 merge (`7cd3740`, the parent of the E57 PR 1 merge), the contact sheets of `baseline-2026-12-11/` and `variety-2026-12-11.md`.
+- **Before:** what was committed at the end of E56: the taste baseline just before the E57 PR 1 merge (`29c0b28`, its first parent; the file is unchanged since the E56 PR 7 merge `7cd3740`), the contact sheets of `baseline-2026-12-11/` and `variety-2026-12-11.md`.
 - **After:** `main` after E57 PR 5 (`15cba18`): `taste-baseline.json`, the contact sheets of `baseline-2026-12-13/` (with the new logo sheet `logos.jpg`) and the variety run below.
 
 Tables, not charts: each row compares two or three numbers, which a table reads more exactly than bars would.
@@ -21,7 +21,7 @@ Tables, not charts: each row compares two or three numbers, which a table reads 
 | Lowest business mean | 91 (Chalés Vale Verde) | 98 (Olhar Design de Sobrancelhas) |
 | Section variants with a finish score under 4 (new in E57 PR 5) | not measured | 0 |
 
-- The 3 grave problems at the end of E56 were all service lists overflowing on the phone (Doce Lar Confeitaria, and 2 directions of Pizzaria Forno a Lenha). The richer sections of PR 5 wrap long prices and names, so they are gone.
+- The baseline keeps only the count of grave problems (3), not which directions had them. At the end of E57 there are none.
 - Hierarchy rose from 91 to 100: the visual hero (PR 3) keeps the first screen to a name, a line and one action, and the measurement no longer takes a large "Sobre" lead for body text (PR 5).
 - 29 of the 37 businesses changed score: 26 went up (Chalés Vale Verde 91 → 100, Truck do Beto 94 → 100, Café Grão Mineiro 95 → 100) and 3 went down by 1 point (Olhar Design de Sobrancelhas 99 → 98, Depil Express and Banho & Bigode 100 → 99; the baseline keeps only each direction's total, so which criterion moved is not recorded). None of these drops is near the CI limits (2 points of mean, 8 per business).
 - The prompts moved with E57 (art director `art-director-2026-12-12.1`, critics `2026-12-13.1`); the catalog fingerprint did not change (`bcfed6c59dd26d05`): E57 changed how sections are drawn, not which variants exist.
@@ -68,7 +68,7 @@ Padaria do Zé with good photos, once per synthetic logo case of PR 2 (drawn fro
 | Very wide | the site's own header | no |
 | Very small | the site's own header | no |
 
-Before E57 (`baseline-2026-12-11/`) no logo case was drawn. The E57 PR 2 design describes what E56 did: every logo on the site's own header, so a logo made on black showed as a black rectangle and a white logo disappeared on a light header. Of the 24 directions here, 6 change the header (3 on the logo's own black, 3 on a dark palette color) and 6 sit on a plate. All 24 pass the blocking check "Logo com contraste ruim".
+Before E57 (`baseline-2026-12-11/`) no logo case was drawn. The E57 PR 2 design describes what E56 did: every logo on the site's own header, so a logo made on black showed as a black rectangle and a white logo disappeared on a light header. Of the 24 directions here, 6 change the header (3 on the logo's own black, 3 on a dark palette color) and 6 sit on a plate. All 24 pass `logoReads`, the part of the blocking check "Logo com contraste ruim" a header decision can fail (a plate for a complex logo, 3:1 otherwise): `logos.json` records it per direction as `check`. The rest of that check (the stored decision equals the one re-derived) holds by construction here, since the sheet derives it with the same function.
 
 ## Cost per site and the `logo_style` task
 

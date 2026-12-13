@@ -219,7 +219,7 @@ Variety before and after: `docs/ai-evals/variety-2026-12-10.md`.
 
 ## Logo (E57 PR 2)
 
-- **Measured, never changed.** The cleaning step measures the logo after the matte (`LogoFacts`, `packages/generator/src/image-pipeline.ts`): its background (`solid` with the hex, `transparent`, or `complex` with the border color), its content (tone `dark`, `light` or `mixed`, and the main color), its aspect and its shape (`wide` from 2.5:1, `square` up to 1.3:1, else `regular`). The logo is never recolored, cropped or redrawn.
+- **Measured, never changed.** The cleaning step measures the logo after the matte (`LogoFacts`, `packages/generator/src/image-pipeline.ts`): its background (`solid` with the hex, `transparent`, or `complex` with the border color), its content (tone `dark`, `light` or `mixed`, and the main color), its aspect and its shape (`wide` from 2.5:1, `square` up to 1.3:1, else `regular`). The logo is never recolored or redrawn; the matte only removes an empty uniform margin around it.
 - **The header follows the logo** (`logoHeader`, `packages/catalog/src/logo-header.ts`):
   - a solid background: the header takes that hex, so the logo sits on its own color (a near-white solid on a light site keeps the site header);
   - a transparent background: the first of background, surface, text, primary, accent, #FFFFFF, #111111 where the logo's main color reaches 4.5:1, else black or white;
