@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, chromium, type Page } from "@playwright/test";
 import type { Finding } from "./findings.js";
+import { measureSections, type SectionFinish } from "./finish.js";
 import { sitePages } from "./html-checks.js";
 import { serveDir } from "./serve.js";
 
@@ -53,6 +54,8 @@ export interface PageMetrics {
   images: { real: number; total: number };
   /** The first primary button of the content starts above the first 900 px. */
   ctaAboveFold: boolean;
+  /** E57 PR 5: the finish of each section after the hero (finish.ts). */
+  sections?: SectionFinish[];
   /** E57 PR 3: on a compact hero, the text block's height over the hero's (0 to 1). */
   heroTextRatio?: number;
 }
@@ -437,10 +440,12 @@ export async function checkInBrowser(
         for (const item of heroFindings(hero, width)) push(item);
 
         const path = `/${sitePage.path}`;
+        const measured = await measure(page);
         metrics.push({
           path,
           width,
-          ...(await measure(page)),
+          ...measured,
+          sections: await measureSections(page, measured.bodyPx),
           ...(hero.ratio !== undefined ? { heroTextRatio: hero.ratio } : {}),
         });
         // E56 PR 7: every page is photographed for the critic, not only the home.

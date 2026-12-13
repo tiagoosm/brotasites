@@ -11,6 +11,7 @@ export * from "./config-checks.js";
 export * from "./critic.js";
 export * from "./dialect.js";
 export * from "./findings.js";
+export * from "./finish.js";
 export * from "./gates.js";
 export * from "./html-checks.js";
 export * from "./policy.js";
