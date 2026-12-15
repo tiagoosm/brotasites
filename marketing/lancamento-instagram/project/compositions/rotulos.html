@@ -1,0 +1,19 @@
+<template id="rotulos-template">
+  <!-- Honesty labels of the main video. 0 to 9 s: the form screens are illustrations from the home page (P21).
+       9 to 21 s: the Padaria do Zé pages are a fictional business with test photos (P22). -->
+  <div data-composition-id="rotulos" data-width="1080" data-height="1920" data-duration="21">
+    <p id="rot-ilustracao" class="clip label" data-start="0" data-duration="9" data-track-index="0">
+      Ilustração da página do BrotaSites
+    </p>
+    <p id="rot-exemplo" class="clip label" data-start="9" data-duration="12" data-track-index="0">
+      Exemplo: negócio fictício. Fotos de teste.
+    </p>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["rotulos"] = tl;
+      })();
+    </script>
+  </div>
+</template>

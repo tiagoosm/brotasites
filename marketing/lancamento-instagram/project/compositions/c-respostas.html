@@ -1,0 +1,32 @@
+<template id="c-respostas-template">
+  <!-- Cut C, your answers (1.5 to 4.0 s): Passo 4 of the home page illustration, "Pão de fermentação natural,
+       todo dia às 6h" (P04, P21). -->
+  <div data-composition-id="c-respostas" data-width="1080" data-height="1920" data-duration="2.5">
+    <div class="scene">
+      <div class="window c-window">
+        <img id="c-img" src="assets/img/passo-4.png" alt="Passo 4 de 5, Conteúdo, com Pão de fermentação natural, todo dia às 6h" />
+      </div>
+    </div>
+    <style>
+      [data-composition-id="c-respostas"] .c-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+      }
+      [data-composition-id="c-respostas"] #c-img {
+        top: 80px;
+        width: 864px;
+        transform-origin: 520px 490px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#c-img", { scale: 1 }, { scale: 1.1, duration: 2.5, ease: "sine.inOut" }, 0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["c-respostas"] = tl;
+      })();
+    </script>
+  </div>
+</template>

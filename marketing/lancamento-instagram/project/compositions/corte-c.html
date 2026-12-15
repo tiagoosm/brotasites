@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>BrotaSites · Corte C, antes e depois (12 s)</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/brand.css" />
+  </head>
+  <body>
+    <!-- Cut C: 04-roteiros.md, "Corte C · Antes e depois: das respostas aos 3 visuais". 12 s, no audio track. -->
+    <div id="root" data-composition-id="corte-c" data-start="0" data-duration="12" data-width="1080" data-height="1920" data-fps="30">
+      <div id="c1" class="scene" data-composition-id="c-antes" data-composition-src="compositions/c-antes.html" data-start="0" data-duration="1.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="c2" class="scene" data-composition-id="c-respostas" data-composition-src="compositions/c-respostas.html" data-start="1.5" data-duration="2.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="c3" class="scene" data-composition-id="s4-direcoes" data-composition-src="compositions/s4-direcoes.html" data-start="4" data-duration="5.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="c4" class="scene" data-composition-id="s7-cta" data-composition-src="compositions/s7-cta.html" data-start="9.5" data-duration="2.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="rotulos-c-host" class="overlay" data-composition-id="rotulos-c" data-composition-src="compositions/rotulos-c.html" data-start="0" data-duration="9.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="legendas-c-host" class="overlay" data-composition-id="legendas-c" data-composition-src="compositions/legendas-c.html" data-start="1.5" data-duration="8" data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["corte-c"] = tl;
+    </script>
+  </body>
+</html>

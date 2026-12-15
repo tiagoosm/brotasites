@@ -1,0 +1,14 @@
+<template id="rotulos-a-template">
+  <div data-composition-id="rotulos-a" data-width="1080" data-height="1920" data-duration="6.5">
+    <!-- Cut A labels: illustrations (P21) to 4.5 s, then the fictional example (P22). -->
+    <p id="rota-ilustracao" class="clip label" data-start="0" data-duration="4.5" data-track-index="0">Ilustração da página do BrotaSites</p>
+    <p id="rota-exemplo" class="clip label" data-start="4.5" data-duration="2" data-track-index="0">Exemplo: negócio fictício. Fotos de teste.</p>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["rotulos-a"] = tl;
+      })();
+    </script>
+  </div>
+</template>

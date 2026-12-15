@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>BrotaSites · Corte A, o gancho (9 s)</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/brand.css" />
+  </head>
+  <body>
+    <!-- Cut A: 04-roteiros.md, "Corte A · O gancho sozinho". 9 s, no audio track. -->
+    <div id="root" data-composition-id="corte-a" data-start="0" data-duration="9" data-width="1080" data-height="1920" data-fps="30">
+      <div id="a1" class="scene" data-composition-id="s1-gancho" data-composition-src="compositions/s1-gancho.html" data-start="0" data-duration="1.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="a2" class="scene" data-composition-id="a-passos" data-composition-src="compositions/a-passos.html" data-start="1.5" data-duration="3" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="a3" class="scene" data-composition-id="a-tres" data-composition-src="compositions/a-tres.html" data-start="4.5" data-duration="2" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="a4" class="scene" data-composition-id="s7-cta" data-composition-src="compositions/s7-cta.html" data-start="6.5" data-duration="2.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="rotulos-a-host" class="overlay" data-composition-id="rotulos-a" data-composition-src="compositions/rotulos-a.html" data-start="0" data-duration="6.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="legendas-a-host" class="overlay" data-composition-id="legendas-a" data-composition-src="compositions/legendas-a.html" data-start="1.5" data-duration="3" data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["corte-a"] = tl;
+    </script>
+  </body>
+</html>

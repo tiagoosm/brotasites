@@ -1,0 +1,60 @@
+<template id="a-tres-template">
+  <!-- Cut A, the 3 directions at once (4.5 to 6.5 s): Padaria do Zé, fictional business, real engine and
+       templates, AI in simulated mode, test photos (P05, P22). -->
+  <div data-composition-id="a-tres" data-width="1080" data-height="1920" data-duration="2">
+    <div class="scene">
+      <div id="a-tres-row" class="a-row">
+        <div class="a-col">
+          <p class="display a-name">Do seu jeito</p>
+          <div class="window a-phone"><img src="assets/img/padaria-do-seu-jeito.png" alt="Padaria do Zé, Do seu jeito" /></div>
+        </div>
+        <div class="a-col">
+          <p class="display a-name">Um passo além</p>
+          <div class="window a-phone"><img src="assets/img/padaria-um-passo-alem.png" alt="Padaria do Zé, Um passo além" /></div>
+        </div>
+        <div class="a-col">
+          <p class="display a-name">Outro caminho</p>
+          <div class="window a-phone"><img src="assets/img/padaria-outro-caminho.png" alt="Padaria do Zé, Outro caminho" /></div>
+        </div>
+      </div>
+    </div>
+    <style>
+      [data-composition-id="a-tres"] .a-row {
+        position: absolute;
+        left: 66px;
+        top: 380px;
+        display: flex;
+        gap: 18px;
+      }
+      [data-composition-id="a-tres"] .a-col {
+        position: relative;
+        width: 304px;
+        height: 604px;
+      }
+      [data-composition-id="a-tres"] .a-name {
+        width: 304px;
+        text-align: center;
+        font-size: 36px;
+        line-height: 48px;
+      }
+      [data-composition-id="a-tres"] .a-phone {
+        left: 0;
+        top: 64px;
+        width: 304px;
+        height: 540px;
+        border-radius: 20px;
+      }
+      [data-composition-id="a-tres"] .a-phone img {
+        width: 300px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#a-tres-row", { scale: 1 }, { scale: 1.03, duration: 2, ease: "none", transformOrigin: "50% 50%" }, 0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["a-tres"] = tl;
+      })();
+    </script>
+  </div>
+</template>

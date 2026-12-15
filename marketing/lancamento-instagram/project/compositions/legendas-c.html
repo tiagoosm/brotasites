@@ -1,0 +1,18 @@
+<template id="legendas-c-template">
+  <div data-composition-id="legendas-c" data-width="1080" data-height="1920" data-duration="8">
+    <!-- Cut C captions, mounted at 1.5 s (P02, P06). -->
+    <p id="capc-responde" class="clip caption" data-start="0" data-duration="2.5" data-track-index="0">
+      Você responde. Depois,<br />escolhe entre <span class="kw">3 visuais</span>.
+    </p>
+    <p id="capc-cores" class="clip caption" data-start="2.5" data-duration="5.5" data-track-index="0">
+      As cores que você escolheu<br />ficam <span class="kw">exatas</span> nas 3.
+    </p>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["legendas-c"] = tl;
+      })();
+    </script>
+  </div>
+</template>

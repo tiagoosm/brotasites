@@ -1,0 +1,41 @@
+<template id="b-todo-template">
+  <!-- Cut B, "O que todo site tem" (7.0 to 9.5 s): the home page list, "Aberto ou fechado, na hora" outlined (P07, P19). -->
+  <div data-composition-id="b-todo" data-width="1080" data-height="1920" data-duration="2.5">
+    <div class="scene">
+      <div class="window b-todo-window">
+        <img id="b-todo-img" src="assets/img/todo-site.png" alt="O que todo site tem: WhatsApp a um toque, Aberto ou fechado na hora, Como chegar" />
+        <div id="b-todo-mark" class="b-todo-mark"></div>
+      </div>
+    </div>
+    <style>
+      [data-composition-id="b-todo"] .b-todo-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+        background: var(--paper);
+      }
+      [data-composition-id="b-todo"] #b-todo-img {
+        width: 864px;
+      }
+      [data-composition-id="b-todo"] .b-todo-mark {
+        position: absolute;
+        left: 28px;
+        top: 606px;
+        width: 800px;
+        height: 208px;
+        border-radius: 24px;
+        border: 5px solid var(--leaf);
+        opacity: 0;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#b-todo-mark", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 0.3);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["b-todo"] = tl;
+      })();
+    </script>
+  </div>
+</template>

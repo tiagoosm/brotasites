@@ -1,0 +1,11 @@
+@import url("../assets/brand.css");
+html, body { background: var(--leaf); }
+.cover { position: relative; width: 1080px; background: var(--leaf); color: var(--paper); overflow: hidden; }
+.brand { position: absolute; left: 0; width: 1080px; display: flex; justify-content: center; align-items: center; gap: 16px; color: var(--paper); }
+.brand svg { width: 56px; height: 56px; }
+.brand span { font: 400 52px/1 var(--font-display); }
+.title { position: absolute; left: 90px; width: 900px; text-align: center; font: 400 112px/1.06 var(--font-display); color: var(--paper); letter-spacing: -0.01em; }
+.pollen { position: absolute; left: 504px; width: 72px; height: 8px; border-radius: 4px; background: var(--pollen); }
+.shot { position: absolute; left: 160px; width: 760px; overflow: hidden; border-radius: 28px; background: var(--surface); box-shadow: 0 30px 70px rgba(10, 30, 18, 0.35); }
+.shot img { display: block; width: 760px; }
+.note { position: absolute; left: 0; width: 1080px; text-align: center; font: 600 28px/1.2 var(--font-text); color: var(--leaf-wash); }

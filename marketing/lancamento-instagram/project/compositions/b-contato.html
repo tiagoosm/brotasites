@@ -1,0 +1,44 @@
+<template id="b-contato-template">
+  <!-- Cut B, Passo 5 (0 to 7.0 s): home page illustration of the form (P04, P19, P21). Push on the days, then
+       down to "06:00 às 19:00" and "Aberto agora", which gets a ring at 3 s. -->
+  <div data-composition-id="b-contato" data-width="1080" data-height="1920" data-duration="7">
+    <div class="scene">
+      <div class="window b-window">
+        <img id="b-img" src="assets/img/passo-5.png" alt="Passo 5 de 5, Contato, com Seg a Sex, 06:00 às 19:00 e Aberto agora" />
+      </div>
+      <div id="b-ring" class="b-ring"></div>
+    </div>
+    <style>
+      [data-composition-id="b-contato"] .b-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+      }
+      [data-composition-id="b-contato"] #b-img {
+        width: 864px;
+        transform-origin: 460px 590px;
+      }
+      [data-composition-id="b-contato"] .b-ring {
+        position: absolute;
+        left: 338px;
+        top: 1163px;
+        width: 301px;
+        height: 84px;
+        border-radius: 999px;
+        border: 5px solid var(--leaf);
+        opacity: 0;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#b-img", { scale: 1, y: 0 }, { scale: 1.12, duration: 1.5, ease: "none" }, 0);
+        tl.to("#b-img", { scale: 1, y: -110, duration: 1.4, ease: "power2.inOut" }, 1.5);
+        tl.fromTo("#b-ring", { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" }, 3);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["b-contato"] = tl;
+      })();
+    </script>
+  </div>
+</template>

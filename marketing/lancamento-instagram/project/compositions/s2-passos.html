@@ -1,0 +1,57 @@
+<template id="s2-passos-template">
+  <!-- Scene 2, the 5 steps (1.5 to 6.5 s): a dry cut every second, each step rising 40 px.
+       Images: home page illustrations of the form, each with its own "Passo N de 5 · nome" tag (P04, P21). -->
+  <div data-composition-id="s2-passos" data-width="1080" data-height="1920" data-duration="5">
+    <div class="scene">
+      <div class="window s2-window">
+        <div id="s2-p1" class="clip s2-step" data-start="0" data-duration="1" data-track-index="0">
+          <img id="s2-i1" src="assets/img/passo-1.png" alt="Passo 1 de 5, Seu negócio" />
+        </div>
+        <div id="s2-p2" class="clip s2-step" data-start="1" data-duration="1" data-track-index="0">
+          <img id="s2-i2" src="assets/img/passo-2.png" alt="Passo 2 de 5, Marca e sensação" />
+        </div>
+        <div id="s2-p3" class="clip s2-step" data-start="2" data-duration="1" data-track-index="0">
+          <img id="s2-i3" src="assets/img/passo-3.png" alt="Passo 3 de 5, Páginas" />
+        </div>
+        <div id="s2-p4" class="clip s2-step" data-start="3" data-duration="1" data-track-index="0">
+          <img id="s2-i4" src="assets/img/passo-4.png" alt="Passo 4 de 5, Conteúdo" />
+        </div>
+        <div id="s2-p5" class="clip s2-step" data-start="4" data-duration="1" data-track-index="0">
+          <img id="s2-i5" src="assets/img/passo-5.png" alt="Passo 5 de 5, Contato" />
+        </div>
+      </div>
+    </div>
+    <style>
+      [data-composition-id="s2-passos"] .s2-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+      }
+      [data-composition-id="s2-passos"] .s2-step {
+        position: absolute;
+        inset: 0;
+        background: var(--surface);
+      }
+      [data-composition-id="s2-passos"] .s2-step img {
+        width: 864px;
+      }
+      [data-composition-id="s2-passos"] #s2-i1 {
+        transform-origin: 331px 549px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        // Each step lands from 40 px lower; the cut itself stays dry.
+        // Step 1 continues the hook's push (it ends at 108% on the "Padaria" chip) and holds there.
+        tl.fromTo("#s2-i1", { scale: 1.08 }, { scale: 1.08, duration: 1, ease: "none" }, 0);
+        ["#s2-i2", "#s2-i3", "#s2-i4", "#s2-i5"].forEach((id, i) => {
+          tl.fromTo(id, { y: 40 }, { y: 0, duration: 0.6, ease: "expo.out" }, i + 1);
+        });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["s2-passos"] = tl;
+      })();
+    </script>
+  </div>
+</template>

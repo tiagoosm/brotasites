@@ -1,0 +1,31 @@
+<template id="s3-escolha-template">
+  <!-- Scene 3, choose (6.5 to 9.0 s): the home page block "Escolha entre 3 visuais", slow push to the 3 cards (P02, P21). -->
+  <div data-composition-id="s3-escolha" data-width="1080" data-height="1920" data-duration="2.5">
+    <div class="scene">
+      <div class="window s3-window">
+        <img id="s3-img" src="assets/img/escolha.png" alt="Escolha entre 3 visuais, com os cartões Do seu jeito, Um passo além e Outro caminho" />
+      </div>
+    </div>
+    <style>
+      [data-composition-id="s3-escolha"] .s3-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+      }
+      [data-composition-id="s3-escolha"] #s3-img {
+        top: 10px;
+        width: 864px;
+        transform-origin: 492px 664px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s3-img", { scale: 1 }, { scale: 1.16, duration: 2.5, ease: "sine.inOut" }, 0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["s3-escolha"] = tl;
+      })();
+    </script>
+  </div>
+</template>

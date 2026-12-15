@@ -1,0 +1,47 @@
+<template id="a-passos-template">
+  <!-- Cut A, steps 2 to 5 at 0.75 s each (1.5 to 4.5 s). Home page illustrations of the form (P04, P21). -->
+  <div data-composition-id="a-passos" data-width="1080" data-height="1920" data-duration="3">
+    <div class="scene">
+      <div class="window a-window">
+        <div id="a-p2" class="clip a-step" data-start="0" data-duration="0.75" data-track-index="0">
+          <img id="a-i2" src="assets/img/passo-2.png" alt="Passo 2 de 5, Marca e sensação" />
+        </div>
+        <div id="a-p3" class="clip a-step" data-start="0.75" data-duration="0.75" data-track-index="0">
+          <img id="a-i3" src="assets/img/passo-3.png" alt="Passo 3 de 5, Páginas" />
+        </div>
+        <div id="a-p4" class="clip a-step" data-start="1.5" data-duration="0.75" data-track-index="0">
+          <img id="a-i4" src="assets/img/passo-4.png" alt="Passo 4 de 5, Conteúdo" />
+        </div>
+        <div id="a-p5" class="clip a-step" data-start="2.25" data-duration="0.75" data-track-index="0">
+          <img id="a-i5" src="assets/img/passo-5.png" alt="Passo 5 de 5, Contato" />
+        </div>
+      </div>
+    </div>
+    <style>
+      [data-composition-id="a-passos"] .a-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+      }
+      [data-composition-id="a-passos"] .a-step {
+        position: absolute;
+        inset: 0;
+        background: var(--surface);
+      }
+      [data-composition-id="a-passos"] .a-step img {
+        width: 864px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        ["#a-i2", "#a-i3", "#a-i4", "#a-i5"].forEach((id, i) => {
+          tl.fromTo(id, { y: 40 }, { y: 0, duration: 0.5, ease: "expo.out" }, i * 0.75);
+        });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["a-passos"] = tl;
+      })();
+    </script>
+  </div>
+</template>

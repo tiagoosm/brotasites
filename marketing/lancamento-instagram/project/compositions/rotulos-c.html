@@ -1,0 +1,14 @@
+<template id="rotulos-c-template">
+  <div data-composition-id="rotulos-c" data-width="1080" data-height="1920" data-duration="9.5">
+    <!-- Cut C labels: illustrations (P21) to 4.0 s, then the fictional example (P22). -->
+    <p id="rotc-ilustracao" class="clip label" data-start="0" data-duration="4" data-track-index="0">Ilustração da página do BrotaSites</p>
+    <p id="rotc-exemplo" class="clip label" data-start="4" data-duration="5.5" data-track-index="0">Exemplo: negócio fictício. Fotos de teste.</p>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["rotulos-c"] = tl;
+      })();
+    </script>
+  </div>
+</template>

@@ -1,0 +1,75 @@
+<template id="s7-cta-template">
+  <!-- Scene 7, the one CTA (26.0 to 30.0 s): "Crie o seu grátis. Link na bio." (P03), the brand on top and the
+       real "Criar meu site" button from the home page with one light pulse. -->
+  <div data-composition-id="s7-cta" data-width="1080" data-height="1920" data-duration="4">
+    <div class="scene">
+      <div class="s7-brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="s7-sprout">
+          <path d="M12 22V11" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M12 13C12 8 8.5 5 3 5c0 5.5 3.5 8 9 8Z" fill="currentColor" />
+          <path d="M12 11c0-4.5 3-7.5 9-7.5 0 5-3 7.5-9 7.5Z" fill="currentColor" opacity=".65" />
+        </svg>
+        <span class="display s7-word">BrotaSites</span>
+      </div>
+      <h2 class="display s7-cta">
+        <span data-var-text="s7-line1">Crie o seu grátis.</span><br />
+        <span class="leaf" data-var-text="s7-line2">Link na bio.</span>
+      </h2>
+      <div class="s7-button-wrap">
+        <img id="s7-button" src="assets/img/botao-criar.png" alt="Botão Criar meu site" />
+      </div>
+    </div>
+    <style>
+      [data-composition-id="s7-cta"] .s7-brand {
+        position: absolute;
+        left: 0;
+        top: 330px;
+        width: 1080px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        color: var(--leaf);
+      }
+      [data-composition-id="s7-cta"] .s7-sprout {
+        width: 72px;
+        height: 72px;
+      }
+      [data-composition-id="s7-cta"] .s7-word {
+        font-size: 68px;
+        line-height: 1;
+        color: var(--ink);
+      }
+      [data-composition-id="s7-cta"] .s7-cta {
+        position: absolute;
+        left: 108px;
+        top: 620px;
+        width: 864px;
+        text-align: center;
+        font-size: 100px;
+        line-height: 1.1;
+      }
+      [data-composition-id="s7-cta"] .s7-button-wrap {
+        position: absolute;
+        left: 176px;
+        top: 1010px;
+        width: 728px;
+        height: 252px;
+      }
+      [data-composition-id="s7-cta"] #s7-button {
+        width: 728px;
+        display: block;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        // One light pulse on the button, then it rests.
+        tl.fromTo("#s7-button", { scale: 1 }, { scale: 1.04, duration: 0.4, ease: "power2.out" }, 1);
+        tl.to("#s7-button", { scale: 1, duration: 0.5, ease: "power2.inOut" }, 1.4);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["s7-cta"] = tl;
+      })();
+    </script>
+  </div>
+</template>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>BrotaSites · Reel de lançamento (roteiro 1, 30 s)</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/brand.css" />
+  </head>
+  <body>
+    <!-- Main Reel: 04-roteiros.md, roteiro 1, versão final. 1080x1920, 30 fps, 30 s, no audio track. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1080" data-height="1920" data-fps="30">
+      <div id="s1" class="scene" data-composition-id="s1-gancho" data-composition-src="compositions/s1-gancho.html" data-start="0" data-duration="1.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="s2" class="scene" data-composition-id="s2-passos" data-composition-src="compositions/s2-passos.html" data-start="1.5" data-duration="5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="s3" class="scene" data-composition-id="s3-escolha" data-composition-src="compositions/s3-escolha.html" data-start="6.5" data-duration="2.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="s4" class="scene" data-composition-id="s4-direcoes" data-composition-src="compositions/s4-direcoes.html" data-start="9" data-duration="6" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="s5" class="scene" data-composition-id="s5-celular" data-composition-src="compositions/s5-celular.html" data-start="15" data-duration="6" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="s6" class="scene" data-composition-id="s6-preco" data-composition-src="compositions/s6-preco.html" data-start="21" data-duration="5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="s7" class="scene" data-composition-id="s7-cta" data-composition-src="compositions/s7-cta.html" data-start="26" data-duration="4" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+
+      <div id="rotulos-host" class="overlay" data-composition-id="rotulos" data-composition-src="compositions/rotulos.html" data-start="0" data-duration="21" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="legendas-host" class="overlay" data-composition-id="legendas" data-composition-src="compositions/legendas.html" data-start="1.5" data-duration="19.5" data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

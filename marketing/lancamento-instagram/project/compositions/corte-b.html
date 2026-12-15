@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>BrotaSites · Corte B, o passo 5 (12 s)</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/brand.css" />
+  </head>
+  <body>
+    <!-- Cut B: 04-roteiros.md, "Corte B · Um passo isolado: Passo 5, Contato". 12 s, no audio track. -->
+    <div id="root" data-composition-id="corte-b" data-start="0" data-duration="12" data-width="1080" data-height="1920" data-fps="30">
+      <div id="b1" class="scene" data-composition-id="b-contato" data-composition-src="compositions/b-contato.html" data-start="0" data-duration="7" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="b2" class="scene" data-composition-id="b-todo" data-composition-src="compositions/b-todo.html" data-start="7" data-duration="2.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="b3" class="scene" data-composition-id="s7-cta" data-composition-src="compositions/s7-cta.html" data-start="9.5" data-duration="2.5" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="rotulos-b-host" class="overlay" data-composition-id="rotulos-b" data-composition-src="compositions/rotulos-b.html" data-start="0" data-duration="9.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="legendas-b-host" class="overlay" data-composition-id="legendas-b" data-composition-src="compositions/legendas-b.html" data-start="0" data-duration="7" data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["corte-b"] = tl;
+    </script>
+  </body>
+</html>

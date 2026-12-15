@@ -1,0 +1,60 @@
+<template id="s5-celular-template">
+  <!-- Scene 5, on the phone (15.0 to 21.0 s). Plan A: the Padaria do Zé page ("Do seu jeito") built by the
+       repository's generator, photographed at 390 px x 2.77 (P07, P19, P22). Slow scroll from the top to
+       "Serviços"; the fixed WhatsApp button stays put and gets a ring at 17 s. No device frame. -->
+  <div data-composition-id="s5-celular" data-width="1080" data-height="1920" data-duration="6">
+    <div class="scene">
+      <div class="window s5-screen">
+        <img id="s5-page" src="assets/img/padaria-celular-pagina.png" alt="Página da Padaria do Zé no celular" />
+        <img id="s5-header" src="assets/img/padaria-celular-topo.png" alt="" />
+        <img id="s5-fab" src="assets/img/padaria-celular-whatsapp.png" alt="Botão fixo do WhatsApp" />
+      </div>
+      <div id="s5-ring" class="s5-ring"></div>
+    </div>
+    <style>
+      [data-composition-id="s5-celular"] .s5-screen {
+        left: 268px;
+        top: 345px;
+        width: 544px;
+        height: 964px;
+      }
+      [data-composition-id="s5-celular"] #s5-page {
+        width: 540px;
+      }
+      [data-composition-id="s5-celular"] #s5-header {
+        width: 540px;
+      }
+      [data-composition-id="s5-celular"] #s5-fab {
+        left: 440px;
+        top: 860px;
+        width: 78px;
+      }
+      [data-composition-id="s5-celular"] .s5-ring {
+        position: absolute;
+        left: 679px;
+        top: 1176px;
+        width: 140px;
+        height: 140px;
+        border-radius: 999px;
+        border: 6px solid var(--leaf);
+        opacity: 0;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        // Hold the top, then scroll 620 CSS px (to "Serviços") with an ease-in-out.
+        tl.fromTo("#s5-page", { y: 0 }, { y: -859, duration: 3, ease: "power2.inOut" }, 1);
+        // Ring on the fixed WhatsApp button at 17 s (2 s into the scene).
+        tl.fromTo(
+          "#s5-ring",
+          { opacity: 0, scale: 0.9 },
+          { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" },
+          2,
+        );
+        window.__timelines = window.__timelines || {};
+        window.__timelines["s5-celular"] = tl;
+      })();
+    </script>
+  </div>
+</template>

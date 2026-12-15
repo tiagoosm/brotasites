@@ -1,0 +1,59 @@
+<template id="c-antes-template">
+  <!-- Cut C, before and after (0 to 1.5 s). Top: your answers, Passo 2 of the home page illustration (P21).
+       Bottom: the result, Padaria do Zé "Do seu jeito" on desktop, fictional business with test photos (P22). -->
+  <div data-composition-id="c-antes" data-width="1080" data-height="1920" data-duration="1.5">
+    <div class="scene">
+      <p class="c-head">Antes: <span class="kw">suas respostas</span>.</p>
+      <div class="window c-top">
+        <img id="c-top-img" src="assets/img/passo-2.png" alt="Passo 2 de 5, Marca e sensação, com as 3 cores da marca" />
+      </div>
+      <p class="c-head c-head2">Depois: <span class="kw">3 visuais</span>.</p>
+      <div class="window c-bottom">
+        <img id="c-bottom-img" src="assets/img/padaria-do-seu-jeito-desktop.png" alt="Padaria do Zé, Do seu jeito, no computador" />
+      </div>
+      <p class="label c-label2">Exemplo: negócio fictício. Fotos de teste.</p>
+    </div>
+    <style>
+      [data-composition-id="c-antes"] .c-head {
+        position: absolute;
+        left: 108px;
+        top: 332px;
+        width: 864px;
+        font: 600 44px/1.2 var(--font-text);
+      }
+      [data-composition-id="c-antes"] .c-head2 {
+        top: 800px;
+      }
+      [data-composition-id="c-antes"] .c-top {
+        left: 108px;
+        top: 398px;
+        width: 864px;
+        height: 380px;
+      }
+      [data-composition-id="c-antes"] #c-top-img {
+        width: 864px;
+        top: -420px;
+      }
+      [data-composition-id="c-antes"] .c-bottom {
+        left: 108px;
+        top: 866px;
+        width: 864px;
+        height: 420px;
+      }
+      [data-composition-id="c-antes"] #c-bottom-img {
+        width: 860px;
+      }
+      [data-composition-id="c-antes"] .c-label2 {
+        top: 1310px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#c-bottom-img", { scale: 1 }, { scale: 1.04, duration: 1.5, ease: "none", transformOrigin: "50% 40%" }, 0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["c-antes"] = tl;
+      })();
+    </script>
+  </div>
+</template>

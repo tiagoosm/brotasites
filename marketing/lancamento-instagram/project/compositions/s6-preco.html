@@ -1,0 +1,53 @@
+<template id="s6-preco-template">
+  <!-- Scene 6, price (21.0 to 26.0 s): "Criar é grátis. Você só paga para publicar." (P03) over the real home page
+       hero, zooming out from 110% to 100% until "Criar é grátis / Paga só para publicar." shows at its foot. -->
+  <div data-composition-id="s6-preco" data-width="1080" data-height="1920" data-duration="5">
+    <div class="scene">
+      <h2 class="s6-title">
+        <span class="display s6-big">Criar é <span class="leaf">grátis</span>.</span>
+        <span class="s6-small" data-var-text="s6-line2">Você só paga para publicar.</span>
+      </h2>
+      <div class="window s6-window">
+        <img id="s6-img" src="assets/img/home-top.png" alt="Topo da página inicial do BrotaSites" />
+      </div>
+    </div>
+    <style>
+      [data-composition-id="s6-preco"] .s6-title {
+        position: absolute;
+        left: 108px;
+        top: 330px;
+        width: 852px;
+        font-weight: 400;
+      }
+      [data-composition-id="s6-preco"] .s6-big {
+        display: block;
+        font-size: 92px;
+        line-height: 1.08;
+      }
+      [data-composition-id="s6-preco"] .s6-small {
+        display: block;
+        margin-top: 14px;
+        font: 600 52px/1.2 var(--font-text);
+        color: var(--ink);
+      }
+      [data-composition-id="s6-preco"] .s6-window {
+        left: 266px;
+        top: 580px;
+        width: 548px;
+        height: 920px;
+      }
+      [data-composition-id="s6-preco"] #s6-img {
+        width: 544px;
+        transform-origin: 272px 460px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s6-img", { scale: 1.1 }, { scale: 1, duration: 4.2, ease: "power2.out" }, 0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["s6-preco"] = tl;
+      })();
+    </script>
+  </div>
+</template>

@@ -1,0 +1,25 @@
+<template id="legendas-template">
+  <!-- Burned-in captions of the main video, mounted at 1.5 s. Scenes 1, 6 and 7 carry their sentence as the
+       title itself, so they have no plate here. Times below are relative to 1.5 s. Proofs in ../legenda.srt. -->
+  <div data-composition-id="legendas" data-width="1080" data-height="1920" data-duration="19.5">
+    <p id="cap-passos" class="clip caption" data-start="0" data-duration="5" data-track-index="0">
+      Você responde<br /><span class="kw">um passo por tela</span>.
+    </p>
+    <p id="cap-escolha" class="clip caption" data-start="5" data-duration="2.5" data-track-index="0">
+      Depois, escolhe entre<br /><span class="kw">3 visuais</span>.
+    </p>
+    <p id="cap-cores" class="clip caption" data-start="7.5" data-duration="6" data-track-index="0">
+      As cores que você escolheu<br />ficam <span class="kw">exatas</span> nas 3.
+    </p>
+    <p id="cap-celular" class="clip caption" data-start="13.5" data-duration="6" data-track-index="0">
+      No celular, seu cliente chama<br />no <span class="kw">WhatsApp</span> com um toque.
+    </p>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["legendas"] = tl;
+      })();
+    </script>
+  </div>
+</template>

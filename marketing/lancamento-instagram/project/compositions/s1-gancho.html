@@ -1,0 +1,45 @@
+<template id="s1-gancho-template">
+  <!-- Scene 1, hook (0.0 to 1.5 s). Visible from frame 0: the title (where the captions sit next) and Passo 1, in the same window as scene 2 with "Padaria" picked.
+       Image: home page illustration of the form (P21). Title: P01. -->
+  <div data-composition-id="s1-gancho" data-width="1080" data-height="1920" data-duration="1.5">
+    <div class="scene">
+      <h1 id="s1-title" class="display s1-title">
+        <span data-var-text="s1-line1">5 passos e</span><br />
+        <span class="leaf" data-var-text="s1-line2">seu site pronto.</span>
+      </h1>
+      <div class="window s1-window">
+        <img id="s1-img" src="assets/img/passo-1.png" data-var-src="s1-img" alt="Passo 1 de 5, Seu negócio, com Padaria marcado" />
+      </div>
+    </div>
+    <style>
+      [data-composition-id="s1-gancho"] .s1-title {
+        position: absolute;
+        left: 108px;
+        top: 1318px;
+        width: 864px;
+        text-align: center;
+        font-size: 84px;
+        line-height: 1.08;
+      }
+      [data-composition-id="s1-gancho"] .s1-window {
+        left: 108px;
+        top: 345px;
+        width: 864px;
+        height: 940px;
+      }
+      [data-composition-id="s1-gancho"] #s1-img {
+        width: 864px;
+        transform-origin: 331px 549px;
+      }
+    </style>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        // Slow push toward the "Padaria" chip, 100% to 108%.
+        tl.fromTo("#s1-img", { scale: 1 }, { scale: 1.08, duration: 1.5, ease: "none" }, 0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["s1-gancho"] = tl;
+      })();
+    </script>
+  </div>
+</template>

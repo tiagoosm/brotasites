@@ -1,0 +1,46 @@
+Legendas queimadas e textos na tela · Reel de lançamento do BrotaSites
+Arquivos: video-principal.mp4 (30 s, sem trilha) e cortes/. Formato SRT do vídeo principal: legenda.srt.
+Toda frase abaixo tem a sua prova em provas.md. Marcas: [RÓTULO] é aviso de honestidade sobre a imagem.
+
+VÍDEO PRINCIPAL (roteiro 1, 30 s)
+
+Tempo          Texto (verde = palavra destacada)                                  Prova
+00,0 a 01,5    5 passos e / seu site pronto. (título; "seu site pronto." em verde)  P01
+01,5 a 06,5    Você responde / um passo por tela. (destaque: um passo por tela)   P11, P04
+06,5 a 09,0    Depois, escolhe entre / 3 visuais. (destaque: 3 visuais)          P02
+09,0 a 15,0    As cores que você escolheu / ficam exatas nas 3. (destaque: exatas) P06, P05
+15,0 a 21,0    No celular, seu cliente chama / no WhatsApp com um toque. (destaque: WhatsApp)  P07, P19
+21,0 a 26,0    Criar é grátis. / Você só paga para publicar. (destaque: grátis)  P03
+26,0 a 30,0    Crie o seu grátis. / Link na bio. (destaque: Link na bio.)        P03
+
+Outros textos na tela do vídeo principal:
+00,0 a 09,0    Rótulo: "Ilustração da página do BrotaSites"                        [RÓTULO], P21
+06,5 a 09,0    Dentro da imagem: "Escolha entre 3 visuais" e os cartões           P21
+09,0 a 15,0    Nomes sobre as colunas: "Do seu jeito", "Um passo além", "Outro caminho"  P05
+09,0 a 21,0    Rótulo: "Exemplo: negócio fictício. Fotos de teste."               [RÓTULO], P22
+26,0 a 30,0    Marca "BrotaSites" e o botão real "Criar meu site"                 P21
+
+CORTE A · O gancho (9 s, cortes/corte-a-gancho.mp4)
+00,0 a 01,5    5 passos e / seu site pronto.                                     P01
+01,5 a 04,5    Responda, escolha entre / 3 visuais e publique.                   P02
+04,5 a 06,5    Do seu jeito · Um passo além · Outro caminho (sobre as colunas)    P05
+06,5 a 09,0    Crie o seu grátis. / Link na bio.                                 P03
+Rótulos: "Ilustração da página do BrotaSites" (0 a 4,5 s); "Exemplo: negócio fictício. Fotos de teste." (4,5 a 6,5 s)
+
+CORTE B · O passo 5 (12 s, cortes/corte-b-passo.mp4)
+00,0 a 01,5    No passo 5, você informa / o seu horário.                          P04, P21
+01,5 a 07,0    O site mostra se você / está aberto agora.                        P19
+07,0 a 09,5    Dentro da imagem: "O que todo site tem", "Aberto ou fechado, na hora" (contornado)  P07
+09,5 a 12,0    Crie o seu grátis. / Link na bio.                                 P03
+Rótulo: "Ilustração da página do BrotaSites" (0 a 9,5 s)
+
+CORTE C · Das respostas aos 3 visuais (12 s, cortes/corte-c-visuais.mp4)
+00,0 a 01,5    Antes: suas respostas. / Depois: 3 visuais.                      [RÓTULO], P02, P21, P22
+01,5 a 04,0    Você responde. Depois, / escolhe entre 3 visuais.                  P02, P04
+04,0 a 09,5    As cores que você escolheu / ficam exatas nas 3.                  P06, P05
+09,5 a 12,0    Crie o seu grátis. / Link na bio.                                 P03
+Rótulos: "Ilustração da página do BrotaSites" (0 a 4,0 s); "Exemplo: negócio fictício. Fotos de teste." (0 a 1,5 s junto da imagem de baixo, e 4,0 a 9,5 s)
+
+TEXTO ALTERNATIVO SUGERIDO PARA A CAPA
+capa-9x16.png e capa-4x5.png:
+"Capa verde do BrotaSites com o título 5 passos e seu site pronto. Abaixo, a ilustração do passo 1 da página do BrotaSites, com a pergunta Qual é o seu negócio? e a opção Padaria marcada."

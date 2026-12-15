@@ -1,0 +1,15 @@
+<template id="legendas-a-template">
+  <div data-composition-id="legendas-a" data-width="1080" data-height="1920" data-duration="3">
+    <!-- Cut A captions, mounted at 1.5 s (P02). -->
+    <p id="capa-responda" class="clip caption" data-start="0" data-duration="3" data-track-index="0">
+      Responda, escolha entre<br /><span class="kw">3 visuais</span> e publique.
+    </p>
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines = window.__timelines || {};
+        window.__timelines["legendas-a"] = tl;
+      })();
+    </script>
+  </div>
+</template>
