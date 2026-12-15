@@ -5,7 +5,7 @@
 ## O que foi feito
 
 - **Produto conferido antes de escrever.** Toda frase pública tem uma linha em `provas.md` (P01 a P28), com fonte e data.
-- **Criação de sites aberta em produção.** A home não mostra "Estamos preparando a criação de sites". As variáveis de geração estão na Vercel (só os nomes foram lidos). 2 sites já passaram por direções e montagem. `/criar` leva ao cadastro. Falta testar com uma conta nova (passo 1 abaixo).
+- **Criação de sites aberta em produção.** A home não mostra "Estamos preparando a criação de sites". As variáveis de geração estão na Vercel (só os nomes foram lidos). 2 sites já passaram por direções e montagem. `/criar` leva ao cadastro. Falta testar com uma conta nova (item 1 de "O que depende de você").
 - **Vídeo principal** (`video-principal.mp4`): 30 s, 1080x1920, 30 fps, sem trilha.
   - É a demonstração com as telas reais da home de produção (rotuladas "Ilustração da página do BrotaSites") e as 3 direções de um negócio fictício geradas pelo motor real (rotuladas "Exemplo: negócio fictício. Fotos de teste.").
   - Legenda queimada, gancho no quadro 0 e uma só chamada: "Crie o seu grátis. Link na bio."
@@ -32,7 +32,7 @@
 
 ## O que depende de você
 
-1. **Teste de 2 minutos antes de publicar:** em uma janela anônima, abra o link da bio, crie uma conta de teste e confira se o passo 1 do formulário abre sem o aviso "Estamos preparando a criação de sites".
+1. **Teste com conta nova antes de publicar:** em uma janela anônima, abra o link da bio, crie uma conta de teste, confirme o e-mail, responda os 5 passos com um negócio fictício e clique em "Enviar e ver as direções". Nenhuma tela pode mostrar "Estamos preparando a criação de sites". Se quiser, cronometre e anote em `provas.md`.
 2. **Licença da GSAP:** a biblioteca só anima o render do vídeo e não entra no produto. Leia as restrições da licença sem custo em gsap.com: ela restringe o uso em ferramentas que concorrem com o construtor visual da Webflow. Se tiver dúvida, troque as animações por CSS e renderize de novo.
 3. **Cores depois de escolher o visual:** o FAQ diz que as cores ficam fixas e o CLAUDE.md diz que podem mudar. Até você decidir, nenhuma resposta fala de cores.
 4. **Abordagem por WhatsApp:** o plano de 14 dias propõe uma mensagem que pede permissão a negócios com contato comercial público. O kit de publicação só responde a quem escreveu primeiro. Até você decidir, a abordagem fica só pessoalmente e por DM.
@@ -52,7 +52,7 @@
 
 ## Ordem de publicação em 8 passos
 
-1. Faça o teste de 2 minutos (item 1 acima). Se falhar, não publique.
+1. Faça o teste com conta nova (item 1 acima). Se falhar, não publique.
 2. Leia a licença da GSAP e decida (item 2).
 3. Crie o perfil `@brotasites` no app e preencha nome, bio, categoria, e-mail e o link da bio com UTM, tudo de `02-estrategia.md`.
 4. Publique primeiro 2 posts da grade (carrosséis de `02-estrategia.md`), para o perfil não estar vazio quando o Reel chegar. Feito isso, o Reel ainda vai entrar como post 1 da grade.

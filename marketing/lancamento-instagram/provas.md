@@ -45,7 +45,7 @@ Sim, com o que esta sessão consegue ver sem criar conta (2026-12-15):
 - As variáveis que a plataforma exige para abrir a criação (`TRIGGER_SECRET_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_KV_API_TOKEN`, `NEXT_PUBLIC_PREVIEW_ORIGIN`, `EXPORT_SECRET`, `NEXT_PUBLIC_BASE_DOMAIN`) existem na Vercel, ambiente Production. Lidos só os nomes, nunca os valores.
 - Consulta somente leitura no Supabase: 2 sites, ambos em `awaiting_approval` (passaram por direções e montagem), última mudança em 2026-12-14. Nenhum site no ar ainda.
 - `/criar` sem sessão leva a `/cadastro?voltar=%2Fcriar` (HTTP 200). A home não mostra "Estamos preparando a criação de sites".
-- Não verificado: o fluxo completo de cadastro e formulário com uma conta nova (esta sessão não cria contas). Antes de publicar o vídeo, o dono faz o teste de 2 minutos com conta nova (o `RESUMO.md` citado aqui não existe na pasta em 2026-12-15: o teste é cadastro, confirmação do e-mail, os 5 passos e o envio, ver REVIEW.md, revisão final).
+- Não verificado: o fluxo completo de cadastro e formulário com uma conta nova (esta sessão não cria contas). Antes de publicar o vídeo, o dono faz o teste com conta nova descrito no `RESUMO.md` (cadastro, confirmação do e-mail, os 5 passos e o envio).
 
 ## Medições de tempo
 
