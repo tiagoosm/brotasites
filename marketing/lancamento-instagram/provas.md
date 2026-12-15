@@ -1,0 +1,47 @@
+# Provas
+
+Toda afirmação pública do lançamento (vídeo, capa, legenda, Stories, carrosséis, respostas) tem uma linha aqui. Se não está aqui, não vai ao ar.
+
+## Verificações do produto (2026-12-15)
+
+| ID | Afirmação | Fonte | Como foi verificado | Data |
+|---|---|---|---|---|
+| P01 | "5 passos e seu site pronto." | `docs/platform-copy.md` (slogan); home em produção | Leitura do arquivo e do HTML de https://brotasites.com.br | 2026-12-15 |
+| P02 | "Responda, escolha entre 3 visuais e publique." | `docs/platform-copy.md`; home | Idem | 2026-12-15 |
+| P03 | "Criar é grátis. Você só paga para publicar." | `docs/platform-copy.md`, chamada final da home | Idem | 2026-12-15 |
+| P04 | O formulário tem 5 passos: Seu negócio, Marca e sensação, Páginas, Conteúdo, Contato | `packages/schema/src/v1.2/form.ts` (`formSteps12`); home em produção | Leitura do código e do HTML. Divergência: `docs/platform-copy.md` ainda chama o passo 3 de "Seções"; o código e o site dizem "Páginas". Vale o código. | 2026-12-15 |
+| P05 | 3 direções: "Do seu jeito", "Um passo além", "Outro caminho" | `docs/platform-copy.md`; home; FAQ | Leitura | 2026-12-15 |
+| P06 | As cores que você escolheu ficam exatas nas 3 direções | `docs/product.md` (E57); FAQ "O que são as 3 direções?" | Leitura | 2026-12-15 |
+| P07 | Todo site tem: WhatsApp a um toque; Aberto ou fechado, na hora; Como chegar; Feito para o celular; Pronto para o Google | Home, seção "O que todo site tem" | Leitura do HTML de produção | 2026-12-15 |
+| P08 | Preços: Essencial R$ 197, Completo R$ 297, Premium R$ 497, pagamento único, 12 meses de hospedagem | `apps/platform/src/config/pricing.ts`; home | Leitura | 2026-12-15 |
+| P09 | Sem preço de lançamento | `pricing.ts`: `launchPrice: null` nos 3 planos | Leitura | 2026-12-15 |
+| P10 | "7 dias para desistir com devolução" (texto exato do card de plano; o site marca "pendente de revisão jurídica") | Home; `pricing.ts` (`guaranteeDays: 7`, `legalReviewed: false`) | Leitura | 2026-12-15 |
+| P11 | "Não. Se você usa WhatsApp, consegue. 5 passos, um por tela." | `apps/platform/src/content/faq.ts` | Leitura | 2026-12-15 |
+| P12 | "Tudo fica salvo. Feche e volte quando quiser." | Home, "Como funciona" | Leitura | 2026-12-15 |
+| P13 | "O site fica bonito sem fotos, e você envia depois." | FAQ | Leitura | 2026-12-15 |
+| P14 | "Preços, horários, endereço, contatos e depoimentos vêm só das suas respostas." | FAQ | Leitura | 2026-12-15 |
+| P15 | Sem logo, o site ganha um monograma | `form.ts` (descrição do passo 2); home | Leitura | 2026-12-15 |
+| P16 | Ajustes pelo painel: 7 dias, 30 dias ou 12 meses conforme o plano | `pricing.ts` | Leitura | 2026-12-15 |
+| P17 | Renovação opcional por ano: R$ 79, R$ 149, R$ 249 | `pricing.ts` (`renewalPerYear`) | Leitura | 2026-12-15 |
+| P18 | O rascunho fica num endereço particular, fora do Google | FAQ "Quem vê o meu rascunho?" | Leitura | 2026-12-15 |
+
+## A criação de sites está aberta em produção?
+
+Sim, com o que esta sessão consegue ver sem criar conta (2026-12-15):
+
+- As variáveis que a plataforma exige para abrir a criação (`TRIGGER_SECRET_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_KV_API_TOKEN`, `NEXT_PUBLIC_PREVIEW_ORIGIN`, `EXPORT_SECRET`, `NEXT_PUBLIC_BASE_DOMAIN`) existem na Vercel, ambiente Production. Lidos só os nomes, nunca os valores.
+- Consulta somente leitura no Supabase: 2 sites, ambos em `awaiting_approval` (passaram por direções e montagem), última mudança em 2026-12-14. Nenhum site no ar ainda.
+- `/criar` sem sessão leva a `/cadastro?voltar=%2Fcriar` (HTTP 200). A home não mostra "Estamos preparando a criação de sites".
+- Não verificado: o fluxo completo de cadastro e formulário com uma conta nova (esta sessão não cria contas). Antes de publicar o vídeo, o dono faz o teste de 2 minutos do `RESUMO.md`.
+
+## Medições de tempo
+
+Nenhuma. O tempo do fluxo só pode ser medido com uma conta, e esta sessão não cria contas. Por isso nenhum texto público cita minutos. Quando o dono gravar a jornada, anotar aqui: data, aparelho, rede, início (clique em "Criar meu site") e fim (clique em "Enviar e ver as direções"), e repetir 3 vezes. O vídeo só cita tempo se as 3 medições ficarem próximas.
+
+| Data | Quem | Aparelho | Do clique em "Criar meu site" a "Enviar e ver as direções" | Observação |
+|---|---|---|---|---|
+| | | | | |
+
+## Imagens, marca e áudio
+
+(preenchido pelos agentes de produção e revisão)
