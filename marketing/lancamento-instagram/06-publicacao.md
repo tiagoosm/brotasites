@@ -363,7 +363,7 @@ Depois disso, não insistir. Uma pergunta, uma resposta.
 
 ### Recomendação
 
-**Quarta-feira, 16 de dezembro de 2026, às 19h00, horário de Brasília**, se o dono aprovar os arquivos e fizer o teste de 2 minutos com conta nova (`provas.md`) até terça à noite.
+**Quarta-feira, 16 de dezembro de 2026, às 19h00, horário de Brasília**, se o dono aprovar os arquivos e fizer o teste com conta nova (`RESUMO.md`, item 1) até terça à noite.
 
 Se a aprovação não sair a tempo: **terça-feira, 22 de dezembro de 2026, às 19h00**, ou a primeira terça ou quarta depois da aprovação (`perguntas-ao-dono.md`, pergunta 3).
 
