@@ -21,18 +21,18 @@
     <style>
       [data-composition-id="a-tres"] .a-row {
         position: absolute;
-        left: 66px;
-        top: 380px;
+        left: 108px;
+        top: 400px;
         display: flex;
         gap: 18px;
       }
       [data-composition-id="a-tres"] .a-col {
         position: relative;
-        width: 304px;
-        height: 604px;
+        width: 276px;
+        height: 554px;
       }
       [data-composition-id="a-tres"] .a-name {
-        width: 304px;
+        width: 276px;
         text-align: center;
         font-size: 36px;
         line-height: 48px;
@@ -40,18 +40,18 @@
       [data-composition-id="a-tres"] .a-phone {
         left: 0;
         top: 64px;
-        width: 304px;
-        height: 540px;
+        width: 276px;
+        height: 490px;
         border-radius: 20px;
       }
       [data-composition-id="a-tres"] .a-phone img {
-        width: 300px;
+        width: 272px;
       }
     </style>
     <script>
       (function () {
         const tl = gsap.timeline({ paused: true });
-        tl.fromTo("#a-tres-row", { scale: 1 }, { scale: 1.03, duration: 2, ease: "none", transformOrigin: "50% 50%" }, 0);
+        tl.fromTo("#a-tres-row", { scale: 1 }, { scale: 1, duration: 2, ease: "none", transformOrigin: "50% 50%" }, 0);
         window.__timelines = window.__timelines || {};
         window.__timelines["a-tres"] = tl;
       })();
