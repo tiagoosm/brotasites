@@ -24,6 +24,8 @@ Toda afirmação pública do lançamento (vídeo, capa, legenda, Stories, carros
 | P16 | Ajustes pelo painel: 7 dias, 30 dias ou 12 meses conforme o plano | `pricing.ts` | Leitura | 2026-12-15 |
 | P17 | Renovação opcional por ano: R$ 79, R$ 149, R$ 249 | `pricing.ts` (`renewalPerYear`) | Leitura | 2026-12-15 |
 | P18 | O rascunho fica num endereço particular, fora do Google | FAQ "Quem vê o meu rascunho?" | Leitura | 2026-12-15 |
+| P19 | Linhas de apoio de "O que todo site tem": "Botão fixo que abre a conversa com você." / "O site mostra se você está aberto agora." / "Um toque abre a rota até você no mapa." / "Rápido e bonito na tela do seu cliente." / "Título, descrição e dados do negócio já configurados." | Home em produção, seção "O que todo site tem" | Leitura do HTML de https://brotasites.com.br | 2026-12-15 |
+| P20 | O formulário fica salvo na conta; o rascunho só você vê até publicar | Home ("5 passos · Salvos na sua conta."); FAQ | Leitura | 2026-12-15 |
 
 ## A criação de sites está aberta em produção?
 
