@@ -27,6 +27,9 @@ Toda afirmação pública do lançamento (vídeo, capa, legenda, Stories, carros
 | P19 | Linhas de apoio de "O que todo site tem": "Botão fixo que abre a conversa com você." / "O site mostra se você está aberto agora." / "Um toque abre a rota até você no mapa." / "Rápido e bonito na tela do seu cliente." / "Título, descrição e dados do negócio já configurados." | Home em produção, seção "O que todo site tem" | Leitura do HTML de https://brotasites.com.br | 2026-12-15 |
 | P20 | O formulário fica salvo na conta; o rascunho só você vê até publicar | Home ("5 passos · Salvos na sua conta."); FAQ | Leitura | 2026-12-15 |
 
+| P21 | Textos dentro das telas ilustrativas da home usadas no vídeo: "Passo N de 5 · Seu negócio / Marca e sensação / Páginas / Conteúdo / Contato", "Qual é o seu negócio?", "Como você quer que o seu negócio pareça?", "Quais páginas o seu site vai ter?", "O que você oferece?", "Como os clientes falam com você?", "Escolha entre 3 visuais", "Receba 3 propostas feitas com as suas respostas e escolha uma. Depois, confira, aprove e publique.", "Aberto agora", "Criar meu site". São ilustrações da própria home que reproduzem o formulário (não são gravação do formulário com conta) | Home em produção; `project/capturas/home-full.png` | Captura com Playwright, celular 390 px a 2,77x | 2026-12-15 |
+| P22 | As imagens das 3 direções da "Padaria do Zé" vêm do motor e dos templates reais do BrotaSites, para um negócio fictício do repositório, com a IA em modo simulado (sem chamada ao modelo) e fotos de teste. Rótulo obrigatório na tela: "Exemplo: negócio fictício. Fotos de teste." | `docs/ai-evals/baseline-2026-12-13/` e `docs/ai-evals/README.md` ("Made in simulated mode") | Leitura | 2026-12-15 |
+
 ## A criação de sites está aberta em produção?
 
 Sim, com o que esta sessão consegue ver sem criar conta (2026-12-15):
