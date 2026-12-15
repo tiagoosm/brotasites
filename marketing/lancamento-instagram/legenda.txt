@@ -18,6 +18,7 @@ Outros textos na tela do vídeo principal:
 06,5 a 09,0    Dentro da imagem: "Escolha entre 3 visuais" e os cartões           P21
 09,0 a 15,0    Nomes sobre as colunas: "Do seu jeito", "Um passo além", "Outro caminho"  P05
 09,0 a 21,0    Rótulo: "Exemplo: negócio fictício. Fotos de teste."               [RÓTULO], P22
+21,0 a 26,0    Dentro da imagem (topo da home em produção): "5 passos e seu site pronto.", "Responda, escolha entre 3 visuais e publique.", "Criar meu site", "Ver como funciona", "5 passos / Salvos na sua conta.", "3 direções / Você escolhe uma.", "Criar é grátis / Paga só para publicar." (esta última cortada na borda da janela)  P01, P02, P05, P20, P03
 26,0 a 30,0    Marca "BrotaSites" e o botão real "Criar meu site"                 P21
 
 CORTE A · O gancho (9 s, cortes/corte-a-gancho.mp4)

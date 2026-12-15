@@ -32,16 +32,16 @@ Skills usadas, nesta ordem: `marketing-skills:marketing-plan` (cada item leva o 
 | D2 | qui 17/12 | qua 23/12 | 19h00 | **Carrossel 1: "O que todo site do BrotaSites já traz"** (post 2 da grade), 1 lâmina por item e CTA no fim. Stories: compartilhar o carrossel, figurinha de link na última tela | O que todo site do BrotaSites já traz | P07, P19, P03 | Aquisição | bio; Stories |
 | D3 | sex 18/12 | qui 24/12, passa para sáb 26/12 | 12h00 | **Stories: corte B** (`corte-b-passo.mp4`, 12 s), figurinha de link | O site mostra se você está aberto agora. | P19, P04, P21, [RÓTULO] | Aquisição | Stories |
 | D4 | sáb 19/12 | sex 25/12, sem peça | livre | Sem post. Só a rotina, mais leve | | | | |
-| D5 | dom 20/12 | sáb 26/12 | livre | Sem post. Rotina leve. Revisar a planilha da semana (seção 4) | | | | |
+| D5 | dom 20/12 | sáb 26/12 (recebe os Stories do D3) | livre | Sem post. Rotina leve. Revisar a planilha da semana (seção 4) | | | | |
 | D6 | seg 21/12 | dom 27/12, passa para seg 28/12 | 19h00 | **Carrossel 2: "Os 5 passos, um por um"** (post 3 da grade), tela real de cada passo [RÓTULO: "Ilustração da página do BrotaSites"]. Fixar no perfil | 5 passos e seu site pronto. Tudo fica salvo. Feche e volte quando quiser. | P04, P15, P12, P02, P21 | Ativação | bio |
 | D7 | ter 22/12 | seg 28/12 | 19h00 | **Reel do teste, variante A** (`corte-a-gancho.mp4`, 9 s), mesma legenda final do D1. Depois, compartilhar nos Stories com figurinha de link | 5 passos e seu site pronto. | P01, P02, P05, P03 | Aquisição | bio; Stories |
 | D8 | qua 23/12 | ter 29/12 | 19h00 | **Carrossel 3: "Como escolher entre os 3 visuais"** (post 4 da grade), imagens da Padaria do Zé [RÓTULO: "Exemplo: negócio fictício. Fotos de teste."]. Fixar no perfil | Escolha entre 3 visuais. As cores que você escolheu ficam exatas nas 3. | P05, P06, P22, P02 | Ativação | bio |
 | D9 | qui 24/12 | qua 30/12 | livre | Sem post (véspera de Natal na data principal). Rotina leve | | | | |
 | D10 | sex 25/12 | qui 31/12 | livre | Sem post | | | | |
 | D11 | sáb 26/12 | sex 01/01, passa para sáb 02/01 | 11h00 | **Opcional: Carrossel 4 "Quanto custa, do começo ao fim"** (post 7 da grade), com a marca "pendente de revisão jurídica" visível na lâmina da garantia | Criar é grátis. Você só paga para publicar. | P03, P08, P16, P17, P10 | Receita | bio |
-| D12 | dom 27/12 | sáb 02/01 | livre | Sem post. Revisar a semana (seção 4) | | | | |
-| D13 | seg 28/12 | dom 03/01, passa para seg 04/01 com o D14 no dia seguinte | 19h00 | **Reel de bastidor: "O que o seu site nunca inventa"** (post 6 da grade), sem rosto, telas reais (passo 4 "Conteúdo" e a página da Padaria do Zé) [RÓTULO: "Exemplo: negócio fictício. Fotos de teste."]. Arquivo a produzir: não existe ainda | Preços, horários, endereço, contatos e depoimentos vêm só das suas respostas. Sem logo, o site ganha um monograma. | P14, P13, P15, P22 | Ativação | bio |
-| D14 | ter 29/12 | seg 04/01/2027 (ou ter 05/01) | 19h00 | **Reel do teste, variante C** (`corte-c-visuais.mp4`, 12 s), mesma legenda final. Depois, nos Stories com figurinha de link | Antes: suas respostas. Depois: 3 visuais. | P02, P21, P22, P06, [RÓTULO] | Aquisição | bio; Stories |
+| D12 | dom 27/12 | sáb 02/01 (recebe o carrossel opcional do D11) | livre | Sem post. Revisar a semana (seção 4) | | | | |
+| D13 | seg 28/12 | dom 03/01, passa para ter 05/01 (depois do D14, para o Reel do teste ficar na segunda, como o D7) | 19h00 | **Reel de bastidor: "O que o seu site nunca inventa"** (post 6 da grade), sem rosto, telas reais (passo 4 "Conteúdo" e a página da Padaria do Zé) [RÓTULO: "Exemplo: negócio fictício. Fotos de teste."]. Arquivo a produzir: não existe ainda | Preços, horários, endereço, contatos e depoimentos vêm só das suas respostas. Sem logo, o site ganha um monograma. | P14, P13, P15, P22 | Ativação | bio |
+| D14 | ter 29/12 | seg 04/01/2027 | 19h00 | **Reel do teste, variante C** (`corte-c-visuais.mp4`, 12 s), mesma legenda final. Depois, nos Stories com figurinha de link | Antes: suas respostas. Depois: 3 visuais. | P02, P21, P22, P06, [RÓTULO] | Aquisição | bio; Stories |
 
 Se D1 for 22/12, os Reels do teste caem em segunda 28/12 e segunda 04/01 (dias equivalentes entre si). Isso continua valendo para a regra da seção 5.
 
@@ -151,7 +151,7 @@ Critério das cidades (**o dono escolhe**):
 Primeira mensagem [P01, P04]:
 
 ```
-Oi, tudo bem? Aqui é o [nome do dono], do BrotaSites. Vi o perfil do [nome do negócio]. A gente faz o site do seu negócio pelo celular, em 5 passos. Posso te mandar um exemplo de site pronto? Se não for a hora, é só me dizer e eu não escrevo mais.
+Oi, tudo bem? Aqui é o [nome do dono], do BrotaSites. Vi o perfil do [nome do negócio]. No BrotaSites, você faz o site do seu negócio em 5 passos. Posso te mandar um exemplo de site pronto? Se não for a hora, é só me dizer e eu não escrevo mais.
 ```
 
 Se a pessoa disser que sim, mandar o corte C (`cortes/corte-c-visuais.mp4`) ou as 3 imagens da Padaria do Zé, com esta mensagem [P22, P05, P06, P02, RÓTULO]:

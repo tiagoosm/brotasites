@@ -2,7 +2,7 @@
 
 Agente A6. Escrito em 2026-12-15. Roteiro publicado: **roteiro 1, Demonstração real** (`04-roteiros.md`).
 
-Base: `provas.md` (P01 a P22), `01-tendencias.md`, `02-estrategia.md`, `04-roteiros.md`, `perguntas-ao-dono.md`, `docs/platform-copy.md`, `docs/categories.md`, `apps/platform/src/content/faq.ts`, `apps/platform/src/config/pricing.ts`, `apps/platform/src/config/limits.ts`, `.agents/product-marketing.md` e as capturas de `project/capturas/`.
+Base: `provas.md` (P01 a P28), `01-tendencias.md`, `02-estrategia.md`, `04-roteiros.md`, `perguntas-ao-dono.md`, `docs/platform-copy.md`, `docs/categories.md`, `apps/platform/src/content/faq.ts`, `apps/platform/src/config/pricing.ts`, `apps/platform/src/config/limits.ts`, `.agents/product-marketing.md` e as capturas de `project/capturas/`.
 
 Skills usadas, nesta ordem: `marketing-skills:social`, `marketing-skills:copywriting`, `marketing-skills:ad-creative` (só variações de gancho), `marketing-skills:sms` (só a referência de WhatsApp, para o roteiro de resposta) e, no fim, `marketing-skills:copy-editing` sobre o arquivo inteiro (registro no fim).
 
@@ -198,7 +198,7 @@ Todas as telas em 1080 × 1920, texto longe dos 250 px de cima e dos 400 px de b
 | 2 · Como funciona | `home-full.png`, y 2300 a 2950 ("5 passos, um de cada vez.") e, abaixo, y 3000 a 4100 (Passo 1). Rótulo: "Ilustração da página do BrotaSites" | Você responde um passo por tela. / Tudo fica salvo. Feche e volte quando quiser. | P11, P12, P21, [RÓTULO] | Nenhuma |
 | 3 · As 3 direções | `home-full.png`, y 9800 a 10950 ("Escolha entre 3 visuais", os 3 cartões). Rótulo: "Ilustração da página do BrotaSites" | Escolha entre 3 visuais. / As cores que você escolheu ficam exatas nas 3. | P02, P06, P21, [RÓTULO] | Nenhuma |
 | 4 · O que todo site tem, e uma pergunta | `home-full.png`, y 12050 a 14100 ("O que todo site tem"). Rótulo: "Ilustração da página do BrotaSites" | Todo site tem WhatsApp a um toque e mostra se você está aberto agora. | P07, P19, [RÓTULO] | Caixa de pergunta: "O que você quer saber antes de criar o seu site?" |
-| 5 · CTA | `home-top.png` inteira, com o botão "Criar meu site" e "Criar é grátis / Paga só para publicar." visíveis | Criar é grátis. Você só paga para publicar. / Crie o seu grátis. Link na bio. | P03 | Figurinha de link com o UTM acima, texto "Criar meu site" |
+| 5 · CTA | `home-top.png` reduzida para caber entre y 250 e y 1520 e entre x 108 e x 972 (inteira, a linha "Paga só para publicar." cairia nos 400 px de baixo), com o botão "Criar meu site" e "Criar é grátis / Paga só para publicar." visíveis | Criar é grátis. Você só paga para publicar. / Crie o seu grátis. Link na bio. | P03 | Figurinha de link com o UTM acima, texto "Criar meu site" |
 
 Por que a caixa de pergunta da tela 4 é real e útil: `.agents/product-marketing.md` está com "Customer Language" vazio (`[a confirmar: sem entrevistas ainda]`). As respostas viram a primeira lista de dúvidas nas palavras de quem chega, e entram nesse arquivo e no destaque "Dúvidas". Responder cada uma com o roteiro da seção 7, por mensagem, e nunca expor quem perguntou sem autorização. Nada de enquete: não há uma escolha que a gente precise que o público faça.
 
@@ -212,13 +212,13 @@ Depois do dia, as telas 2 a 5 vão para o destaque "Como funciona" (`02-estrateg
 |---|---|
 | Criar é grátis. Publicar é um pagamento único, no plano que você escolher: Essencial R$ 197, Completo R$ 297 ou Premium R$ 497. | P03, P08 |
 | Todos incluem 12 meses de hospedagem. | P08 |
-| Depois de publicar, são 7 dias para desistir com devolução (texto pendente de revisão jurídica). | P10 |
+| Depois do pagamento, são 7 dias para desistir com devolução (texto pendente de revisão jurídica). | P10 |
 | Crie o seu grátis. Link na bio. | P03 |
 
 ```
 Criar é grátis. Publicar é um pagamento único, no plano que você escolher: Essencial R$ 197, Completo R$ 297 ou Premium R$ 497. Todos incluem 12 meses de hospedagem.
 
-Depois de publicar, são 7 dias para desistir com devolução (texto pendente de revisão jurídica).
+Depois do pagamento, são 7 dias para desistir com devolução (texto pendente de revisão jurídica).
 
 Crie o seu grátis. Link na bio.
 ```
@@ -270,7 +270,7 @@ Não. Se você usa WhatsApp, consegue. 5 passos, um por tela. Tudo fica salvo. F
 Antes de publicar [P25]:
 
 ```
-Pode voltar e mudar uma resposta a qualquer momento. E se não gostar das 3 direções, pode pedir outras 3: são 2 refazeres grátis, depois 1 por hora.
+Pode voltar e mudar uma resposta a qualquer momento. Depois de escolher o visual, o estilo fica fixo. E se não gostar das 3 direções, pode pedir outras 3: são 2 refazeres grátis, depois 1 por hora.
 ```
 
 Depois de publicar [P16, P26]:
@@ -296,7 +296,7 @@ Sem problema. O site fica bonito sem fotos, e você envia depois. Sem logo, o si
 **7. Posso desistir?** [P03, P10]
 
 ```
-Antes de publicar, você não paga nada. Depois de publicar, são 7 dias para desistir com devolução.
+Antes de publicar, você não paga nada. Depois do pagamento, são 7 dias para desistir com devolução (texto pendente de revisão jurídica).
 ```
 
 Se pedirem detalhes (como pedir, o que volta, renovação):
@@ -318,7 +318,7 @@ Depende de você. Tudo fica salvo: continue de onde parou.
 Não falar de domínio incluído: o registro automático está desligado (`02-estrategia.md`, "O que não dizer").
 
 ```
-No plano Essencial, o endereço é seunegocio.brotasites.com. Nos planos Completo e Premium, você pode usar o seu próprio domínio: a conexão está incluída, e o registro e a renovação do domínio são por sua conta, no registrador.
+No plano Essencial, o endereço é seu-negocio.brotasites.com, com o nome escolhido na hora de publicar. Nos planos Completo e Premium, você pode usar o seu próprio domínio: a conexão está incluída, e o registro e a renovação do domínio são por sua conta, no registrador.
 ```
 
 **10. Vocês inventam informações do meu negócio?** [P14]
