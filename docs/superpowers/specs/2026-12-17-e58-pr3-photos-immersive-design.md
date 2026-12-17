@@ -68,3 +68,10 @@ Published sites never change: old identities keep what they drew and every old i
 ## Left to the builder
 
 Exact gradient stops, the phone band height, the reviewer's pixel sampling step.
+
+## Changes after the final review
+
+- The scrim math targets 5:1 (4.5:1 plus a margin) and is measured on a per-channel color range, not on luminance extremes: a saturated pixel (pure blue) blends darker than a gray of the same luminance, so the gray model could pass at build and fail in the reviewer.
+- The measured band is the bottom 70% of a 128 px copy (it was 55% of 64 px): the text block reaches higher on a phone and on a low crop.
+- `withImmersive` re-checks the hero photo (strong, not portrait) and the logo on every build.
+- `photoFrame` failing never drops the photo (`photoFrameOrNone`).

@@ -146,14 +146,6 @@ function heroPhotoInput(
   };
 }
 
-/** E58 PR 3: the measured frames of the photos, by asset id. */
-const framesOf = (workspace: Workspace) =>
-  new Map(
-    [...workspace.photoFacts].flatMap(([id, facts]) =>
-      facts.frame ? [[id, facts.frame] as const] : [],
-    ),
-  );
-
 /** The answers as a config; a refusal here is our bug, never the client's. */
 function parsedAnswers(input: unknown): AnySiteConfig {
   const parsed = safeParseAnySiteConfig(input);
@@ -240,7 +232,8 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
           ),
           direction.features,
         ),
-        framesOf(workspace),
+        workspace.photoFacts,
+        logoNeedsLight(workspace.logoFacts),
       );
       const outDir = await build(deps, workspace, config, `direction-${direction.id}`);
       const screenshots: string[] = [];
@@ -389,7 +382,8 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
               withSmartLogo(overridden, direction.features, workspace.logoFacts),
               direction.features,
             ),
-            framesOf(workspace),
+            workspace.photoFacts,
+            logoNeedsLight(workspace.logoFacts),
           )
         : overridden;
     const input = engineInputOf(site, workspace);

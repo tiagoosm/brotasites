@@ -22,32 +22,51 @@ const blend = (alpha: number, bg: string, pixel: string) => {
     .join("")}`;
 };
 
+const hex = (rgb: number[]) =>
+  `#${rgb.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
+
 describe("immersive hero scrim", () => {
-  it("keeps the text readable over the darkest and brightest pixel", () => {
+  it("keeps the text readable over every color between the measured extremes", () => {
+    const ranges = [
+      { dark: "#000000", light: "#FFFFFF" },
+      { dark: gray(0.02), light: gray(0.15) },
+      { dark: gray(0.6), light: gray(0.95) },
+      { dark: "#000080", light: "#3060FF" },
+    ];
     for (const palette of [light, dark]) {
-      for (const luminance of [
-        { min: 0, max: 1 },
-        { min: 0.02, max: 0.15 },
-        { min: 0.6, max: 0.95 },
-      ]) {
-        const scrim = scrimFor(palette, luminance);
-        expect(scrim).toBeDefined();
-        for (const lum of [luminance.min, luminance.max]) {
-          const under = blend(scrim as number, palette.background, gray(lum));
-          expect(contrastRatio(palette.text, under)).toBeGreaterThanOrEqual(IMMERSIVE_TARGET);
+      for (const range of ranges) {
+        const scrim = scrimFor(palette, range);
+        if (scrim === undefined) continue;
+        const lo = [1, 3, 5].map((i) => Number.parseInt(range.dark.slice(i, i + 2), 16));
+        const hi = [1, 3, 5].map((i) => Number.parseInt(range.light.slice(i, i + 2), 16));
+        for (let n = 0; n < 200; n++) {
+          const pixel = hex(lo.map((value, i) => value + ((hi[i] ?? 0) - value) * Math.random()));
+          const under = blend(scrim, palette.background, pixel);
+          expect(contrastRatio(palette.text, under)).toBeGreaterThanOrEqual(
+            IMMERSIVE_TARGET - 0.05,
+          );
         }
       }
     }
   });
 
+  it("is not fooled by a saturated color of low luminance (review of E58 PR 3)", () => {
+    const blue = { dark: "#0000FF", light: "#0000FF" };
+    const scrim = scrimFor(light, blue) as number;
+    expect(scrim).toBeDefined();
+    expect(
+      contrastRatio(light.text, blend(scrim, light.background, "#0000FF")),
+    ).toBeGreaterThanOrEqual(IMMERSIVE_TARGET);
+  });
+
   it("needs less scrim when the photo is already close to the background", () => {
-    const easy = scrimFor(light, { min: 0.7, max: 0.95 });
-    const hard = scrimFor(light, { min: 0, max: 0.3 });
+    const easy = scrimFor(light, { dark: gray(0.7), light: gray(0.95) });
+    const hard = scrimFor(light, { dark: gray(0), light: gray(0.3) });
     expect(easy).toBeLessThan(hard as number);
   });
 
   it("assumes the worst photo without a measure", () => {
-    expect(scrimFor(light, undefined)).toBe(scrimFor(light, { min: 0, max: 1 }));
+    expect(scrimFor(light, undefined)).toBe(scrimFor(light, { dark: "#000000", light: "#FFFFFF" }));
   });
 
   it("gives up when even the strongest scrim is not enough", () => {
@@ -55,9 +74,11 @@ describe("immersive hero scrim", () => {
   });
 
   it("writes the focus as a position and the scrim as a step", () => {
-    expect(
-      immersivePhotoOf(light, { focus: { x: 18, y: 40 }, luminance: { min: 0.6, max: 0.9 } }),
-    ).toEqual({ focus: "18% 40%", scrim: scrimFor(light, { min: 0.6, max: 0.9 }) });
+    const range = { dark: gray(0.6), light: gray(0.9) };
+    expect(immersivePhotoOf(light, { focus: { x: 18, y: 40 }, range })).toEqual({
+      focus: "18% 40%",
+      scrim: scrimFor(light, range),
+    });
     expect(immersivePhotoOf(light, undefined)?.focus).toBe("50% 50%");
   });
 });

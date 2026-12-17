@@ -22,7 +22,11 @@ const immersive = {
     identity: { ...example.design.identity, heroVariant: "hero-immersive" },
   },
 } as typeof example;
-const frame = { focus: { x: 22, y: 40 }, luminance: { min: 0.05, max: 0.8 } };
+const frame = { focus: { x: 22, y: 40 }, range: { dark: "#101820", light: "#E0D0C0" } };
+const facts = (over: object = {}) =>
+  new Map([
+    [heroAsset as string, { strong: true, orientation: "landscape" as const, frame, ...over }],
+  ]);
 
 describe("immersive hero at build", () => {
   it("has a hero photo in the example", () => {
@@ -30,22 +34,36 @@ describe("immersive hero at build", () => {
   });
 
   it("stores the crop center and the scrim for an immersive direction", () => {
-    const config = withImmersive(immersive, new Map([[heroAsset as string, frame]]));
+    const config = withImmersive(immersive, facts(), false);
     const palette = { ...immersive.design.identity?.palette, ...immersive.design.overrides.colors };
     expect(config.design.heroPhoto).toEqual({
       focus: "22% 40%",
-      scrim: scrimFor(palette as { background: string; text: string }, frame.luminance),
+      scrim: scrimFor(palette as { background: string; text: string }, frame.range),
     });
     expect(siteConfig13Schema.safeParse(config).success).toBe(true);
   });
 
   it("assumes the worst photo when the hero photo was not measured", () => {
-    const config = withImmersive(immersive, new Map());
+    const config = withImmersive(immersive, facts({ frame: undefined }), false);
     expect(config.design.heroPhoto?.focus).toBe("50% 50%");
   });
 
+  it("falls back to the full photo when the hero photo became portrait or weak (review of E58 PR 3)", () => {
+    expect(
+      withImmersive(immersive, facts({ orientation: "portrait" }), false).design.heroPhoto,
+    ).toBeUndefined();
+    expect(
+      withImmersive(immersive, facts({ strong: false }), false).design.heroPhoto,
+    ).toBeUndefined();
+    expect(withImmersive(immersive, new Map(), false).design.heroPhoto).toBeUndefined();
+  });
+
+  it("falls back to the full photo when the logo now needs a light background", () => {
+    expect(withImmersive(immersive, facts(), true).design.heroPhoto).toBeUndefined();
+  });
+
   it("leaves every other hero alone", () => {
-    expect(withImmersive(example, new Map([[heroAsset as string, frame]]))).toEqual(example);
+    expect(withImmersive(example, facts(), false)).toEqual(example);
   });
 
   it("knows a dark logo on white or transparent needs a light background", () => {

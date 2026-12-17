@@ -148,11 +148,16 @@ async function measureScrim(page: Page): Promise<number | undefined> {
       (el as HTMLElement).style.setProperty("text-shadow", "none", "important");
       return value;
     });
-    const png = await element.screenshot({ type: "png", animations: "disabled" });
-    await element.evaluate((el) => {
-      (el as HTMLElement).style.removeProperty("color");
-      (el as HTMLElement).style.removeProperty("text-shadow");
-    });
+    let png: Buffer;
+    try {
+      png = await element.screenshot({ type: "png", animations: "disabled" });
+    } finally {
+      // Put the letters back whatever happens, so no later check sees transparent text.
+      await element.evaluate((el) => {
+        (el as HTMLElement).style.removeProperty("color");
+        (el as HTMLElement).style.removeProperty("text-shadow");
+      });
+    }
     const text = rgbHex(color);
     if (!text) continue;
     const { data, width, height, channels } = await pngPixels(png);

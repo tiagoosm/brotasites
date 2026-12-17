@@ -11,19 +11,30 @@ import {
 // worst pixel (design.heroPhoto), on the palette as it ends (overrides included). Without a
 // measure the scrim assumes black and white pixels; when no scrim is enough, nothing is stored
 // and the template shows the full-bleed hero instead. Every other hero is left alone.
+// The eligibility is checked again on every build (review of E58 PR 3): a hero photo replaced by
+// a portrait or weak one, or a logo that now needs a light background, gets the full-bleed hero.
+
+export interface PhotoFacts {
+  strong: boolean;
+  orientation: "square" | "portrait" | "landscape";
+  frame?: PhotoFrame;
+}
 
 export function withImmersive<T extends SiteConfig13 | SiteConfig13Input>(
   config: T,
-  frames: ReadonlyMap<string, PhotoFrame>,
+  photos: ReadonlyMap<string, PhotoFacts>,
+  logoNeedsLight: boolean,
 ): T {
   const identity = config.design.identity;
   if (identity?.heroVariant !== "hero-immersive") return config;
   const hero = config.sections.find((section) => section.id === "hero");
   const assetId = hero?.id === "hero" ? hero.content.image?.assetId : undefined;
+  const facts = assetId ? photos.get(assetId) : undefined;
+  if (!facts?.strong || facts.orientation === "portrait" || logoNeedsLight) return config;
   const palette = { ...identity.palette, ...(config.design.overrides?.colors ?? {}) };
   const photo = immersivePhotoOf(
     { background: palette.background, text: palette.text },
-    assetId ? frames.get(assetId) : undefined,
+    facts.frame,
   );
   if (!photo) return config;
   return { ...config, design: { ...config.design, heroPhoto: photo } };

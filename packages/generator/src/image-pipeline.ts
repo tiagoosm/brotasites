@@ -63,21 +63,22 @@ export interface PhotoEvidence {
 
 /**
  * E58 PR 3: what the immersive hero needs from a photo. `focus` is where sharp's attention
- * strategy puts the subject (percent of the frame); `luminance` is the darkest and brightest
- * relative luminance (WCAG) of the photo's lower part, where the hero's text sits.
+ * strategy puts the subject (percent of the frame); `range` is the darkest and the brightest
+ * value of each channel in the photo's lower part, where the hero's text can sit, as two colors.
  */
 export interface PhotoFrame {
   focus: { x: number; y: number };
-  luminance: { min: number; max: number };
+  range: { dark: string; light: string };
 }
 
-/** The lower share of the frame the hero's text can sit on, phone or desktop. */
-export const FRAME_TEXT_SHARE = 0.55;
-
-const channelLinear = (value: number) => {
-  const c = value / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
+/**
+ * The lower share of the frame the hero's text can sit on, phone or desktop: on the phone the
+ * name hero's text block reaches about 62% of the hero, and on a computer a crop centered low
+ * maps its first line near 40% of the photo (review of E58 PR 3).
+ */
+export const FRAME_TEXT_SHARE = 0.7;
+/** The copy measured: small details (a sign, a dark doorway) still count at this size. */
+const FRAME_SAMPLE = 128;
 
 export async function photoFrame(data: Uint8Array): Promise<PhotoFrame> {
   const meta = await sharp(data).rotate().metadata();
@@ -99,27 +100,31 @@ export async function photoFrame(data: Uint8Array): Promise<PhotoFrame> {
 
   const { data: pixels, info: small } = await sharp(data)
     .rotate()
-    .resize(64, 64, { fit: "inside" })
+    .resize(FRAME_SAMPLE, FRAME_SAMPLE, { fit: "inside" })
     .flatten({ background: "#FFFFFF" })
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
   const top = Math.floor(small.height * (1 - FRAME_TEXT_SHARE));
-  let min = 1;
-  let max = 0;
+  const low = [255, 255, 255];
+  const high = [0, 0, 0];
   for (let y = top; y < small.height; y++) {
     for (let x = 0; x < small.width; x++) {
       const i = (y * small.width + x) * small.channels;
-      const value =
-        0.2126 * channelLinear(pixels[i] ?? 0) +
-        0.7152 * channelLinear(pixels[i + 1] ?? 0) +
-        0.0722 * channelLinear(pixels[i + 2] ?? 0);
-      if (value < min) min = value;
-      if (value > max) max = value;
+      for (let c = 0; c < 3; c++) {
+        const value = pixels[i + c] ?? 0;
+        if (value < (low[c] ?? 255)) low[c] = value;
+        if (value > (high[c] ?? 0)) high[c] = value;
+      }
     }
   }
-  const round = (value: number) => Math.round(value * 1000) / 1000;
-  return { focus, luminance: { min: round(Math.min(min, max)), max: round(max) } };
+  const hex = (rgb: number[]) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  return { focus, range: { dark: hex(low), light: hex(high) } };
+}
+
+/** The frame, or none when the photo cannot be measured: a photo is never lost to its measure. */
+export function photoFrameOrNone(data: Uint8Array): Promise<PhotoFrame | undefined> {
+  return photoFrame(data).catch(() => undefined);
 }
 
 /** E58 PR 3: raw RGB pixels of a PNG (the reviewer reads its screenshots with this). */
@@ -340,7 +345,9 @@ export async function cleanImage(
     logoBackgroundRemoved,
     evidence,
     ...(logo ? { logo } : {}),
-    ...(options?.kind === "logo" ? {} : { frame: await photoFrame(data) }),
+    ...(options?.kind === "logo"
+      ? {}
+      : await photoFrameOrNone(data).then((frame) => (frame ? { frame } : {}))),
   };
 }
 

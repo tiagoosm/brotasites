@@ -1,4 +1,4 @@
-import { contrastRatio } from "../color.js";
+import { contrastRatio, luminance } from "../color.js";
 
 // E58 PR 3, the immersive hero (docs/schema-1.3.md, "Immersive hero"): the photo fills the hero
 // and a gradient in the theme's background color sits under the text. The build measures the
@@ -15,9 +15,19 @@ export interface ScrimPalette {
   text: string;
 }
 
+/**
+ * The darkest and brightest value of each channel under the text, as two colors. Every pixel's
+ * color lies between them channel by channel, so after the blend its luminance lies between
+ * theirs: two checks bound them all, saturated colors included.
+ */
+export interface ColorRange {
+  dark: string;
+  light: string;
+}
+
 export interface MeasuredFrame {
   focus: { x: number; y: number };
-  luminance: { min: number; max: number };
+  range: ColorRange;
 }
 
 export interface HeroPhoto {
@@ -31,33 +41,35 @@ const hexOf = (values: number[]) =>
   `#${values.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 
-/** A gray with the given relative luminance, in sRGB. */
-function grayOf(luminance: number): number[] {
-  const l = Math.min(1, Math.max(0, luminance));
-  const c = l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055;
-  const v = c * 255;
-  return [v, v, v];
-}
+const WORST: ColorRange = { dark: "#000000", light: "#FFFFFF" };
 
 /**
  * The weakest scrim that keeps the text (the immersive hero sets every line in it, the muted
- * color included) at IMMERSIVE_TARGET over both the
- * darkest and the brightest measured pixel (blended in sRGB, as browsers do). Without a measure
- * it assumes pure black and pure white. Undefined when no step is enough.
+ * color included) at IMMERSIVE_TARGET over every color in the measured range, blended in sRGB
+ * as browsers do: both ends of the range must clear the target on the same side of the text (a
+ * range that straddles the text's own luminance has a pixel the text disappears on). Without a
+ * measure it assumes black to white. Undefined when no step is enough.
  */
-export function scrimFor(
-  palette: ScrimPalette,
-  luminance: { min: number; max: number } | undefined,
-): number | undefined {
-  const extremes = luminance ? [luminance.min, luminance.max] : [0, 1];
+export function scrimFor(palette: ScrimPalette, range: ColorRange | undefined): number | undefined {
+  const { dark, light } = range ?? WORST;
   const bg = rgbOf(palette.background);
-  return SCRIM_STEPS.find((alpha) =>
-    extremes.every((lum) => {
-      const pixel = grayOf(lum);
-      const under = hexOf(bg.map((value, i) => alpha * value + (1 - alpha) * (pixel[i] ?? 0)));
-      return contrastRatio(palette.text, under) >= IMMERSIVE_TARGET;
-    }),
-  );
+  const under = (alpha: number, pixel: string) => {
+    const rgb = rgbOf(pixel);
+    return hexOf(bg.map((value, i) => alpha * value + (1 - alpha) * (rgb[i] ?? 0)));
+  };
+  const textLum = luminance(palette.text);
+  return SCRIM_STEPS.find((alpha) => {
+    const low = under(alpha, dark);
+    const high = under(alpha, light);
+    const sameSide =
+      (luminance(low) >= textLum && luminance(high) >= textLum) ||
+      (luminance(low) <= textLum && luminance(high) <= textLum);
+    return (
+      sameSide &&
+      contrastRatio(palette.text, low) >= IMMERSIVE_TARGET &&
+      contrastRatio(palette.text, high) >= IMMERSIVE_TARGET
+    );
+  });
 }
 
 /** What the build stores for an immersive hero, or undefined when no scrim is enough. */
@@ -65,7 +77,7 @@ export function immersivePhotoOf(
   palette: ScrimPalette,
   frame: MeasuredFrame | undefined,
 ): HeroPhoto | undefined {
-  const scrim = scrimFor(palette, frame?.luminance);
+  const scrim = scrimFor(palette, frame?.range);
   if (scrim === undefined) return undefined;
   const focus = frame ? `${frame.focus.x}% ${frame.focus.y}%` : "50% 50%";
   return { focus, scrim };
