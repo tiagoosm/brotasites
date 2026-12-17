@@ -167,7 +167,7 @@ interface Cell {
 }
 
 async function photosFor(store: MemoryStore, siteId: string, state: SheetState) {
-  const files = (await readdir(fixtureAssets)).sort();
+  const files = await readdir(fixtureAssets);
   const answers: PhotoAnswer[] = [];
   for (const [index, photo] of photosForState(state, files).entries()) {
     const from = join(fixtureAssets, photo.file);

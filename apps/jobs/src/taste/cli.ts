@@ -24,6 +24,7 @@ import { riskOf } from "@brotasites/schema/v1.2";
 import { formToSiteConfig13, safeParseAnySiteConfig } from "@brotasites/schema/v1.3";
 import { chromium } from "@playwright/test";
 import { draftOf } from "../blind-test/businesses.js";
+import { heroFirst } from "../contact-sheet/states.js";
 import { MemoryStore } from "../memory-store.js";
 import { JOB_KINDS, runJob } from "../pipeline.js";
 import { CHROMIUM_ARGS } from "../screenshots.js";
@@ -71,17 +72,12 @@ function siteIdOf(name: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/**
- * The hero photo: the fixture's strong horizontal photo (1600x1000), as "good photos" promises.
- * Until E58 PR 3 the hero was the first file by name, a 256 px square PNG too small to be strong,
- * so no direction could ever draw a hero that needs a strong photo (the immersive hero).
- */
-const HERO_FIXTURE = "9c2e7b1a-4d5f-4a8c-b3e6-1f0d2a9c8e47.jpg";
+// The hero photo is the fixture's strong horizontal photo (heroFirst). Until E58 PR 3 the hero
+// was the first file by name, a 256 px square PNG too small to be strong, so no direction could
+// ever draw a hero that needs a strong photo (the immersive hero).
 
 async function photosFor(store: MemoryStore, siteId: string): Promise<PhotoAnswer[]> {
-  const files = (await readdir(fixtureAssets))
-    .sort()
-    .sort((a, b) => Number(b === HERO_FIXTURE) - Number(a === HERO_FIXTURE));
+  const files = heroFirst(await readdir(fixtureAssets));
   const answers: PhotoAnswer[] = [];
   for (const [index, file] of files.entries()) {
     const id = createHash("sha256").update(`${siteId}|${file}`).digest("hex");

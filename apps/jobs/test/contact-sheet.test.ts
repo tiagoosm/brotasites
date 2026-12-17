@@ -2,7 +2,12 @@ import { facts } from "@brotasites/ai/evals";
 import { formDraftSchema } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import { LOGO_CASES, logoRow, logoSvg } from "../src/contact-sheet/logos.js";
-import { draftForState, photosForState, SHEET_STATES } from "../src/contact-sheet/states.js";
+import {
+  draftForState,
+  HERO_FIXTURE,
+  photosForState,
+  SHEET_STATES,
+} from "../src/contact-sheet/states.js";
 
 // E56: the states of the visual baseline (good photo, weak photo, no photo, long text).
 
@@ -25,6 +30,18 @@ describe("contact sheet states", () => {
     expect(photosForState("weak", files).map((photo) => photo.weak)).toEqual([true, true, false]);
     expect(photosForState("none", files)).toEqual([]);
     expect(photosForState("long", files).every((photo) => !photo.weak)).toBe(true);
+  });
+
+  it("puts the strong horizontal photo first, so it is the hero (E58 PR 5)", () => {
+    // Sorted by name the hero was a 256 px square PNG, never strong: no direction on the sheet
+    // could draw the immersive hero. The taste run already orders the photos this way.
+    const named = ["0a.png", "1b.jpg", HERO_FIXTURE];
+    expect(photosForState("good", named).map((photo) => photo.file)).toEqual([
+      HERO_FIXTURE,
+      "0a.png",
+      "1b.jpg",
+    ]);
+    expect(photosForState("weak", named)[0]).toEqual({ file: HERO_FIXTURE, weak: true });
   });
 
   it("drops the photos from the draft when there are none", () => {

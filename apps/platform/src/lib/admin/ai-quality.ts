@@ -63,6 +63,8 @@ export interface AiQuality {
     latest: { siteId: string; subdomain: string | null; createdAt: string; check: string }[];
     /** E57: sites held by the brand color or the logo-on-header check (any blocking finding). */
     brand: { brandColor: number; logoHeader: number };
+    /** E58: sites held by the name-hero, the text-on-photo or the footer font check. */
+    look: { heroExtraText: number; heroScrimContrast: number; footerFont: number };
   };
   variety: {
     directions: number;
@@ -265,6 +267,11 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
   const sitesHeldBy = (check: string) =>
     new Set(held.filter((item) => blocks(item.report, check)).map((item) => item.siteId)).size;
   const brand = { brandColor: sitesHeldBy("brand-color"), logoHeader: sitesHeldBy("logo-header") };
+  const look = {
+    heroExtraText: sitesHeldBy("hero-extra-text"),
+    heroScrimContrast: sitesHeldBy("hero-scrim-contrast"),
+    footerFont: sitesHeldBy("footer-font"),
+  };
   const byCheck = new Map<string, number>();
   for (const item of incidents) byCheck.set(item.check, (byCheck.get(item.check) ?? 0) + 1);
   return {
@@ -294,6 +301,7 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
         .sort((a, b) => b.count - a.count || a.check.localeCompare(b.check)),
       latest: incidents.slice(0, LIST),
       brand,
+      look,
     },
     variety: varietyOf(input.directions),
     learned: learnedOf(input.learned),

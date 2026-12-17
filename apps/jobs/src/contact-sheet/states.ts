@@ -22,9 +22,20 @@ export interface StatePhoto {
   weak: boolean;
 }
 
+/** The fixture's strong horizontal photo (1600x1000): the hero, as "good photos" promises. */
+export const HERO_FIXTURE = "9c2e7b1a-4d5f-4a8c-b3e6-1f0d2a9c8e47.jpg";
+
+/** The files in name order with the hero photo first (E58 PR 5; the taste run does the same). */
+export function heroFirst(files: readonly string[]): string[] {
+  return [...files].sort().sort((a, b) => Number(b === HERO_FIXTURE) - Number(a === HERO_FIXTURE));
+}
+
 export function photosForState(state: SheetState, files: readonly string[]): StatePhoto[] {
   if (state === "none") return [];
-  return files.map((file) => ({ file, weak: state === "weak" && !/\.png$/i.test(file) }));
+  return heroFirst(files).map((file) => ({
+    file,
+    weak: state === "weak" && !/\.png$/i.test(file),
+  }));
 }
 
 /** Repeats the text until it reaches the limit, cut at the limit. */
