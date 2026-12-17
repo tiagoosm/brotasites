@@ -1,14 +1,16 @@
 ---
 // E57 PR 4: the rich footer of 1.3 sites marked `design.footer: "rich"` (docs/art-direction.md,
 // "Footer"). Four styles chosen by the identity; the content plan (lib/footer.ts) decides what
-// shows, this component only draws it. Always the inverse tone: the logo tile of PR 2 is
-// measured against it.
+// shows, this component only draws it. The inverse tone, where the logo tile of PR 2 is measured;
+// E58 PR 4: a "unified" config with a logo whose header colors keep AA takes those colors
+// instead (`logo-footer`), and the socials become their own group, last on the phone.
 import type { Personality } from "@brotasites/catalog";
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import Icon from "../../components/Icon.astro";
 import { type FooterLink, footerPlan, footerStyle } from "../lib/footer";
 import { safe } from "../lib/links";
 import type { LogoBrand } from "../lib/theme";
+import FooterPages from "./FooterPages.astro";
 import Mark from "./Mark.astro";
 
 interface Props {
@@ -26,10 +28,22 @@ const { business, brand } = config;
 const style = footerStyle(personality, config.design.seed);
 const plan = footerPlan(config, { siteMap, closingCall });
 const year = new Date().getFullYear();
+const unified = (config.design as { footer?: string }).footer === "unified";
+const logoColors = unified && logo?.footerColors === true;
+const socialInBrand = !unified && plan.social.length > 0;
 const external = { target: "_blank", rel: "noopener noreferrer" };
 ---
 
-<footer class={`site-footer footer-rich footer-style-${style} tone-inverse`} data-footer-style={style}>
+<footer
+  class:list={[
+    "site-footer footer-rich",
+    `footer-style-${style}`,
+    "tone-inverse",
+    unified && "footer-unified",
+    logoColors && "logo-footer",
+  ]}
+  data-footer-style={style}
+>
   {
     plan.band && (
       <div class="footer-band">
@@ -47,11 +61,11 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
     )
   }
   <div class="container footer-main">
-    <div class="footer-brand">
+    <div class="footer-brand" data-footer-group="brand">
       <Mark name={business.name} style={markStyle} logoAsset={brand.logoAsset} size="large" logo={logo} footer />
       {plan.tagline && <p class="footer-tagline">{plan.tagline}</p>}
       {
-        plan.social.length > 0 && (
+        socialInBrand && (
           <ul class="footer-icons">
             {plan.social.map((item) => (
               <li>
@@ -64,23 +78,10 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
         )
       }
     </div>
-    {
-      plan.siteMap.length > 0 && (
-        <nav class="footer-col" aria-label="Mapa do site">
-          <h2 class="footer-heading">Páginas</h2>
-          <ul class="footer-links">
-            {plan.siteMap.map((item) => (
-              <li>
-                <a href={item.href}>{item.label}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )
-    }
+    {!unified && <FooterPages links={plan.siteMap} />}
     {
       (plan.contact.length > 0 || plan.address || plan.area) && (
-        <div class="footer-col">
+        <div class="footer-col footer-contact" data-footer-group="contact">
           <h2 class="footer-heading">Contato</h2>
           <ul class="footer-links">
             {plan.contact.map((item) => (
@@ -109,7 +110,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
     }
     {
       plan.hours && (
-        <div class="footer-col">
+        <div class="footer-col footer-hours-col" data-footer-group="hours">
           <h2 class="footer-heading">Horários</h2>
           {plan.hours.summary ? (
             <p class="footer-hours-summary">{plan.hours.summary}</p>
@@ -123,6 +124,22 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
               ))}
             </dl>
           )}
+        </div>
+      )
+    }
+    {unified && <FooterPages links={plan.siteMap} />}
+    {
+      unified && plan.social.length > 0 && (
+        <div class="footer-col footer-social" data-footer-group="social">
+          <ul class="footer-icons">
+            {plan.social.map((item) => (
+              <li>
+                <a href={item.href} aria-label={item.label} {...external}>
+                  <Icon name={item.icon} class="footer-icon" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       )
     }

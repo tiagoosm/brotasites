@@ -1,6 +1,7 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { logoHeader } from "@brotasites/catalog";
 import { buildStaticSite } from "@brotasites/generator";
 import { templatesRoot } from "@brotasites/templates";
 import { chromium } from "@playwright/test";
@@ -27,6 +28,10 @@ afterAll(async () => {
 
 interface Options {
   rich?: boolean;
+  /** E58 PR 4: the marker value written when `rich` (default the E57 "rich"). */
+  marker?: "rich" | "unified";
+  /** E58 PR 4: a stored logo decision for the fixture's logo, from these facts. */
+  logo?: { background: string; content: string };
   personality?: string;
   seed?: string;
   closingCall?: boolean;
@@ -34,14 +39,35 @@ interface Options {
 }
 
 async function build(options: Options = {}) {
-  const { rich = true, personality, seed, closingCall = true, name } = options;
+  const {
+    rich = true,
+    marker = "rich",
+    personality,
+    seed,
+    closingCall = true,
+    name,
+    logo,
+  } = options;
   const work = await mkdtemp(join(tmpdir(), "brotasites-footer-"));
   dirs.push(work);
   const site = join(work, "site");
   await cp(join(templatesRoot, "e2e/fixture-v13"), site, { recursive: true });
   const configPath = join(site, "site-config.json");
   const config = JSON.parse(await readFile(configPath, "utf8"));
-  if (rich) config.design.footer = "rich";
+  if (rich) config.design.footer = marker;
+  if (logo) {
+    const facts = {
+      background: { kind: "solid", hex: logo.background },
+      content: { tone: "light", color: logo.content },
+      aspect: 2,
+      width: 400,
+      height: 200,
+      shape: "regular",
+      lowResolution: false,
+    } as const;
+    const palette = { ...config.design.identity.palette, ...config.design.overrides.colors };
+    config.brand.logo = { facts, header: logoHeader(facts, palette) };
+  }
   if (personality) config.design.identity.personality = personality;
   if (seed) config.design.seed = seed;
   if (name) config.business.name = name;
@@ -58,7 +84,8 @@ async function build(options: Options = {}) {
 }
 
 // Contrast arrives as axe:color-contrast.
-const footerProblems = new Set(["overflow", "cut-off-text", "touch-target"]);
+// E58 PR 4: a footer text outside the site's two fonts is "footer-font".
+const footerProblems = new Set(["overflow", "cut-off-text", "touch-target", "footer-font"]);
 // The fixture is clean without the footer, so any such finding on these pages is the footer's.
 const problemsIn = (findings: { check: string }[]) =>
   findings.filter(
@@ -102,7 +129,9 @@ describe("rich footer build", () => {
     try {
       for (const width of [360, 768, 1024, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 800 } });
-        await page.goto(server.url, { waitUntil: "domcontentloaded" });
+        // After images and fonts settle: an earlier scroll can land short of the end.
+        await page.goto(server.url, { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const overlap = await page.evaluate(() => {
           const top = document.querySelector(".footer-top")?.getBoundingClientRect();
@@ -139,5 +168,95 @@ describe("rich footer build", () => {
     const { footer } = await build({ rich: false });
     expect(footer).toContain("site-footer");
     expect(footer).not.toContain("footer-rich");
+  });
+});
+
+// E58 PR 4: configs built from the form now carry `design.footer: "unified"`: the logo header's
+// colors when they keep AA, the phone order brand, contact, hours, pages, socials, and one
+// spacing scale. Stored "rich" configs keep the E57 layout (the tests above).
+describe("unified footer build (E58 PR 4)", () => {
+  const navy = { background: "#1B3A5C", content: "#FFFFFF" };
+
+  async function inBrowser<T>(dist: string, width: number, read: () => T | Promise<T>) {
+    const server = await serveDir(dist);
+    const browser = await chromium.launch({
+      ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+    });
+    try {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      await page.goto(server.url, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      return await page.evaluate(read);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  }
+
+  for (const { style, personality, seed } of styles) {
+    it(`draws the ${style} style in the logo's colors at 360, 768 and 1280 px`, {
+      timeout: 300_000,
+    }, async () => {
+      const { dist, footer } = await build({ marker: "unified", personality, seed, logo: navy });
+      expect(footer).toContain("footer-unified");
+      expect(footer).toContain("logo-footer");
+      expect(footer).not.toContain("mark-tile");
+      const result = await checkInBrowser(dist, { widths: [360, 768, 1280] });
+      expect(problemsIn(result.findings)).toEqual([]);
+      const background = await inBrowser(dist, 1280, () => {
+        const el = document.querySelector(".site-footer");
+        return el ? getComputedStyle(el).backgroundColor : "";
+      });
+      expect(background).toBe("rgb(27, 58, 92)");
+    });
+  }
+
+  it("keeps the inverse tone without a logo", { timeout: 240_000 }, async () => {
+    const { dist, footer } = await build({ marker: "unified" });
+    expect(footer).toContain("footer-unified");
+    expect(footer).not.toContain("logo-footer");
+    const result = await checkInBrowser(dist, { widths: [360, 1280] });
+    expect(problemsIn(result.findings)).toEqual([]);
+  });
+
+  it("stacks brand, contact, hours, pages and socials on the phone", {
+    timeout: 240_000,
+  }, async () => {
+    for (const { personality, seed } of styles) {
+      const { dist } = await build({ marker: "unified", personality, seed });
+      const order = await inBrowser(dist, 360, () =>
+        [...document.querySelectorAll<HTMLElement>("[data-footer-group]")]
+          .map((el) => ({ group: el.dataset.footerGroup, top: el.getBoundingClientRect().top }))
+          .sort((a, b) => a.top - b.top)
+          .map((item) => item.group),
+      );
+      expect(order, `${personality} ${seed}`).toEqual([
+        "brand",
+        "contact",
+        "hours",
+        "pages",
+        "social",
+      ]);
+    }
+  });
+
+  it("keeps every footer link clear of the WhatsApp button", { timeout: 240_000 }, async () => {
+    const { dist } = await build({ marker: "unified", logo: navy });
+    for (const width of [360, 768, 1280]) {
+      const overlaps = await inBrowser(dist, width, () => {
+        window.scrollTo(0, document.body.scrollHeight);
+        const float = document.querySelector(".whatsapp-float")?.getBoundingClientRect();
+        if (!float) return ["no float"];
+        return [...document.querySelectorAll(".site-footer a")]
+          .filter((link) => {
+            const rect = link.getBoundingClientRect();
+            const x = Math.min(rect.right, float.right) - Math.max(rect.left, float.left);
+            const y = Math.min(rect.bottom, float.bottom) - Math.max(rect.top, float.top);
+            return x > 0 && y > 0;
+          })
+          .map((link) => (link.textContent ?? "").trim());
+      });
+      expect(overlaps, `${width} px`).toEqual([]);
+    }
   });
 });

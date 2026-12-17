@@ -18,12 +18,14 @@ only reach configs built from the form after this PR.
 2. **4b, one family of fonts.** Cause (measured read-only on 3 locally built sites, see
    `docs/art-direction.md`, "Footer"): `.footer-heading` used `var(--font-label)`, the handwriting
    label font of every pair (Caveat or Kalam), uppercase and tracked, while the rest of the footer
-   is in the body font. The fix: column headings use `--font-heading`. It applies to every rich
-   footer, not only the new marker: it is a bug, not a design choice, and production has no
-   published site (only 2 awaiting approval), so no live page changes. A new blocking check
+   is in the body font. The fix: column headings use `--font-body` in every rich footer (the
+   E57 look otherwise unchanged) and `--font-heading`, heading weight and normal case, in the
+   unified one. The font part applies to every rich footer, not only the new marker: it is a
+   bug, not a design choice, and production has no published site (only 2 awaiting approval),
+   so no live page changes. A new blocking check
    (`footer-font`, high) fails any visible footer text whose first font is neither the site's
    `--font-body` nor its `--font-heading`.
-3. **4c, spacing and order.** One spacing scale for the footer (`--footer-gap`, `--footer-gap-lg`)
+3. **4c, spacing and order.** One spacing scale for the footer (`--footer-space`, `--footer-gap`)
    instead of per-style margins; on the phone the groups come brand, contact, hours, pages, then
    the social icons (moved out of the brand block into their own group, which also is the reading
    order); the bottom bar keeps room for the floating WhatsApp button.

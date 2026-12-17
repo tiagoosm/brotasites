@@ -76,7 +76,15 @@ export interface LogoBrand {
   footerTile: boolean;
   /** The header left the site background: the current page pill mixes from its colors. */
   ownBackground: boolean;
+  /**
+   * E58 PR 4: a `design.footer: "unified"` config whose header colors keep 4.5:1 (text and
+   * button): the footer takes them, so the logo sits on its own background.
+   */
+  footerColors: boolean;
 }
+
+/** E58 PR 4: the least contrast the footer keeps in the logo header's colors. */
+export const FOOTER_MIN_CONTRAST = 4.5;
 
 const LOGO_HEIGHTS = { wide: 40, square: 48, regular: 44 } as const;
 
@@ -100,7 +108,7 @@ interface StoredLogo {
 /** E57 PR 2: the logo decision a 1.3 config recorded (only directions drawn after E57 PR 2). */
 export function logoBrand(config: {
   brand?: object;
-  design: Pick<SiteConfig["design"], "identity" | "overrides">;
+  design: Pick<SiteConfig["design"], "identity" | "overrides"> & { footer?: string };
 }): LogoBrand | undefined {
   const brand = config.brand as
     | { logo?: StoredLogo; fontMatch?: { hasText: boolean | null } }
@@ -110,9 +118,15 @@ export function logoBrand(config: {
   if (!logo || !identity) return undefined;
   const palette: Palette = { ...identity.palette, ...config.design.overrides.colors };
   const { facts, header } = logo;
-  // The footer is the inverse tone: its background is the palette's text color.
+  // E58 PR 4: a unified footer takes the header colors when they keep AA; otherwise, and for
+  // stored configs, the footer is the inverse tone: its background is the palette's text color.
+  const footerColors =
+    config.design.footer === "unified" &&
+    contrastRatio(header.text, header.background) >= FOOTER_MIN_CONTRAST &&
+    contrastRatio(header.buttonFg, header.buttonBg) >= FOOTER_MIN_CONTRAST;
   const footer = palette.text.toUpperCase();
   const footerTile =
+    !footerColors &&
     header.plate === null &&
     (facts.background.kind === "solid" && header.background === facts.background.hex
       ? footer !== header.background
@@ -131,6 +145,7 @@ export function logoBrand(config: {
     showName: logo.hasText === false || brand?.fontMatch?.hasText === false,
     footerTile,
     ownBackground: header.background.toUpperCase() !== palette.background.toUpperCase(),
+    footerColors,
   };
 }
 
@@ -141,6 +156,10 @@ function logoCss(logo: LogoBrand): string {
     `.site-header.logo-header{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg}${logo.ownBackground ? `;--card:color-mix(in oklab,${text} 14%,${background})` : ""}}`,
     logo.plateColor ? `.mark-plate{background:${logo.plateColor}}` : "",
     logo.footerTile ? `.mark-tile{background:${background}}` : "",
+    // E58 PR 4: on the site background, a rule parts the footer from the last section.
+    logo.footerColors
+      ? `.site-footer.logo-footer{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg}${logo.ownBackground ? "" : `;border-top:1px solid color-mix(in oklab,${text} 22%,transparent)`}}`
+      : "",
   ].join("");
 }
 
