@@ -3,6 +3,7 @@
 export * from "../v1.2/index.js";
 export * from "./form13.js";
 export * from "./hero.js";
+export * from "./hero-photo.js";
 export * from "./json-schema.js";
 export * from "./pages.js";
 export * from "./plan.js";

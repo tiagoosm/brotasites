@@ -14,6 +14,7 @@ import {
   nameHeroIssueMessages,
   nameHeroIssues,
 } from "./hero.js";
+import { SCRIM_STEPS } from "./hero-photo.js";
 import { beforeAfterFamilies, navStyles, pagesSchema } from "./pages.js";
 
 // Schema 1.3 (docs/schema-1.3.md): the 1.2 config plus `pages` and an optional navbar style.
@@ -109,6 +110,16 @@ export const brand13Schema = brandSchema.extend({
  */
 export const design13Schema = designSchema.extend({
   heroText: z.enum(["compact", "name"]).optional(),
+  /**
+   * E58 PR 3: the immersive hero's measured photo (hero-photo.ts): the crop's center and the
+   * scrim opacity that keeps the text readable on the worst pixel. Written by the build only.
+   */
+  heroPhoto: z
+    .strictObject({
+      focus: z.string().regex(/^(100|[1-9]?\d)% (100|[1-9]?\d)%$/),
+      scrim: z.number().refine((value) => (SCRIM_STEPS as readonly number[]).includes(value)),
+    })
+    .optional(),
   /**
    * E57 PR 4: `footer: "rich"` marks a config built since the new footer (four styles, contact,
    * hours and the call band); stored configs without it keep the old footer.
