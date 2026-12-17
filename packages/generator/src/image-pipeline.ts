@@ -122,6 +122,18 @@ export async function photoFrame(data: Uint8Array): Promise<PhotoFrame> {
   return { focus, luminance: { min: round(Math.min(min, max)), max: round(max) } };
 }
 
+/** E58 PR 3: raw RGB pixels of a PNG (the reviewer reads its screenshots with this). */
+export async function pngPixels(
+  png: Uint8Array,
+): Promise<{ data: Buffer; width: number; height: number; channels: number }> {
+  const { data, info } = await sharp(png)
+    .flatten({ background: "#FFFFFF" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: info.channels };
+}
+
 export interface CleanImage {
   /** The cleaned copy, always WebP. */
   data: Buffer;
