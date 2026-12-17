@@ -4,7 +4,7 @@
 // the text is one compact block (HeroText). On phones the text comes first, then the image.
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import type { heroParts } from "../lib/hero";
-import { nameHero } from "../lib/hero-compact";
+import { framedArch, nameHero } from "../lib/hero-compact";
 import type { Theme } from "../lib/theme";
 import HeroArt from "./HeroArt.astro";
 import HeroText from "./HeroText.astro";
@@ -20,7 +20,8 @@ export type CompactLayout =
   | "arch"
   | "bento"
   | "collage"
-  | "feast";
+  | "feast"
+  | "immersive";
 
 interface Props {
   layout: CompactLayout;
@@ -43,8 +44,12 @@ const services = config.sections.some((section) => section.id === "servicos" && 
 const secondary =
   layout === "feast" && services ? { href: "#servicos", label: "Ver o que tem" } : undefined;
 const sizes =
-  layout === "fullbleed" || layout === "poster" ? "100vw" : "(min-width: 900px) 60vw, 100vw";
+  layout === "fullbleed" || layout === "poster" || layout === "immersive"
+    ? "100vw"
+    : "(min-width: 900px) 60vw, 100vw";
 const tone = layout === "poster" ? "tone-brand" : "tone-base";
+// E58 PR 3: directions drawn since the name hero print a weak photo straight, never crooked.
+const printTreatment = nameHero(config) ? "none" : "polaroid";
 ---
 
 <section
@@ -55,6 +60,7 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
     `hero-${layout}`,
     "hero-compact",
     `hc-${layout}`,
+    framedArch(layout, config) && "hc-framed",
     !photo && "hc-no-photo",
     "section-hero",
     tone,
@@ -78,7 +84,7 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
             <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-art" />
           )}
           {print && (
-            <Photo image={print} alt={parts.alt} treatment="polaroid" sizes="320px" priority class="hc-print" />
+            <Photo image={print} alt={parts.alt} treatment={printTreatment} sizes="320px" priority class="hc-print" />
           )}
         </div>
       )
@@ -131,6 +137,21 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
     position: relative;
     min-height: clamp(14rem, 38svh, 22rem);
     border-radius: var(--radius-image);
+    overflow: hidden;
+  }
+  /* E58 PR 3: the arch layout of the name hero: the photo is a plain rectangle with a thin
+     frame offset behind it (a shadow, so the photo's own clip never cuts the frame). */
+  .hc-framed .hc-visual {
+    border-radius: var(--radius-sm);
+    overflow: visible;
+    margin: 0 0.875rem 0.875rem 0;
+    box-shadow:
+      0.875rem 0.875rem 0 -2px var(--bg),
+      0.875rem 0.875rem 0 0 var(--ornament, var(--fg-muted));
+  }
+  .hc-framed .hc-visual > :global(*),
+  .hc-framed .hc-visual :global(img) {
+    border-radius: var(--radius-sm);
     overflow: hidden;
   }
   .hc-visual > :global(.hc-photo),
@@ -264,6 +285,10 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
     .hc-arch .hc-visual {
       border-radius: 999px 999px var(--radius-image) var(--radius-image);
     }
+    /* E58 PR 3: since the name hero the arch layout keeps a rectangle (see .hc-framed below). */
+    .hc-framed .hc-visual {
+      border-radius: var(--radius-sm);
+    }
 
     /* Full bleed: the image is the whole band, the text sits on a card at its foot. */
     .hc-fullbleed {
@@ -337,6 +362,76 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
     }
     .hc-feast .hc-visual {
       order: -1;
+    }
+  }
+  /*
+   * E58 PR 3, immersive: the photo is the whole hero. A gradient in the background color sits
+   * under the text: at full strength (--scrim, measured at build so the worst pixel keeps the
+   * text at 4.5:1) under the whole text block, fading out over 8rem above it. Every line uses
+   * the main text color there. The crop centers on the subject (--hero-focus).
+   */
+  .hc-immersive {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    /* Phones: tall enough for the photo to lead, short enough for the button's first screen. */
+    min-height: clamp(28rem, 78svh, 36rem);
+    padding-block: 0;
+    overflow-x: clip;
+  }
+  .hc-immersive .hc {
+    position: static;
+    padding-block: 1.5rem var(--immersive-foot);
+    grid-template-columns: minmax(0, 34rem);
+  }
+  .hc-immersive {
+    --immersive-foot: clamp(1.5rem, 4vw, 3rem);
+  }
+  .hc-immersive .hc-text::before {
+    --fade: 12rem;
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--fade)) -100vw calc(-1 * var(--immersive-foot)) -100vw;
+    /* Full strength under the text, then an eased fade (no visible band edge). */
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--bg) var(--scrim, 95%), transparent) 0,
+      color-mix(in srgb, var(--bg) var(--scrim, 95%), transparent) calc(100% - var(--fade)),
+      color-mix(in srgb, var(--bg) calc(var(--scrim, 95%) * 0.8), transparent)
+        calc(100% - var(--fade) * 0.78),
+      color-mix(in srgb, var(--bg) calc(var(--scrim, 95%) * 0.5), transparent)
+        calc(100% - var(--fade) * 0.5),
+      color-mix(in srgb, var(--bg) calc(var(--scrim, 95%) * 0.2), transparent)
+        calc(100% - var(--fade) * 0.22),
+      transparent 100%
+    );
+  }
+  .hc-immersive .hc-text {
+    --fg-muted: var(--fg);
+    color: var(--fg);
+  }
+  .hc-immersive .hc-visual {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    border-radius: 0;
+  }
+  .hc-immersive .hc-visual :global(.hc-photo img) {
+    object-position: var(--hero-focus, 50% 50%);
+  }
+  @media (min-width: 900px) {
+    .hc-immersive {
+      min-height: min(calc(100svh - 4.5rem), 46rem);
+    }
+    .hc-immersive .hc {
+      height: auto;
+      min-height: 0;
+      grid-template-columns: minmax(0, 34rem);
+      align-items: end;
+    }
+    .hc-immersive .hc-visual {
+      height: auto;
     }
   }
 </style>

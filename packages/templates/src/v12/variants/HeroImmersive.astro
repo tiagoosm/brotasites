@@ -1,0 +1,21 @@
+---
+import HeroCompact from "../components/HeroCompact.astro";
+import { heroParts } from "../lib/hero";
+import { compactHero } from "../lib/hero-compact";
+import HeroFullbleed from "./HeroFullbleed.astro";
+import type { VariantProps } from "./types";
+
+// hero-immersive (E58 PR 3): the photo is the whole hero, with a gradient in the theme's
+// background color under the text, measured at build (design.heroPhoto) so the worst pixel still
+// keeps the text readable. Without that measure or a strong photo it is the full-bleed hero,
+// which never puts text on a photo.
+
+type Props = Omit<VariantProps<"hero">, "previousTone" | "divider" | "index">;
+const { config, theme, content, tone } = Astro.props;
+const parts = heroParts(config, theme, content);
+const measured = (config.design as { heroPhoto?: unknown }).heroPhoto !== undefined;
+const immersive = compactHero(config) && measured && parts.image !== undefined && parts.strong;
+---
+
+{immersive && <HeroCompact layout="immersive" config={config} theme={theme} content={content} parts={parts} />}
+{!immersive && <HeroFullbleed config={config} theme={theme} content={content} tone={tone} />}

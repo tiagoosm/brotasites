@@ -1,4 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
+import { pngPixels } from "@brotasites/generator";
+import { contrastRatio } from "@brotasites/schema";
 import { type Browser, chromium, type Page } from "@playwright/test";
 import type { Finding } from "./findings.js";
 import { measureSections, type SectionFinish } from "./finish.js";
@@ -121,6 +123,78 @@ async function measureHero(page: Page): Promise<HeroMeasure> {
     if (button) result.buttonBottom = button.getBoundingClientRect().bottom + window.scrollY;
     return result;
   });
+}
+
+/** E58 PR 3: the immersive hero's text over its photo and scrim (WCAG AA for normal text). */
+export const HERO_SCRIM_MIN_CONTRAST = 4.5;
+
+/**
+ * E58 PR 3: on an immersive hero, the worst contrast between the text color and every pixel
+ * under the text (the photo and the scrim as rendered). Each text element is photographed with
+ * its letters made transparent, then put back. Undefined when the hero is not immersive.
+ */
+async function measureScrim(page: Page): Promise<number | undefined> {
+  const selector = "#abertura.hc-immersive .hc-text :is(h1, p):not([hidden])";
+  const count = await page.locator(selector).count();
+  if (count === 0) return undefined;
+  let worst = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < count; i++) {
+    const element = page.locator(selector).nth(i);
+    const box = await element.boundingBox();
+    if (!box || box.width === 0 || box.height === 0) continue;
+    const color = await element.evaluate((el) => {
+      const value = getComputedStyle(el).color;
+      (el as HTMLElement).style.setProperty("color", "transparent", "important");
+      (el as HTMLElement).style.setProperty("text-shadow", "none", "important");
+      return value;
+    });
+    let png: Buffer;
+    try {
+      png = await element.screenshot({ type: "png", animations: "disabled" });
+    } finally {
+      // Put the letters back whatever happens, so no later check sees transparent text.
+      await element.evaluate((el) => {
+        (el as HTMLElement).style.removeProperty("color");
+        (el as HTMLElement).style.removeProperty("text-shadow");
+      });
+    }
+    const text = rgbHex(color);
+    if (!text) continue;
+    const { data, width, height, channels } = await pngPixels(png);
+    for (let y = 0; y < height; y += 2) {
+      for (let x = 0; x < width; x += 2) {
+        const at = (y * width + x) * channels;
+        const pixel = `#${[data[at], data[at + 1], data[at + 2]]
+          .map((value) => (value ?? 0).toString(16).padStart(2, "0"))
+          .join("")}`;
+        worst = Math.min(worst, contrastRatio(text, pixel));
+      }
+    }
+  }
+  return Number.isFinite(worst) ? worst : undefined;
+}
+
+const rgbHex = (css: string): string | undefined => {
+  const match = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!match) return undefined;
+  return `#${match
+    .slice(1, 4)
+    .map((value) => Number(value).toString(16).padStart(2, "0"))
+    .join("")}`;
+};
+
+/** E58 PR 3: the immersive hero's measured contrast, blocking under 4.5:1. */
+export function scrimFindings(worst: number | undefined, width: number): Finding[] {
+  if (worst === undefined || worst >= HERO_SCRIM_MIN_CONTRAST) return [];
+  return [
+    {
+      check: "hero-scrim-contrast",
+      severity: "high",
+      where: "hero",
+      width,
+      message: `Texto do topo sem contraste sobre a foto (${worst.toFixed(1)}:1, mínimo 4,5:1).`,
+    },
+  ];
 }
 
 export function heroFindings(hero: HeroMeasure, width: number): Finding[] {
@@ -472,6 +546,8 @@ export async function checkInBrowser(
 
         const hero = await measureHero(page);
         for (const item of heroFindings(hero, width)) push(item);
+        const scrim = await measureScrim(page);
+        for (const item of scrimFindings(scrim, width)) push(item);
 
         const path = `/${sitePage.path}`;
         const measured = await measure(page);

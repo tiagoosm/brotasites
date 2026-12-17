@@ -1510,6 +1510,23 @@
             "name"
           ]
         },
+        "heroPhoto": {
+          "type": "object",
+          "properties": {
+            "focus": {
+              "type": "string",
+              "pattern": "^(100|[1-9]?\\d)% (100|[1-9]?\\d)%$"
+            },
+            "scrim": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "focus",
+            "scrim"
+          ],
+          "additionalProperties": false
+        },
         "footer": {
           "type": "string",
           "const": "rich"

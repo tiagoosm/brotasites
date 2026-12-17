@@ -19,6 +19,7 @@ export {
   uploadPreviewToR2,
 } from "./r2.js";
 export { localizeRemoteImages, type RemoteImageOptions } from "./remote-images.js";
+export * from "./synthetic-photos.js";
 export { readSiteConfig, type ValidationResult, validateSiteConfig } from "./validate.js";
 export {
   type Job,

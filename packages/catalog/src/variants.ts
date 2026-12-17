@@ -22,6 +22,16 @@ export interface Variant {
     goodPhoto?: boolean;
   };
   version: number;
+  /**
+   * E58 PR 3: still renders (old identities keep it) but is never drawn again. Used for the
+   * variants that cut or tilt photos.
+   */
+  retired?: true;
+  /**
+   * E58 PR 3: drawn only when the engine finds the input eligible (the immersive hero needs a
+   * strong wide or square photo and a logo that needs no light background).
+   */
+  onlyWhen?: "immersive";
 }
 
 const everyPersonality: readonly Personality[] = [
@@ -62,6 +72,23 @@ function variant(
   };
 }
 
+/** E58 PR 3: families the immersive hero (the photo is the hero) suits. */
+export const IMMERSIVE_FAMILIES: readonly Family[] = [
+  "food",
+  "beauty",
+  "events-creative",
+  "automotive",
+  "home-services",
+  "education",
+  "health",
+  "retail",
+];
+
+/** E58 PR 3: kept for the sites that have it, never drawn again. */
+function retire(item: Variant): Variant {
+  return { ...item, retired: true };
+}
+
 export const variants: readonly Variant[] = [
   base("hero-split", "hero", "optional"),
   base("sobre-split", "sobre", "optional"),
@@ -82,6 +109,10 @@ export const variants: readonly Variant[] = [
     "optional",
   ),
   variant("hero-poster", "hero", "all", everyPersonality, "none"),
+  {
+    ...variant("hero-immersive", "hero", IMMERSIVE_FAMILIES, everyPersonality, "required", true),
+    onlyWhen: "immersive",
+  },
   variant(
     "hero-fullbleed",
     "hero",
@@ -90,6 +121,7 @@ export const variants: readonly Variant[] = [
     "required",
     true,
   ),
+  // E58 PR 3: drawn again; since the name hero its photo is a rectangle in an offset frame.
   variant(
     "hero-arch",
     "hero",
@@ -125,7 +157,7 @@ export const variants: readonly Variant[] = [
   variant("como-funciona-path", "como-funciona", "all", ["acolhedor", "ousado", "moderno"], "none"),
   variant("diferenciais-split", "diferenciais", "all", ["elegante", "robusto", "moderno"], "none"),
   variant("diferenciais-ribbon", "diferenciais", "all", ["ousado", "moderno", "acolhedor"], "none"),
-  variant("galeria-polaroids", "galeria", "all", ["acolhedor", "ousado"], "required"),
+  retire(variant("galeria-polaroids", "galeria", "all", ["acolhedor", "ousado"], "required")),
   variant("galeria-grid", "galeria", "all", ["elegante", "moderno", "robusto"], "required"),
   variant("depoimentos-quote", "depoimentos", "all", ["elegante", "robusto", "moderno"], "none"),
   variant("depoimentos-notes", "depoimentos", "all", ["acolhedor", "ousado"], "none"),
@@ -150,6 +182,7 @@ export function variantsFor(
 ): Variant[] {
   return list.filter(
     (variant) =>
+      !variant.retired &&
       variant.section === section &&
       (variant.families === "all" || variant.families.includes(family)) &&
       (personality === undefined || variant.personalities.includes(personality)) &&

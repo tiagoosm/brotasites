@@ -61,6 +61,84 @@ export interface PhotoEvidence {
   strong: boolean;
 }
 
+/**
+ * E58 PR 3: what the immersive hero needs from a photo. `focus` is where sharp's attention
+ * strategy puts the subject (percent of the frame); `range` is the darkest and the brightest
+ * value of each channel in the photo's lower part, where the hero's text can sit, as two colors.
+ */
+export interface PhotoFrame {
+  focus: { x: number; y: number };
+  range: { dark: string; light: string };
+}
+
+/**
+ * The lower share of the frame the hero's text can sit on, phone or desktop: on the phone the
+ * name hero's text block reaches about 62% of the hero, and on a computer a crop centered low
+ * maps its first line near 40% of the photo (review of E58 PR 3).
+ */
+export const FRAME_TEXT_SHARE = 0.7;
+/** The copy measured: small details (a sign, a dark doorway) still count at this size. */
+const FRAME_SAMPLE = 128;
+
+export async function photoFrame(data: Uint8Array): Promise<PhotoFrame> {
+  const meta = await sharp(data).rotate().metadata();
+  const width = meta.autoOrient?.width ?? meta.width ?? 1;
+  const height = meta.autoOrient?.height ?? meta.height ?? 1;
+  const side = 256;
+  const { info } = await sharp(data)
+    .rotate()
+    .resize(side, side, { fit: "cover", position: "attention" })
+    .toBuffer({ resolveWithObject: true });
+  const scale = Math.max(side / width, side / height);
+  const attention = info as { attentionX?: number; attentionY?: number };
+  const percent = (value: number | undefined, total: number) =>
+    value === undefined ? 50 : Math.round(Math.min(100, Math.max(0, (value / total) * 100)));
+  const focus = {
+    x: percent(attention.attentionX, Math.round(width * scale)),
+    y: percent(attention.attentionY, Math.round(height * scale)),
+  };
+
+  const { data: pixels, info: small } = await sharp(data)
+    .rotate()
+    .resize(FRAME_SAMPLE, FRAME_SAMPLE, { fit: "inside" })
+    .flatten({ background: "#FFFFFF" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const top = Math.floor(small.height * (1 - FRAME_TEXT_SHARE));
+  const low = [255, 255, 255];
+  const high = [0, 0, 0];
+  for (let y = top; y < small.height; y++) {
+    for (let x = 0; x < small.width; x++) {
+      const i = (y * small.width + x) * small.channels;
+      for (let c = 0; c < 3; c++) {
+        const value = pixels[i + c] ?? 0;
+        if (value < (low[c] ?? 255)) low[c] = value;
+        if (value > (high[c] ?? 0)) high[c] = value;
+      }
+    }
+  }
+  const hex = (rgb: number[]) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  return { focus, range: { dark: hex(low), light: hex(high) } };
+}
+
+/** The frame, or none when the photo cannot be measured: a photo is never lost to its measure. */
+export function photoFrameOrNone(data: Uint8Array): Promise<PhotoFrame | undefined> {
+  return photoFrame(data).catch(() => undefined);
+}
+
+/** E58 PR 3: raw RGB pixels of a PNG (the reviewer reads its screenshots with this). */
+export async function pngPixels(
+  png: Uint8Array,
+): Promise<{ data: Buffer; width: number; height: number; channels: number }> {
+  const { data, info } = await sharp(png)
+    .flatten({ background: "#FFFFFF" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: info.channels };
+}
+
 export interface CleanImage {
   /** The cleaned copy, always WebP. */
   data: Buffer;
@@ -80,6 +158,8 @@ export interface CleanImage {
   evidence: PhotoEvidence;
   /** E57 PR 2: what the header needs to know about a logo (logos only). */
   logo?: LogoFacts;
+  /** E58 PR 3: subject and light under the text, for the immersive hero (photos only). */
+  frame?: PhotoFrame;
 }
 
 /** E57 PR 2: a logo's background, content and shape, measured after the matte. */
@@ -265,6 +345,9 @@ export async function cleanImage(
     logoBackgroundRemoved,
     evidence,
     ...(logo ? { logo } : {}),
+    ...(options?.kind === "logo"
+      ? {}
+      : await photoFrameOrNone(data).then((frame) => (frame ? { frame } : {}))),
   };
 }
 

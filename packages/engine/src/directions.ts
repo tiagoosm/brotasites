@@ -6,6 +6,7 @@ import {
   grammar,
   type Harmony,
   harmonyWeights,
+  IMMERSIVE_FAMILIES,
   imageTreatments,
   type PaletteMode,
   type Personality,
@@ -107,15 +108,46 @@ export function drawStyle(
 }
 
 /** The variants a section may use: the direction's personality, else any personality. */
+/** E58 PR 3: share of an eligible site's directions that get the immersive hero (1 in 4 or 5). */
+export const IMMERSIVE_SHARE = 0.22;
+
+/**
+ * E58 PR 3: the immersive hero needs a strong wide or square hero photo, a family it suits and a
+ * logo that needs no light background (the photo, not a light band, sits under the header).
+ */
+export function immersiveEligible(
+  input: Pick<EngineInput, "family" | "heroPhoto" | "logoNeedsLight" | "photos">,
+): boolean {
+  return (
+    input.photos === "good" &&
+    input.heroPhoto?.strong === true &&
+    input.heroPhoto.orientation !== "portrait" &&
+    IMMERSIVE_FAMILIES.includes(input.family) &&
+    input.logoNeedsLight !== true
+  );
+}
+
 export function allowedVariants(
   variants: readonly Variant[],
   section: SectionId,
   input: EngineInput,
   personality: Personality,
 ): Variant[] {
-  const exact = variantsFor(variants, section, input.family, personality, input.photos);
+  const eligible = immersiveEligible(input);
+  const usable = variants.filter((variant) => variant.onlyWhen !== "immersive" || eligible);
+  const exact = variantsFor(usable, section, input.family, personality, input.photos);
   if (exact.length > 0) return exact;
-  return variantsFor(variants, section, input.family, undefined, input.photos);
+  return variantsFor(usable, section, input.family, undefined, input.photos);
+}
+
+/** Draw weight: the immersive hero takes IMMERSIVE_SHARE of the draw whatever the others weigh. */
+function drawWeights(allowed: readonly Variant[], weights: CatalogWeights): number[] {
+  const base = allowed.map((variant) => Math.max(variantWeight(variant.id, weights), 0.0001));
+  const index = allowed.findIndex((variant) => variant.onlyWhen === "immersive");
+  if (index < 0 || allowed.length === 1) return base;
+  const others = base.reduce((sum, weight, i) => (i === index ? sum : sum + weight), 0);
+  base[index] = (others * IMMERSIVE_SHARE) / (1 - IMMERSIVE_SHARE);
+  return base;
 }
 
 function pickVariant(
@@ -133,8 +165,8 @@ function pickVariant(
   const allowed = fresh.length > 0 ? fresh : all;
   if (allowed.length === 0) return undefined;
   // With no recommendation every weight is 1, which draws exactly like random.pick.
-  return random.weighted(allowed, (variant) => Math.max(variantWeight(variant.id, weights), 0.0001))
-    .id;
+  const drawn = drawWeights(allowed, weights);
+  return random.weighted(allowed, (variant) => drawn[allowed.indexOf(variant)] ?? 0.0001).id;
 }
 
 /** A recommended composition this direction can use as it is, or undefined. */
