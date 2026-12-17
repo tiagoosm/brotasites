@@ -8,7 +8,12 @@ import {
   siteConfigRules,
   siteConfigShape,
 } from "../v1.2/site-config.js";
-import { heroIssueMessages, heroTextIssues } from "./hero.js";
+import {
+  heroIssueMessages,
+  heroTextIssues,
+  nameHeroIssueMessages,
+  nameHeroIssues,
+} from "./hero.js";
 import { beforeAfterFamilies, navStyles, pagesSchema } from "./pages.js";
 
 // Schema 1.3 (docs/schema-1.3.md): the 1.2 config plus `pages` and an optional navbar style.
@@ -99,10 +104,11 @@ export const brand13Schema = brandSchema.extend({
 /**
  * E57 PR 3: `heroText: "compact"` marks a config built since the compact hero. With it the
  * schema enforces the hero limits (hero.ts) and the templates draw the compact hero; stored
- * configs without it keep their text and look.
+ * configs without it keep their text and look. E58 PR 2: `"name"` is the name hero (hero.ts):
+ * the business name, one line of the client's facts and the button, for directions drawn since.
  */
 export const design13Schema = designSchema.extend({
-  heroText: z.literal("compact").optional(),
+  heroText: z.enum(["compact", "name"]).optional(),
   /**
    * E57 PR 4: `footer: "rich"` marks a config built since the new footer (four styles, contact,
    * hours and the call band); stored configs without it keep the old footer.
@@ -131,6 +137,16 @@ export const siteConfig13Schema = z
     const enabled = (id: string) => config.pages.some((item) => item.id === id && item.enabled);
     if (enabled("antes-depois") && !beforeAfterFamilies.includes(config.business.family)) {
       issue("Antes e depois não é usado neste tipo de negócio.");
+    }
+    if (config.design.heroText === "name") {
+      const index = config.sections.findIndex((section) => section.id === "hero");
+      for (const item of nameHeroIssues(config)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["sections", index, "content", item === "title" ? "title" : "subtitle"],
+          message: nameHeroIssueMessages[item],
+        });
+      }
     }
     if (config.design.heroText === "compact") {
       const index = config.sections.findIndex((section) => section.id === "hero");
