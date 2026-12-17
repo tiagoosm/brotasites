@@ -113,4 +113,44 @@ describe("logo theme", () => {
     const noText = { ...config, brand: { ...config.brand, logo: { ...logo, hasText: false } } };
     expect(logoBrand(noText)?.showName).toBe(true);
   });
+
+  describe("footer in the logo's colors (E58 PR 4)", () => {
+    const unified = <T extends { design: object }>(config: T) => ({
+      ...config,
+      design: { ...config.design, footer: "unified" as const },
+    });
+
+    it("keeps the inverse footer for a stored rich config", () => {
+      const config = withLogo({ kind: "solid", hex: "#000000" }, "#FFFFFF");
+      expect(logoBrand(config)?.footerColors).toBe(false);
+      expect(resolveTheme(config, { logo: logoBrand(config) }).css).not.toContain("logo-footer");
+    });
+
+    it("paints a unified footer with the logo header colors, with no tile", () => {
+      const config = unified(withLogo({ kind: "transparent" }, "#1A1A1A"));
+      const logo = logoBrand(config);
+      expect(logo).toMatchObject({ footerColors: true, footerTile: false });
+      const css = resolveTheme(config, { logo }).css;
+      const header = config.brand.logo.header;
+      expect(css).toContain(
+        `.site-footer.logo-footer{--bg:${header.background};--fg:${header.text};--fg-muted:${header.text};--button-bg:${header.buttonBg};--button-fg:${header.buttonFg}`,
+      );
+      expect(css).not.toContain(".mark-tile");
+    });
+
+    it("falls back to the inverse footer when the header colors miss 4.5:1", () => {
+      const config = unified(withLogo({ kind: "transparent" }, "#1A1A1A"));
+      const weak = {
+        ...config,
+        brand: {
+          ...config.brand,
+          logo: {
+            ...config.brand.logo,
+            header: { ...config.brand.logo.header, background: "#777777", text: "#888888" },
+          },
+        },
+      };
+      expect(logoBrand(weak)?.footerColors).toBe(false);
+    });
+  });
 });

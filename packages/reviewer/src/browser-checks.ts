@@ -197,6 +197,67 @@ export function scrimFindings(worst: number | undefined, width: number): Finding
   ];
 }
 
+/** E58 PR 4: the footer's visible texts and the site's two fonts, as the page computed them. */
+export interface FooterFonts {
+  /** The first family of `--font-body` and `--font-heading`. */
+  body: string;
+  heading: string;
+  /** Each visible text in the footer with the first family it is drawn in. */
+  texts: { family: string; text: string }[];
+}
+
+/** The first family of a CSS font stack, unquoted and in lower case. */
+export function firstFamily(stack: string): string {
+  return (stack.split(",")[0] ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .toLowerCase();
+}
+
+/** E58 PR 4: footer text in any font but the site's body or heading font blocks the site. */
+export function footerFontFindings(fonts: FooterFonts, width: number): Finding[] {
+  const allowed = new Set([firstFamily(fonts.body), firstFamily(fonts.heading)]);
+  // A page without the catalog's tokens (no fonts to compare with) is not judged here.
+  allowed.delete("");
+  if (allowed.size === 0) return [];
+  const odd = fonts.texts.filter((item) => !allowed.has(firstFamily(item.family)));
+  const first = odd[0];
+  if (!first) return [];
+  const families = [...new Set(odd.map((item) => item.family.split(",")[0]?.trim() ?? ""))];
+  return [
+    {
+      check: "footer-font",
+      severity: "high",
+      where: "page",
+      width,
+      message: `Rodapé com fonte diferente do site (${families.join(", ")}): "${first.text}".`,
+    },
+  ];
+}
+
+async function measureFooterFonts(page: Page): Promise<FooterFonts> {
+  return page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const texts: { family: string; text: string }[] = [];
+    for (const footer of document.querySelectorAll("footer")) {
+      const walker = document.createTreeWalker(footer, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        const text = (node.textContent ?? "").trim();
+        if (!parent || !text || parent.closest("[aria-hidden=true]")) continue;
+        const rect = parent.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) continue;
+        texts.push({ family: getComputedStyle(parent).fontFamily, text: text.slice(0, 40) });
+      }
+    }
+    return {
+      body: root.getPropertyValue("--font-body"),
+      heading: root.getPropertyValue("--font-heading"),
+      texts,
+    };
+  });
+}
+
 export function heroFindings(hero: HeroMeasure, width: number): Finding[] {
   const findings: Finding[] = [];
   const max = hero.name ? HERO_NAME_TEXT_MAX_RATIO : HERO_TEXT_MAX_RATIO;
@@ -548,6 +609,7 @@ export async function checkInBrowser(
         for (const item of heroFindings(hero, width)) push(item);
         const scrim = await measureScrim(page);
         for (const item of scrimFindings(scrim, width)) push(item);
+        for (const item of footerFontFindings(await measureFooterFonts(page), width)) push(item);
 
         const path = `/${sitePage.path}`;
         const measured = await measure(page);

@@ -569,9 +569,11 @@ body:has(.whatsapp-float) .footer-rich {
   height: 1.25rem;
 }
 
+/* E58 PR 4: the body font, never the label (handwriting) font of the pair: the footer is in the
+   site's two fonts (docs/art-direction.md, "Footer"; checked as "footer-font"). */
 .footer-heading {
   margin: 0 0 0.75rem;
-  font-family: var(--font-label, var(--font-body));
+  font-family: var(--font-body);
   font-size: var(--step--1);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -728,6 +730,87 @@ body:has(.whatsapp-float) .footer-rich {
 
 .footer-style-compact .footer-heading {
   margin-bottom: 0.25rem;
+}
+
+/* E58 PR 4, the unified footer (design.footer "unified"): one spacing scale for every style, the
+   column titles in the heading font, the groups in reading order (brand, contact, hours, pages,
+   socials) on the phone; on the computer the socials sit under the brand. */
+.footer-unified {
+  --footer-space: clamp(2rem, 5vw, 3rem);
+  --footer-gap: 1rem;
+}
+
+.footer-unified .footer-main {
+  gap: var(--footer-space) calc(var(--footer-space) * 0.75);
+  padding-block: calc(var(--footer-space) * 1.25) var(--footer-space);
+}
+
+.footer-unified.footer-style-compact {
+  --footer-space: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.footer-unified .footer-brand {
+  gap: var(--footer-gap);
+}
+
+.footer-unified .footer-heading {
+  margin: 0 0 calc(var(--footer-gap) * 0.5);
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  font-size: var(--step-1);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.footer-unified .footer-address,
+.footer-unified .footer-area,
+.footer-unified .footer-hours-summary {
+  padding-top: calc(var(--footer-gap) * 0.5);
+}
+
+.footer-unified .footer-hours {
+  gap: calc(var(--footer-gap) * 0.5);
+}
+
+.footer-unified .footer-bottom {
+  padding-top: var(--footer-gap);
+}
+
+.footer-unified.footer-style-centered .footer-socials {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+@media (min-width: 1024px) {
+  /* The widths follow the unified order: brand, contact (the widest), hours, pages; a missing
+     group takes its track away, so the grid never keeps an empty column. */
+  .footer-unified:not(.footer-style-centered) .footer-main {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.7fr);
+  }
+  .footer-unified:not(.footer-style-centered) .footer-main:not(:has(.footer-pages)),
+  .footer-unified:not(.footer-style-centered) .footer-main:not(:has(.footer-hours-col)) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .footer-unified:not(.footer-style-centered)
+    .footer-main:not(:has(.footer-pages)):not(:has(.footer-hours-col)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  /* The socials sit under the brand; without them there is no second row. */
+  .footer-unified:not(.footer-style-centered) .footer-main:has(.footer-socials) {
+    grid-template-rows: auto 1fr;
+  }
+  .footer-unified:not(.footer-style-centered) .footer-brand {
+    grid-row: 1;
+  }
+  .footer-unified:not(.footer-style-centered) .footer-socials {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .footer-unified:not(.footer-style-centered)
+    .footer-main:has(.footer-socials)
+    > .footer-col:not(.footer-socials) {
+    grid-row: 1 / span 2;
+  }
 }
 
 /* Giant: the columns, then the name edge to edge, cut at the bottom (an ornament). */

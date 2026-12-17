@@ -267,6 +267,15 @@ New 1.3 sites (`design.heroText: "compact"`, written by `formToSiteConfig13`) ge
 - **Left out on purpose**: legal links (client sites have no legal pages and collect nothing) and a BrotaSites credit (no watermark on client sites, decision of 2026-10-25).
 - **Checked by** `packages/reviewer/test/e2e/footer-build.test.ts`: the four styles at 360 and 1280 px, with no overflow, cut text, touch target, contrast or axe finding.
 
+### Unified footer (E58 PR 4)
+
+Configs built from the form since E58 PR 4 carry `design.footer: "unified"` and draw the same `FooterRich.astro` with the class `footer-unified`; stored `"rich"` configs keep the layout above.
+
+- **Fonts, the cause of the mismatch.** Measured read-only on three locally built sites (fraunces-manrope, young-serif-dm-sans, space-grotesk-manrope; production had no published site to read): the footer text was in the body font, but the column titles ("Páginas", "Contato", "Horários") came in the pair's handwriting label font (Caveat or Kalam), uppercase and tracked, because `.footer-heading` read `var(--font-label)`. No other footer text used a third family. The fix: column titles use `--font-body` in every rich footer (a bug, so stored configs get it too) and `--font-heading`, in the heading weight and normal case, in the unified one. The reviewer blocks any footer text outside the two fonts (`footer-font`, `docs/ai-and-reviewer.md`).
+- **Logo colors (`LogoBrand.footerColors`, `packages/templates/src/v12/lib/theme.ts`).** With `brand.logo`, the footer takes the logo header's background, text and button colors (`.site-footer.logo-footer`), so the logo sits on its own ground and needs no tile. Only when the header text keeps 4.5:1 on its background and the button label 4.5:1 on the button; otherwise the footer stays on the inverse tone with the tile. When the header is the site background, a thin rule parts the footer from the last section.
+- **Order and spacing.** The groups come in reading order, brand, contact, hours, pages, then the social icons as their own group: one column on the phone, two on a tablet, and on the computer brand (with the icons under it), contact, hours and pages, the contact column the widest. One spacing scale (`--footer-space`, `--footer-gap`; tighter in the compact style) replaces the per-style margins. The bottom bar keeps room for the floating WhatsApp button.
+- **Checked by** the same e2e file: the four styles in the logo's colors at 360, 768 and 1280 px with no overflow, cut text, touch target under 44 px, contrast, axe or `footer-font` finding; the inverse tone without a logo; the phone order; no footer link under the WhatsApp button.
+
 ## Rich sections (E57 PR 5)
 
 1.3 configs built since this PR carry `design.sections: "rich"` (`formToSiteConfig13` writes it); the body gets `sections-rich` and every section variant and block recipe raises its finish. 1.2 sites and stored 1.3 configs without the marker keep the earlier markup.

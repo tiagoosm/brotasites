@@ -122,9 +122,11 @@ export const design13Schema = designSchema.extend({
     .optional(),
   /**
    * E57 PR 4: `footer: "rich"` marks a config built since the new footer (four styles, contact,
-   * hours and the call band); stored configs without it keep the old footer.
+   * hours and the call band); stored configs without it keep the old footer. E58 PR 4:
+   * `"unified"` marks a config built since the footer took the logo's colors, the phone order
+   * and one spacing scale; stored `"rich"` configs keep the E57 layout.
    */
-  footer: z.literal("rich").optional(),
+  footer: z.enum(["rich", "unified"]).optional(),
   /**
    * E57 PR 5: `sections: "rich"` marks a config built since the richer sections (short tags,
    * cards with depth, "Pedir" on services, numerals, the brand band on the closing call);

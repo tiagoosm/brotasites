@@ -86,8 +86,9 @@ const intro = own && "intro" in own.content ? own.content.intro : undefined;
 const description = shortText(
   intro || `${planned.label} · ${business.name}. ${business.description}`.trim(),
 );
-// E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`.
-const richFooter = config.design.footer === "rich";
+// E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`; E58 PR 4:
+// "unified" draws the same footer in the logo's colors, phone order and one spacing scale.
+const richFooter = config.design.footer === "rich" || config.design.footer === "unified";
 ---
 
 <!doctype html>

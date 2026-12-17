@@ -1529,7 +1529,10 @@
         },
         "footer": {
           "type": "string",
-          "const": "rich"
+          "enum": [
+            "rich",
+            "unified"
+          ]
         },
         "sections": {
           "type": "string",

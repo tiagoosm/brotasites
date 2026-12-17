@@ -1,0 +1,26 @@
+---
+// E58 PR 4: the footer's site map, drawn by FooterRich before the contact column (E57 order) or
+// after the hours (the unified order, which is also the phone's reading order).
+import type { FooterLink } from "../lib/footer";
+
+interface Props {
+  links: FooterLink[];
+}
+
+const { links } = Astro.props;
+---
+
+{
+  links.length > 0 && (
+    <nav class="footer-col footer-pages" aria-label="Mapa do site" data-footer-group="pages">
+      <h2 class="footer-heading">Páginas</h2>
+      <ul class="footer-links">
+        {links.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

@@ -139,8 +139,9 @@ const week = weekSchedule(business.openingHours);
 const HeroComponent = componentFor("hero", design.identity?.heroVariant);
 const toneAt = (index: number) => tones[index] ?? "base";
 const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1));
-// E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`.
-const richFooter = config.design.footer === "rich";
+// E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`; E58 PR 4:
+// "unified" draws the same footer in the logo's colors, phone order and one spacing scale.
+const richFooter = config.design.footer === "rich" || config.design.footer === "unified";
 ---
 
 <!doctype html>
