@@ -262,9 +262,15 @@ describe("rich footer marker (E57 PR 4)", () => {
       ),
     );
 
-  it("marks a form config with the rich footer", () => {
+  it("marks a form config with the unified footer (E58 PR 4)", () => {
     const config = siteConfig13Schema.parse(formToSiteConfig13(base("padaria")));
-    expect(config.design.footer).toBe("rich");
+    expect(config.design.footer).toBe("unified");
+  });
+
+  it("still accepts a stored config with the E57 rich footer", () => {
+    const stored = v13Example();
+    stored.design.footer = "rich";
+    expect(siteConfig13Schema.safeParse(stored).success).toBe(true);
   });
 
   it("accepts a stored config without the footer marker", () => {
