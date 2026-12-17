@@ -32,6 +32,9 @@ const serverEnv = {
 // Runs against a production build of the platform.
 export default defineConfig({
   testDir: "e2e",
+  // CI runs the timing checks (a slow page answers at once, under a 4x CPU throttle) in a step of
+  // their own, before the other browser suites share the runner's CPU, and leaves them out here.
+  testIgnore: process.env.E2E_TIMING_APART ? ["loading.spec.ts"] : [],
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   forbidOnly: Boolean(process.env.CI),
