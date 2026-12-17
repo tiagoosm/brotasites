@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { shownPrice } from "./support/prices";
 import { PAYMENT, SITE, withSite } from "./support/supabase";
 
 // The payment screen with Stripe (E53 PR 3), on the build run with PAYMENTS_MODE=stripe and
@@ -41,7 +42,7 @@ test("Pagar opens Stripe's Checkout at the address the server gave; no test butt
     "href",
     "/termos#preco",
   );
-  await page.getByRole("button", { name: "Pagar R$ 297" }).click();
+  await page.getByRole("button", { name: `Pagar ${shownPrice("completo")}` }).click();
   await expect(page).toHaveURL(CHECKOUT);
   expect(state.api).toContain(`/api/payments/${PAYMENT}/checkout`);
 });
@@ -112,7 +113,7 @@ test("coming back without paying says nothing was charged", async ({ page, conte
   await withSite(context, finished);
   await page.goto(`${screen}&volta=cancelado`);
   await expect(live(page)).toContainText("Você voltou sem pagar");
-  await expect(page.getByRole("button", { name: "Pagar R$ 297" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: `Pagar ${shownPrice("completo")}` })).toBeEnabled();
 });
 
 test("a refused checkout shows the server's reason and reads the row again", async ({
@@ -121,10 +122,10 @@ test("a refused checkout shows the server's reason and reads the row again", asy
 }) => {
   const state = await withSite(context, finished);
   await page.goto(screen);
-  await expect(page.getByRole("button", { name: "Pagar R$ 297" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: `Pagar ${shownPrice("completo")}` })).toBeEnabled();
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
   state.paymentRow = { provider: "stripe", method: "pix", expires_at: expiresAt };
-  await page.getByRole("button", { name: "Pagar R$ 297" }).click();
+  await page.getByRole("button", { name: `Pagar ${shownPrice("completo")}` }).click();
   await expect(page.getByRole("heading", { name: "Falta pagar o código Pix" })).toBeVisible();
 });
 

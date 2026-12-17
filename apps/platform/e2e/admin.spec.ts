@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testPriceActive } from "../src/config/pricing";
 import { padaria, SITE, siteRow, withSite } from "./support/supabase";
 
 // The admin panel (E11): only listed admins get in; the queue, the review of one site with the
@@ -19,6 +20,14 @@ test("the panel asks to sign in, and is closed to clients", async ({ page, conte
   await withSite(context, inReview);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Acesso restrito");
+});
+
+test("the panel says when a test price is set (E58)", async ({ page, context }) => {
+  await withSite(context, { ...inReview, admin: true });
+  await page.goto("/admin/revisao");
+  const note = page.getByRole("note").filter({ hasText: "Preço de teste ativo" });
+  await expect(note).toHaveCount(testPriceActive() ? 1 : 0);
+  if (testPriceActive()) await expect(note).toContainText("testPrice: null");
 });
 
 test("the queue lists sites waiting for a person, by status", async ({ page, context }) => {
@@ -306,7 +315,7 @@ test("with the switch off, the team goes straight in and sees the reminder (E33)
   await withSite(context, { ...inReview, admin: true });
   await page.goto("/admin");
   await expect(page.getByRole("navigation", { name: "Área da equipe" })).toBeVisible();
-  const note = page.getByRole("note");
+  const note = page.getByRole("note").filter({ hasText: "duas etapas" });
   await expect(note).toContainText("A verificação em duas etapas está desligada.");
   await expect(note).toContainText("update public.team_settings set require_second_factor = true;");
 });
