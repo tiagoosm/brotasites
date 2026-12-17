@@ -29,3 +29,4 @@ export {
   type WorkerOptions,
 } from "./worker.js";
 export { zipDir } from "./zip.js";
+export * from "./synthetic-photos.js";

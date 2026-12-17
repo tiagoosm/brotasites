@@ -61,6 +61,67 @@ export interface PhotoEvidence {
   strong: boolean;
 }
 
+/**
+ * E58 PR 3: what the immersive hero needs from a photo. `focus` is where sharp's attention
+ * strategy puts the subject (percent of the frame); `luminance` is the darkest and brightest
+ * relative luminance (WCAG) of the photo's lower part, where the hero's text sits.
+ */
+export interface PhotoFrame {
+  focus: { x: number; y: number };
+  luminance: { min: number; max: number };
+}
+
+/** The lower share of the frame the hero's text can sit on, phone or desktop. */
+export const FRAME_TEXT_SHARE = 0.55;
+
+const channelLinear = (value: number) => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+export async function photoFrame(data: Uint8Array): Promise<PhotoFrame> {
+  const meta = await sharp(data).rotate().metadata();
+  const width = meta.autoOrient?.width ?? meta.width ?? 1;
+  const height = meta.autoOrient?.height ?? meta.height ?? 1;
+  const side = 256;
+  const { info } = await sharp(data)
+    .rotate()
+    .resize(side, side, { fit: "cover", position: "attention" })
+    .toBuffer({ resolveWithObject: true });
+  const scale = Math.max(side / width, side / height);
+  const attention = info as { attentionX?: number; attentionY?: number };
+  const percent = (value: number | undefined, total: number) =>
+    value === undefined ? 50 : Math.round(Math.min(100, Math.max(0, (value / total) * 100)));
+  const focus = {
+    x: percent(attention.attentionX, Math.round(width * scale)),
+    y: percent(attention.attentionY, Math.round(height * scale)),
+  };
+
+  const { data: pixels, info: small } = await sharp(data)
+    .rotate()
+    .resize(64, 64, { fit: "inside" })
+    .flatten({ background: "#FFFFFF" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const top = Math.floor(small.height * (1 - FRAME_TEXT_SHARE));
+  let min = 1;
+  let max = 0;
+  for (let y = top; y < small.height; y++) {
+    for (let x = 0; x < small.width; x++) {
+      const i = (y * small.width + x) * small.channels;
+      const value =
+        0.2126 * channelLinear(pixels[i] ?? 0) +
+        0.7152 * channelLinear(pixels[i + 1] ?? 0) +
+        0.0722 * channelLinear(pixels[i + 2] ?? 0);
+      if (value < min) min = value;
+      if (value > max) max = value;
+    }
+  }
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { focus, luminance: { min: round(Math.min(min, max)), max: round(max) } };
+}
+
 export interface CleanImage {
   /** The cleaned copy, always WebP. */
   data: Buffer;
@@ -80,6 +141,8 @@ export interface CleanImage {
   evidence: PhotoEvidence;
   /** E57 PR 2: what the header needs to know about a logo (logos only). */
   logo?: LogoFacts;
+  /** E58 PR 3: subject and light under the text, for the immersive hero (photos only). */
+  frame?: PhotoFrame;
 }
 
 /** E57 PR 2: a logo's background, content and shape, measured after the matte. */
@@ -265,6 +328,7 @@ export async function cleanImage(
     logoBackgroundRemoved,
     evidence,
     ...(logo ? { logo } : {}),
+    ...(options?.kind === "logo" ? {} : { frame: await photoFrame(data) }),
   };
 }
 
