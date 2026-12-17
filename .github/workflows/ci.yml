@@ -15,7 +15,7 @@ jobs:
   check:
     name: Lint, types, tests and e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -54,8 +54,16 @@ jobs:
           timeout 180 pnpm --filter @brotasites/templates exec playwright install --with-deps chromium \
             || pnpm --filter @brotasites/templates exec playwright install chromium
 
+      # The platform's timing checks measure the first sign of loading under a 4x CPU throttle:
+      # alone on the runner, before the browser suites below build sites in parallel (E58 PR 2:
+      # sharing the CPU with them made the 150 ms budget miss by chance, not by a slower page).
+      - name: End-to-end timing checks (alone)
+        run: pnpm --filter @brotasites/platform exec playwright test e2e/loading.spec.ts
+
       - name: End-to-end tests
         run: pnpm test:e2e
+        env:
+          E2E_TIMING_APART: "1"
 
       - name: Upload Playwright report
         if: failure()
