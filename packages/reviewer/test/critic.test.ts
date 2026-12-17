@@ -14,7 +14,7 @@ import {
   SimulatedCritic,
   TwoPassCritic,
 } from "../src/critic.js";
-import type { AgentInput } from "../src/index.js";
+import { type AgentInput, reviewerAgentFromEnv } from "../src/index.js";
 import { cleanHtml, fixture } from "./helpers.js";
 
 const all = (value: number): Criteria => ({
@@ -242,8 +242,9 @@ describe("SimulatedCritic", () => {
 });
 
 describe("reviewerAgentFromEnv", () => {
-  it("is the simulated critic unless AI_MODE is live, then the two passes on their own models", async () => {
-    const { reviewerAgentFromEnv } = await import("../src/index.js");
+  // Imported at the top: a cold import of the whole package inside the test ran past the 5 s
+  // test timeout on a busy CI runner.
+  it("is the simulated critic unless AI_MODE is live, then the two passes on their own models", () => {
     expect(reviewerAgentFromEnv({})).toBeInstanceOf(SimulatedCritic);
     const env = { AI_MODE: "live", AI_MODEL_ID: "claude-opus-5-5", ANTHROPIC_API_KEY: "k" };
     const critic = reviewerAgentFromEnv({ ...env, AI_MODEL_CRITIC_FIRST: "claude-haiku-5-5" });
