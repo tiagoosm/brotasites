@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
+import { planAmountCents } from "@/config/pricing";
 import { paymentProvider } from "./payments";
 import {
   type CheckoutDeps,
@@ -34,7 +35,7 @@ function row(overrides: Partial<CheckoutPaymentRow> = {}): CheckoutPaymentRow {
     status: "pending",
     plan: "completo",
     purpose: "publish",
-    amountCents: 29700,
+    amountCents: planAmountCents("completo"),
     stripeSessionId: null,
     checkoutAttempt: 0,
     ...overrides,
@@ -103,14 +104,14 @@ describe("createOrReuseCheckout", () => {
   });
 
   it("charges the amount and plan recorded on the payment", async () => {
-    const d = deps(row({ plan: "premium", amountCents: 49700 }));
+    const d = deps(row({ plan: "premium", amountCents: planAmountCents("premium") }));
     const result = await createOrReuseCheckout(d, input);
     expect(result).toEqual({ ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_new" });
     const [params, key] = d.createSession.mock.calls[0] as unknown as [
       { line_items: { price_data: { unit_amount: number } }[]; metadata: { plan: string } },
       string,
     ];
-    expect(params.line_items[0]?.price_data.unit_amount).toBe(49700);
+    expect(params.line_items[0]?.price_data.unit_amount).toBe(planAmountCents("premium"));
     expect(params.metadata.plan).toBe("premium");
     expect(key).toBe(`checkout-${paymentId}-1`);
     expect(d.beginCheckout).toHaveBeenCalledWith(paymentId, now, null);
@@ -120,6 +121,27 @@ describe("createOrReuseCheckout", () => {
       new Date((Math.floor(now.getTime() / 1000) + 3600) * 1000),
       false,
     );
+  });
+
+  it("refuses a publishing payment recorded at another price than the plan's today (E58)", async () => {
+    // A pending row from before a price change (the test price set or reverted): opening it, or
+    // its old open session, would charge the old amount.
+    const stale = planAmountCents("completo") + 100;
+    for (const stripeSessionId of [null, "cs_test_open"]) {
+      const d = deps(row({ amountCents: stale, stripeSessionId }), {
+        cs_test_open: {
+          status: "open",
+          url: "https://checkout.stripe.com/c/pay/cs_test_open",
+          paymentStatus: "unpaid",
+        },
+      });
+      expect(await createOrReuseCheckout(d, input)).toEqual({
+        ok: false,
+        status: 409,
+        error: checkoutErrors.priceChanged,
+      });
+      expect(d.createSession).not.toHaveBeenCalled();
+    }
   });
 
   it("reuses the open session, so a double click creates one session", async () => {

@@ -25,7 +25,7 @@ forget.
   charge amount by currency") and for Pix (docs.stripe.com/payments/pix, "Transaction limits"),
   checked 2026-12-17. R$ 1 is accepted.
 - Stripe's fee on R$ 1 may be close to the amount itself: to verify in the account.
-- `server_create_payment` reuses a pending payment only when plan, provider and amount match
+- `server_approve` reuses a pending payment only when plan, provider and amount match
   (migration 20261201000000), so a pending R$ 197 row stays as it was and the next approval or
   plan switch records a new R$ 1 payment.
 

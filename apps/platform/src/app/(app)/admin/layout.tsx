@@ -56,9 +56,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 role="note"
                 className="mb-6 rounded-lg border border-pollen/50 bg-pollen/10 px-4 py-3 text-[0.875rem] text-ink"
               >
-                <strong className="font-semibold">Preço de teste ativo:</strong> os planos cobram{" "}
+                <strong className="font-semibold">Preço de teste ativo:</strong> cobrando{" "}
                 {planIds
-                  .map((id) => formatBRL(planOf(id).testPrice ?? planOf(id).price))
+                  .filter((id) => planOf(id).testPrice !== null)
+                  .map((id) => `${planOf(id).name} ${formatBRL(planOf(id).testPrice ?? 0)}`)
                   .join(", ")}
                 . Para voltar ao normal, ponha{" "}
                 <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">

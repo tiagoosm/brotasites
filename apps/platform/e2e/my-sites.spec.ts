@@ -215,7 +215,7 @@ test("the finished site: private address, approval and the test payment", async 
   await expect(
     page.locator("[data-summary]").getByText(shownPrice("completo"), { exact: true }),
   ).toBeVisible();
-  // E58: while a test price is set, the screen says so next to the amount and in every option.
+  // E58: while a test price is set, the summary says so; the options show today's price.
   await expect(page.locator("[data-summary]").getByText("Preço de teste")).toHaveCount(
     testPriceActive() ? 1 : 0,
   );

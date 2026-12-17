@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import type { PlanId } from "@/config/pricing";
+import { type PlanId, planAmountCents } from "@/config/pricing";
 import { checkoutSessionParams } from "@/lib/payments/checkout-params";
 import { stripeEnv } from "@/lib/payments/stripe-env";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -109,6 +109,8 @@ export const checkoutErrors = {
     "Já existe um Pix gerado para o outro plano deste site. Pague esse código ou espere ele vencer para trocar de plano.",
   unavailable: "Não foi possível abrir o pagamento agora. Tente de novo em instantes.",
   noPix: "Não há um Pix aguardando para este pagamento. Atualize a página.",
+  priceChanged:
+    "O preço deste plano mudou desde que você aprovou. Volte para o seu site e aprove de novo.",
 } as const;
 
 /** Whether a Checkout Session id belongs to the given mode (cs_live_... or cs_test_...). */
@@ -132,6 +134,12 @@ export async function createOrReuseCheckout(
     }
     if (payment.provider !== "stripe" || payment.status !== "pending") {
       return { ok: false, status: 409, error: checkoutErrors.notPending };
+    }
+    // E58: a publishing row recorded at another price (before the test price was set or after
+    // it was reverted) never charges, nor does its old open session: approving again records
+    // today's amount. Renewals carry their own amount (E54).
+    if (payment.purpose === "publish" && payment.amountCents !== planAmountCents(payment.plan)) {
+      return { ok: false, status: 409, error: checkoutErrors.priceChanged };
     }
     // A session of the other mode (test rows after going live) cannot be read with this key.
     const stored =
