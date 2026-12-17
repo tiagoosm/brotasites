@@ -22,6 +22,11 @@ export interface Variant {
     goodPhoto?: boolean;
   };
   version: number;
+  /**
+   * E58 PR 3: still renders (old identities keep it) but is never drawn again. Used for the
+   * variants that cut or tilt photos.
+   */
+  retired?: true;
 }
 
 const everyPersonality: readonly Personality[] = [
@@ -62,6 +67,11 @@ function variant(
   };
 }
 
+/** E58 PR 3: kept for the sites that have it, never drawn again. */
+function retire(item: Variant): Variant {
+  return { ...item, retired: true };
+}
+
 export const variants: readonly Variant[] = [
   base("hero-split", "hero", "optional"),
   base("sobre-split", "sobre", "optional"),
@@ -90,12 +100,14 @@ export const variants: readonly Variant[] = [
     "required",
     true,
   ),
-  variant(
-    "hero-arch",
-    "hero",
-    ["beauty", "events-creative", "health", "professionals"],
-    ["acolhedor", "elegante", "ousado"],
-    "optional",
+  retire(
+    variant(
+      "hero-arch",
+      "hero",
+      ["beauty", "events-creative", "health", "professionals"],
+      ["acolhedor", "elegante", "ousado"],
+      "optional",
+    ),
   ),
   variant(
     "hero-bento",
@@ -125,7 +137,7 @@ export const variants: readonly Variant[] = [
   variant("como-funciona-path", "como-funciona", "all", ["acolhedor", "ousado", "moderno"], "none"),
   variant("diferenciais-split", "diferenciais", "all", ["elegante", "robusto", "moderno"], "none"),
   variant("diferenciais-ribbon", "diferenciais", "all", ["ousado", "moderno", "acolhedor"], "none"),
-  variant("galeria-polaroids", "galeria", "all", ["acolhedor", "ousado"], "required"),
+  retire(variant("galeria-polaroids", "galeria", "all", ["acolhedor", "ousado"], "required")),
   variant("galeria-grid", "galeria", "all", ["elegante", "moderno", "robusto"], "required"),
   variant("depoimentos-quote", "depoimentos", "all", ["elegante", "robusto", "moderno"], "none"),
   variant("depoimentos-notes", "depoimentos", "all", ["acolhedor", "ousado"], "none"),
@@ -150,6 +162,7 @@ export function variantsFor(
 ): Variant[] {
   return list.filter(
     (variant) =>
+      !variant.retired &&
       variant.section === section &&
       (variant.families === "all" || variant.families.includes(family)) &&
       (personality === undefined || variant.personalities.includes(personality)) &&

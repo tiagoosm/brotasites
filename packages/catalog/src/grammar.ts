@@ -48,8 +48,6 @@ export const grammar: Record<Personality, Grammar> = {
     ],
     imageTreatments: [
       ["offset-frame", 3],
-      ["arch-mask", 2],
-      ["polaroid", 2],
       ["color-block", 1],
       ["grain", 1],
     ],
@@ -91,7 +89,6 @@ export const grammar: Record<Personality, Grammar> = {
     imageTreatments: [
       ["none", 2],
       ["offset-frame", 2],
-      ["arch-mask", 2],
       ["duotone", 1],
     ],
     rhythms: [
@@ -132,9 +129,8 @@ export const grammar: Record<Personality, Grammar> = {
       ["playful", 1],
     ],
     imageTreatments: [
-      ["tilt", 2],
       ["color-block", 2],
-      ["circle-mask", 1],
+      ["offset-frame", 1],
       ["none", 1],
     ],
     rhythms: [
@@ -173,7 +169,6 @@ export const grammar: Record<Personality, Grammar> = {
     ],
     imageTreatments: [
       ["duotone", 2],
-      ["stamp", 2],
       ["grain", 2],
       ["none", 1],
     ],
@@ -215,10 +210,8 @@ export const grammar: Record<Personality, Grammar> = {
     ],
     imageTreatments: [
       ["color-block", 3],
-      ["tilt", 2],
-      ["polaroid", 2],
-      ["stamp", 1],
-      ["circle-mask", 1],
+      ["duotone", 1],
+      ["grain", 1],
     ],
     rhythms: [
       ["bands", 3],
