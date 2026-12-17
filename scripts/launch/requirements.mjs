@@ -1023,3 +1023,48 @@ export async function onlineChecks({ platformUrl, adminHost, baseDomain }, get) 
   );
   return checks;
 }
+
+const PLAN_NAMES = { essencial: "Essencial", completo: "Completo", premium: "Premium" };
+
+/**
+ * Each plan's price and test price (E58), read from the text of apps/platform/src/config/pricing.ts
+ * (this script runs without TypeScript). A test in requirements.test.mjs reads the real file, so
+ * the reading breaks loudly if pricing.ts changes shape.
+ */
+export function testPrices(text) {
+  const keys = Object.keys(PLAN_NAMES);
+  const starts = keys.map((plan) => {
+    const at = text.search(new RegExp(`\\b${plan}:\\s*\\{`));
+    if (at < 0) throw new Error(`pricing.ts: plano ${plan} não encontrado`);
+    return at;
+  });
+  return keys.map((plan, index) => {
+    const block = text.slice(starts[index], starts[index + 1] ?? text.length);
+    const price = block.match(/(?<![A-Za-z])price:\s*([\d.]+)/);
+    const test = block.match(/\btestPrice:\s*(null|[\d.]+)/);
+    if (!price || !test) throw new Error(`pricing.ts: preço do plano ${plan} não encontrado`);
+    return {
+      plan,
+      price: Number(price[1]),
+      testPrice: test[1] === "null" ? null : Number(test[1]),
+    };
+  });
+}
+
+const reais = (value) =>
+  new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+    .format(value)
+    .replace(/\s/g, " ");
+
+/** The sentence check:launch prints while any plan has a test price, or null. */
+export function testPriceWarning(list) {
+  const set = list.filter((item) => item.testPrice !== null);
+  if (set.length === 0) return null;
+  const plans = set.map((item) => `${PLAN_NAMES[item.plan]} ${reais(item.testPrice)}`).join(", ");
+  return `Atenção: preço de teste ativo (${plans}). Antes de clientes reais, ponha testPrice: null nos três planos em apps/platform/src/config/pricing.ts.`;
+}

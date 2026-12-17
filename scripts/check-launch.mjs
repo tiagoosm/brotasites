@@ -20,6 +20,8 @@ import {
   nextAction,
   onlineChecks,
   parseEnv,
+  testPrices,
+  testPriceWarning,
   workerEnvFromWrangler,
 } from "./launch/requirements.mjs";
 
@@ -39,6 +41,13 @@ const NEED = {
   launch: "antes de clientes reais",
   optional: "opcional",
 };
+
+// E58: the owner's temporary test price, read from pricing.ts. A warning, not a blocker: it is
+// on purpose while the owner tries a real payment.
+const testPrice = testPriceWarning(
+  testPrices(readFileSync(join(root, "apps/platform/src/config/pricing.ts"), "utf8")),
+);
+if (testPrice) console.log(`⚠  ${testPrice}`);
 
 const results = [];
 for (const target of targets) {
