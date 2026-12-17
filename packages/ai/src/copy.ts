@@ -4,6 +4,7 @@ import {
   familyInfo,
   HERO_LIMITS,
   isCompactHero,
+  isNameHero,
   type OpeningHours,
   type OwnPageId,
   planPages,
@@ -49,16 +50,18 @@ function copyPages(config: SiteConfig) {
 export function copySchema(config: SiteConfig) {
   const shape: Record<string, z.ZodType> = {
     // E57 PR 3: a compact hero (schema 1.3 marker) is a short line and one short sentence.
-    hero: isCompactHero(config)
-      ? z.strictObject({
-          title: line(HERO_LIMITS.titleChars).refine(
-            (value) => value.split(/\s+/).filter(Boolean).length <= HERO_LIMITS.titleWords,
-            `at most ${HERO_LIMITS.titleWords} words`,
-          ),
-          subtitle: text(HERO_LIMITS.subtitleChars),
-          ctaLabel: line(30),
-        })
-      : z.strictObject({ title: line(80), subtitle: text(200), ctaLabel: line(30) }),
+    // E58 PR 2: a name hero's text is not the copy step's; its answer is held to the short limits.
+    hero:
+      isCompactHero(config) || isNameHero(config)
+        ? z.strictObject({
+            title: line(HERO_LIMITS.titleChars).refine(
+              (value) => value.split(/\s+/).filter(Boolean).length <= HERO_LIMITS.titleWords,
+              `at most ${HERO_LIMITS.titleWords} words`,
+            ),
+            subtitle: text(HERO_LIMITS.subtitleChars),
+            ctaLabel: line(30),
+          })
+        : z.strictObject({ title: line(80), subtitle: text(200), ctaLabel: line(30) }),
     seo: z.strictObject({
       title: line(70),
       description: text(160),
@@ -341,6 +344,16 @@ export function specificsOf(input: CopyInput): string[] {
   ].filter((item): item is string => Boolean(item));
 }
 
+/** E58 PR 2: the hero fields a name hero keeps from the answers, never from the copy step. */
+const NAME_HERO_FIELDS = new Set(["sections.hero.content.title", "sections.hero.content.subtitle"]);
+
+/** The answer's fields this config takes: on a name hero, without the hero's title and line. */
+export function copyFieldsFor(config: SiteConfig, copy: Copy): Record<string, string> {
+  const fields = copyFields(copy);
+  if (!isNameHero(config)) return fields;
+  return Object.fromEntries(Object.entries(fields).filter(([path]) => !NAME_HERO_FIELDS.has(path)));
+}
+
 /** The answer as flat config paths ("sections.sobre.content.text") with their text. */
 export function copyFields(copy: Copy): Record<string, string> {
   const fields: Record<string, string> = {};
@@ -407,7 +420,7 @@ export function applyCopy<C extends SiteConfig>(config: C, copy: Copy, meta: Cop
     edited.some((field) => path === field || path.startsWith(`${field}.`));
   const written: string[] = [];
 
-  for (const [path, value] of Object.entries(copyFields(copy))) {
+  for (const [path, value] of Object.entries(copyFieldsFor(config, copy))) {
     if (isEdited(path) || path.startsWith("seo.keywords.")) continue;
     const parts = path.split(".");
     let target: Record<string, unknown> | undefined;

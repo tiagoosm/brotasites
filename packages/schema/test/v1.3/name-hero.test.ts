@@ -76,7 +76,7 @@ describe("hero description", () => {
       heroDescription({
         services: ["Coloração e mechas", "Escova progressiva", "Corte feminino moderno"],
       }),
-    ).toBe("Coloração e mechas e Escova progressiva");
+    ).toBe("Coloração e mechas, Escova progressiva");
   });
 
   it("falls back to the category label in lowercase, and to nothing", () => {

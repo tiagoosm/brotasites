@@ -32,6 +32,7 @@ import {
 } from "@brotasites/schema/v1.3";
 import { runCascade } from "./cascade.js";
 import { withSmartLogo } from "./logo-brand.js";
+import { forDirection } from "./name-hero.js";
 import type { PreviewHost, Publisher } from "./previews.js";
 import type { Purger } from "./purge.js";
 import type { Screenshotter } from "./screenshots.js";
@@ -201,15 +202,18 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
 
     const saved = [];
     for (const direction of result.directions) {
-      const config = withSmartLogo(
-        formToSiteConfig13(site.draft, {
-          identity: direction.identity,
-          availableAssets: workspace.assets,
-          round: site.round,
-          seed: result.seed,
-        }),
+      const config = forDirection(
+        withSmartLogo(
+          formToSiteConfig13(site.draft, {
+            identity: direction.identity,
+            availableAssets: workspace.assets,
+            round: site.round,
+            seed: result.seed,
+          }),
+          direction.features,
+          workspace.logoFacts,
+        ),
         direction.features,
-        workspace.logoFacts,
       );
       const outDir = await build(deps, workspace, config, `direction-${direction.id}`);
       const screenshots: string[] = [];
@@ -350,9 +354,13 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
           }
         : answers;
     // E57 PR 2: on the palette as it ends, for directions drawn after the smart logo only.
+    // E58 PR 2: the name hero, for directions drawn after it only.
     const form =
       overridden.schemaVersion === "1.3"
-        ? withSmartLogo(overridden, direction.features, workspace.logoFacts)
+        ? forDirection(
+            withSmartLogo(overridden, direction.features, workspace.logoFacts),
+            direction.features,
+          )
         : overridden;
     const input = engineInputOf(site, workspace);
     await deps.ai.recordApproved(site.id, input.family, input.city, {

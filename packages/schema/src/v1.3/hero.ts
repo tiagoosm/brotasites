@@ -210,9 +210,13 @@ const collapse = (text: string) => text.trim().replace(/\s+/g, " ");
 const length = (text: string) => [...text].length;
 const fold = (text: string) => foldText(text).toLowerCase();
 
-/** "A", "A e B", "A, B e C". */
+/**
+ * "A", "A e B", "A, B e C". When a service already has "e" in its name ("Coloração e mechas"),
+ * commas only, so the line never reads "Coloração e mechas e Escova".
+ */
 function joinItems(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? "";
+  if (items.some((item) => /\se\s/i.test(item))) return items.join(", ");
   return `${items.slice(0, -1).join(", ")} e ${items.at(-1)}`;
 }
 

@@ -244,6 +244,7 @@ New 1.3 sites (`design.heroText: "compact"`, written by `formToSiteConfig13`) ge
 - **Seven layouts** (`HeroCompact.astro`, one per hero variant): on a computer the text is one column of at most 27rem and the image or art takes the rest (at least 55% of the width), the hero filling the first screen up to 52rem high. A strong photo is drawn full (duotone or grain only); a weak photo becomes a small print on the art; poster keeps a brand band; bento adds a tile; collage overlaps a piece; feast adds the link "Ver o que tem" to the services. On phones the text comes first and the image is capped at about 38% of the screen height, so the button stays on the first screen.
 - **Without a photo** (`HeroArt.astro`): the brand color field with the site's pattern, a large piece from the bank or the monogram, never an empty gradient (`.gradient-bg` is not used).
 - **Measured by the reviewer:** `hero-text-area` (text over 45% of the hero's height at 1024 px or more) and `hero-first-screen` (the button past 740 px at 480 px or less), both on `.hero-compact` only (`docs/ai-and-reviewer.md`).
+- **Name hero (E58 PR 2):** new directions draw only the business name, big and exact, one line of the client's own services (or the category, in lowercase) and the button: no tags, no tagline written by the AI, no promise. The name keeps to 2 lines, drawn smaller when long. The text block stays under 40% of the hero on a computer. Rules in `docs/schema-1.3.md`, "Name hero".
 
 ## Footer (E57 PR 4)
 

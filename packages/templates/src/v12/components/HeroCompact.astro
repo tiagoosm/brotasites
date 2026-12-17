@@ -1,9 +1,10 @@
 ---
-// E57 PR 3: the compact hero (`design.heroText: "compact"`). Each of the seven variants keeps its
+// E57 PR 3: the compact hero (`design.heroText: "compact"`), and since E58 PR 2 the name hero (`"name"`). Each of the seven variants keeps its
 // own composition, but the image (or, without a photo, the brand art) takes most of the area and
 // the text is one compact block (HeroText). On phones the text comes first, then the image.
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import type { heroParts } from "../lib/hero";
+import { nameHero } from "../lib/hero-compact";
 import type { Theme } from "../lib/theme";
 import HeroArt from "./HeroArt.astro";
 import HeroText from "./HeroText.astro";
@@ -49,6 +50,7 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
 <section
   id="abertura"
   aria-labelledby="abertura-title"
+  data-hero-text={nameHero(config) ? "name" : "compact"}
   class:list={[
     `hero-${layout}`,
     "hero-compact",

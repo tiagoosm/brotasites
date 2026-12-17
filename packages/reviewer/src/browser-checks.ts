@@ -72,12 +72,18 @@ type MeasuredPage = Omit<PageMetrics, "path" | "width">;
 export const HERO_TEXT_MAX_RATIO = 0.45;
 /** E57 PR 3: on the phone the hero's main button ends within this many px of the page top. */
 export const HERO_FIRST_SCREEN_PX = 740;
+/** E58 PR 2: on a name hero (the name, one line, the button) the text takes at most this share. */
+export const HERO_NAME_TEXT_MAX_RATIO = 0.4;
 
-interface HeroMeasure {
+export interface HeroMeasure {
   /** The text block's height over the hero's, on a compact hero. */
   ratio?: number;
   /** Bottom of the hero's first primary button, from the page top (px). */
   buttonBottom?: number;
+  /** E58 PR 2: the hero is a name hero (`data-hero-text="name"`). */
+  name?: boolean;
+  /** E58 PR 2: visible pieces of the text block other than the name, the line and the actions. */
+  extra?: number;
 }
 
 /**
@@ -99,21 +105,42 @@ async function measureHero(page: Page): Promise<HeroMeasure> {
       bottom = Math.max(bottom, rect.bottom);
     }
     const button = hero.querySelector(".btn-primary");
-    const result: { ratio?: number; buttonBottom?: number } = {};
+    const result: { ratio?: number; buttonBottom?: number; name?: boolean; extra?: number } = {};
+    if (hero.getAttribute("data-hero-text") === "name") {
+      result.name = true;
+      // The text block holds the name (in its fit box), the line and the actions, nothing else.
+      const allowed = [".fit-title-box", ".hero-subtitle", ".hero-actions"];
+      result.extra = Array.from(hero.querySelectorAll(".hero-copy > *")).filter(
+        (el) =>
+          !allowed.some((selector) => el.matches(selector)) &&
+          el.getBoundingClientRect().height > 0 &&
+          (el.textContent ?? "").trim().length > 0,
+      ).length;
+    }
     if (box.height > 0 && bottom > top) result.ratio = (bottom - top) / box.height;
     if (button) result.buttonBottom = button.getBoundingClientRect().bottom + window.scrollY;
     return result;
   });
 }
 
-function heroFindings(hero: HeroMeasure, width: number): Finding[] {
+export function heroFindings(hero: HeroMeasure, width: number): Finding[] {
   const findings: Finding[] = [];
-  if (width >= 1024 && hero.ratio !== undefined && hero.ratio > HERO_TEXT_MAX_RATIO) {
+  const max = hero.name ? HERO_NAME_TEXT_MAX_RATIO : HERO_TEXT_MAX_RATIO;
+  if (width >= 1024 && hero.ratio !== undefined && hero.ratio > max) {
     findings.push({
       check: "hero-text-area",
       severity: "high",
       where: "hero",
-      message: `Texto ocupa ${Math.round(hero.ratio * 100)}% da altura do topo (máximo ${Math.round(HERO_TEXT_MAX_RATIO * 100)}%).`,
+      message: `Texto ocupa ${Math.round(hero.ratio * 100)}% da altura do topo (máximo ${Math.round(max * 100)}%).`,
+    });
+  }
+  if (hero.name && (hero.extra ?? 0) > 0) {
+    findings.push({
+      check: "hero-extra-text",
+      severity: "high",
+      where: "hero",
+      width,
+      message: "O topo deve ter só o nome, a linha do negócio e o botão.",
     });
   }
   if (width <= 480 && hero.buttonBottom !== undefined && hero.buttonBottom > HERO_FIRST_SCREEN_PX) {

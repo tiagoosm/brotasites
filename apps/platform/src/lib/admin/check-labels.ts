@@ -18,6 +18,7 @@ const LABELS: Record<string, string> = {
   overflow: "Conteúdo vazando da tela",
   "touch-target": "Alvo de toque pequeno",
   "hero-first-screen": "Abertura fora da primeira tela",
+  "hero-extra-text": "Topo com mais que nome, linha e botão",
   "hero-text": "Texto da abertura",
   "hero-text-area": "Área do texto da abertura",
   "broken-link": "Link quebrado",

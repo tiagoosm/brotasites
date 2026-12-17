@@ -1,5 +1,10 @@
 import { MemoryRegistry } from "@brotasites/engine";
-import { heroTextIssues, type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
+import {
+  heroTextIssues,
+  type SiteConfig13,
+  siteConfig13Schema,
+  withNameHero,
+} from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import { copyFromConfig, copyInputFrom, copySchema } from "../src/copy.js";
 import { draftCopy } from "../src/draft.js";
@@ -107,5 +112,34 @@ describe("compact hero copy", () => {
     const result = await director(model).writeCopy(site, caller);
     expect(copyFromConfig(result.config).hero.title).toBe("Pão quentinho no Centro");
     expect(model.requests[1]?.prompt).toMatch(/hero passes its limits/);
+  });
+});
+
+// E58 PR 2: a name hero's text is the business name and a line of the client's facts, built by
+// code. The copy step never writes it, and its hero is never judged as copy.
+describe("name hero copy", () => {
+  const named = () => withNameHero(compact());
+  const heroText = (site: SiteConfig13) => {
+    const hero = site.sections.find((section) => section.id === "hero");
+    if (hero?.id !== "hero") throw new Error("no hero");
+    return { title: hero.content.title, subtitle: hero.content.subtitle };
+  };
+
+  it("keeps the name and the line whatever the answer says", async () => {
+    const site = named();
+    const before = heroText(site);
+    const answer = {
+      ...draftCopy(copyInputFrom(site)),
+      hero: { title: "O melhor pão", subtitle: "Feito com amor.", ctaLabel: "Pedir pelo WhatsApp" },
+    };
+    const model = new ScriptedModelClient([JSON.stringify(answer)]);
+    const result = await director(model).writeCopy(site, caller);
+    expect(heroText(result.config as SiteConfig13)).toEqual(before);
+    expect(model.requests).toHaveLength(1);
+  });
+
+  it("does not judge the hero as generic copy", () => {
+    const fields = { "seo.title": "Padaria" };
+    expect(checkStyle(fields, [], ["fermentação"], [])).toEqual([]);
   });
 });
