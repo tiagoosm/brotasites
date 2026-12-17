@@ -48,12 +48,21 @@ export function StepForm({
           return;
         }
         if (status) status.textContent = "";
-        completeStep(step);
-        if (onDone) onDone();
-        else if (next) {
-          announceNavigation();
-          startOpening(() => router.push(`/criar/${siteId}/${next.slug}`));
+        if (onDone || !next) {
+          completeStep(step);
+          onDone?.();
+          return;
         }
+        // The bar first, painted on its own: marking the step done re-renders the whole form,
+        // and on a slow phone that render alone passes the 100 to 150 ms the click has. The
+        // rest waits for the frame that shows the bar.
+        announceNavigation();
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            completeStep(step);
+            startOpening(() => router.push(`/criar/${siteId}/${next.slug}`));
+          }),
+        );
       }}
     >
       <StepHeader step={step} />
