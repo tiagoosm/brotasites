@@ -190,6 +190,34 @@ describe("summarizeAiQuality", () => {
     expect(quality.incidents.brand).toEqual({ brandColor: 1, logoHeader: 1 });
   });
 
+  it("counts the incidents held by the hero and footer checks of E58", () => {
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-16T10:00:00Z", "needsAttention", {
+          findings: [
+            { check: "hero-extra-text", severity: "high", blocking: true },
+            { check: "footer-font", severity: "high", blocking: true },
+          ],
+        }),
+        report("a", "2026-12-16T10:05:00Z", "needsAttention", {
+          findings: [{ check: "hero-extra-text", severity: "high", blocking: true }],
+        }),
+        report("b", "2026-12-16T11:00:00Z", "needsAttention", {
+          findings: [{ check: "hero-scrim-contrast", severity: "high", blocking: true }],
+        }),
+        report("c", "2026-12-16T12:00:00Z", "passed", {
+          findings: [{ check: "footer-font", severity: "high", blocking: true }],
+        }),
+      ],
+    });
+    expect(quality.incidents.look).toEqual({
+      heroExtraText: 1,
+      heroScrimContrast: 1,
+      footerFont: 1,
+    });
+  });
+
   it("counts each held site once, however many reports the cascade wrote (E57)", () => {
     const held = { findings: [{ check: "brand-color", severity: "high", blocking: true }] };
     const quality = summarizeAiQuality({

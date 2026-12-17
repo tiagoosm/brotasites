@@ -212,7 +212,7 @@ function CheckName({ check }: { check: string }) {
 }
 
 function Incidents({ quality }: { quality: AiQuality }) {
-  const { byCheck, latest, brand } = quality.incidents;
+  const { byCheck, latest, brand, look } = quality.incidents;
   return (
     <PanelSection id="incidentes" title="Incidentes da revisão">
       <p className="max-w-[60ch] text-[0.9375rem] text-ink-soft">
@@ -222,6 +222,17 @@ function Incidents({ quality }: { quality: AiQuality }) {
       <dl className="grid gap-3 sm:grid-cols-2">
         <Stat label="Cor da marca alterada" value={formatCount(brand.brandColor)} />
         <Stat label="Logo com contraste ruim" value={formatCount(brand.logoHeader)} />
+      </dl>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        <Stat
+          label="Topo com mais que nome, linha e botão"
+          value={formatCount(look.heroExtraText)}
+        />
+        <Stat
+          label="Texto do topo sem contraste sobre a foto"
+          value={formatCount(look.heroScrimContrast)}
+        />
+        <Stat label="Rodapé com fonte diferente do site" value={formatCount(look.footerFont)} />
       </dl>
       {byCheck.length === 0 ? (
         <EmptyState title="Nenhum incidente neste período." />
