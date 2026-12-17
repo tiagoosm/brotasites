@@ -21,6 +21,7 @@ import {
   waitsForPerson,
 } from "@brotasites/reviewer";
 import { maskJobError, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import { heroPhotoAnswer } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
   familyOf,
@@ -31,6 +32,7 @@ import {
   sectionsOf,
 } from "@brotasites/schema/v1.3";
 import { runCascade } from "./cascade.js";
+import { logoNeedsLight, withImmersive } from "./immersive.js";
 import { withSmartLogo } from "./logo-brand.js";
 import { forDirection } from "./name-hero.js";
 import type { PreviewHost, Publisher } from "./previews.js";
@@ -125,10 +127,32 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
       site.draft.brand?.logoAsset && workspace.assets.has(site.draft.brand.logoAsset),
     ),
     photos: photos.length === 0 ? "none" : workspace.strongPhoto ? "good" : "weak",
+    ...heroPhotoInput(site, workspace),
     sections: ["hero", ...sectionsOf(site.draft)],
     round: site.round,
   };
 }
+
+/** E58 PR 3: what the immersive hero's eligibility needs: the hero photo and the logo. */
+function heroPhotoInput(
+  site: SiteRecord,
+  workspace: Workspace,
+): Pick<EngineInput, "heroPhoto" | "logoNeedsLight"> {
+  const answer = heroPhotoAnswer(site.draft, { availableAssets: workspace.assets });
+  const facts = answer ? workspace.photoFacts.get(answer.assetId) : undefined;
+  return {
+    ...(facts ? { heroPhoto: { strong: facts.strong, orientation: facts.orientation } } : {}),
+    ...(logoNeedsLight(workspace.logoFacts) ? { logoNeedsLight: true } : {}),
+  };
+}
+
+/** E58 PR 3: the measured frames of the photos, by asset id. */
+const framesOf = (workspace: Workspace) =>
+  new Map(
+    [...workspace.photoFacts].flatMap(([id, facts]) =>
+      facts.frame ? [[id, facts.frame] as const] : [],
+    ),
+  );
 
 /** The answers as a config; a refusal here is our bug, never the client's. */
 function parsedAnswers(input: unknown): AnySiteConfig {
@@ -202,18 +226,21 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
 
     const saved = [];
     for (const direction of result.directions) {
-      const config = forDirection(
-        withSmartLogo(
-          formToSiteConfig13(site.draft, {
-            identity: direction.identity,
-            availableAssets: workspace.assets,
-            round: site.round,
-            seed: result.seed,
-          }),
+      const config = withImmersive(
+        forDirection(
+          withSmartLogo(
+            formToSiteConfig13(site.draft, {
+              identity: direction.identity,
+              availableAssets: workspace.assets,
+              round: site.round,
+              seed: result.seed,
+            }),
+            direction.features,
+            workspace.logoFacts,
+          ),
           direction.features,
-          workspace.logoFacts,
         ),
-        direction.features,
+        framesOf(workspace),
       );
       const outDir = await build(deps, workspace, config, `direction-${direction.id}`);
       const screenshots: string[] = [];
@@ -357,9 +384,12 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     // E58 PR 2: the name hero, for directions drawn after it only.
     const form =
       overridden.schemaVersion === "1.3"
-        ? forDirection(
-            withSmartLogo(overridden, direction.features, workspace.logoFacts),
-            direction.features,
+        ? withImmersive(
+            forDirection(
+              withSmartLogo(overridden, direction.features, workspace.logoFacts),
+              direction.features,
+            ),
+            framesOf(workspace),
           )
         : overridden;
     const input = engineInputOf(site, workspace);

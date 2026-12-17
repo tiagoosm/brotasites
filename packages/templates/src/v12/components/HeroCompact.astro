@@ -20,7 +20,8 @@ export type CompactLayout =
   | "arch"
   | "bento"
   | "collage"
-  | "feast";
+  | "feast"
+  | "immersive";
 
 interface Props {
   layout: CompactLayout;
@@ -43,8 +44,12 @@ const services = config.sections.some((section) => section.id === "servicos" && 
 const secondary =
   layout === "feast" && services ? { href: "#servicos", label: "Ver o que tem" } : undefined;
 const sizes =
-  layout === "fullbleed" || layout === "poster" ? "100vw" : "(min-width: 900px) 60vw, 100vw";
+  layout === "fullbleed" || layout === "poster" || layout === "immersive"
+    ? "100vw"
+    : "(min-width: 900px) 60vw, 100vw";
 const tone = layout === "poster" ? "tone-brand" : "tone-base";
+// E58 PR 3: directions drawn since the name hero print a weak photo straight, never crooked.
+const printTreatment = nameHero(config) ? "none" : "polaroid";
 ---
 
 <section
@@ -78,7 +83,7 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
             <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-art" />
           )}
           {print && (
-            <Photo image={print} alt={parts.alt} treatment="polaroid" sizes="320px" priority class="hc-print" />
+            <Photo image={print} alt={parts.alt} treatment={printTreatment} sizes="320px" priority class="hc-print" />
           )}
         </div>
       )
@@ -337,6 +342,64 @@ const tone = layout === "poster" ? "tone-brand" : "tone-base";
     }
     .hc-feast .hc-visual {
       order: -1;
+    }
+  }
+  /*
+   * E58 PR 3, immersive: the photo is the whole hero. A gradient in the background color sits
+   * under the text: at full strength (--scrim, measured at build so the worst pixel keeps the
+   * text at 4.5:1) under the whole text block, fading out over 8rem above it. Every line uses
+   * the main text color there. The crop centers on the subject (--hero-focus).
+   */
+  .hc-immersive {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: min(calc(100svh - 4.5rem), 46rem);
+    padding-block: 0;
+    overflow-x: clip;
+  }
+  .hc-immersive .hc {
+    position: static;
+    padding-block: 1.5rem var(--immersive-foot);
+    grid-template-columns: minmax(0, 34rem);
+  }
+  .hc-immersive {
+    --immersive-foot: clamp(1.5rem, 4vw, 3rem);
+  }
+  .hc-immersive .hc-text::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -8rem -100vw calc(-1 * var(--immersive-foot)) -100vw;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--bg) var(--scrim, 95%), transparent) 0,
+      color-mix(in srgb, var(--bg) var(--scrim, 95%), transparent) calc(100% - 8rem),
+      transparent 100%
+    );
+  }
+  .hc-immersive .hc-text {
+    --fg-muted: var(--fg);
+    color: var(--fg);
+  }
+  .hc-immersive .hc-visual {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    border-radius: 0;
+  }
+  .hc-immersive .hc-visual :global(.hc-photo img) {
+    object-position: var(--hero-focus, 50% 50%);
+  }
+  @media (min-width: 900px) {
+    .hc-immersive .hc {
+      height: auto;
+      min-height: 0;
+      grid-template-columns: minmax(0, 34rem);
+      align-items: end;
+    }
+    .hc-immersive .hc-visual {
+      height: auto;
     }
   }
 </style>

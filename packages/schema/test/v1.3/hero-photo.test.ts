@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../../src/color.js";
-import { heroPhotoOf, IMMERSIVE_TARGET, scrimFor } from "../../src/v1.3/hero-photo.js";
+import { IMMERSIVE_TARGET, immersivePhotoOf, scrimFor } from "../../src/v1.3/hero-photo.js";
 
 const light = { background: "#FBF7F0", text: "#1F1A17" };
 const dark = { background: "#121417", text: "#F4F1EA" };
@@ -51,14 +51,14 @@ describe("immersive hero scrim", () => {
   });
 
   it("gives up when even the strongest scrim is not enough", () => {
-    expect(scrimFor({ background: "#777777", text: "#000000" }, undefined))
-      .toBeUndefined();
+    expect(scrimFor({ background: "#777777", text: "#000000" }, undefined)).toBeUndefined();
   });
 
   it("writes the focus as a position and the scrim as a step", () => {
-    expect(heroPhotoOf(light, { focus: { x: 18, y: 40 }, luminance: { min: 0.6, max: 0.9 } }))
-      .toEqual({ focus: "18% 40%", scrim: scrimFor(light, { min: 0.6, max: 0.9 }) });
-    expect(heroPhotoOf(light, undefined)?.focus).toBe("50% 50%");
+    expect(
+      immersivePhotoOf(light, { focus: { x: 18, y: 40 }, luminance: { min: 0.6, max: 0.9 } }),
+    ).toEqual({ focus: "18% 40%", scrim: scrimFor(light, { min: 0.6, max: 0.9 }) });
+    expect(immersivePhotoOf(light, undefined)?.focus).toBe("50% 50%");
   });
 });
 

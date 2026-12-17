@@ -656,6 +656,28 @@ export function usablePhotos(draft: FormDraft, options: ToConfigOptions = {}): P
   );
 }
 
+/**
+ * E56: a photo tagged for a page that is on belongs to that page; with the page off it is an
+ * ordinary photo again.
+ */
+function reservedPhoto(draft: FormDraft) {
+  const onPages = new Set(pagesOf(draft));
+  return (photo: PhotoAnswer) => {
+    const page = pagePhotoUses[photo.use ?? ""];
+    return page !== undefined && onPages.has(page);
+  };
+}
+
+/** The photo the hero shows: the one tagged "hero", else the first one no page reserves. */
+export function heroPhotoAnswer(
+  draft: FormDraft,
+  options: ToConfigOptions = {},
+): PhotoAnswer | undefined {
+  const photos = usablePhotos(draft, options);
+  const reserved = reservedPhoto(draft);
+  return photos.find((photo) => photo.use === "hero") ?? photos.find((photo) => !reserved(photo));
+}
+
 const ctaLabels: Record<Cta["action"], string> = {
   whatsapp: "Chamar no WhatsApp",
   phone: "Ligar",
@@ -701,15 +723,8 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
           ...(photo.showsMinor ? { showsMinor: true, minorConsent: true as const } : {}),
         }
       : null;
-  // E56: a photo tagged for a page that is on belongs to that page; with the page off it is
-  // an ordinary photo again.
-  const onPages = new Set(pagesOf(draft));
-  const reserved = (photo: PhotoAnswer) => {
-    const page = pagePhotoUses[photo.use ?? ""];
-    return page !== undefined && onPages.has(page);
-  };
-  const heroPhoto =
-    photos.find((photo) => photo.use === "hero") ?? photos.find((photo) => !reserved(photo));
+  const reserved = reservedPhoto(draft);
+  const heroPhoto = heroPhotoAnswer(draft, options);
   const aboutPhoto = photos.find((photo) => photo.use === "sobre" && photo !== heroPhoto);
   // E56: photos tagged for the portfolio or before-and-after pages stay out of the gallery.
   const gallery = photos

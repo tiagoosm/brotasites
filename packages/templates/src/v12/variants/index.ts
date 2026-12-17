@@ -25,6 +25,7 @@ import HeroBento from "./HeroBento.astro";
 import HeroCollage from "./HeroCollage.astro";
 import HeroFeast from "./HeroFeast.astro";
 import HeroFullbleed from "./HeroFullbleed.astro";
+import HeroImmersive from "./HeroImmersive.astro";
 import HeroPoster from "./HeroPoster.astro";
 import HeroSplit from "./HeroSplit.astro";
 import ServicosCards from "./ServicosCards.astro";
@@ -57,6 +58,7 @@ export const variantComponents: Record<string, Component> = {
   "hero-arch": HeroArch,
   "hero-bento": HeroBento,
   "hero-collage": HeroCollage,
+  "hero-immersive": HeroImmersive,
   "sobre-manifesto": SobreManifesto,
   "sobre-card": SobreCard,
   "servicos-menu": ServicosMenu,

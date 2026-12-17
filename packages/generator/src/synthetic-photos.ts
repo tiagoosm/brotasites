@@ -81,7 +81,9 @@ function svgOf(spec: Spec): string {
 /** One synthetic photo as JPEG bytes, with light noise so it reads as sharp. */
 export async function syntheticPhoto(name: SyntheticPhotoName): Promise<Buffer> {
   const spec = specs[name];
-  const base = await sharp(Buffer.from(svgOf(spec))).raw().toBuffer({ resolveWithObject: true });
+  const base = await sharp(Buffer.from(svgOf(spec)))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const { data, info } = base;
   for (let i = 0; i < data.length; i++) {
     if (info.channels === 4 && i % 4 === 3) continue;

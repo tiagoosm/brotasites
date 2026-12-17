@@ -61,7 +61,7 @@ export function scrimFor(
 }
 
 /** What the build stores for an immersive hero, or undefined when no scrim is enough. */
-export function heroPhotoOf(
+export function immersivePhotoOf(
   palette: ScrimPalette,
   frame: MeasuredFrame | undefined,
 ): HeroPhoto | undefined {

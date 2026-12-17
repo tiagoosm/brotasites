@@ -7,6 +7,7 @@ import {
   LOGO_LOW_RESOLUTION_WARNING,
   type LogoFacts,
   logoVisionPng,
+  type PhotoFrame,
 } from "@brotasites/generator";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import type { AssetRecord, PipelineStore } from "./store.js";
@@ -30,6 +31,14 @@ export interface Workspace {
     orientation: "square" | "portrait" | "landscape";
     strong: boolean;
   }>;
+  /**
+   * E58 PR 3: each photo's size and shape and its measured frame (subject and light under the
+   * text), by asset id, for the immersive hero.
+   */
+  photoFacts: Map<
+    string,
+    { strong: boolean; orientation: "square" | "portrait" | "landscape"; frame?: PhotoFrame }
+  >;
   /** Evidence about the logo background. */
   logoEvidence: { dominantColors: string[]; backgroundRemoved: boolean } | null;
   /** E57 PR 2: the logo's measured facts (kept apart: the art director's input stays as it was). */
@@ -51,6 +60,7 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
   let strongPhoto = false;
   let logoColors: string[] = [];
   const photoEvidence: Workspace["photoEvidence"] = [];
+  const photoFacts: Workspace["photoFacts"] = new Map();
   let logoEvidence: Workspace["logoEvidence"] = null;
   let logoPng: Workspace["logoPng"];
   let logoFacts: Workspace["logoFacts"];
@@ -74,6 +84,11 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
       }
       if (asset.kind === "image") {
         photoEvidence.push(clean.evidence);
+        photoFacts.set(asset.id, {
+          strong: clean.strong,
+          orientation: clean.evidence.orientation,
+          ...(clean.frame ? { frame: clean.frame } : {}),
+        });
       }
     } catch (error) {
       warnings.push(photoWarning(asset, error));
@@ -85,6 +100,7 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
     strongPhoto,
     logoColors,
     photoEvidence,
+    photoFacts,
     logoEvidence,
     ...(logoPng ? { logoPng } : {}),
     ...(logoFacts ? { logoFacts } : {}),

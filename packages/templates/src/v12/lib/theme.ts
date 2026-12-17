@@ -152,6 +152,21 @@ export function detailColor(config: { brand?: object }): string | undefined {
   return brand?.colorUsage?.colors.find((color) => color.role === "detail")?.hex;
 }
 
+/**
+ * E58 PR 3: the immersive hero's measured crop center and scrim, in the stylesheet (the strict
+ * CSP allows no style attribute). The schema only lets "N% N%" and the scrim steps through.
+ */
+function heroPhotoCss(design: SiteConfig["design"]): string {
+  const photo = (design as { heroPhoto?: { focus?: unknown; scrim?: unknown } }).heroPhoto;
+  if (!photo) return "";
+  const focus =
+    typeof photo.focus === "string" && /^\d{1,3}% \d{1,3}%$/.test(photo.focus)
+      ? photo.focus
+      : "50% 50%";
+  const scrim = typeof photo.scrim === "number" ? Math.round(photo.scrim * 100) : 95;
+  return `.hc-immersive{--hero-focus:${focus};--scrim:${Math.min(100, Math.max(45, scrim))}%}`;
+}
+
 export function resolveTheme(
   config: Pick<SiteConfig, "design">,
   options: ThemeOptions = {},
@@ -182,6 +197,7 @@ export function resolveTheme(
       "../fonts/",
     ),
     `:root{--heading-width:${headingWidth}}`,
+    heroPhotoCss(config.design),
     ...Object.entries(tones).map(([tone, vars]) => `.tone-${tone}{${vars}}`),
     pattern.background === "none"
       ? ""
