@@ -5,9 +5,12 @@ import {
   contrastIssues,
   type HeroTextIssue,
   heroTextIssues,
+  type NameHeroIssue,
+  nameHeroIssues,
   type Section,
   safeParseAnySiteConfig,
   shortenHero,
+  withNameHero,
 } from "@brotasites/schema/v1.3";
 import type { Finding } from "./findings.js";
 
@@ -56,6 +59,9 @@ const compactHeroText = (config: HeroShape) => {
  * Anything else is returned as it came.
  */
 export function shortenHeroText<T>(config: T): T {
+  // E58 PR 2: a name hero's text is re-derived from the answers (the name, the services).
+  const named = nameHeroOf(config);
+  if (named) return nameHeroIssues(named).length > 0 ? (withNameHero(named) as T) : config;
   const shape = config as HeroShape;
   const hero = compactHeroText(shape);
   if (!hero || heroTextIssues(hero).length === 0) return config;
@@ -82,9 +88,42 @@ export function shortenHeroText<T>(config: T): T {
   return { ...config, sections } as T;
 }
 
+const nameHeroPhrases: Record<NameHeroIssue, string> = {
+  title: "título diferente do nome do negócio",
+  items: "linha com mais de 3 itens",
+  "item-words": "item com mais de 4 palavras",
+  chars: "linha com mais de 48 caracteres",
+  "foreign-word": "palavras que não vieram das respostas",
+  shape: "linha que não lista os serviços nem o tipo de negócio",
+};
+
+type NameHeroConfig = Parameters<typeof withNameHero>[0];
+
+/** The config when it carries a name hero with the fields the check reads, else undefined. */
+function nameHeroOf(input: unknown): NameHeroConfig | undefined {
+  if (typeof input !== "object" || input === null) return undefined;
+  const config = input as Partial<NameHeroConfig> & { design?: { heroText?: unknown } };
+  if (config.design?.heroText !== "name") return undefined;
+  if (typeof config.business?.name !== "string" || !Array.isArray(config.sections))
+    return undefined;
+  return config as NameHeroConfig;
+}
+
 /** The hero-text finding for a compact hero past its limits, if any. */
 export function heroTextFinding(input: unknown): Finding | undefined {
   if (typeof input !== "object" || input === null) return undefined;
+  const named = nameHeroOf(input);
+  if (named) {
+    const problems = nameHeroIssues(named);
+    if (problems.length === 0) return undefined;
+    return {
+      check: "hero-text",
+      severity: "high",
+      where: "hero",
+      message: `Texto do topo fora das respostas (${problems.map((item) => nameHeroPhrases[item]).join(", ")}).`,
+      fix: { type: "hero-text" },
+    };
+  }
   const hero = compactHeroText(input as HeroShape);
   const issues = hero ? heroTextIssues(hero) : [];
   if (issues.length === 0) return undefined;

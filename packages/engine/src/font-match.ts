@@ -3,7 +3,8 @@ import type { Direction } from "./directions.js";
 import { type FontMatch, featuresOf, fingerprintOf } from "./features.js";
 
 // E57 PR 2 (docs/art-direction.md, "Logo"): every direction drawn from now on is marked
-// `smartLogo` (the build stores brand.logo only for these, so older sites never change). Above
+// `smartLogo` (the build stores brand.logo only for these, so older sites never change), and
+// since E58 PR 2 `nameHero` (the build gives these the name hero). Above
 // the bar, the logo's font match sets the headings of "Do seu jeito" only, with a pair of its own
 // personality; the other directions keep exploring.
 
@@ -19,7 +20,7 @@ export function finishDirections(
     const hasText = match && match.hasText !== null ? { logoHasText: match.hasText } : {};
     const marked: Direction = {
       ...direction,
-      features: { ...direction.features, smartLogo: true, ...hasText },
+      features: { ...direction.features, smartLogo: true, nameHero: true, ...hasText },
     };
     if (direction.id !== "fiel-a-marca" || !match || match.confidence < FONT_MATCH_BAR) {
       return marked;
@@ -43,6 +44,7 @@ export function finishDirections(
         ...features,
         ...(direction.features.exactBrand ? { exactBrand: true as const } : {}),
         smartLogo: true,
+        nameHero: true,
         ...hasText,
         fontMatch: { ...match, applied: true },
       },

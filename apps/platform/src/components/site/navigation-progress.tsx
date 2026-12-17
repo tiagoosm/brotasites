@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { NAVIGATION_EVENT } from "@/lib/navigation";
 
 // The thin bar at the top during any internal navigation (E26, Doherty: every click shows a
@@ -42,7 +43,9 @@ export function NavigationProgress() {
   useEffect(() => {
     const start = () => {
       started.current = window.location.pathname;
-      setState("loading");
+      // Committed at once, not batched with the page's own work after the click (a step of
+      // the form re-renders the whole form): the bar must not wait for that render.
+      flushSync(() => setState("loading"));
     };
     const onClick = (event: MouseEvent) => {
       if (internalTarget(event)) start();

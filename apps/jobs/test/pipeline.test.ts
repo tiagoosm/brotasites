@@ -180,6 +180,30 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(config.brand.logo).toBeUndefined();
   });
 
+  it("builds the name hero for new directions and keeps the old hero for older ones", async () => {
+    const { store, siteId, deps } = setup();
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const [chosen] = store.directions.filter((d) => d.siteId === siteId);
+    if (!chosen) throw new Error("no direction");
+    expect(chosen.features.nameHero).toBe(true);
+    const build = async () => {
+      await store.updateSite(siteId, { status: "building" });
+      const record = store.sites.get(siteId);
+      if (record) record.approvedDirection = chosen.id;
+      store.enqueue(siteId, "build");
+      expect(await runNext(deps, store)).toBe("done");
+      return siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    };
+    const named = await build();
+    expect(named.design.heroText).toBe("name");
+    const hero = named.sections.find((section) => section.id === "hero");
+    expect(hero?.content).toMatchObject({ title: named.business.name });
+    const { nameHero: _drop, ...old } = chosen.features;
+    chosen.features = old;
+    expect((await build()).design.heroText).toBe("compact");
+  });
+
   it("asks nothing about the logo when the client sent none", async () => {
     const { store, siteId, deps } = setup();
     const asked = vi.spyOn(deps.ai, "logoStyle");

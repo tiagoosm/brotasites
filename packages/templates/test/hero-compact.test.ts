@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
-import { compactHero, heroTags, heroTitleCap } from "../src/v12/lib/hero-compact";
+import {
+  compactHero,
+  heroTags,
+  heroTitleCap,
+  nameCharsClass,
+  nameHero,
+} from "../src/v12/lib/hero-compact";
 
 // E57 PR 3: the compact hero's tags come only from facts the client gave, at most 3.
 
@@ -101,3 +107,34 @@ describe("compact hero", () => {
 });
 
 const business = (config: SiteConfig13) => config.business;
+
+describe("name hero (E58 PR 2)", () => {
+  const named = { ...example, design: { ...example.design, heroText: "name" as const } };
+
+  it("draws the compact composition, without tags", () => {
+    expect(compactHero(named)).toBe(true);
+    expect(nameHero(named)).toBe(true);
+    expect(nameHero(example)).toBe(false);
+    expect(heroTags(named)).toEqual([]);
+  });
+
+  it("keeps a long name to 2 lines by drawing it smaller", () => {
+    const name = "Centro de Treinamento e Artes Marciais Guerreiros do Vale";
+    const three = Number(heroTitleCap(name, 0.55).slice("hero-cap-".length));
+    const two = Number(heroTitleCap(name, 0.55, 2).slice("hero-cap-".length));
+    expect(two).toBeLessThan(three);
+  });
+
+  it("draws the name bigger than a compact title, the hero having less text", () => {
+    expect(heroTitleCap("Padaria do Zé", 0.55)).toBe("hero-cap-52");
+    expect(heroTitleCap("Padaria do Zé", 0.55, 2)).toBe("hero-cap-64");
+    expect(heroTitleCap("Barbearia Navalha de Ouro", 0.55)).toBe("hero-cap-44");
+    expect(heroTitleCap("Barbearia Navalha de Ouro", 0.55, 2)).toBe("hero-cap-48");
+  });
+
+  it("gives the name's length as a class, rounded up to 4 characters", () => {
+    expect(nameCharsClass("Padaria do Zé")).toBe("name-c16");
+    expect(nameCharsClass("Zé")).toBe("name-c12");
+    expect(nameCharsClass("x".repeat(80))).toBe("name-c80");
+  });
+});

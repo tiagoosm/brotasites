@@ -4,7 +4,7 @@
 // and no live open/closed line: the hours tag and the contact section carry that.
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import { fitTitleClass, type heroParts } from "../lib/hero";
-import { heroTags, heroTitleCap } from "../lib/hero-compact";
+import { heroTags, heroTitleCap, nameCharsClass, nameHero } from "../lib/hero-compact";
 import { safe } from "../lib/links";
 import Button from "./Button.astro";
 
@@ -22,6 +22,12 @@ interface Props {
 
 const { config, content, parts, align = "start", secondary, headingWidth } = Astro.props;
 const tags = heroTags(config);
+// E58 PR 2: the name hero keeps the business name to 2 lines (heroTitleCap draws it smaller).
+const named = nameHero(config);
+const cap = heroTitleCap(content.title, headingWidth, named ? 2 : undefined);
+// The name's length, as a class (the strict CSP refuses inline styles): on a narrow column the
+// name still keeps to 2 lines (CSS below).
+const nameClass = named ? nameCharsClass(content.title) : undefined;
 ---
 
 <div class:list={["hero-copy", `hero-copy-${align}`]}>
@@ -35,7 +41,7 @@ const tags = heroTags(config);
     )
   }
   <div class="fit-title-box">
-    <h1 id="abertura-title" class:list={["hero-title", heroTitleCap(content.title, headingWidth), fitTitleClass(content.title)]}>{content.title}</h1>
+    <h1 id="abertura-title" class:list={["hero-title", cap, nameClass && "hero-title-name", nameClass, fitTitleClass(content.title)]}>{content.title}</h1>
   </div>
   {content.subtitle && <p class="hero-subtitle" data-anim="reveal" data-anim-delay="100">{content.subtitle}</p>}
   <div class="hero-actions">
@@ -82,6 +88,68 @@ const tags = heroTags(config);
     margin: 0;
     text-wrap: balance;
   }
+  /* E58 PR 2: the name hero's name keeps to 2 lines on any column, the phone's included. */
+  .hero-title-name {
+    font-size: min(
+      var(--title-cap),
+      calc(100cqi / (var(--longest-word) * var(--heading-width, 0.62) * 1.1)),
+      calc(200cqi / (var(--title-chars) * var(--heading-width, 0.62) * 1.25))
+    );
+  }
+  .name-c12 {
+    --title-chars: 12;
+  }
+  .name-c16 {
+    --title-chars: 16;
+  }
+  .name-c20 {
+    --title-chars: 20;
+  }
+  .name-c24 {
+    --title-chars: 24;
+  }
+  .name-c28 {
+    --title-chars: 28;
+  }
+  .name-c32 {
+    --title-chars: 32;
+  }
+  .name-c36 {
+    --title-chars: 36;
+  }
+  .name-c40 {
+    --title-chars: 40;
+  }
+  .name-c44 {
+    --title-chars: 44;
+  }
+  .name-c48 {
+    --title-chars: 48;
+  }
+  .name-c52 {
+    --title-chars: 52;
+  }
+  .name-c56 {
+    --title-chars: 56;
+  }
+  .name-c60 {
+    --title-chars: 60;
+  }
+  .name-c64 {
+    --title-chars: 64;
+  }
+  .name-c68 {
+    --title-chars: 68;
+  }
+  .name-c72 {
+    --title-chars: 72;
+  }
+  .name-c76 {
+    --title-chars: 76;
+  }
+  .name-c80 {
+    --title-chars: 80;
+  }
   /* Fixed caps, whatever the type scale: a dramatic scale must not push the text past 45%. */
   .hero-cap-28 {
     --title-cap: 1.75rem;
@@ -103,6 +171,16 @@ const tags = heroTags(config);
   }
   .hero-cap-52 {
     --title-cap: 3.25rem;
+  }
+  /* E58 PR 2: the name hero only (heroTitleCap with 2 lines). */
+  .hero-cap-56 {
+    --title-cap: 3.5rem;
+  }
+  .hero-cap-60 {
+    --title-cap: 3.75rem;
+  }
+  .hero-cap-64 {
+    --title-cap: 4rem;
   }
   .hero-subtitle {
     font-size: var(--step-0);

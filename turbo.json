@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalPassThroughEnv": ["PW_CHROMIUM"],
+  "globalPassThroughEnv": ["PW_CHROMIUM", "E2E_TIMING_APART"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

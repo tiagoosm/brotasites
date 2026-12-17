@@ -31,6 +31,11 @@ export interface DesignFeatures {
    * of the distance or the fingerprint.
    */
   smartLogo?: true;
+  /**
+   * E58 PR 2: drawn after the name hero; the build gives these the name hero (the business name
+   * and a line of the client's facts). Never part of the distance or the fingerprint.
+   */
+  nameHero?: true;
   /** E57 PR 2: the logo's font match on "Do seu jeito" (applied or not). */
   fontMatch?: FontMatchFeature;
   /** E57 PR 2: whether the logo has letters, on every direction (any confidence). */
@@ -103,6 +108,7 @@ export function fingerprintOf(features: DesignFeatures): string {
   const {
     exactBrand: _exact,
     smartLogo: _smart,
+    nameHero: _name,
     fontMatch: _match,
     logoHasText: _text,
     ...rest

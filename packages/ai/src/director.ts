@@ -28,6 +28,7 @@ import {
   type Family,
   familyInfo,
   isCompactHero,
+  isNameHero,
   safeParseAnySiteConfig,
 } from "@brotasites/schema/v1.3";
 import type { z } from "zod";
@@ -55,6 +56,7 @@ import {
   applyCopy,
   type Copy,
   copyFields,
+  copyFieldsFor,
   copyInputFrom,
   copySchema,
   isThin,
@@ -801,7 +803,10 @@ ${delimit({
     const schema = copySchema(config) as unknown as z.ZodType<Copy>;
     const sources = { texts: sourceTexts(input) };
     const specifics = specificsOf(input);
-    const heroFields = ["sections.hero.content.title", "sections.hero.content.subtitle"];
+    // E58 PR 2: a name hero's text comes from the answers; it is not judged as copy.
+    const heroFields = isNameHero(config)
+      ? []
+      : ["sections.hero.content.title", "sections.hero.content.subtitle"];
     let costUsd = 0;
 
     const thin = isThin(input);
@@ -809,7 +814,7 @@ ${delimit({
       copy: Copy,
       promptVersion = COPY_PROMPT_VERSION,
     ): { config?: AnySiteConfig; problems: string[] } => {
-      const fields = copyFields(copy);
+      const fields = copyFieldsFor(config, copy);
       const problems = [
         ...checkFacts(fields, sources).map(
           (issue) => `${issue.field}: "${issue.value}" is not in the data (${issue.kind})`,

@@ -47,7 +47,8 @@ export function checkStyle(
 
   const hero = normalize(heroFields.map((field) => fields[field] ?? "").join(" "));
   const keys = specifics.map(normalize).filter((key) => key.length >= 3);
-  if (keys.length > 0 && !keys.some((key) => hero.includes(key))) {
+  // No hero fields (E58 PR 2, the name hero): the hero is not copy, nothing to judge.
+  if (heroFields.length > 0 && keys.length > 0 && !keys.some((key) => hero.includes(key))) {
     issues.push({
       kind: "generic",
       value: heroFields.map((f) => fields[f]).join(" / "),

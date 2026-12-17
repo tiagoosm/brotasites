@@ -1505,7 +1505,10 @@
         },
         "heroText": {
           "type": "string",
-          "const": "compact"
+          "enum": [
+            "compact",
+            "name"
+          ]
         },
         "footer": {
           "type": "string",
