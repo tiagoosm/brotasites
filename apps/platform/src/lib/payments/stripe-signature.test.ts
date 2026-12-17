@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { describe, expect, it } from "vitest";
-import { verifyStripeEvent } from "./stripe-signature";
+import { describeSignatureFailure, verifyStripeEvent } from "./stripe-signature";
 
 const secret = `whsec_${"t".repeat(32)}`;
 const stripe = new Stripe(`sk_test_${"k".repeat(24)}`);
@@ -31,5 +31,45 @@ describe("verifyStripeEvent", () => {
     ).toBeNull();
     const reformatted = JSON.stringify(JSON.parse(payload), null, 2);
     expect(verifyStripeEvent(stripe, reformatted, header(payload), secret)).toBeNull();
+  });
+});
+
+describe("describeSignatureFailure", () => {
+  const now = Math.floor(Date.now() / 1000);
+
+  it("says the header is missing", () => {
+    expect(describeSignatureFailure(payload, null, secret, now).reason).toBe("no-header");
+  });
+
+  it("says the header has no timestamp or v1 signature", () => {
+    expect(describeSignatureFailure(payload, "garbage", secret, now).reason).toBe(
+      "malformed-header",
+    );
+  });
+
+  it("says no signature matches when the secret is another one, and never echoes it", () => {
+    const facts = describeSignatureFailure(
+      payload,
+      header(payload),
+      `whsec_${"x".repeat(32)}`,
+      now,
+    );
+    expect(facts.reason).toBe("no-match");
+    expect(facts.v1Count).toBe(1);
+    expect(facts.bodyBytes).toBe(Buffer.byteLength(payload));
+    expect(facts.bodyLivemode).toBe(false);
+    expect(JSON.stringify(facts)).not.toContain("x".repeat(8));
+    expect(JSON.stringify(facts)).not.toContain("t".repeat(8));
+  });
+
+  it("says the timestamp is too old when the signature matches but is stale", () => {
+    const old = stripe.webhooks.generateTestHeaderString({
+      payload,
+      secret,
+      timestamp: now - 3600,
+    });
+    const facts = describeSignatureFailure(payload, old, secret, now);
+    expect(facts.reason).toBe("stale-timestamp");
+    expect(facts.ageSeconds).toBe(3600);
   });
 });

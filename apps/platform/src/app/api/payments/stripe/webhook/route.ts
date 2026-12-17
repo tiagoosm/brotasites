@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { stripeEnv } from "@/lib/payments/stripe-env";
-import { verifyStripeEvent } from "@/lib/payments/stripe-signature";
+import { describeSignatureFailure, verifyStripeEvent } from "@/lib/payments/stripe-signature";
 import { paymentProvider } from "@/lib/server/payments";
 import { stripeClient } from "@/lib/server/stripe";
 import { processStripeEvent, webhookDeps } from "@/lib/server/stripe-webhook";
@@ -27,7 +27,18 @@ export async function POST(request: Request) {
     request.headers.get("stripe-signature"),
     env.webhookSecret,
   );
-  if (!event) return answer(400);
+  if (!event) {
+    // Safe facts only (no secret, signature or body): why Stripe's delivery was refused.
+    const facts = describeSignatureFailure(
+      rawBody,
+      request.headers.get("stripe-signature"),
+      env.webhookSecret,
+    );
+    console.warn(
+      `[stripe/webhook] signature refused: ${JSON.stringify({ ...facts, keyLivemode: env.livemode })}`,
+    );
+    return answer(400);
+  }
 
   const result = await processStripeEvent(deps, event, env.livemode);
   if (result.status === 500) console.error(`[stripe/webhook] ${event.type} failed; Stripe retries`);
