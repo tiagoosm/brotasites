@@ -74,7 +74,8 @@ export const imageTreatments: readonly ImageTreatment[] = [
 /**
  * E58 PR 3: photo shapes new directions never draw: the treatments that cut a photo into an arch
  * or a circle or print it crooked, and the variants that do the same. Their CSS and templates
- * stay, so a site that has one still renders as it was.
+ * stay, so a site that has one still renders as it was. hero-arch is not here: it is drawn again,
+ * and directions drawn since the name hero show its photo as a rectangle in an offset frame.
  */
 export const ROUND_OR_TILTED: readonly string[] = [
   "arch-mask",
@@ -82,7 +83,6 @@ export const ROUND_OR_TILTED: readonly string[] = [
   "polaroid",
   "stamp",
   "tilt",
-  "hero-arch",
   "galeria-polaroids",
 ];
 

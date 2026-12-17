@@ -4,7 +4,7 @@
 // the text is one compact block (HeroText). On phones the text comes first, then the image.
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import type { heroParts } from "../lib/hero";
-import { nameHero } from "../lib/hero-compact";
+import { framedArch, nameHero } from "../lib/hero-compact";
 import type { Theme } from "../lib/theme";
 import HeroArt from "./HeroArt.astro";
 import HeroText from "./HeroText.astro";
@@ -60,6 +60,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
     `hero-${layout}`,
     "hero-compact",
     `hc-${layout}`,
+    framedArch(layout, config) && "hc-framed",
     !photo && "hc-no-photo",
     "section-hero",
     tone,
@@ -136,6 +137,21 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
     position: relative;
     min-height: clamp(14rem, 38svh, 22rem);
     border-radius: var(--radius-image);
+    overflow: hidden;
+  }
+  /* E58 PR 3: the arch layout of the name hero: the photo is a plain rectangle with a thin
+     frame offset behind it (a shadow, so the photo's own clip never cuts the frame). */
+  .hc-framed .hc-visual {
+    border-radius: var(--radius-sm);
+    overflow: visible;
+    margin: 0 0.875rem 0.875rem 0;
+    box-shadow:
+      0.875rem 0.875rem 0 -2px var(--bg),
+      0.875rem 0.875rem 0 0 var(--ornament, var(--fg-muted));
+  }
+  .hc-framed .hc-visual > :global(*),
+  .hc-framed .hc-visual :global(img) {
+    border-radius: var(--radius-sm);
     overflow: hidden;
   }
   .hc-visual > :global(.hc-photo),
@@ -268,6 +284,10 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
 
     .hc-arch .hc-visual {
       border-radius: 999px 999px var(--radius-image) var(--radius-image);
+    }
+    /* E58 PR 3: since the name hero the arch layout keeps a rectangle (see .hc-framed below). */
+    .hc-framed .hc-visual {
+      border-radius: var(--radius-sm);
     }
 
     /* Full bleed: the image is the whole band, the text sits on a card at its foot. */

@@ -27,12 +27,17 @@ describe("rectangular photos", () => {
     expect(drawn.filter((id) => ROUND_OR_TILTED.includes(id))).toEqual([]);
   });
 
+  // hero-arch is drawn again: since the name hero its photo is a rectangle in an offset frame
+  // (HeroCompact), so the families it served keep a third hero and a redo still finds a new one.
+  it("draws the arch hero again", () => {
+    expect(variants.find((variant) => variant.id === "hero-arch")?.retired).toBeUndefined();
+  });
+
   it("names the shapes it leaves out", () => {
     expect([...ROUND_OR_TILTED].sort()).toEqual([
       "arch-mask",
       "circle-mask",
       "galeria-polaroids",
-      "hero-arch",
       "polaroid",
       "stamp",
       "tilt",

@@ -121,14 +121,13 @@ export const variants: readonly Variant[] = [
     "required",
     true,
   ),
-  retire(
-    variant(
-      "hero-arch",
-      "hero",
-      ["beauty", "events-creative", "health", "professionals"],
-      ["acolhedor", "elegante", "ousado"],
-      "optional",
-    ),
+  // E58 PR 3: drawn again; since the name hero its photo is a rectangle in an offset frame.
+  variant(
+    "hero-arch",
+    "hero",
+    ["beauty", "events-creative", "health", "professionals"],
+    ["acolhedor", "elegante", "ousado"],
+    "optional",
   ),
   variant(
     "hero-bento",

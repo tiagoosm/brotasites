@@ -3,6 +3,7 @@ import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import {
   compactHero,
+  framedArch,
   heroTags,
   heroTitleCap,
   nameCharsClass,
@@ -136,5 +137,19 @@ describe("name hero (E58 PR 2)", () => {
     expect(nameCharsClass("Padaria do Zé")).toBe("name-c16");
     expect(nameCharsClass("Zé")).toBe("name-c12");
     expect(nameCharsClass("x".repeat(80))).toBe("name-c80");
+  });
+});
+
+describe("arch hero on a rectangle (E58 PR 3)", () => {
+  const named = { ...example, design: { ...example.design, heroText: "name" as const } };
+  const compact = { ...example, design: { ...example.design, heroText: "compact" as const } };
+
+  it("frames the photo as a rectangle in directions drawn since the name hero", () => {
+    expect(framedArch("arch", named)).toBe(true);
+  });
+
+  it("keeps the arch of older directions and leaves the other layouts alone", () => {
+    expect(framedArch("arch", compact)).toBe(false);
+    expect(framedArch("split", named)).toBe(false);
   });
 });

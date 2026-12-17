@@ -75,3 +75,4 @@ Exact gradient stops, the phone band height, the reviewer's pixel sampling step.
 - The measured band is the bottom 70% of a 128 px copy (it was 55% of 64 px): the text block reaches higher on a phone and on a low crop.
 - `withImmersive` re-checks the hero photo (strong, not portrait) and the logo on every build.
 - `photoFrame` failing never drops the photo (`photoFrameOrNone`).
+- `hero-arch` is drawn again instead of retired: retiring it shrank the heroes of beauty, health and professionals so far that the AI evaluation's redo distance fell under its 0.3 floor. For name-hero directions its photo is a rectangle in an offset frame (`framedArch`, `.hc-framed`); older directions keep the arch.

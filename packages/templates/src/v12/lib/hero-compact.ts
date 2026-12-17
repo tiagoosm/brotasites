@@ -18,6 +18,14 @@ export function nameHero(config: { design: object }): boolean {
   return isNameHero(config);
 }
 
+/**
+ * E58 PR 3: the arch layout of a direction drawn since the name hero shows its photo as a
+ * rectangle in an offset frame, never cut into an arch. Older directions keep the arch.
+ */
+export function framedArch(layout: string, config: { design: object }): boolean {
+  return layout === "arch" && nameHero(config);
+}
+
 /** A tag longer than this cannot sit on one line of a phone (it never wraps). */
 const TAG_MAX_CHARS = 28;
 const fits = (text: string | undefined) => {
