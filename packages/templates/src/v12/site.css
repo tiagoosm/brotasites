@@ -776,27 +776,39 @@ body:has(.whatsapp-float) .footer-rich {
   padding-top: var(--footer-gap);
 }
 
-.footer-unified.footer-style-centered .footer-social {
+.footer-unified.footer-style-centered .footer-socials {
   grid-column: 1 / -1;
   justify-self: center;
 }
 
 @media (min-width: 1024px) {
-  /* The widths follow the unified order: brand, contact (the widest), hours, pages. */
+  /* The widths follow the unified order: brand, contact (the widest), hours, pages; a missing
+     group takes its track away, so the grid never keeps an empty column. */
   .footer-unified:not(.footer-style-centered) .footer-main {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.7fr);
+  }
+  .footer-unified:not(.footer-style-centered) .footer-main:not(:has(.footer-pages)),
+  .footer-unified:not(.footer-style-centered) .footer-main:not(:has(.footer-hours-col)) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .footer-unified:not(.footer-style-centered)
+    .footer-main:not(:has(.footer-pages)):not(:has(.footer-hours-col)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  /* The socials sit under the brand; without them there is no second row. */
+  .footer-unified:not(.footer-style-centered) .footer-main:has(.footer-socials) {
     grid-template-rows: auto 1fr;
   }
   .footer-unified:not(.footer-style-centered) .footer-brand {
     grid-row: 1;
   }
-  .footer-unified:not(.footer-style-centered) .footer-social {
+  .footer-unified:not(.footer-style-centered) .footer-socials {
     grid-column: 1;
     grid-row: 2;
   }
-  .footer-unified:not(.footer-style-centered) .footer-contact,
-  .footer-unified:not(.footer-style-centered) .footer-hours-col,
-  .footer-unified:not(.footer-style-centered) .footer-pages {
+  .footer-unified:not(.footer-style-centered)
+    .footer-main:has(.footer-socials)
+    > .footer-col:not(.footer-socials) {
     grid-row: 1 / span 2;
   }
 }

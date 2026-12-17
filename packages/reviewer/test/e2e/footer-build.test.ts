@@ -32,6 +32,8 @@ interface Options {
   marker?: "rich" | "unified";
   /** E58 PR 4: a stored logo decision for the fixture's logo, from these facts. */
   logo?: { background: string; content: string };
+  /** A last change to the fixture config before the build. */
+  edit?: (config: Record<string, any>) => void;
   personality?: string;
   seed?: string;
   closingCall?: boolean;
@@ -47,6 +49,7 @@ async function build(options: Options = {}) {
     closingCall = true,
     name,
     logo,
+    edit,
   } = options;
   const work = await mkdtemp(join(tmpdir(), "brotasites-footer-"));
   dirs.push(work);
@@ -74,6 +77,7 @@ async function build(options: Options = {}) {
   for (const section of config.sections) {
     if (section.id === "cta-final") section.enabled = closingCall;
   }
+  edit?.(config);
   await writeFile(configPath, JSON.stringify(config));
   const dist = join(work, "dist");
   const result = await buildStaticSite(configPath, dist);
@@ -257,6 +261,66 @@ describe("unified footer build (E58 PR 4)", () => {
           .map((link) => (link.textContent ?? "").trim());
       });
       expect(overlaps, `${width} px`).toEqual([]);
+    }
+  });
+
+  // Review of PR 4: the computer grid must not keep an empty row (no socials) or an empty
+  // column (a one-page site has no pages column, a site may have no hours).
+  it("leaves no empty row or column on the computer when groups are missing", {
+    timeout: 300_000,
+  }, async () => {
+    const cases: [string, (config: Record<string, any>) => void][] = [
+      [
+        "no socials",
+        (config) => {
+          config.business.social = {};
+        },
+      ],
+      [
+        "one page",
+        (config) => {
+          for (const page of config.pages) page.enabled = false;
+        },
+      ],
+      [
+        "no hours",
+        (config) => {
+          for (const section of config.sections) {
+            if (section.id === "contato") section.content.showHours = false;
+          }
+        },
+      ],
+    ];
+    for (const [label, edit] of cases) {
+      const { dist } = await build({
+        marker: "unified",
+        personality: "acolhedor",
+        seed: "padaria-do-ze|footer-2",
+        edit,
+      });
+      const gaps = await inBrowser(dist, 1280, () => {
+        const main = document.querySelector(".footer-main");
+        if (!main) return null;
+        const box = main.getBoundingClientRect();
+        const style = getComputedStyle(main);
+        const groups = [...main.querySelectorAll("[data-footer-group]")].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        return {
+          bottom:
+            box.bottom -
+            Number.parseFloat(style.paddingBottom) -
+            Math.max(...groups.map((r) => r.bottom)),
+          right:
+            box.right -
+            Number.parseFloat(style.paddingRight) -
+            Math.max(...groups.map((r) => r.right)),
+        };
+      });
+      expect(gaps, label).not.toBeNull();
+      // Content-sized groups (pages) may end before the track: allow a track's slack, not a gap.
+      expect(gaps?.bottom ?? 99, label).toBeLessThan(2);
+      expect(gaps?.right ?? 999, label).toBeLessThan(160);
     }
   });
 });

@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   "hero-first-screen": "Abertura fora da primeira tela",
   "hero-extra-text": "Topo com mais que nome, linha e botão",
   "hero-scrim-contrast": "Texto do topo sem contraste sobre a foto",
+  "footer-font": "Rodapé com fonte diferente do site",
   "hero-text": "Texto da abertura",
   "hero-text-area": "Área do texto da abertura",
   "broken-link": "Link quebrado",

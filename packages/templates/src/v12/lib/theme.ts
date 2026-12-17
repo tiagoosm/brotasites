@@ -158,7 +158,7 @@ function logoCss(logo: LogoBrand): string {
     logo.footerTile ? `.mark-tile{background:${background}}` : "",
     // E58 PR 4: on the site background, a rule parts the footer from the last section.
     logo.footerColors
-      ? `.site-footer.logo-footer{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg}${logo.ownBackground ? "" : `;border-top:1px solid color-mix(in oklab,${text} 22%,transparent)`}}`
+      ? `.site-footer.logo-footer{--bg:${background};--fg:${text};--fg-muted:${text};--button-bg:${buttonBg};--button-fg:${buttonFg};--ornament:${text};--card:color-mix(in oklab,${text} 14%,${background})${logo.ownBackground ? "" : `;border-top:1px solid color-mix(in oklab,${text} 22%,transparent)`}}`
       : "",
   ].join("");
 }
