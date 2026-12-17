@@ -18,6 +18,10 @@ export interface EngineInput {
   logoEvidence?: LogoEvidence | null;
   hasLogo: boolean;
   photos: PhotoQuality;
+  /** E58 PR 3: the hero photo's size and shape (the first business photo), when there is one. */
+  heroPhoto?: { strong: boolean; orientation: "square" | "portrait" | "landscape" };
+  /** E58 PR 3: the logo needs a light background (dark marks on white or transparent). */
+  logoNeedsLight?: boolean;
   /** Sections after the hero; the family's defaults when omitted. */
   sections?: readonly SectionId[];
   /** 0 for the first directions, +1 on every redo. */

@@ -27,6 +27,11 @@ export interface Variant {
    * variants that cut or tilt photos.
    */
   retired?: true;
+  /**
+   * E58 PR 3: drawn only when the engine finds the input eligible (the immersive hero needs a
+   * strong wide or square photo and a logo that needs no light background).
+   */
+  onlyWhen?: "immersive";
 }
 
 const everyPersonality: readonly Personality[] = [
@@ -67,6 +72,18 @@ function variant(
   };
 }
 
+/** E58 PR 3: families the immersive hero (the photo is the hero) suits. */
+export const IMMERSIVE_FAMILIES: readonly Family[] = [
+  "food",
+  "beauty",
+  "events-creative",
+  "automotive",
+  "home-services",
+  "education",
+  "health",
+  "retail",
+];
+
 /** E58 PR 3: kept for the sites that have it, never drawn again. */
 function retire(item: Variant): Variant {
   return { ...item, retired: true };
@@ -92,6 +109,10 @@ export const variants: readonly Variant[] = [
     "optional",
   ),
   variant("hero-poster", "hero", "all", everyPersonality, "none"),
+  {
+    ...variant("hero-immersive", "hero", IMMERSIVE_FAMILIES, everyPersonality, "required", true),
+    onlyWhen: "immersive",
+  },
   variant(
     "hero-fullbleed",
     "hero",
