@@ -95,9 +95,9 @@ Status: deploy dos jobs bloqueado pelo Trigger.dev: `Deployments are not availab
 - **`AI_COPY_EDITOR`** (Trigger.dev, optional): on by default; `false` turns it off. Ignored in simulated mode.
 - **O que o dono roda** (passo do dono, gasta créditos): `AI_MODE=live AI_MODEL_ID=… ANTHROPIC_API_KEY=… pnpm --filter @brotasites/ai eval` prints, for the 30 businesses, `editorApplied`, `editorDiscarded`, `editorFailed`, `editorInventedFacts` and `editorBannedPhrases` (both must be 0 in the final sites; the ones caught are counted here), the mean of changed fields and the length ratio. In CI (simulated) the editor is off.
 
-### Visual problems still open at the end of E57 (2026-12-13)
+### Visual problems still open at the end of E58 (2026-12-17)
 
-The end-of-E57 contact sheets (`docs/ai-evals/baseline-2026-12-13/critique.md`) fix the three layout problems left at the end of E56: the display year no longer overlaps its paragraph, a long business name fits the first screen with WhatsApp on it, and a weak photo never fills the hero. One smaller problem remains: with a very long name (the form allows 80 characters) the brand text in the phone header wraps to three or four lines. Before and after in numbers: `docs/ai-evals/e57-comparison-2026-12-13.md`.
+The end-of-E58 contact sheets (`docs/ai-evals/baseline-2026-12-17/critique.md`) show the name hero, straight photos and the immersive hero. Still open, none blocking launch: with a very long name (the form allows 80 characters) the name hero draws it near body size, since it shows the exact name in at most 2 lines, and the brand text in the phone header wraps to four or more lines (left from E57); and the hero photo's entrance animation delays its paint by about 0.5 s (LCP 1.29 s on a throttled phone, the same as E57). Before and after in numbers: `docs/ai-evals/e58-comparison-2026-12-17.md` (E57: `e57-comparison-2026-12-13.md`).
 
 ## Order of the remaining steps
 

@@ -36,3 +36,8 @@ Limits: the simulated critic measures proxies (sizes, spacing, images, the text 
 
 - `baseline-2026-12-13/`: the contact sheets on the code at the end of E57. `critique.md` there compares them with `baseline-2026-12-11/`. New: `logos.jpg` and `logos.json`, Padaria do Zé once per synthetic logo case of E57 PR 2 (black, white JPEG, transparent dark and light, gradient, photo, very wide, very small), drawn from SVG at run time, with the header and plate each direction got (`pnpm --filter @brotasites/jobs contact-sheet --logos`).
 - `e57-comparison-2026-12-13.md`: the taste regression and the variety evaluator at the end of E56 against the end of E57, what the smart logo decided for each logo case, and the cost of the `logo_style` task (an estimate: about US$ 0.005 per logo on claude-opus-5-5).
+
+## End of E58 (2026-12-17)
+
+- `baseline-2026-12-17/`: the contact sheets of 12 businesses (one or more per family) on the code at the end of E58. `critique.md` there compares them with `baseline-2026-12-13/`. Since E58 PR 5 the sheet gives the hero the fixture's strong horizontal photo, as the taste run does, so the "Foto boa" rows show the heroes that need one (the immersive hero).
+- `e58-comparison-2026-12-17.md`: the taste regression and the variety evaluator at the end of E57 against the end of E58, the hero LCP on a phone, and the cost per site (no new AI call).

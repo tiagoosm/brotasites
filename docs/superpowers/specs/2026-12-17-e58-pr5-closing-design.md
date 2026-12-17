@@ -45,7 +45,11 @@ taste baseline up to date and lets the team count the three new checks.
 ## Calls made without the owner
 
 - LCP is measured on the evaluation fixture (`fixture-v13`) with a synthetic photo, E57's layout
-  (full-bleed hero, `"rich"` footer) against E58's (immersive hero, name hero, `"unified"`
+  (compact full-bleed hero, `"rich"` footer) against E58's (immersive hero, name hero, `"unified"`
   footer), 412×823, CPU 4x, 150 ms RTT, 1.6 Mbps, 5 cold loads, median. A one-off script, not
   committed (as in PR 3).
 - The tiles use the same pt-BR names as `check-labels.ts`.
+- Found while making the sheets: the contact sheet still gave the hero the first fixture file by
+  name, a 256 px PNG that is never strong, so it could not show the immersive hero. The taste
+  run's fix of E58 PR 3 moves into a shared `heroFirst` (`apps/jobs/src/contact-sheet/states.ts`)
+  used by both tools; a taste run without `--update` still passes on the committed baseline.
