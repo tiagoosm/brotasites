@@ -54,7 +54,12 @@ describe("summarizeAiQuality", () => {
       belowBar: 0,
       escalated: 0,
       lowest: [],
-      incidents: { byCheck: [], latest: [], brand: { brandColor: 0, logoHeader: 0 } },
+      incidents: {
+        byCheck: [],
+        latest: [],
+        brand: { brandColor: 0, logoHeader: 0 },
+        look: { heroExtraText: 0, heroScrimContrast: 0, footerFont: 0 },
+      },
       learned: { rows: 0, up: [], down: [], updatedAt: null },
       evalRuns: [],
       capped: false,

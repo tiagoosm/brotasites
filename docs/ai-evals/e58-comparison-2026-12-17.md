@@ -22,7 +22,7 @@ Tables, not charts: each row compares two numbers, which a table reads more exac
 | Section variants with a finish score under 4 | 0 | 0 |
 
 - The baseline was updated inside E58 PR 3 (`c6afcef`, `eb18771`), when the taste run started giving the hero the strong photo; PR 4 moved no score, and the `--update` run of this PR wrote the same file (no diff).
-- 7 of the 37 businesses went down and none went up: Olhar Design de Sobrancelhas 98 → 95 (its third direction 95 → 89), Tinta Preta Tattoo 100 → 98, and five by 1 point (Café Grão Mineiro, Açaí Tropical, Pizzaria Forno a Lenha, Clique Eterno Fotografia, Ribeiro Contabilidade). The baseline keeps only each direction's total, so which criterion moved is not recorded; the mean of hierarchy moved by 1. All are far from the CI limits (2 points of mean, 8 per business).
+- 7 of the 37 businesses went down and none went up: Olhar Design de Sobrancelhas 98 → 95 (its directions 100, 100, 95 → 100, 97, 89), Tinta Preta Tattoo 100 → 98, and five by 1 point (Café Grão Mineiro, Açaí Tropical, Pizzaria Forno a Lenha, Clique Eterno Fotografia, Ribeiro Contabilidade); Aluga Festa lost a point in one direction with its mean unchanged. The baseline keeps only each direction's total, so which criterion moved is not recorded; the mean of hierarchy moved by 1. All are far from the CI limits (2 points of mean, 8 per business).
 - Most of the change comes from what the run now measures, not only from the design: since E58 PR 3 the hero gets the fixture's strong photo, so heroes that need one (the immersive hero, the full-bleed photo) are drawn and scored for the first time.
 - The prompts did not move (art director `art-director-2026-12-12.1`, critics `2026-12-13.1`); the catalog fingerprint did (`bcfed6c59dd26d05` → `ea296dca0326d2b9`): E58 PR 3 added the immersive hero.
 
@@ -63,7 +63,7 @@ The evaluation fixture (`fixture-v13`) with a synthetic photo, served locally, u
 | End of E57: compact hero, full-bleed photo, E57 footer | 1.28 s | 1.27–1.34 s |
 | End of E58: name hero, immersive photo, unified footer | 1.29 s | 1.27–1.34 s |
 
-Under 2.5 s and no worse than E57. The footer does not change it (the same layout with either footer measured within 0.05 s). The photo is loaded at about 0.78 s in both and painted at about 1.29 s: the hero's visual block enters with the default motion (since E57 PR 3), and the paint waits for it. Without the compact hero (the layout before E57) the same photo paints at 0.87 s, so letting the largest image skip its entrance would gain about 0.4 s; left open (`baseline-2026-12-17/critique.md`).
+Under 2.5 s and no worse than E57. The footer does not change it (the same layout with either footer measured within 0.05 s). The photo is loaded at about 0.78 s in both and painted at about 1.29 s: the hero's visual block enters with the default motion (since E57 PR 3), and the paint waits for it. Without the compact hero (the layout before E57) the same photo paints at 0.87 s, so the entrance holds the paint about 0.5 s after the photo arrives, and letting the largest image skip it would bring LCP near 0.9 s; left open (`baseline-2026-12-17/critique.md`).
 
 ## Cost per site
 

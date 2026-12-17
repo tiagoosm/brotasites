@@ -27,6 +27,7 @@ const quality = {
   incidents: {
     byCheck: [
       { check: "overflow", count: 2 },
+      { check: "hero-scrim-contrast", count: 2 },
       { check: "brand-color", count: 1 },
     ],
     latest: [
@@ -130,8 +131,11 @@ test("the team reads the critic's scores, incidents, variety and learned weights
   await expect(page.getByText("Logo com contraste ruim")).toBeVisible();
   // E58 PR 5: the hero and footer checks of E58, each a counter of held sites.
   await expect(
-    page.locator("dl > div").filter({ hasText: "Texto do topo sem contraste sobre a foto" }),
-  ).toContainText("2");
+    page
+      .locator("dl > div")
+      .filter({ hasText: "Texto do topo sem contraste sobre a foto" })
+      .locator("dd"),
+  ).toHaveText("2");
   await expect(page.getByText("Topo com mais que nome, linha e botão")).toBeVisible();
   await expect(page.getByText("Rodapé com fonte diferente do site")).toBeVisible();
   await expect(
