@@ -50,18 +50,18 @@ function copyPages(config: SiteConfig) {
 export function copySchema(config: SiteConfig) {
   const shape: Record<string, z.ZodType> = {
     // E57 PR 3: a compact hero (schema 1.3 marker) is a short line and one short sentence.
-    // E58 PR 2: a name hero's text is not the copy step's; its answer is held to the short limits.
-    hero:
-      isCompactHero(config) || isNameHero(config)
-        ? z.strictObject({
-            title: line(HERO_LIMITS.titleChars).refine(
-              (value) => value.split(/\s+/).filter(Boolean).length <= HERO_LIMITS.titleWords,
-              `at most ${HERO_LIMITS.titleWords} words`,
-            ),
-            subtitle: text(HERO_LIMITS.subtitleChars),
-            ctaLabel: line(30),
-          })
-        : z.strictObject({ title: line(80), subtitle: text(200), ctaLabel: line(30) }),
+    // E58 PR 2: a name hero's text is not the copy step's (copyFieldsFor drops it), so its answer
+    // keeps the loose limits: a long business name in the answer never costs the rest of the copy.
+    hero: isCompactHero(config)
+      ? z.strictObject({
+          title: line(HERO_LIMITS.titleChars).refine(
+            (value) => value.split(/\s+/).filter(Boolean).length <= HERO_LIMITS.titleWords,
+            `at most ${HERO_LIMITS.titleWords} words`,
+          ),
+          subtitle: text(HERO_LIMITS.subtitleChars),
+          ctaLabel: line(30),
+        })
+      : z.strictObject({ title: line(80), subtitle: text(200), ctaLabel: line(30) }),
     seo: z.strictObject({
       title: line(70),
       description: text(160),

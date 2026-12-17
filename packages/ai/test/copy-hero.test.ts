@@ -138,6 +138,15 @@ describe("name hero copy", () => {
     expect(model.requests).toHaveLength(1);
   });
 
+  it("does not refuse an answer over the compact limits, the hero being thrown away", () => {
+    const site = named();
+    const answer = {
+      ...draftCopy(copyInputFrom(site)),
+      hero: { title: "x".repeat(80), subtitle: "a".repeat(200), ctaLabel: "Pedir pelo WhatsApp" },
+    };
+    expect(copySchema(site).safeParse(answer).success).toBe(true);
+  });
+
   it("does not judge the hero as generic copy", () => {
     const fields = { "seo.title": "Padaria" };
     expect(checkStyle(fields, [], ["fermentação"], [])).toEqual([]);

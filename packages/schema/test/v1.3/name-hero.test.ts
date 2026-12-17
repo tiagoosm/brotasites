@@ -82,6 +82,10 @@ describe("hero description", () => {
   it("falls back to the category label in lowercase, and to nothing", () => {
     expect(heroDescription({ services: [], categoryLabel: "Padaria" })).toBe("padaria");
     expect(heroDescription({ services: [] })).toBeUndefined();
+    // Only the first letter: the client's own capitals (a place, an acronym) stay.
+    expect(heroDescription({ services: [], categoryLabel: "Estúdio de Pilates RJ" })).toBe(
+      "estúdio de Pilates RJ",
+    );
   });
 
   it("accepts what it builds and rejects any word the client did not give", () => {

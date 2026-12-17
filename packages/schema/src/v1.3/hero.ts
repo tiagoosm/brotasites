@@ -224,7 +224,9 @@ const usableServices = (services: readonly string[]) =>
   services.map(collapse).filter((item) => item && words(item).length <= NAME_HERO_LIMITS.itemWords);
 
 const labelLine = (label: string | undefined) => {
-  const line = collapse(label ?? "").toLowerCase();
+  // Only the first letter: the label reads mid-sentence, and a place or an acronym keeps its capitals.
+  const collapsed = collapse(label ?? "");
+  const line = collapsed.charAt(0).toLocaleLowerCase("pt-BR") + collapsed.slice(1);
   return line && length(line) <= NAME_HERO_LIMITS.chars ? line : undefined;
 };
 
