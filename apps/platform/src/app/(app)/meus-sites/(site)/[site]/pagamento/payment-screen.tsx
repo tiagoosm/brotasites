@@ -14,6 +14,7 @@ import {
   type PlanId,
   planIds,
   planOf,
+  planPrice,
   pricing,
 } from "@/config/pricing";
 import { rememberPlan } from "@/lib/chosen-plan";
@@ -624,7 +625,7 @@ function Checkout({
                 <span className="text-sm text-ink-soft">{option.tagline}</span>
               </span>
               <span className="font-semibold">
-                {switching === id ? "Trocando…" : formatBRL(option.launchPrice ?? option.price)}
+                {switching === id ? "Trocando…" : formatBRL(planPrice(id))}
               </span>
             </label>
           );
@@ -637,6 +638,12 @@ function Checkout({
           {/* The amount the server recorded for this payment. */}
           {formatBRL(row.amountCents / 100)}
         </p>
+        {plan.testPrice !== null && row.amountCents === Math.round(plan.testPrice * 100) && (
+          // E58: the owner's temporary test price; the plan's normal price stays on every page.
+          <p className="text-sm text-ink-soft">
+            Preço de teste. O preço normal do plano é {formatBRL(plan.price)}.
+          </p>
+        )}
         <ul className="grid gap-2 text-[0.9375rem]">
           {featuresOf(row.plan, EXAMPLE_SITES_DOMAIN, domainAutomated).map((feature) => (
             <li

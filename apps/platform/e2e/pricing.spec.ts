@@ -45,6 +45,9 @@ test("the home page shows the three plans, Completo highlighted (E50)", async ({
   // The guarantee stays marked until it is reviewed by a lawyer.
   await expect(section).toContainText("Texto pendente de revisão jurídica");
   await expect(section).not.toContainText("freelancer");
+  // E58: a test price never shows on the home page; the normal prices stay.
+  await expect(section).not.toContainText("Preço de teste");
+  await expect(section).not.toContainText(/R\$\s1(?!\d)/);
 });
 
 test("only the Completo card glows; phones show it first (E50)", async ({ page }) => {

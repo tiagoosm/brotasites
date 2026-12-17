@@ -12,6 +12,8 @@ import {
   parseEnv,
   STEP_ORDER,
   STEPS,
+  testPrices,
+  testPriceWarning,
   VARIABLES,
   workerEnvFromWrangler,
 } from "./requirements.mjs";
@@ -289,5 +291,52 @@ describe("what production needs (E34)", () => {
     );
     expect(down.every((c) => !c.ok)).toBe(true);
     expect(down[0]?.detail).toMatch(/não respondeu/);
+  });
+});
+
+describe("the test price (E58)", () => {
+  const fixture = `
+  plans: {
+    essencial: {
+      name: "Essencial",
+      price: 197,
+      launchPrice: null,
+      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
+    },
+    completo: {
+      name: "Completo",
+      price: 297,
+      launchPrice: null,
+      testPrice: null,
+    },
+    premium: { name: "Premium", price: 497, launchPrice: 397, testPrice: 2.5 },
+  },`;
+
+  it("reads each plan's test price from pricing.ts without TypeScript", () => {
+    expect(testPrices(fixture)).toEqual([
+      { plan: "essencial", price: 197, testPrice: 1 },
+      { plan: "completo", price: 297, testPrice: null },
+      { plan: "premium", price: 497, testPrice: 2.5 },
+    ]);
+  });
+
+  it("warns only while a plan has one, naming plan, price and how to revert", () => {
+    const warning = testPriceWarning(testPrices(fixture));
+    expect(warning).toContain("preço de teste ativo");
+    expect(warning).toContain("Essencial R$ 1");
+    expect(warning).toContain("Premium R$ 2,50");
+    expect(warning).not.toContain("Completo");
+    expect(warning).toContain("testPrice: null");
+    expect(
+      testPriceWarning(testPrices(fixture.replace(/testPrice: [\d.]+/g, "testPrice: null"))),
+    ).toBe(null);
+  });
+
+  it("reads the real pricing.ts the same way the app does", () => {
+    const text = readFileSync(join(root, "apps/platform/src/config/pricing.ts"), "utf8");
+    const list = testPrices(text);
+    expect(list.map((item) => item.plan)).toEqual(["essencial", "completo", "premium"]);
+    expect(list.map((item) => item.price)).toEqual([197, 297, 497]);
+    for (const item of list) expect(item.testPrice === null || item.testPrice > 0).toBe(true);
   });
 });

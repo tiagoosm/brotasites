@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { MfaChallenge } from "@/components/account/mfa";
 import { AdminShell } from "@/components/admin/shell";
 import { Loading, Notice, unavailable } from "@/components/shared/page-state";
+import { formatBRL, planIds, planOf, testPriceActive } from "@/config/pricing";
 import { useRequiredAccount } from "@/lib/account";
 import { PLATFORM_URL } from "@/lib/site-url";
 import { getBrowserSupabase } from "@/lib/supabase/client";
@@ -48,22 +49,46 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
       <AdminShell
         notice={
-          !secondFactor && (
-            // Only the team sees this (inside the panel, once is_admin is true): the reminder for
-            // the owner to turn the second step back on (docs/owner-steps.md).
-            <p
-              role="note"
-              className="mb-6 rounded-lg border border-pollen/50 bg-pollen/10 px-4 py-3 text-[0.875rem] text-ink"
-            >
-              <strong className="font-semibold">
-                A verificação em duas etapas está desligada.
-              </strong>{" "}
-              Para religar, rode no SQL do Supabase:{" "}
-              <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">
-                update public.team_settings set require_second_factor = true;
-              </code>
-            </p>
-          )
+          <>
+            {testPriceActive() && (
+              // E58: the plans charge the owner's temporary test price (config/pricing.ts).
+              <p
+                role="note"
+                className="mb-6 rounded-lg border border-pollen/50 bg-pollen/10 px-4 py-3 text-[0.875rem] text-ink"
+              >
+                <strong className="font-semibold">Preço de teste ativo:</strong> cobrando{" "}
+                {planIds
+                  .filter((id) => planOf(id).testPrice !== null)
+                  .map((id) => `${planOf(id).name} ${formatBRL(planOf(id).testPrice ?? 0)}`)
+                  .join(", ")}
+                . Para voltar ao normal, ponha{" "}
+                <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">
+                  testPrice: null
+                </code>{" "}
+                nos três planos em{" "}
+                <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">
+                  config/pricing.ts
+                </code>
+                .
+              </p>
+            )}
+            {!secondFactor && (
+              // Only the team sees this (inside the panel, once is_admin is true): the reminder for
+              // the owner to turn the second step back on (docs/owner-steps.md).
+              <p
+                role="note"
+                className="mb-6 rounded-lg border border-pollen/50 bg-pollen/10 px-4 py-3 text-[0.875rem] text-ink"
+              >
+                <strong className="font-semibold">
+                  A verificação em duas etapas está desligada.
+                </strong>{" "}
+                Para religar, rode no SQL do Supabase:{" "}
+                <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.8125rem]">
+                  update public.team_settings set require_second_factor = true;
+                </code>
+              </p>
+            )}
+          </>
         }
       >
         {children}

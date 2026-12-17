@@ -20,6 +20,12 @@ export interface Plan {
    * what the client pays.
    */
   launchPrice: number | null;
+  /**
+   * Test price, in BRL (E58). When set, the server charges this and the site's payment screen
+   * shows it as "Preço de teste"; the home page, terms, help and renewals keep `price`. It is
+   * for the owner to try a real payment; `pnpm check:launch` warns while any plan has one.
+   */
+  testPrice: number | null;
   /** Hosting included with the payment. */
   hostingMonths: number;
   /**
@@ -47,6 +53,7 @@ export const pricing = {
       tagline: "Para colocar o negócio na internet sem complicação.",
       price: 197,
       launchPrice: null,
+      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
       hostingMonths: 12,
       adjustments: { days: 7 },
       support: "Central de ajuda",
@@ -60,6 +67,7 @@ export const pricing = {
       tagline: "Seu endereço próprio e um mês para deixar tudo do seu jeito.",
       price: 297,
       launchPrice: null,
+      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
       hostingMonths: 12,
       adjustments: { days: 30 },
       support: "Central de ajuda e e-mail",
@@ -73,6 +81,7 @@ export const pricing = {
       tagline: "Para quem quer o site sempre atualizado, o ano todo.",
       price: 497,
       launchPrice: null,
+      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
       hostingMonths: 12,
       adjustments: { months: 12, perMonth: 2 },
       support: "Resposta prioritária",
@@ -124,10 +133,18 @@ export function planOf(id: PlanId): Plan {
   return pricing.plans[id];
 }
 
-/** What the client pays for a plan today: the launch price when there is one, in BRL. */
+/**
+ * What the client pays for a plan today, in BRL: the test price while one is set (E58), else the
+ * launch price when there is one, else the price.
+ */
 export function planPrice(id: PlanId): number {
   const plan = planOf(id);
-  return plan.launchPrice ?? plan.price;
+  return plan.testPrice ?? plan.launchPrice ?? plan.price;
+}
+
+/** True while any plan has a test price (E58): the team panel and `check:launch` say so. */
+export function testPriceActive(): boolean {
+  return planIds.some((id) => planOf(id).testPrice !== null);
 }
 
 /** What the server charges for a plan, in cents. */

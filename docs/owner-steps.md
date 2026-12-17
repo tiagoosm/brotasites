@@ -103,11 +103,18 @@ Never paste a key or a webhook secret in a chat, an issue or a commit: they go o
 5. Turn on the daily reconciliation, if not done yet: `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev (Team panel, PR 3, step 2).
 
 **(f) One small real payment, then refund it.**
-1. Before it, set the price low for the test only: ask Claude to change the plan's price in `apps/platform/src/config/pricing.ts` on a branch (never edit it in production by hand), or use the real price and refund it.
+1. The low price for this test is the test price (E58, below): while it is set, every plan charges R$ 1. Never edit prices in production by hand.
 2. With your own account, create a site, approve it and pay with your own card. Check: the site publishes, Meus sites shows it paid, the payment appears in Stripe (live) and in `/admin/receita`.
 3. In the admin, the site's page > "Desistência e reembolsos": open a withdrawal as the client would (Meus sites > the site > "Desistir da compra"), then **Reembolsar na Stripe** > **Confirmar**. Check: the status reads refunded, Stripe shows the refund, the client sees the notice, and the next day's reconciliation shows nothing in Hoje.
 4. Repeat with Pix from your bank app (live Pix needs a Brazilian bank account with Pix).
 5. Write the date and the result in `docs/launch-status.md` ("Stripe end-to-end test").
+
+**Test price (E58, 2026-12-17).** Every plan has `testPrice: 1` in `apps/platform/src/config/pricing.ts`, marked `TEMPORÁRIO (E58)`. While it is set:
+- The server charges R$ 1 for any plan, and the site's payment screen shows "Preço de teste. O preço normal do plano é R$ …". The home page, the terms, the help and the renewals keep the normal prices; a renewal is not affected.
+- The team panel shows "Preço de teste ativo" at the top of every page, and `pnpm check:launch` prints a warning first.
+- **Stripe is already in live mode in production (since 2026-12-08, step (e) and `docs/launch-status.md`).** So once this change is deployed, every real client pays R$ 1 for any plan until it is reverted. Make the test right after the deploy and revert right after it. Stripe's minimum charge in BRL is R$ 0,50 for cards (docs.stripe.com/currencies, "Minimum charge amount by currency") and for Pix (docs.stripe.com/payments/pix, "Transaction limits"), checked on 2026-12-17, so R$ 1 is accepted.
+- The 7-day withdrawal refunds the R$ 1 like any payment (step (f) 3). Stripe's fee on the payment is not returned (to verify on the pricing page).
+- To revert, before real clients: ask Claude for a pull request that puts `testPrice: null` back in the three plans (`testPrice: 1, // TEMPORÁRIO (E58)…` becomes `testPrice: null,`) and turns the test in `apps/platform/src/config/pricing.test.ts` back to the normal prices. Payments already recorded keep their amount (a paid R$ 1 refunds R$ 1). A pending payment recorded at another price is never charged: the checkout refuses it ("O preço deste plano mudou…") and the client approves again, which records today's price.
 
 **(g) Invoices (nota fiscal), with the accountant.** Stripe does not issue a Brazilian nota fiscal for your sales. Decide with the accountant how to issue the NFS-e for each sale (R$ 197, 297 or 497 by plan, and the renewals) (your city's system or an issuing service), which CNAE and tax regime apply, and whether Stripe's fees are invoiced to you (to verify with Stripe). Nothing in the platform issues invoices yet; if it should, it is a new step.
 

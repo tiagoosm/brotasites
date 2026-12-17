@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { testPriceActive } from "../src/config/pricing";
+import { shownPrice } from "./support/prices";
 import {
   allBefore,
   allSteps,
@@ -210,13 +212,24 @@ test("the finished site: private address, approval and the test payment", async 
   // E50: the default plan, Completo, preselected; the amount is the one the server recorded.
   await expect(page.getByRole("radio", { name: /Completo/ })).toBeChecked();
   await expect(page.getByText("Plano Completo")).toBeVisible();
-  await expect(page.locator("[data-summary]").getByText("R$ 297", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("[data-summary]").getByText(shownPrice("completo"), { exact: true }),
+  ).toBeVisible();
+  // E58: while a test price is set, the summary says so; the options show today's price.
+  await expect(page.locator("[data-summary]").getByText("Preço de teste")).toHaveCount(
+    testPriceActive() ? 1 : 0,
+  );
+  await expect(page.locator("label").filter({ hasText: "Premium" })).toContainText(
+    shownPrice("premium"),
+  );
   await expect(page.getByText("Pagamento único. Sem mensalidade.")).toBeVisible();
   // Switching plan: a new pending payment, with that plan's amount.
   await page.getByRole("radio", { name: /Premium/ }).click();
   await expect(page).toHaveURL(new RegExp(`${dashboard}/pagamento\\?p=${paymentIdOf("premium")}$`));
   await expect(page.getByText("Plano Premium")).toBeVisible();
-  await expect(page.locator("[data-summary]").getByText("R$ 497", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("[data-summary]").getByText(shownPrice("premium"), { exact: true }),
+  ).toBeVisible();
   expect(state.approvedPlans).toEqual(["completo", "premium"]);
   await page.getByRole("button", { name: "Simular pagamento aprovado" }).click();
   await expect(page).toHaveURL(new RegExp(`${dashboard}$`));
@@ -249,7 +262,9 @@ test("the plan chosen on the home page is the one preselected at the payment (E5
     new RegExp(`${dashboard}/pagamento\\?p=${paymentIdOf("essencial")}$`),
   );
   await expect(page.getByRole("radio", { name: /Essencial/ })).toBeChecked();
-  await expect(page.locator("[data-summary]").getByText("R$ 197", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("[data-summary]").getByText(shownPrice("essencial"), { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Sem cópia para baixar")).toBeVisible();
   expect(state.approvedPlans).toEqual(["essencial"]);
 });

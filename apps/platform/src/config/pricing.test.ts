@@ -7,7 +7,9 @@ import {
   planAmountCents,
   planIds,
   planPrice,
+  planPriceList,
   pricing,
+  testPriceActive,
 } from "./pricing";
 
 describe("pricing", () => {
@@ -34,10 +36,21 @@ describe("pricing", () => {
     expect(pricing.defaultPlan).toBe("completo");
   });
 
-  it("charges each plan's price in cents, the launch price when there is one", () => {
+  it("charges the test price while it is set, never the launch price (E58)", () => {
     expect(planIds.map((id) => pricing.plans[id].launchPrice)).toEqual([null, null, null]);
-    expect(planIds.map(planPrice)).toEqual([197, 297, 497]);
-    expect(planIds.map(planAmountCents)).toEqual([19700, 29700, 49700]);
+    expect(planIds.map((id) => pricing.plans[id].testPrice)).toEqual([1, 1, 1]);
+    expect(testPriceActive()).toBe(true);
+    expect(planIds.map(planPrice)).toEqual([1, 1, 1]);
+    expect(planIds.map(planAmountCents)).toEqual([100, 100, 100]);
+    expect(formatBRL(1).replace(/\s/g, " ")).toBe("R$ 1");
+  });
+
+  it("keeps the normal prices and renewals everywhere public while a test price is set", () => {
+    expect(planIds.map((id) => pricing.plans[id].price)).toEqual([197, 297, 497]);
+    expect(planIds.map((id) => pricing.plans[id].renewalPerYear)).toEqual([79, 149, 249]);
+    expect(planPriceList().replace(/\s/g, " ")).toBe(
+      "Essencial R$ 197, Completo R$ 297 ou Premium R$ 497",
+    );
   });
 
   it("accepts only the known plans", () => {
