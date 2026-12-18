@@ -3,8 +3,9 @@ import { Interactive } from "remotion";
 import { Label } from "../../brand/Label";
 import { DirectionCard } from "./DirectionCard";
 
-// 18 to 21 s. The 3 directions of the Padaria do Zé slam down one after the other, with a
-// motion-blur trail on the drop (P05, P06, P22).
+// 18 to 21 s. The 3 directions of Doce Lar Confeitaria (a fictional test business) slam down
+// one after the other, with a motion-blur trail on the drop; then the middle one is picked and
+// the others step back (P05, P22).
 const DirecoesInner = () => {
   return (
     <>
@@ -17,25 +18,28 @@ const DirecoesInner = () => {
       >
         <DirectionCard
           name="Do seu jeito"
-          src="img/padaria-do-seu-jeito.png"
+          src="img/doce-lar-do-seu-jeito.png"
           title="Do seu jeito"
           width={255}
+          picked={false}
           style={{ left: 108, top: 594 }}
         />
         <DirectionCard
           name="Um passo além"
           from={4}
-          src="img/padaria-um-passo-alem.png"
+          src="img/doce-lar-um-passo-alem.png"
           title="Um passo além"
           width={330}
+          picked
           style={{ left: 375, top: 460 }}
         />
         <DirectionCard
           name="Outro caminho"
           from={8}
-          src="img/padaria-outro-caminho.png"
+          src="img/doce-lar-outro-caminho.png"
           title="Outro caminho"
           width={255}
+          picked={false}
           style={{ left: 717, top: 594 }}
         />
       </HtmlInCanvasMotionBlur>

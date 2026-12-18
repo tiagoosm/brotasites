@@ -1,6 +1,6 @@
 # Review: BrotaReelAcao
 
-Output: `../video-acao.mp4`, H.264, 1080x1920, 30 fps, 32.0 s, video stream only (no audio). Rendered 2026-12-18 with Remotion 4.0.550, `--is-production=false`, no `--license-key`.
+Output: `../video-acao.mp4`, H.264, 1080x1920, 30 fps, 32.0 s, video stream only (no audio). Re-rendered 2026-12-18 (second version, owner feedback) with Remotion 4.0.550 and `--license-key=free-license`, then converted to yuv420p (tv range).
 
 ## Triggers (every 3 s)
 
@@ -9,27 +9,27 @@ Proof frames are in `out/gatilhos/` (gitignored; rebuild with `npx remotion rend
 | Time | Frame | Effect | Proof frame |
 |---|---|---|---|
 | 0 s | 0 | Impact zoom: the "5" slams in, "passos" whips in from the right | `element-000.png` |
-| 3 s | 90 | Whip cut with motion blur trail and horizontal speed lines, step 1 card | `element-090.png` |
-| 6 s | 180 | Leaf burst and a short camera shake | `element-180.png` |
-| 9 s | 270 | "Passo N de 5" counter spins 360 degrees and scales up | `element-270.png` |
-| 12 s | 360 | Leaf wash flash and a reframe of the step 4 card (x1.14, -3 degrees) | `element-360.png` |
-| 15 s | 450 | The full broto grows in the center, then bursts into leaves as the choice screen slams in | `element-450.png` |
-| 18 s | 540 | The 3 direction cards drop one after another with motion blur and squash | `element-540.png` |
+| 3 s | 90 | Whip cut with horizontal speed lines; the broto starts out of the ground, leaf 1 and "Seu negócio" | `element-090.png` |
+| 6 s | 180 | Leaf burst at leaf 2 and a short camera shake | `element-180.png` |
+| 9 s | 270 | Leaf burst at leaf 3 as "Páginas" leads | `element-270.png` |
+| 12 s | 360 | Leaf wash flash as leaf 4 opens | `element-360.png` |
+| 15 s | 450 | The full broto grows in the center, then bursts into leaves as a big "3 direções" slams in | `element-450.png` |
+| 18 s | 540 | The 3 Doce Lar directions drop one after another with motion blur and squash; the middle one is picked | `element-540.png` |
 | 21 s | 630 | Impact zoom on the phone page (1.6 to 1), then a push and a ring on WhatsApp | `element-630.png` |
-| 24 s | 720 | Paper flash, "grátis" lands hard with a shake and a pollen underline | `element-720.png` |
-| 27 s | 810 | Radial speed lines, the logo zooms in and grows its sprout | `element-810.png` |
-| 30 s | 900 | Leaf burst out of the "Criar meu site" button, plus the press | `element-900.png` |
+| 24 s | 720 | Paper flash, "grátis" lands hard with a shake and a pollen underline, then "Você só paga para publicar." | `element-720.png` |
+| 27 s | 810 | Radial speed lines, the logo zooms in and grows its sprout, "Gere seu site agora" lands | `element-810.png` |
+| 30 s | 900 | Leaf burst under "link na bio", which punches up (no button) | `element-900.png` |
 
 Each trigger differs from the one before. Full screen flashes: 2 in 32 s (12 s and 24 s), 9 frames each, in brand light tones (no saturated red, no strobe); well under 3 per second (WCAG 2.3.1).
 
-The broto and the stem: the stem climbs on the left during the 5 steps, one leaf per step, and opens with a pollen bud on step 5. Logo at the start (scene 1) and at the end (scene 7).
+The broto: during the 5 steps one big broto grows out of the ground, opens one leaf per step (alternating sides, with veins and a glow on the newest) and opens the BrotaSites sprout with its pollen bud on step 5. Each step name sits beside its leaf. No screenshots of the platform in the video. Logo at the start (scene 1) and at the end (scene 7).
 
 ## Safe areas
 
 Text and labels stay inside x 108 to 972 and y 220 to 1600 (`src/brand/tokens.ts`, `safe`). Checked on the test frames every 1.5 s (`out/frames/`):
 
-- Captions: plate bottom edge at y 1580, max 2 lines (`fitTextOnNLines`, max 66 px), width 864.
-- Labels "Ilustração da página do BrotaSites" (P21) and "Exemplo: negócio fictício. Fotos de teste." (P22) between y 975 and 1268, above the captions.
+- Captions: no plate (Ink letters with a soft Paper halo; the word being said turns Leaf, letters only), last line bottom at y 1580, max 2 lines (`fitTextOnNLines`, max 68 px), width 864.
+- Label "Exemplo: negócio fictício. Fotos de teste." (P22) under the Doce Lar images, above the captions. No platform screenshots remain, so the "Ilustração da página do BrotaSites" label is gone.
 - Logo top at y 250; step counter at y 236.
 - Decorative elements only (stem, leaves, speed lines, flashes) may cross the margins. The stem sits at x 24 to 104, outside the text area.
 
@@ -40,15 +40,14 @@ Text and labels stay inside x 108 to 972 and y 220 to 1600 (`src/brand/tokens.ts
 | 0.25 to 2.9 s | 5 passos e seu site pronto. | P01 |
 | 3.0 to 5.3 s | Você responde um passo por tela. | P11 |
 | 5.4 to 14.9 s | Marca e sensação. / Páginas. / Conteúdo. / Contato. | P04 |
-| 15.0 to 17.9 s | Depois, escolhe entre 3 visuais. | P02 |
-| 18.0 to 20.95 s | As cores que você escolheu / ficam exatas nas 3. | P06 |
+| 15.0 to 19.45 s | Depois escolha entre 3 direções. | P02, P29 |
 | 21.0 to 23.95 s | No celular, seu cliente chama / no WhatsApp com um toque. | P07, P19 |
 | 24.0 to 26.95 s | Criar é grátis. / Você só paga para publicar. | P03 |
-| 27.0 to 31.8 s | Crie o seu grátis. / Link na bio. | P03 |
+| 27.0 to 31.8 s | Gere seu site agora, / link na bio. | P03, P29 |
 
-On-screen text outside the captions: "5 passos" (P01), "Passo N de 5" (P01, P11), "Escolha" image and the 3 direction names "Do seu jeito", "Um passo além", "Outro caminho" (P02, P22), "WhatsApp a um toque" (P07, P19), "Criar é grátis" (P03), the "Criar meu site" button image (P21). Images are the real screenshots from `../project/assets/img`, no edits.
+On-screen text outside the captions: "5 passos" (P01), the 5 step names with their numbers (P04), "3 direções" (P02, P29), the 3 direction names "Do seu jeito", "Um passo além", "Outro caminho" (P22), "WhatsApp a um toque" (P07, P19), "Criar é grátis" and "Você só paga para publicar." (P03), "Gere seu site agora" and "link na bio" (P29). Images: the 3 directions and the phone page of Doce Lar Confeitaria, a fictional test business, from the real directions job (`../provas.md`).
 
-Copy checks (grep over `src/` and the srt): no "!", no em or en dashes, no "etapa", no minutes, no prices, numbers only from proofs (5 passos, 3 visuais). The CTA appears once, at the end.
+Copy checks (grep over `src/` and the srt): no "!", no em or en dashes, no "etapa", no minutes, no prices, numbers only from proofs (5 passos, 3 direções). The CTA appears once, at the end, with no button.
 
 ## Open problems
 

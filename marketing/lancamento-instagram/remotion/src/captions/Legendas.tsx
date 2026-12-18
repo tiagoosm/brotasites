@@ -18,13 +18,12 @@ type LegendasProps = {
   readonly style?: React.CSSProperties;
 };
 
-const PLATE_PADDING = 36;
-const WORD_PADDING = 10;
-const MAX_FONT = 66;
+const WORD_GAP = 9;
+const MAX_FONT = 68;
 
 // Burned-in captions, TikTok style: one page at a time (max 2 lines, fitted with
-// fitTextOnNLines), Ink on a Paper plate, the current word in Paper on a Leaf pill.
-// The plate's bottom edge sits at y 1580, inside the Reels safe area.
+// fitTextOnNLines), Ink letters with no plate behind them, the current word in Leaf.
+// The last line's bottom edge sits at y 1580, inside the Reels safe area.
 const LegendasInner: React.FC<LegendasProps> = ({ captions, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -52,8 +51,7 @@ const LegendasInner: React.FC<LegendasProps> = ({ captions, style }) => {
     const fitted = fitTextOnNLines({
       text: words.join(" "),
       maxLines: 2,
-      maxBoxWidth:
-        safe.width - PLATE_PADDING * 2 - words.length * WORD_PADDING * 2,
+      maxBoxWidth: safe.width - words.length * WORD_GAP * 2,
       fontFamily: textFont,
       fontWeight: 700,
       maxFontSize: MAX_FONT,
@@ -82,7 +80,7 @@ const LegendasInner: React.FC<LegendasProps> = ({ captions, style }) => {
   const pop = spring({
     frame: pageFrame,
     fps,
-    config: { damping: 14, stiffness: 260 },
+    config: { damping: 200 },
   });
 
   return (
@@ -93,65 +91,55 @@ const LegendasInner: React.FC<LegendasProps> = ({ captions, style }) => {
         width: safe.width,
         bottom: 1920 - 1580,
         display: "flex",
-        justifyContent: "center",
+        flexDirection: "column",
+        alignItems: "center",
+        fontFamily: textFont,
+        fontWeight: 700,
+        fontSize: layout.fontSize,
+        lineHeight: 1.18,
+        color: brand.ink,
+        textAlign: "center",
+        letterSpacing: "-0.01em",
+        // No plate: a soft Paper halo keeps the words readable over images.
+        textShadow:
+          "0 0 14px rgba(247, 248, 243, 0.95), 0 0 4px rgba(247, 248, 243, 0.95)",
+        opacity: interpolate(pageFrame, [0, 4], [0, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }),
+        translate: `0px ${(1 - pop) * 18}px`,
         ...style,
       }}
     >
-      <div
-        style={{
-          backgroundColor: brand.paper,
-          border: `3px solid ${brand.ink}`,
-          borderRadius: 32,
-          padding: `20px ${PLATE_PADDING}px`,
-          boxShadow: "0 14px 0 rgba(20, 36, 27, 0.9)",
-          fontFamily: textFont,
-          fontWeight: 700,
-          fontSize: layout.fontSize,
-          lineHeight: 1.22,
-          color: brand.ink,
-          textAlign: "center",
-          scale: String(0.9 + 0.1 * pop),
-          translate: `0px ${(1 - pop) * 24}px`,
-        }}
-      >
-        {layout.lines.map((line) => (
-          <div key={line.join("-")} style={{ whiteSpace: "nowrap" }}>
-            {line.map((i) => {
-              const token = page.tokens[i];
-              const active = ms >= token.fromMs && ms < token.toMs;
-              const shown = ms >= token.fromMs;
-              return (
-                <span
-                  key={`${token.fromMs}-${i}`}
-                  style={{
-                    display: "inline-block",
-                    padding: `0px ${WORD_PADDING}px`,
-                    borderRadius: 14,
-                    backgroundColor: active ? brand.leaf : "transparent",
-                    color: active ? brand.paper : brand.ink,
-                    opacity: shown ? 1 : 0.5,
-                    margin: "0px 3px",
-                    scale: active ? "1.06" : "1",
-                    translate: active
-                      ? `0px ${interpolate(
-                          ms - token.fromMs,
-                          [0, 90],
-                          [-10, 0],
-                          {
-                            extrapolateLeft: "clamp",
-                            extrapolateRight: "clamp",
-                          },
-                        )}px`
-                      : "0px 0px",
-                  }}
-                >
-                  {token.text.trim()}
-                </span>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      {layout.lines.map((line) => (
+        <div key={line.join("-")} style={{ whiteSpace: "nowrap" }}>
+          {line.map((i) => {
+            const token = page.tokens[i];
+            const active = ms >= token.fromMs && ms < token.toMs;
+            const shown = ms >= token.fromMs;
+            return (
+              <span
+                key={`${token.fromMs}-${i}`}
+                style={{
+                  display: "inline-block",
+                  margin: `0px ${WORD_GAP}px`,
+                  // The word being said turns Leaf: only the letters change color.
+                  color: active ? brand.leaf : brand.ink,
+                  opacity: shown ? 1 : 0.35,
+                  translate: active
+                    ? `0px ${interpolate(ms - token.fromMs, [0, 110], [-8, 0], {
+                        extrapolateLeft: "clamp",
+                        extrapolateRight: "clamp",
+                      })}px`
+                    : "0px 0px",
+                }}
+              >
+                {token.text.trim()}
+              </span>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 };

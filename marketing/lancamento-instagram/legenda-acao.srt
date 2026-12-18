@@ -23,37 +23,29 @@ Conteúdo.
 Contato.
 
 7
-00:00:15,000 --> 00:00:17,900
-Depois, escolhe entre 3 visuais.
+00:00:15,000 --> 00:00:19,450
+Depois escolha entre 3 direções.
 
 8
-00:00:18,000 --> 00:00:19,450
-As cores que você escolheu
-
-9
-00:00:19,500 --> 00:00:20,950
-ficam exatas nas 3.
-
-10
 00:00:21,000 --> 00:00:22,550
 No celular, seu cliente chama
 
-11
+9
 00:00:22,600 --> 00:00:23,950
 no WhatsApp com um toque.
 
-12
+10
 00:00:24,000 --> 00:00:25,350
 Criar é grátis.
 
-13
+11
 00:00:25,400 --> 00:00:26,950
 Você só paga para publicar.
 
-14
+12
 00:00:27,000 --> 00:00:29,350
-Crie o seu grátis.
+Gere seu site agora,
 
-15
+13
 00:00:29,400 --> 00:00:31,800
-Link na bio.
+link na bio.

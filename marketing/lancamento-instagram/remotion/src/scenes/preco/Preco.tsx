@@ -1,16 +1,13 @@
 import {
   Easing,
-  Img,
   Interactive,
   interpolate,
-  staticFile,
   useCurrentFrame,
 } from "remotion";
-import { Label } from "../../brand/Label";
 import { brand, displayFont } from "../../brand/tokens";
 
-// 24 to 27 s. "grátis" lands hard, a Pollen stroke underlines it, and the home page line
-// "Criar é grátis / Paga só para publicar." shows as proof (P03, P21).
+// 24 to 27 s. "grátis" lands hard, a Pollen stroke underlines it, then "Você só paga para
+// publicar." rises in (P03).
 const PrecoInner = () => {
   const frame = useCurrentFrame();
 
@@ -95,51 +92,30 @@ const PrecoInner = () => {
         />
       </Interactive.Svg>
       <Interactive.Div
-        name="Home page proof"
+        name="Pay to publish"
         style={{
           position: "absolute",
-          left: 180,
-          top: 900,
-          width: 720,
-          height: 210,
-          borderRadius: 28,
-          overflow: "hidden",
-          border: `3px solid ${brand.ink}`,
-          boxShadow: "0 12px 0 rgba(20, 36, 27, 0.9)",
-          backgroundColor: "#F7F8F3",
-          translate: interpolate(frame, [26, 36], ["0px 1100px", "0px 0px"], {
+          top: 880,
+          left: 108,
+          width: 864,
+          textAlign: "center",
+          fontFamily: displayFont,
+          fontSize: 76,
+          lineHeight: 1.1,
+          color: brand.ink,
+          opacity: interpolate(frame, [40, 46], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          }),
+          translate: interpolate(frame, [40, 52], ["0px 80px", "0px 0px"], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
             easing: Easing.bezier(0.23, 1, 0.32, 1),
           }),
         }}
       >
-        <Img
-          name="Home price line"
-          src={staticFile("img/home-top.png")}
-          style={{
-            position: "absolute",
-            width: 1620,
-            left: -30,
-            top: -2535,
-          }}
-        />
+        Você só paga para publicar.
       </Interactive.Div>
-      <Label
-        name="Illustration label"
-        style={{
-          position: "absolute",
-          top: 1140,
-          left: 540,
-          translate: "-50% 0px",
-          opacity: interpolate(frame, [30, 33], [0, 1], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          }),
-        }}
-      >
-        Ilustração da página do BrotaSites
-      </Label>
     </>
   );
 };

@@ -9,7 +9,7 @@ import {
 import { Label } from "../../brand/Label";
 import { brand, displayFont } from "../../brand/tokens";
 
-// 21 to 24 s. The Padaria do Zé page on a phone-sized card: an impact zoom on entry, then a
+// 21 to 24 s. The picked Doce Lar Confeitaria page on a phone-sized card: an impact zoom on entry, then a
 // push into the "Chamar no WhatsApp" button with a ring (P07, P19, P22).
 const CelularInner = () => {
   const frame = useCurrentFrame();
@@ -43,18 +43,18 @@ const CelularInner = () => {
         }}
       >
         <Img
-          name="Padaria page"
-          src={staticFile("img/padaria-celular-pagina.png")}
+          name="Doce Lar page"
+          src={staticFile("img/doce-lar-celular-pagina.png")}
           style={{ position: "absolute", left: 0, top: 0, width: 500 }}
         />
         <Interactive.Div
           name="WhatsApp ring"
           style={{
             position: "absolute",
-            left: 10,
-            top: 326,
-            width: 318,
-            height: 90,
+            left: 9,
+            top: 344,
+            width: 293,
+            height: 85,
             borderRadius: 999,
             border: `6px solid ${brand.leaf}`,
             scale: interpolate(frame, [42, 50, 58, 66], [0.8, 1.12, 1, 1.1], {

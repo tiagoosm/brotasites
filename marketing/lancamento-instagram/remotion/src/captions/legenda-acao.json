@@ -132,103 +132,38 @@
     "pageBreakAfter": true
   },
   {
-    "text": "Depois,",
+    "text": "Depois",
     "startMs": 15000,
-    "endMs": 15457,
-    "timestampMs": 15229,
+    "endMs": 15623,
+    "timestampMs": 15312,
     "confidence": null
   },
   {
-    "text": " escolhe",
-    "startMs": 15457,
-    "endMs": 15914,
-    "timestampMs": 15686,
+    "text": " escolha",
+    "startMs": 15623,
+    "endMs": 16324,
+    "timestampMs": 15974,
     "confidence": null
   },
   {
     "text": " entre",
-    "startMs": 15914,
-    "endMs": 16269,
-    "timestampMs": 16092,
+    "startMs": 16324,
+    "endMs": 16869,
+    "timestampMs": 16597,
     "confidence": null
   },
   {
     "text": " 3",
-    "startMs": 16269,
-    "endMs": 16523,
-    "timestampMs": 16396,
+    "startMs": 16869,
+    "endMs": 17258,
+    "timestampMs": 17064,
     "confidence": null
   },
   {
-    "text": " visuais.",
-    "startMs": 16523,
-    "endMs": 17900,
-    "timestampMs": 17212,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "As",
-    "startMs": 18000,
-    "endMs": 18154,
-    "timestampMs": 18077,
-    "confidence": null
-  },
-  {
-    "text": " cores",
-    "startMs": 18154,
-    "endMs": 18369,
-    "timestampMs": 18262,
-    "confidence": null
-  },
-  {
-    "text": " que",
-    "startMs": 18369,
-    "endMs": 18523,
-    "timestampMs": 18446,
-    "confidence": null
-  },
-  {
-    "text": " você",
-    "startMs": 18523,
-    "endMs": 18707,
-    "timestampMs": 18615,
-    "confidence": null
-  },
-  {
-    "text": " escolheu",
-    "startMs": 18707,
+    "text": " direções.",
+    "startMs": 17258,
     "endMs": 19450,
-    "timestampMs": 19079,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "ficam",
-    "startMs": 19500,
-    "endMs": 19784,
-    "timestampMs": 19642,
-    "confidence": null
-  },
-  {
-    "text": " exatas",
-    "startMs": 19784,
-    "endMs": 20109,
-    "timestampMs": 19947,
-    "confidence": null
-  },
-  {
-    "text": " nas",
-    "startMs": 20109,
-    "endMs": 20312,
-    "timestampMs": 20211,
-    "confidence": null
-  },
-  {
-    "text": " 3.",
-    "startMs": 20312,
-    "endMs": 20950,
-    "timestampMs": 20631,
+    "timestampMs": 18354,
     "confidence": null,
     "pageBreakAfter": true
   },
@@ -363,36 +298,36 @@
     "pageBreakAfter": true
   },
   {
-    "text": "Crie",
+    "text": "Gere",
     "startMs": 27000,
     "endMs": 27395,
     "timestampMs": 27198,
     "confidence": null
   },
   {
-    "text": " o",
+    "text": " seu",
     "startMs": 27395,
     "endMs": 27724,
     "timestampMs": 27560,
     "confidence": null
   },
   {
-    "text": " seu",
+    "text": " site",
     "startMs": 27724,
-    "endMs": 28053,
-    "timestampMs": 27889,
+    "endMs": 28119,
+    "timestampMs": 27922,
     "confidence": null
   },
   {
-    "text": " grátis.",
-    "startMs": 28053,
+    "text": " agora,",
+    "startMs": 28119,
     "endMs": 29350,
-    "timestampMs": 28702,
+    "timestampMs": 28735,
     "confidence": null,
     "pageBreakAfter": true
   },
   {
-    "text": "Link",
+    "text": "link",
     "startMs": 29400,
     "endMs": 29993,
     "timestampMs": 29697,

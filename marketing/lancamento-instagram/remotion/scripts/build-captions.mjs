@@ -20,15 +20,13 @@ const pages = [
   [7800, 10100, "Páginas.", "P04"],
   [10200, 12500, "Conteúdo.", "P04"],
   [12600, 14900, "Contato.", "P04"],
-  [15000, 17900, "Depois, escolhe entre 3 visuais.", "P02"],
-  [18000, 19450, "As cores que você escolheu", "P06"],
-  [19500, 20950, "ficam exatas nas 3.", "P06"],
+  [15000, 19450, "Depois escolha entre 3 direções.", "P02"],
   [21000, 22550, "No celular, seu cliente chama", "P07, P19"],
   [22600, 23950, "no WhatsApp com um toque.", "P07, P19"],
   [24000, 25350, "Criar é grátis.", "P03"],
   [25400, 26950, "Você só paga para publicar.", "P03"],
-  [27000, 29350, "Crie o seu grátis.", "P03"],
-  [29400, 31800, "Link na bio.", "P03"],
+  [27000, 29350, "Gere seu site agora,", "P03"],
+  [29400, 31800, "link na bio.", "P03"],
 ];
 
 const captions = [];

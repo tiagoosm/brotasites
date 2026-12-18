@@ -85,18 +85,28 @@ export const BrotaReelAcao = () => {
           name="Leaves 6s"
           from={176}
           durationInFrames={40}
-          x={150}
-          y={1150}
+          x={330}
+          y={980}
           count={28}
           power={640}
           seed="six"
+        />
+        <LeafBurst
+          name="Leaves 9s"
+          from={266}
+          durationInFrames={40}
+          x={330}
+          y={790}
+          count={24}
+          power={560}
+          seed="nine"
         />
         <LeafBurst
           name="Leaves 30s"
           from={896}
           durationInFrames={40}
           x={540}
-          y={830}
+          y={1040}
           count={34}
           power={720}
           seed="thirty"

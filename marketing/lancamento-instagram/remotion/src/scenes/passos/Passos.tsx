@@ -1,111 +1,38 @@
-import {
-  Easing,
-  Interactive,
-  interpolate,
-  Track,
-  useCurrentFrame,
-} from "remotion";
-import { Label } from "../../brand/Label";
-import { StepStem } from "../../brand/StepStem";
-import { StepCard } from "./StepCard";
-import { StepCounter } from "./StepCounter";
+import { Interactive, Track } from "remotion";
+import { NODES, Plant, TIP } from "../../brand/Plant";
+import { StepName } from "./StepName";
 
-// 3 to 15 s. The 5 steps, one every 2.4 s (72 frames), while one stem climbs the left edge
-// and opens a leaf per step (P11, P04, P21).
+// 3 to 15 s. The 5 steps, one every 2.4 s (72 frames). One big broto grows out of the ground,
+// opens a leaf per step and, on step 5, the BrotaSites sprout at the tip. Each step's name
+// appears next to its leaf (P04, P11). No screenshots: the names carry the information.
 const PassosInner = () => {
-  const frame = useCurrentFrame();
+  const STEP = 72;
+  const names = [
+    "Seu negócio",
+    "Marca e sensação",
+    "Páginas",
+    "Conteúdo",
+    "Contato",
+  ];
+  const ys = [...NODES.map((node) => node.y), TIP.y - 60];
 
   return (
     <>
-      <Track name="Step cards">
-        <StepCard
-          name="Passo 1"
-          durationInFrames={72}
-          src="img/passo-1.png"
-          cropHeight={950}
-          entrance="whip"
-          reframeAt={-1}
-        />
-        <StepCard
-          name="Passo 2"
-          from={72}
-          durationInFrames={72}
-          src="img/passo-2.png"
-          cropHeight={950}
-          entrance="punch"
-          reframeAt={-1}
-        />
-        <StepCard
-          name="Passo 3"
-          from={144}
-          durationInFrames={72}
-          src="img/passo-3.png"
-          cropHeight={950}
-          entrance="punch"
-          reframeAt={-1}
-        />
-        <StepCard
-          name="Passo 4"
-          from={216}
-          durationInFrames={72}
-          src="img/passo-4.png"
-          cropHeight={950}
-          entrance="punch"
-          reframeAt={54}
-        />
-        <StepCard
-          name="Passo 5"
-          from={288}
-          durationInFrames={72}
-          src="img/passo-5.png"
-          cropHeight={950}
-          entrance="punch"
-          reframeAt={-1}
-        />
+      <Plant name="Broto" stepFrames={STEP} />
+      <Track name="Step names">
+        {names.map((name, i) => (
+          <StepName
+            key={name}
+            name={`Passo ${i + 1}`}
+            from={i * STEP + 6}
+            durationInFrames={360 - i * STEP - 6}
+            number={i + 1}
+            title={name}
+            stepFrames={STEP}
+            style={{ position: "absolute", left: 470, top: ys[i] - 92 }}
+          />
+        ))}
       </Track>
-      <StepStem name="Step stem" stepFrames={72} />
-      <StepCounter
-        name="Step counter"
-        stepFrames={72}
-        style={{
-          position: "absolute",
-          top: 236,
-          left: 540,
-          translate: "-50% 0px",
-          rotate: interpolate(frame, [176, 192], ["0deg", "360deg"], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-            easing: Easing.bezier(0.77, 0, 0.175, 1),
-          }),
-          scale: interpolate(
-            frame,
-            [0, 8, 176, 184, 192],
-            [0.6, 1, 1, 1.45, 1],
-            {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-              easing: [
-                Easing.spring({ damping: 10 }),
-                Easing.linear,
-                Easing.bezier(0.23, 1, 0.32, 1),
-                Easing.spring({ damping: 10 }),
-              ],
-              output: "perceptual-scale",
-            },
-          ),
-        }}
-      />
-      <Label
-        name="Illustration label"
-        style={{
-          position: "absolute",
-          top: 1268,
-          left: 540,
-          translate: "-50% 0px",
-        }}
-      >
-        Ilustração da página do BrotaSites
-      </Label>
     </>
   );
 };

@@ -13,15 +13,17 @@ type DirectionCardProps = {
   readonly src: string;
   readonly title: string;
   readonly width: number;
+  readonly picked: boolean;
   readonly style?: React.CSSProperties;
 };
 
-// One art direction of the Padaria do Zé (fictional business, P05, P22). It drops in from above
+// One art direction of Doce Lar Confeitaria (fictional test business, P05, P22). It drops in from above
 // and lands with a short squash.
 const DirectionCardInner: React.FC<DirectionCardProps> = ({
   src,
   title,
   width,
+  picked,
   style,
 }) => {
   const frame = useCurrentFrame();
@@ -47,6 +49,13 @@ const DirectionCardInner: React.FC<DirectionCardProps> = ({
           extrapolateRight: "clamp",
         })}`,
         transformOrigin: "50% 100%",
+        // After the drop, the picked one leads and the others step back.
+        opacity: picked
+          ? 1
+          : interpolate(frame, [52, 60], [1, 0.4], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            }),
         ...style,
       }}
     >
@@ -58,6 +67,9 @@ const DirectionCardInner: React.FC<DirectionCardProps> = ({
           overflow: "hidden",
           border: `3px solid ${brand.ink}`,
           boxShadow: "0 12px 0 rgba(20, 36, 27, 0.9)",
+          outline: picked ? `8px solid ${brand.leaf}` : "none",
+          outlineOffset: 8,
+          outlineColor: `rgba(47, 122, 74, ${picked ? interpolate(frame, [48, 56], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0})`,
         }}
       >
         <Img
@@ -88,13 +100,18 @@ export const DirectionCard = Interactive.create({
   schema: {
     src: {
       type: "asset",
-      default: "img/padaria-do-seu-jeito.png",
+      default: "img/doce-lar-do-seu-jeito.png",
       description: "Image",
     },
     title: {
       type: "string",
       default: "Do seu jeito",
       description: "Direction name",
+    },
+    picked: {
+      type: "boolean",
+      default: false,
+      description: "Picked direction",
     },
     width: {
       type: "number",
