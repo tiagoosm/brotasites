@@ -11,3 +11,6 @@ Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+
+// HtmlInCanvasMotionBlur composites its samples with WebGL (effects.md, "Enabling WebGL").
+Config.setChromiumOpenGlRenderer("angle");

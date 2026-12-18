@@ -1,0 +1,416 @@
+[
+  {
+    "text": "5",
+    "startMs": 250,
+    "endMs": 494,
+    "timestampMs": 372,
+    "confidence": null
+  },
+  {
+    "text": " passos",
+    "startMs": 494,
+    "endMs": 885,
+    "timestampMs": 690,
+    "confidence": null
+  },
+  {
+    "text": " e",
+    "startMs": 885,
+    "endMs": 1129,
+    "timestampMs": 1007,
+    "confidence": null
+  },
+  {
+    "text": " seu",
+    "startMs": 1129,
+    "endMs": 1373,
+    "timestampMs": 1251,
+    "confidence": null
+  },
+  {
+    "text": " site",
+    "startMs": 1373,
+    "endMs": 1666,
+    "timestampMs": 1520,
+    "confidence": null
+  },
+  {
+    "text": " pronto.",
+    "startMs": 1666,
+    "endMs": 2900,
+    "timestampMs": 2283,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Você",
+    "startMs": 3000,
+    "endMs": 3242,
+    "timestampMs": 3121,
+    "confidence": null
+  },
+  {
+    "text": " responde",
+    "startMs": 3242,
+    "endMs": 3644,
+    "timestampMs": 3443,
+    "confidence": null
+  },
+  {
+    "text": " um",
+    "startMs": 3644,
+    "endMs": 3845,
+    "timestampMs": 3745,
+    "confidence": null
+  },
+  {
+    "text": " passo",
+    "startMs": 3845,
+    "endMs": 4127,
+    "timestampMs": 3986,
+    "confidence": null
+  },
+  {
+    "text": " por",
+    "startMs": 4127,
+    "endMs": 4328,
+    "timestampMs": 4228,
+    "confidence": null
+  },
+  {
+    "text": " tela.",
+    "startMs": 4328,
+    "endMs": 5300,
+    "timestampMs": 4814,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Marca",
+    "startMs": 5400,
+    "endMs": 5890,
+    "timestampMs": 5645,
+    "confidence": null
+  },
+  {
+    "text": " e",
+    "startMs": 5890,
+    "endMs": 6240,
+    "timestampMs": 6065,
+    "confidence": null
+  },
+  {
+    "text": " sensação.",
+    "startMs": 6240,
+    "endMs": 7700,
+    "timestampMs": 6970,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Páginas.",
+    "startMs": 7800,
+    "endMs": 10100,
+    "timestampMs": 8950,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Conteúdo.",
+    "startMs": 10200,
+    "endMs": 12500,
+    "timestampMs": 11350,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Contato.",
+    "startMs": 12600,
+    "endMs": 14900,
+    "timestampMs": 13750,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Depois,",
+    "startMs": 15000,
+    "endMs": 15457,
+    "timestampMs": 15229,
+    "confidence": null
+  },
+  {
+    "text": " escolhe",
+    "startMs": 15457,
+    "endMs": 15914,
+    "timestampMs": 15686,
+    "confidence": null
+  },
+  {
+    "text": " entre",
+    "startMs": 15914,
+    "endMs": 16269,
+    "timestampMs": 16092,
+    "confidence": null
+  },
+  {
+    "text": " 3",
+    "startMs": 16269,
+    "endMs": 16523,
+    "timestampMs": 16396,
+    "confidence": null
+  },
+  {
+    "text": " visuais.",
+    "startMs": 16523,
+    "endMs": 17900,
+    "timestampMs": 17212,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "As",
+    "startMs": 18000,
+    "endMs": 18154,
+    "timestampMs": 18077,
+    "confidence": null
+  },
+  {
+    "text": " cores",
+    "startMs": 18154,
+    "endMs": 18369,
+    "timestampMs": 18262,
+    "confidence": null
+  },
+  {
+    "text": " que",
+    "startMs": 18369,
+    "endMs": 18523,
+    "timestampMs": 18446,
+    "confidence": null
+  },
+  {
+    "text": " você",
+    "startMs": 18523,
+    "endMs": 18707,
+    "timestampMs": 18615,
+    "confidence": null
+  },
+  {
+    "text": " escolheu",
+    "startMs": 18707,
+    "endMs": 19450,
+    "timestampMs": 19079,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "ficam",
+    "startMs": 19500,
+    "endMs": 19784,
+    "timestampMs": 19642,
+    "confidence": null
+  },
+  {
+    "text": " exatas",
+    "startMs": 19784,
+    "endMs": 20109,
+    "timestampMs": 19947,
+    "confidence": null
+  },
+  {
+    "text": " nas",
+    "startMs": 20109,
+    "endMs": 20312,
+    "timestampMs": 20211,
+    "confidence": null
+  },
+  {
+    "text": " 3.",
+    "startMs": 20312,
+    "endMs": 20950,
+    "timestampMs": 20631,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "No",
+    "startMs": 21000,
+    "endMs": 21151,
+    "timestampMs": 21076,
+    "confidence": null
+  },
+  {
+    "text": " celular,",
+    "startMs": 21151,
+    "endMs": 21452,
+    "timestampMs": 21302,
+    "confidence": null
+  },
+  {
+    "text": " seu",
+    "startMs": 21452,
+    "endMs": 21603,
+    "timestampMs": 21528,
+    "confidence": null
+  },
+  {
+    "text": " cliente",
+    "startMs": 21603,
+    "endMs": 21874,
+    "timestampMs": 21739,
+    "confidence": null
+  },
+  {
+    "text": " chama",
+    "startMs": 21874,
+    "endMs": 22550,
+    "timestampMs": 22212,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "no",
+    "startMs": 22600,
+    "endMs": 22743,
+    "timestampMs": 22672,
+    "confidence": null
+  },
+  {
+    "text": " WhatsApp",
+    "startMs": 22743,
+    "endMs": 23030,
+    "timestampMs": 22887,
+    "confidence": null
+  },
+  {
+    "text": " com",
+    "startMs": 23030,
+    "endMs": 23173,
+    "timestampMs": 23102,
+    "confidence": null
+  },
+  {
+    "text": " um",
+    "startMs": 23173,
+    "endMs": 23316,
+    "timestampMs": 23245,
+    "confidence": null
+  },
+  {
+    "text": " toque.",
+    "startMs": 23316,
+    "endMs": 23950,
+    "timestampMs": 23633,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Criar",
+    "startMs": 24000,
+    "endMs": 24315,
+    "timestampMs": 24158,
+    "confidence": null
+  },
+  {
+    "text": " é",
+    "startMs": 24315,
+    "endMs": 24540,
+    "timestampMs": 24428,
+    "confidence": null
+  },
+  {
+    "text": " grátis.",
+    "startMs": 24540,
+    "endMs": 25350,
+    "timestampMs": 24945,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Você",
+    "startMs": 25400,
+    "endMs": 25591,
+    "timestampMs": 25496,
+    "confidence": null
+  },
+  {
+    "text": " só",
+    "startMs": 25591,
+    "endMs": 25751,
+    "timestampMs": 25671,
+    "confidence": null
+  },
+  {
+    "text": " paga",
+    "startMs": 25751,
+    "endMs": 25943,
+    "timestampMs": 25847,
+    "confidence": null
+  },
+  {
+    "text": " para",
+    "startMs": 25943,
+    "endMs": 26134,
+    "timestampMs": 26039,
+    "confidence": null
+  },
+  {
+    "text": " publicar.",
+    "startMs": 26134,
+    "endMs": 26950,
+    "timestampMs": 26542,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Crie",
+    "startMs": 27000,
+    "endMs": 27395,
+    "timestampMs": 27198,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 27395,
+    "endMs": 27724,
+    "timestampMs": 27560,
+    "confidence": null
+  },
+  {
+    "text": " seu",
+    "startMs": 27724,
+    "endMs": 28053,
+    "timestampMs": 27889,
+    "confidence": null
+  },
+  {
+    "text": " grátis.",
+    "startMs": 28053,
+    "endMs": 29350,
+    "timestampMs": 28702,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Link",
+    "startMs": 29400,
+    "endMs": 29993,
+    "timestampMs": 29697,
+    "confidence": null
+  },
+  {
+    "text": " na",
+    "startMs": 29993,
+    "endMs": 30487,
+    "timestampMs": 30240,
+    "confidence": null
+  },
+  {
+    "text": " bio.",
+    "startMs": 30487,
+    "endMs": 31800,
+    "timestampMs": 31144,
+    "confidence": null,
+    "pageBreakAfter": true
+  }
+]

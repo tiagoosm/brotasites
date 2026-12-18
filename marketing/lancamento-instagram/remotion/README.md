@@ -1,54 +1,13 @@
-# Remotion video
+# BrotaReelAcao (Remotion 4.0.550)
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Instagram reel, 1080x1920, 30 fps, 32 s, no audio. Composition `BrotaReelAcao` in `src/BrotaReelAcao.tsx`.
 
-Welcome to your Remotion project!
+Open the Studio: `npx remotion studio` (then http://localhost:3000/BrotaReelAcao).
 
-## Commands
+Render: `npx remotion render BrotaReelAcao ../video-acao.mp4 --codec=h264 --is-production=false --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`
 
-**Install Dependencies**
-
-```console
-npm i --loglevel=error
-```
-
-**Start Preview**
-
-```console
-npm run dev
-```
-
-**Render video**
-
-```console
-npx remotion render
-```
-
-**Upgrade Remotion**
-
-```console
-npx remotion upgrade
-```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+- `--browser-executable` is only needed where remotion.media (Remotion's own browser download) is blocked; drop it elsewhere.
+- Captions: edit `scripts/build-captions.mjs`, then `node scripts/build-captions.mjs` rewrites `src/captions/legenda-acao.json` and `../legenda-acao.srt`.
+- Review notes, trigger table and proofs per line: `REVIEW-remotion.md`. License: see `../provas.md`.
+- Remotion writes full-range `yuvj420p` here; convert to standard `yuv420p` before uploading:
+  `ffmpeg -i ../video-acao.mp4 -vf "scale=in_range=pc:out_range=tv,format=yuv420p" -c:v libx264 -crf 18 -preset slow -color_range tv -movflags +faststart -an ../video-acao-tv.mp4`
