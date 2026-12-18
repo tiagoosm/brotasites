@@ -78,10 +78,11 @@ Never paste a key or a webhook secret in a chat, an issue or a commit: they go o
 **(b) The webhook endpoint and its secret.**
 1. Still in test mode: **Developers** > **Webhooks** (or **Workbench** > **Webhooks**) > **Add destination** / **Add endpoint**.
 2. URL: `https://brotasites.com.br/api/payments/stripe/webhook`. Exactly this host: `www.` and the old Vercel address redirect, and Stripe does not follow redirects.
-3. Events (select only these seven): `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`.
-4. Save, open the endpoint, **Reveal** the **Signing secret** (`whsec_…`) and put it in Vercel as `STRIPE_WEBHOOK_SECRET` (Production and Preview, Sensitive).
-5. Vercel > **Deployments** > the latest production deploy > ⋯ > **Redeploy**.
-6. Check: Painel > Sistema > Saúde shows payments as Stripe in test mode, with nothing missing.
+3. Payload style: **Snapshot** (in Portuguese, "Instantâneo"), never **Thin** ("Leve"). The platform reads the whole event; a thin event is a short notice that Stripe's library refuses, so every delivery fails with 400 although the secret is right (found on 2026-12-17: the log line `[stripe/webhook] signature refused` reads `"reason":"sdk-refused"` with a body of a few hundred bytes). If the existing destination does not let you change the style, create a new one.
+4. Events (select only these seven): `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`.
+5. Save, open the endpoint, **Reveal** the **Signing secret** (`whsec_…`) and put it in Vercel as `STRIPE_WEBHOOK_SECRET` (Production and Preview, Sensitive).
+6. Vercel > **Deployments** > the latest production deploy > ⋯ > **Redeploy**.
+7. Check: Painel > Sistema > Saúde shows payments as Stripe in test mode, with nothing missing.
 
 **(c) Card and Pix in the Dashboard.**
 1. **Settings** > **Payments** > **Payment methods** (dashboard.stripe.com/settings/payment_methods), in test mode: turn on **Cards** and **Pix**. Boleto may stay on or off: the code leaves it out of the Checkout (`excluded_payment_method_types`) until `boletoEnabled` in `pricing.ts`.
@@ -97,7 +98,7 @@ Never paste a key or a webhook secret in a chat, an issue or a commit: they go o
 
 **(e) Switch to live keys (only after (d) is approved, and only with this list done).**
 1. Live mode: **Developers** > **API keys** > Secret key (`sk_live_…`).
-2. Live mode: create the same webhook endpoint as in (b) (live endpoints are separate) and copy its own `whsec_…`.
+2. Live mode: create the same webhook endpoint as in (b), with the **Snapshot** payload style (live endpoints are separate), and copy its own `whsec_…`.
 3. Vercel, **Production only**: replace `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with the live values, and add `STRIPE_LIVE` = `on`. Keep the test values on **Preview**: a live key is refused outside production, and without `STRIPE_LIVE=on` it is refused in production too, so a pasted key alone never charges anyone.
 4. Redeploy production. Saúde now shows Stripe in live mode. Revenue (`/admin/receita`) and Serviços start counting from the first live payment; test payments never count.
 5. Turn on the daily reconciliation, if not done yet: `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev (Team panel, PR 3, step 2).
