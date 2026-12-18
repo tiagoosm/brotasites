@@ -57,6 +57,6 @@ Copy checks (grep over `src/` and the srt): no "!", no em or en dashes, no "etap
 3. Pixel format is `yuvj420p` (full range). Instagram accepts it; switch to `--pixel-format=yuv420p` if a player shows washed blacks.
 4. Captions come from an imported JSON, so they are not editable in the Studio caption editor; edit `scripts/build-captions.mjs`. The stem, bursts, speed lines and counter are procedural and not keyframe editable in the Studio.
 5. `@remotion/transitions` is installed but unused (scene changes are hard cuts on a Track, which suits the action style). Remove it or keep it for later edits.
-6. License: Remotion is free for individuals and companies of up to 3 people. The owner must confirm the headcount before commercial use (`../provas.md`).
+6. License: closed. Remotion is free for individuals and companies of up to 3 people. The owner confirmed on 2026-12-18 that BrotaSites has up to 3 people (`../provas.md`). Final renders from now on pass `--license-key=free-license`; this video, rendered before the confirmation, stays valid.
 7. Audio: none. The owner picks a sound in the Instagram app.
 8. The impeccable skill's `scripts/context.mjs` does not exist in this install; the skill was applied from its SKILL.md only.
