@@ -1,27 +1,53 @@
-import { hexToOklch } from "@brotasites/catalog";
+import {
+  brandRuleBroken,
+  hexToOklch,
+  MIN_PALETTE_DISTANCE,
+  paletteDistance,
+} from "@brotasites/catalog";
 import { contrastRatio } from "@brotasites/schema";
+import { contrastIssues } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import { designDistance, drawDirections, MIN_DIRECTION_DISTANCE } from "../src/index.js";
 import { businesses, fixtureVariants } from "./fixtures.js";
 
-// E57 PR 1: the chosen colors are the same hex in the 3 directions; the directions differ by
-// everything else (docs/art-direction.md, "Brand colors").
+// E57 PR 1, E59 PR 2: "Do seu jeito" keeps the chosen colors exact, "Um passo além" evolves them,
+// "Outro caminho" inverts the page around one of them (docs/art-direction.md, "Brand colors").
 
 const soldiers = ["#6B1E1E", "#111111", "#F2C230"];
+const sets = [
+  ["#111111"],
+  ["#FFFFFF"],
+  ["#FFE500"],
+  ["#DC2626"],
+  ["#0F766E", "#F59E0B"],
+  ["#111111", "#FFFFFF"],
+  soldiers,
+];
 
 describe("directions with chosen colors", () => {
-  it("keep the same primary and accent in all 3 directions", () => {
+  it("give each direction its own rule", () => {
     const base = businesses[0];
     if (!base) throw new Error("fixture");
     const { directions } = drawDirections(
       { ...base, brandColors: soldiers, round: 0 },
       fixtureVariants,
     );
-    expect(directions).toHaveLength(3);
-    for (const direction of directions) {
-      expect(direction.identity.palette.primary).toBe("#6B1E1E");
-      expect(direction.identity.palette.accent).toBe("#111111");
-      expect(direction.features.exactBrand).toBe(true);
+    const [exact, evolved, contrast] = directions;
+    expect(exact?.identity.palette).toMatchObject({ primary: "#6B1E1E", accent: "#111111" });
+    expect(exact?.features).toMatchObject({ exactBrand: true });
+    expect(exact?.features.brandRule).toBeUndefined();
+    expect(evolved?.features.brandRule).toBe("evolved");
+    expect(evolved?.features.exactBrand).toBeUndefined();
+    expect(contrast?.features.brandRule).toBe("contrast");
+    expect(contrast?.features.mode).not.toBe(exact?.features.mode);
+    for (const direction of [evolved, contrast]) {
+      expect(
+        brandRuleBroken(
+          direction?.features.brandRule ?? "exact",
+          soldiers,
+          direction?.identity.palette as never,
+        ),
+      ).toBeUndefined();
     }
   });
 
@@ -29,27 +55,58 @@ describe("directions with chosen colors", () => {
     const base = businesses[0];
     if (!base) throw new Error("fixture");
     const { directions } = drawDirections({ ...base, brandColors: [], round: 0 }, fixtureVariants);
-    for (const direction of directions) expect(direction.features.exactBrand).toBeUndefined();
+    for (const direction of directions) {
+      expect(direction.features.exactBrand).toBeUndefined();
+      expect(direction.features.brandRule).toBeUndefined();
+    }
   });
 
-  it("still differ by the minimum distance for every fixture with 1 to 3 colors", () => {
-    const sets = [["#FFE500"], ["#0F766E", "#F59E0B"], soldiers];
+  it("differ in design and in palette for every fixture with 1 to 3 colors", () => {
     businesses.forEach((business, index) => {
-      const brandColors = sets[index % 3] as string[];
+      const brandColors = sets[index % sets.length] as string[];
       const result = drawDirections({ ...business, brandColors, round: 0 }, fixtureVariants);
       expect(result.warnings).toEqual([]);
-      const features = result.directions.map((direction) => direction.features);
-      for (let i = 0; i < features.length; i++) {
-        for (let j = i + 1; j < features.length; j++) {
-          const [a, b] = [features[i], features[j]];
-          if (!a || !b) throw new Error("missing");
-          expect(designDistance(a, b)).toBeGreaterThanOrEqual(MIN_DIRECTION_DISTANCE);
+      const { directions } = result;
+      directions.forEach((a, i) => {
+        expect(contrastIssues(a.identity.palette)).toEqual([]);
+        for (const b of directions.slice(i + 1)) {
+          expect(designDistance(a.features, b.features)).toBeGreaterThanOrEqual(
+            MIN_DIRECTION_DISTANCE,
+          );
+          expect(paletteDistance(a.identity.palette, b.identity.palette)).toBeGreaterThanOrEqual(
+            MIN_PALETTE_DISTANCE,
+          );
         }
-      }
-      for (const direction of result.directions) {
-        expect(direction.identity.palette.primary).toBe((brandColors[0] as string).toUpperCase());
-      }
+      });
+      expect(directions[0]?.identity.palette.primary).toBe(brandColors[0]);
     });
+  });
+
+  it("invert the third even when the photos ask for one mode", () => {
+    const base = businesses[1];
+    if (!base) throw new Error("fixture");
+    const photo = {
+      dominantColors: ["#222222"],
+      light: "dark",
+      saturation: "muted",
+      orientation: "landscape",
+      strong: true,
+    } as const;
+    const { directions } = drawDirections(
+      { ...base, brandColors: ["#DC2626"], photoEvidence: [photo], round: 0 },
+      fixtureVariants,
+    );
+    expect(directions[2]?.features.mode).not.toBe(directions[0]?.features.mode);
+  });
+
+  it("follow 'Mais escuro' on all three, still apart", () => {
+    const base = businesses.find((business) => business.feelings.includes("moderno"));
+    if (!base) throw new Error("fixture");
+    const { directions } = drawDirections(
+      { ...base, brandColors: ["#DC2626"], feedback: { reasons: ["darker"] }, round: 1 },
+      fixtureVariants,
+    );
+    expect(directions[2]?.features.mode).toBe("dark");
   });
 
   it("move the hue only when the client chose no colors", () => {
@@ -68,10 +125,10 @@ describe("directions with chosen colors", () => {
       { ...base, brandColors: ["#FFE500"], round: 0 },
       fixtureVariants,
     );
-    for (const direction of directions) {
-      const palette = direction.identity.palette;
-      expect(palette.primary).toBe("#FFE500");
-      expect(contrastRatio(palette.onPrimary, palette.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(directions[0]?.identity.palette.primary).toBe("#FFE500");
+    for (const { identity } of directions) {
+      const { onPrimary, primary } = identity.palette;
+      expect(contrastRatio(onPrimary, primary)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

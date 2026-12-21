@@ -1,7 +1,8 @@
 import { contrastRatio } from "@brotasites/schema";
 import type { Palette } from "@brotasites/schema/v1.2";
+import { type BrandRule, brandPalette } from "./brand-treatments.js";
 import { cvdIssues } from "./cvd.js";
-import { exactBrandPalette } from "./exact-brand.js";
+
 import { ensureContrast, hexToOklch, type Oklch, oklchToHex } from "./oklch.js";
 import type { Personality } from "./personality.js";
 import type { Random } from "./random.js";
@@ -212,10 +213,10 @@ export interface PaletteOptions {
   /** E56 PR 6a: the accent's relation to the primary; the recipe's own shift when omitted. */
   harmony?: Harmony;
   /**
-   * E57: the client chose these colors; they stay exact (1st primary, 2nd accent) and the
-   * neutrals and `onPrimary` move around them instead (`exact-brand.ts`).
+   * E57, E59: the client chose these colors, and this is what the direction does with them
+   * (`brand-treatments.ts`). Without it the palette only takes a hue from them.
    */
-  exactBrand?: boolean;
+  brandRule?: BrandRule;
   /** E57 PR 1: the client asked for this mode ("Mais claro", "Mais escuro"): never flipped. */
   keepMode?: boolean;
 }
@@ -256,7 +257,11 @@ export function generatePalette(options: PaletteOptions): Palette {
   const mode = options.mode && config.modes.includes(options.mode) ? options.mode : config.modes[0];
   const recipe = (mode === "dark" ? config.dark : config.light) ?? config.light;
   const brand = options.brandColors?.[0];
-  if (brand && options.exactBrand) return exactBrandPalette(options, mode ?? "light");
+  if (brand && options.brandRule) {
+    // "contrast" inverts whatever the personality: it brings its own light and dark bases.
+    const wanted = options.brandRule === "contrast" ? options.mode : mode;
+    return brandPalette(options.brandRule, options, wanted ?? "light");
+  }
 
   let hue: number;
   if (brand) {

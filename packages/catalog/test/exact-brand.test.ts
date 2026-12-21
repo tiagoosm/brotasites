@@ -64,7 +64,7 @@ describe("exact brand palettes", () => {
             mode,
             random: createRandom(`${index}|${personality}|${mode}`),
             brandColors: brand,
-            exactBrand: true,
+            brandRule: "exact",
             keepBrandColor: true,
             hueShift: 0,
           });
@@ -97,7 +97,7 @@ describe("fitAroundBrand", () => {
       mode: "light",
       random: createRandom("pale"),
       brandColors: ["#FFE500"],
-      exactBrand: true,
+      brandRule: "exact",
       keepBrandColor: true,
       hueShift: 0,
     });
@@ -114,7 +114,7 @@ describe("fitAroundBrand", () => {
       mode: "dark",
       random: createRandom("black"),
       brandColors: ["#000000"],
-      exactBrand: true,
+      brandRule: "exact",
       keepBrandColor: true,
       hueShift: 0,
     });
@@ -130,7 +130,7 @@ describe("fitAroundBrand", () => {
       keepMode: true,
       random: createRandom("black-kept"),
       brandColors: ["#000000"],
-      exactBrand: true,
+      brandRule: "exact",
       keepBrandColor: true,
       hueShift: 0,
     });
@@ -159,7 +159,7 @@ describe("fitAroundBrand", () => {
       mode: "light",
       random: createRandom("cvd"),
       brandColors: brand,
-      exactBrand: true,
+      brandRule: "exact",
       keepBrandColor: true,
       hueShift: 0,
     });
@@ -174,7 +174,7 @@ describe("fitAroundBrand", () => {
       mode: "light",
       random: createRandom("detail"),
       brandColors: brand,
-      exactBrand: true,
+      brandRule: "exact",
       keepBrandColor: true,
       hueShift: 0,
     });

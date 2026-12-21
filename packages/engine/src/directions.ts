@@ -1,4 +1,5 @@
 import {
+  type BrandRule,
   compatibleFontPairs,
   createRandom,
   drawTuning,
@@ -8,8 +9,10 @@ import {
   harmonyWeights,
   IMMERSIVE_FAMILIES,
   imageTreatments,
+  MIN_PALETTE_DISTANCE,
   type PaletteMode,
   type Personality,
+  paletteDistance,
   personalityPalettes,
   type Random,
   type Variant,
@@ -39,9 +42,9 @@ import {
 
 // The 3 directions of a round: "fiel-a-marca" keeps the client's brand color and first
 // feeling, "evolucao" uses the second feeling, "contraste" takes the opposite personality and,
-// where it can, the opposite light mode. E57 PR 1: when the client chose colors they stay exact
-// in all 3 (`exactBrand`); only without a choice does "evolucao" move the hue and "contraste"
-// take a far one. Each direction is redrawn (with a
+// where it can, the opposite light mode. E59 PR 2: colors the client chose are exact in the
+// first, evolved in the second, and in the third one of them stands on an inverted page
+// (`brandOptions`). Each direction is redrawn (with a
 // sub-seed, so it stays deterministic) until it is far enough from the other directions and
 // from the sites of the same family in the same city.
 
@@ -213,8 +216,8 @@ export interface DrawOptions {
   mode?: PaletteMode;
   keepBrandColor: boolean;
   hueShift: number;
-  /** E57 PR 1: the client chose colors; they stay exact whatever the direction. */
-  exactBrand?: boolean;
+  /** E59 PR 2: the client chose colors; what this direction does with them. */
+  brandRule?: BrandRule;
   /** E57 PR 1: the client asked for this mode in a redo; the palette never flips it. */
   keepMode?: boolean;
   /** E56 PR 6a. */
@@ -265,7 +268,7 @@ function drawIdentity(
       brandColors: effectiveBrandColors(input),
       keepBrandColor: options.keepBrandColor,
       hueShift: options.hueShift,
-      ...(options.exactBrand ? { exactBrand: true } : {}),
+      ...(options.brandRule ? { brandRule: options.brandRule } : {}),
       ...(options.keepMode ? { keepMode: true } : {}),
       ...(options.harmony ? { harmony: options.harmony } : {}),
     }),
@@ -323,13 +326,42 @@ function baseOptions(
   };
 }
 
-/** E57 PR 1: with chosen colors, no direction moves the hue; the other axes carry the variety. */
-export function exactOptions(
-  input: Pick<EngineInput, "brandColors">,
-): Partial<Pick<DrawOptions, "exactBrand" | "keepBrandColor" | "hueShift">> {
-  return (input.brandColors ?? []).length > 0
-    ? { exactBrand: true, keepBrandColor: true, hueShift: 0 }
-    : {};
+const ruleOf: Record<DirectionId, BrandRule> = {
+  "fiel-a-marca": "exact",
+  evolucao: "evolved",
+  contraste: "contrast",
+};
+
+/**
+ * A direction's options once the photos and the chosen colors had their say. The photos may set
+ * the mode, except in "contraste" around chosen colors: it always inverts "fiel-a-marca". Only
+ * the client ("Mais claro", "Mais escuro") sets its mode.
+ */
+export function brandOptions(
+  id: DirectionId,
+  input: Pick<EngineInput, "brandColors" | "photoEvidence" | "feedback">,
+  options: DrawOptions,
+  firstMode: PaletteMode,
+  forcedMode?: PaletteMode,
+): DrawOptions {
+  const next = { ...options };
+  const photoMode = forcedMode ? undefined : preferredPaletteMode(input);
+  if (photoMode && personalityPalettes[options.personality].modes.includes(photoMode)) {
+    next.mode = photoMode;
+  }
+  if (input.brandColors.length === 0) return next;
+  next.brandRule = ruleOf[id];
+  if (id === "contraste") {
+    next.mode = forcedMode ?? (firstMode === "light" ? "dark" : "light");
+    next.keepMode = forcedMode !== undefined;
+  }
+  return next;
+}
+
+/** The features with the mark of what was done with the chosen colors, if any. */
+export function markBrand(features: DesignFeatures, rule: BrandRule | undefined): DesignFeatures {
+  if (!rule) return features;
+  return rule === "exact" ? { ...features, exactBrand: true } : { ...features, brandRule: rule };
 }
 
 export interface DirectionsResult {
@@ -368,17 +400,11 @@ export function drawDirections(
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const subSeed = `${seed}|${id}|${attempt}`;
       const random = createRandom(subSeed);
+      const drawn = optionsFor(id, personality, random, firstMode, forcedMode);
       const options = {
-        ...optionsFor(id, personality, random, firstMode, forcedMode),
+        ...brandOptions(id, input, drawn, firstMode, forcedMode),
         ...drawStyle(subSeed, input, personality),
-        ...exactOptions(input),
       };
-      if (!forcedMode) {
-        const photoMode = preferredPaletteMode(input);
-        if (photoMode && personalityPalettes[personality].modes.includes(photoMode)) {
-          options.mode = photoMode;
-        }
-      }
       // `contraste` always explores; the others take a recommended composition part of the time.
       const recommended =
         id === "contraste" ? [] : fittingRecommended(input, variants, personality, weights);
@@ -401,20 +427,31 @@ export function drawDirections(
         1,
         ...directions.map((other) => designDistance(features, other.features)),
       );
+      // E59 PR 2: around the same chosen colors, the palettes must also look different.
+      const toPalettes = options.brandRule
+        ? Math.min(
+            1,
+            ...directions.map((other) => paletteDistance(identity.palette, other.identity.palette)),
+          )
+        : 1;
       const toSites = Math.min(1, ...neighbors.map((other) => designDistance(features, other)));
       // Normalized so 1 means both minimums are met; the best attempt wins if none meets them.
       // A retired composition never wins over one that is not.
       // E41: also far from, and visibly different from, every direction of earlier rounds.
       const toEarlier = redoScore(features, earlier);
       const score =
-        Math.min(toDirections / MIN_DIRECTION_DISTANCE, toSites / MIN_SITE_DISTANCE, toEarlier) -
-        (isRetired(identity, weights) ? 2 : 0);
+        Math.min(
+          toDirections / MIN_DIRECTION_DISTANCE,
+          toPalettes / MIN_PALETTE_DISTANCE,
+          toSites / MIN_SITE_DISTANCE,
+          toEarlier,
+        ) - (isRetired(identity, weights) ? 2 : 0);
       const direction: Direction = {
         id,
         label: directionLabels[id],
         seed: subSeed,
         identity,
-        features: options.exactBrand ? { ...features, exactBrand: true } : features,
+        features: markBrand(features, options.brandRule),
         harmony: options.harmony,
       };
       if (!best || score > best.score) best = { direction, score, toEarlier };
