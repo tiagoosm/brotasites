@@ -108,7 +108,7 @@ describe("the pending legal review stays out of the pages", () => {
 
   it("no source file carries the mark or the draft notice", () => {
     const marked = sourceFiles(join(import.meta.dirname, "..")).filter((path) =>
-      /revisão jurídica|pode mudar antes do lançamento|Versão 2026-11-draft/i.test(
+      /revisão\s+jurídica|pode\s+mudar\s+antes\s+do\s+lançamento|Versão\s+2026-11-draft/i.test(
         readFileSync(path, "utf8"),
       ),
     );
