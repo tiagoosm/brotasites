@@ -53,7 +53,7 @@ export const pricing = {
       tagline: "Para colocar o negócio na internet sem complicação.",
       price: 197,
       launchPrice: null,
-      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
+      testPrice: null,
       hostingMonths: 12,
       adjustments: { days: 7 },
       support: "Central de ajuda",
@@ -67,7 +67,7 @@ export const pricing = {
       tagline: "Seu endereço próprio e um mês para deixar tudo do seu jeito.",
       price: 297,
       launchPrice: null,
-      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
+      testPrice: null,
       hostingMonths: 12,
       adjustments: { days: 30 },
       support: "Central de ajuda e e-mail",
@@ -81,7 +81,7 @@ export const pricing = {
       tagline: "Para quem quer o site sempre atualizado, o ano todo.",
       price: 497,
       launchPrice: null,
-      testPrice: 1, // TEMPORÁRIO (E58): preço de teste. Reverter para null.
+      testPrice: null,
       hostingMonths: 12,
       adjustments: { months: 12, perMonth: 2 },
       support: "Resposta prioritária",

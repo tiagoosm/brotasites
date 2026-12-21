@@ -110,7 +110,7 @@ Never paste a key or a webhook secret in a chat, an issue or a commit: they go o
 4. Repeat with Pix from your bank app (live Pix needs a Brazilian bank account with Pix).
 5. Write the date and the result in `docs/launch-status.md` ("Stripe end-to-end test").
 
-**Test price (E58, 2026-12-17).** Every plan has `testPrice: 1` in `apps/platform/src/config/pricing.ts`, marked `TEMPORÁRIO (E58)`. While it is set:
+**Test price (E58, 2026-12-17; reverted 2026-12-21).** Done: the owner's real R$ 1 payment (Completo, Pix) was confirmed on 2026-12-18 and the site went live; `testPrice` is `null` again in the three plans, so the normal prices are charged. If a test price is ever needed again, the rules below apply. While it is set:
 - The server charges R$ 1 for any plan, and the site's payment screen shows "Preço de teste. O preço normal do plano é R$ …". The home page, the terms, the help and the renewals keep the normal prices; a renewal is not affected.
 - The team panel shows "Preço de teste ativo" at the top of every page, and `pnpm check:launch` prints a warning first.
 - **Stripe is already in live mode in production (since 2026-12-08, step (e) and `docs/launch-status.md`).** So once this change is deployed, every real client pays R$ 1 for any plan until it is reverted. Make the test right after the deploy and revert right after it. Stripe's minimum charge in BRL is R$ 0,50 for cards (docs.stripe.com/currencies, "Minimum charge amount by currency") and for Pix (docs.stripe.com/payments/pix, "Transaction limits"), checked on 2026-12-17, so R$ 1 is accepted.
