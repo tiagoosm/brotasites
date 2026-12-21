@@ -431,3 +431,28 @@ Skill `marketing-skills:copy-editing`, as Sete Varreduras sobre todo o texto pú
 | 6. Emoção | Sem mudança: a marca é calorosa e simples, e o vídeo carrega o momento visual (as 3 direções). Forçar emoção na legenda criaria promessa sem prova. |
 | 7. Risco zero | "Tudo fica salvo. Feche e volte quando quiser." [P12] entrou na legenda final e em todas as variações. Preço e garantia ficam no comentário fixado, com a marca de revisão jurídica. |
 | Vícios de IA | Procurados com busca no arquivo: travessão, ponto de exclamação, "não é X, é Y", "sem X, sem Y, sem Z", pergunta que se responde, isca de engajamento, "etapa", "pequeno negócio", "de bairro". Nenhum no texto público. A única lista por bloco é a dos nomes das 3 direções. |
+
+---
+
+## 9. Legenda curta do Reel de ação (`video-acao.mp4`, 2026-12-21)
+
+Pedida pelo dono para o Reel com a voz dele. Segue a ordem da fala. Hashtags da seção 3.
+
+| # | Texto | Prova |
+|---|---|---|
+| 1 | 5 passos e seu site pronto. | P01 |
+| 2 | Você conta sobre o seu negócio, a sua marca, as páginas, o conteúdo e o contato. | P04, P30 |
+| 3 | O BrotaSites gera 3 propostas para você escolher. | P02, P30 |
+| 4 | Seus clientes chamam você no WhatsApp com um toque. | P07, P19 |
+| 5 | Criar é grátis. Você só paga para publicar. | P03 |
+| 6 | Link na bio. | P03, P29 |
+
+```
+5 passos e seu site pronto.
+
+Você conta sobre o seu negócio, a sua marca, as páginas, o conteúdo e o contato. O BrotaSites gera 3 propostas para você escolher. Seus clientes chamam você no WhatsApp com um toque.
+
+Criar é grátis. Você só paga para publicar. Link na bio.
+
+#brotasites #sitepronto #criarsite #siteparanegocio #whatsappbusiness
+```
