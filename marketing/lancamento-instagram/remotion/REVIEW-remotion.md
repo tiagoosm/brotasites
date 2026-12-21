@@ -1,6 +1,6 @@
 # Review: BrotaReelAcao
 
-Output: `../video-acao.mp4`, H.264, 1080x1920, 30 fps, 32.0 s, video stream only (no audio). Re-rendered 2026-12-18 (second version, owner feedback) with Remotion 4.0.550 and `--license-key=free-license`, then converted to yuv420p (tv range).
+Output: `../video-acao.mp4`, H.264 + AAC, 1080x1920, 30 fps, 32.0 s, with the owner's voice. Re-rendered 2026-12-21 (third version: captions are the transcript of the owner's voice, nothing else changed) with Remotion 4.0.550 and `--license-key=free-license`, then converted to yuv420p (tv range).
 
 ## Triggers (every 3 s)
 
@@ -35,19 +35,20 @@ Text and labels stay inside x 108 to 972 and y 220 to 1600 (`src/brand/tokens.ts
 
 ## Proofs per line (captions, `../legenda-acao.srt`)
 
+The captions are the owner's spoken words, transcribed with Whisper (`scripts/transcribe-voz.mjs`) and split into 26 pages by hand along the pauses (`scripts/build-captions.mjs`, which checks the pages against the transcript word for word). Only the spelling changed: "BrotaSites", "5" and "3" as digits, a full stop instead of "!".
+
 | Time | Line | Proof |
 |---|---|---|
-| 0.25 to 2.9 s | 5 passos e seu site pronto. | P01 |
-| 3.0 to 5.3 s | Você responde um passo por tela. | P11 |
-| 5.4 to 14.9 s | Marca e sensação. / Páginas. / Conteúdo. / Contato. | P04 |
-| 15.0 to 19.45 s | Depois escolha entre 3 direções. | P02, P29 |
-| 21.0 to 23.95 s | No celular, seu cliente chama / no WhatsApp com um toque. | P07, P19 |
-| 24.0 to 26.95 s | Criar é grátis. / Você só paga para publicar. | P03 |
-| 27.0 to 31.8 s | Gere seu site agora, / link na bio. | P03, P29 |
+| 0.07 to 5.18 s | Você já conhece o BrotaSites, uma plataforma onde você está a apenas 5 passos de ter seu próprio site. | P01, P30 |
+| 5.18 to 15.26 s | É muito simples, você preenche o formulário com as informações do seu negócio, a identidade da sua marca, as páginas que desejam, os conteúdos e as formas de contato para os seus clientes. E pronto. | P04, P30 |
+| 15.26 to 20.80 s | O BrotaSites gera 3 propostas diferentes de sites, para você escolher aquela que mais combina com o seu negócio. | P02, P30 |
+| 20.80 to 25.04 s | E o melhor, seus clientes terão acesso direto ao seu contato apenas a um toque de distância. | P07, P19, P30 |
+| 25.04 to 28.14 s | Criar seu site é grátis, você só paga na hora de publicar. | P03, P30 |
+| 28.14 to 31.76 s | Acesse agora o link na bio e comece a criar seus sites com o BrotaSites. | P03, P30 |
 
 On-screen text outside the captions: "5 passos" (P01), the 5 step names with their numbers (P04), "3 direções" (P02, P29), the 3 direction names "Do seu jeito", "Um passo além", "Outro caminho" (P22), "WhatsApp a um toque" (P07, P19), "Criar é grátis" and "Você só paga para publicar." (P03), "Gere seu site agora" and "link na bio" (P29). Images: the 3 directions and the phone page of Doce Lar Confeitaria, a fictional test business, from the real directions job (`../provas.md`).
 
-Copy checks (grep over `src/` and the srt): no "!", no em or en dashes, no "etapa", no minutes, no prices, numbers only from proofs (5 passos, 3 direções). The CTA appears once, at the end, with no button.
+Copy checks (grep over `src/` and the srt): no "!", no em or en dashes, no "etapa", no minutes, no prices, numbers only from proofs (5 passos, 3 direções, 3 propostas). The CTA appears once, at the end, with no button.
 
 ## Open problems
 
@@ -57,5 +58,5 @@ Copy checks (grep over `src/` and the srt): no "!", no em or en dashes, no "etap
 4. Captions come from an imported JSON, so they are not editable in the Studio caption editor; edit `scripts/build-captions.mjs`. The stem, bursts, speed lines and counter are procedural and not keyframe editable in the Studio.
 5. `@remotion/transitions` is installed but unused (scene changes are hard cuts on a Track, which suits the action style). Remove it or keep it for later edits.
 6. License: closed. Remotion is free for individuals and companies of up to 3 people. The owner confirmed on 2026-12-18 that BrotaSites has up to 3 people (`../provas.md`). Final renders from now on pass `--license-key=free-license`; this video, rendered before the confirmation, stays valid.
-7. Audio: none. The owner picks a sound in the Instagram app.
+7. Audio: the owner's own voice (`public/audio/voz.m4a`), played with `<Audio>` from `@remotion/media`. Adding music in the Instagram app would play over the voice. "as páginas que desejam" is what Whisper heard; the owner should check it.
 8. The impeccable skill's `scripts/context.mjs` does not exist in this install; the skill was applied from its SKILL.md only.

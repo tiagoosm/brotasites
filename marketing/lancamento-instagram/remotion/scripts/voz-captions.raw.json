@@ -1,0 +1,1206 @@
+[
+  {
+    "text": "Você",
+    "startMs": 70,
+    "endMs": 270,
+    "timestampMs": 100,
+    "confidence": 0.350183
+  },
+  {
+    "text": " já",
+    "startMs": 270,
+    "endMs": 430,
+    "timestampMs": 300,
+    "confidence": 0.220653
+  },
+  {
+    "text": " conhe",
+    "startMs": 430,
+    "endMs": 690,
+    "timestampMs": 480,
+    "confidence": 0.987543
+  },
+  {
+    "text": "ce",
+    "startMs": 690,
+    "endMs": 810,
+    "timestampMs": 560,
+    "confidence": 0.997166
+  },
+  {
+    "text": " o",
+    "startMs": 810,
+    "endMs": 930,
+    "timestampMs": 780,
+    "confidence": 0.968119
+  },
+  {
+    "text": " Br",
+    "startMs": 930,
+    "endMs": 970,
+    "timestampMs": 960,
+    "confidence": 0.924026
+  },
+  {
+    "text": "ot",
+    "startMs": 970,
+    "endMs": 1080,
+    "timestampMs": 1060,
+    "confidence": 0.333947
+  },
+  {
+    "text": "as",
+    "startMs": 1080,
+    "endMs": 1190,
+    "timestampMs": 1220,
+    "confidence": 0.950543
+  },
+  {
+    "text": "ites",
+    "startMs": 1190,
+    "endMs": 1400,
+    "timestampMs": 1480,
+    "confidence": 0.791687
+  },
+  {
+    "text": ",",
+    "startMs": 1400,
+    "endMs": 1640,
+    "timestampMs": 1660,
+    "confidence": 0.241398
+  },
+  {
+    "text": " uma",
+    "startMs": 1640,
+    "endMs": 1700,
+    "timestampMs": 1840,
+    "confidence": 0.935439
+  },
+  {
+    "text": " plataforma",
+    "startMs": 1700,
+    "endMs": 2160,
+    "timestampMs": 2260,
+    "confidence": 0.988091
+  },
+  {
+    "text": " onde",
+    "startMs": 2160,
+    "endMs": 2370,
+    "timestampMs": 2460,
+    "confidence": 0.926017
+  },
+  {
+    "text": " você",
+    "startMs": 2370,
+    "endMs": 2570,
+    "timestampMs": 2740,
+    "confidence": 0.954339
+  },
+  {
+    "text": " está",
+    "startMs": 2570,
+    "endMs": 2820,
+    "timestampMs": 2880,
+    "confidence": 0.871781
+  },
+  {
+    "text": " a",
+    "startMs": 2820,
+    "endMs": 2880,
+    "timestampMs": 3000,
+    "confidence": 0.618777
+  },
+  {
+    "text": " apenas",
+    "startMs": 2880,
+    "endMs": 3260,
+    "timestampMs": 3300,
+    "confidence": 0.917587
+  },
+  {
+    "text": " cinco",
+    "startMs": 3260,
+    "endMs": 3540,
+    "timestampMs": 3700,
+    "confidence": 0.527973
+  },
+  {
+    "text": " pass",
+    "startMs": 3540,
+    "endMs": 3820,
+    "timestampMs": 4020,
+    "confidence": 0.234248
+  },
+  {
+    "text": "os",
+    "startMs": 3820,
+    "endMs": 4040,
+    "timestampMs": 4020,
+    "confidence": 0.979333
+  },
+  {
+    "text": " de",
+    "startMs": 4040,
+    "endMs": 4100,
+    "timestampMs": 4140,
+    "confidence": 0.43188
+  },
+  {
+    "text": " ter",
+    "startMs": 4100,
+    "endMs": 4320,
+    "timestampMs": 4260,
+    "confidence": 0.663135
+  },
+  {
+    "text": " seu",
+    "startMs": 4320,
+    "endMs": 4420,
+    "timestampMs": 4460,
+    "confidence": 0.813055
+  },
+  {
+    "text": " próprio",
+    "startMs": 4420,
+    "endMs": 4680,
+    "timestampMs": 4780,
+    "confidence": 0.789315
+  },
+  {
+    "text": " site",
+    "startMs": 4680,
+    "endMs": 5010,
+    "timestampMs": 5100,
+    "confidence": 0.965093
+  },
+  {
+    "text": ".",
+    "startMs": 5010,
+    "endMs": 5180,
+    "timestampMs": 5320,
+    "confidence": 0.374568
+  },
+  {
+    "text": " É",
+    "startMs": 5180,
+    "endMs": 5360,
+    "timestampMs": 5500,
+    "confidence": 0.9652
+  },
+  {
+    "text": " muito",
+    "startMs": 5360,
+    "endMs": 5640,
+    "timestampMs": 5780,
+    "confidence": 0.997343
+  },
+  {
+    "text": " simples",
+    "startMs": 5640,
+    "endMs": 6080,
+    "timestampMs": 6140,
+    "confidence": 0.999449
+  },
+  {
+    "text": ",",
+    "startMs": 6080,
+    "endMs": 6200,
+    "timestampMs": 6240,
+    "confidence": 0.576313
+  },
+  {
+    "text": " você",
+    "startMs": 6200,
+    "endMs": 6460,
+    "timestampMs": 6540,
+    "confidence": 0.96656
+  },
+  {
+    "text": " pre",
+    "startMs": 6460,
+    "endMs": 6540,
+    "timestampMs": 6660,
+    "confidence": 0.991641
+  },
+  {
+    "text": "en",
+    "startMs": 6540,
+    "endMs": 6620,
+    "timestampMs": 6680,
+    "confidence": 0.981549
+  },
+  {
+    "text": "che",
+    "startMs": 6620,
+    "endMs": 6790,
+    "timestampMs": 6720,
+    "confidence": 0.915517
+  },
+  {
+    "text": " o",
+    "startMs": 6790,
+    "endMs": 6790,
+    "timestampMs": 6880,
+    "confidence": 0.954378
+  },
+  {
+    "text": " formul",
+    "startMs": 6790,
+    "endMs": 7050,
+    "timestampMs": 7100,
+    "confidence": 0.683312
+  },
+  {
+    "text": "ário",
+    "startMs": 7050,
+    "endMs": 7260,
+    "timestampMs": 7160,
+    "confidence": 0.998875
+  },
+  {
+    "text": " com",
+    "startMs": 7260,
+    "endMs": 7390,
+    "timestampMs": 7300,
+    "confidence": 0.978965
+  },
+  {
+    "text": " as",
+    "startMs": 7390,
+    "endMs": 7490,
+    "timestampMs": 7380,
+    "confidence": 0.962511
+  },
+  {
+    "text": " informações",
+    "startMs": 7490,
+    "endMs": 8040,
+    "timestampMs": 7880,
+    "confidence": 0.994923
+  },
+  {
+    "text": " do",
+    "startMs": 8040,
+    "endMs": 8110,
+    "timestampMs": 8060,
+    "confidence": 0.912891
+  },
+  {
+    "text": " seu",
+    "startMs": 8110,
+    "endMs": 8240,
+    "timestampMs": 8220,
+    "confidence": 0.991414
+  },
+  {
+    "text": " negócio",
+    "startMs": 8240,
+    "endMs": 8730,
+    "timestampMs": 8540,
+    "confidence": 0.98731
+  },
+  {
+    "text": ",",
+    "startMs": 8730,
+    "endMs": 8740,
+    "timestampMs": 8820,
+    "confidence": 0.927502
+  },
+  {
+    "text": " a",
+    "startMs": 8740,
+    "endMs": 8770,
+    "timestampMs": 8940,
+    "confidence": 0.549385
+  },
+  {
+    "text": " ident",
+    "startMs": 8770,
+    "endMs": 9010,
+    "timestampMs": 9140,
+    "confidence": 0.98305
+  },
+  {
+    "text": "idade",
+    "startMs": 9010,
+    "endMs": 9310,
+    "timestampMs": 9300,
+    "confidence": 0.99736
+  },
+  {
+    "text": " da",
+    "startMs": 9310,
+    "endMs": 9340,
+    "timestampMs": 9480,
+    "confidence": 0.91055
+  },
+  {
+    "text": " sua",
+    "startMs": 9340,
+    "endMs": 9500,
+    "timestampMs": 9620,
+    "confidence": 0.94601
+  },
+  {
+    "text": " marca",
+    "startMs": 9500,
+    "endMs": 10040,
+    "timestampMs": 9920,
+    "confidence": 0.965272
+  },
+  {
+    "text": ",",
+    "startMs": 10040,
+    "endMs": 10040,
+    "timestampMs": 10240,
+    "confidence": 0.898277
+  },
+  {
+    "text": " as",
+    "startMs": 10040,
+    "endMs": 10150,
+    "timestampMs": 10440,
+    "confidence": 0.990206
+  },
+  {
+    "text": " pá",
+    "startMs": 10150,
+    "endMs": 10350,
+    "timestampMs": 10620,
+    "confidence": 0.988827
+  },
+  {
+    "text": "gin",
+    "startMs": 10350,
+    "endMs": 10470,
+    "timestampMs": 10620,
+    "confidence": 0.997484
+  },
+  {
+    "text": "as",
+    "startMs": 10470,
+    "endMs": 10580,
+    "timestampMs": 10680,
+    "confidence": 0.999947
+  },
+  {
+    "text": " que",
+    "startMs": 10580,
+    "endMs": 10740,
+    "timestampMs": 10960,
+    "confidence": 0.992581
+  },
+  {
+    "text": " dese",
+    "startMs": 10740,
+    "endMs": 11020,
+    "timestampMs": 11220,
+    "confidence": 0.993739
+  },
+  {
+    "text": "jam",
+    "startMs": 11020,
+    "endMs": 11120,
+    "timestampMs": 11280,
+    "confidence": 0.615678
+  },
+  {
+    "text": ",",
+    "startMs": 11120,
+    "endMs": 11230,
+    "timestampMs": 11380,
+    "confidence": 0.961423
+  },
+  {
+    "text": " os",
+    "startMs": 11230,
+    "endMs": 11420,
+    "timestampMs": 11600,
+    "confidence": 0.988303
+  },
+  {
+    "text": " conteú",
+    "startMs": 11420,
+    "endMs": 11720,
+    "timestampMs": 11880,
+    "confidence": 0.989781
+  },
+  {
+    "text": "dos",
+    "startMs": 11720,
+    "endMs": 11860,
+    "timestampMs": 12040,
+    "confidence": 0.998281
+  },
+  {
+    "text": " e",
+    "startMs": 11860,
+    "endMs": 11920,
+    "timestampMs": 12300,
+    "confidence": 0.92659
+  },
+  {
+    "text": " as",
+    "startMs": 11920,
+    "endMs": 12180,
+    "timestampMs": 12500,
+    "confidence": 0.992506
+  },
+  {
+    "text": " formas",
+    "startMs": 12180,
+    "endMs": 12440,
+    "timestampMs": 12700,
+    "confidence": 0.996799
+  },
+  {
+    "text": " de",
+    "startMs": 12440,
+    "endMs": 12480,
+    "timestampMs": 12880,
+    "confidence": 0.998209
+  },
+  {
+    "text": " cont",
+    "startMs": 12480,
+    "endMs": 12700,
+    "timestampMs": 13080,
+    "confidence": 0.98574
+  },
+  {
+    "text": "ato",
+    "startMs": 12700,
+    "endMs": 12920,
+    "timestampMs": 13120,
+    "confidence": 0.981096
+  },
+  {
+    "text": " para",
+    "startMs": 12920,
+    "endMs": 13150,
+    "timestampMs": 13320,
+    "confidence": 0.978747
+  },
+  {
+    "text": " os",
+    "startMs": 13150,
+    "endMs": 13190,
+    "timestampMs": 13400,
+    "confidence": 0.843879
+  },
+  {
+    "text": " seus",
+    "startMs": 13190,
+    "endMs": 13410,
+    "timestampMs": 13620,
+    "confidence": 0.9939
+  },
+  {
+    "text": " client",
+    "startMs": 13410,
+    "endMs": 13740,
+    "timestampMs": 13900,
+    "confidence": 0.993864
+  },
+  {
+    "text": "es",
+    "startMs": 13740,
+    "endMs": 13880,
+    "timestampMs": 14140,
+    "confidence": 0.998826
+  },
+  {
+    "text": ".",
+    "startMs": 13880,
+    "endMs": 14080,
+    "timestampMs": 14300,
+    "confidence": 0.666215
+  },
+  {
+    "text": " E",
+    "startMs": 14080,
+    "endMs": 14230,
+    "timestampMs": 14720,
+    "confidence": 0.970028
+  },
+  {
+    "text": " pronto",
+    "startMs": 14230,
+    "endMs": 14950,
+    "timestampMs": 15060,
+    "confidence": 0.910128
+  },
+  {
+    "text": "!",
+    "startMs": 14950,
+    "endMs": 15260,
+    "timestampMs": 15360,
+    "confidence": 0.460236
+  },
+  {
+    "text": " O",
+    "startMs": 15260,
+    "endMs": 15320,
+    "timestampMs": 15520,
+    "confidence": 0.547018
+  },
+  {
+    "text": " Br",
+    "startMs": 15320,
+    "endMs": 15390,
+    "timestampMs": 15740,
+    "confidence": 0.977713
+  },
+  {
+    "text": "ot",
+    "startMs": 15390,
+    "endMs": 15520,
+    "timestampMs": 15840,
+    "confidence": 0.996919
+  },
+  {
+    "text": "as",
+    "startMs": 15520,
+    "endMs": 15680,
+    "timestampMs": 15960,
+    "confidence": 0.988817
+  },
+  {
+    "text": "ite",
+    "startMs": 15680,
+    "endMs": 15860,
+    "timestampMs": 16080,
+    "confidence": 0.617824
+  },
+  {
+    "text": " gera",
+    "startMs": 15860,
+    "endMs": 16120,
+    "timestampMs": 16320,
+    "confidence": 0.988161
+  },
+  {
+    "text": " três",
+    "startMs": 16120,
+    "endMs": 16450,
+    "timestampMs": 16660,
+    "confidence": 0.880607
+  },
+  {
+    "text": " prop",
+    "startMs": 16450,
+    "endMs": 16720,
+    "timestampMs": 17020,
+    "confidence": 0.995277
+  },
+  {
+    "text": "ost",
+    "startMs": 16720,
+    "endMs": 16920,
+    "timestampMs": 17120,
+    "confidence": 0.975249
+  },
+  {
+    "text": "as",
+    "startMs": 16920,
+    "endMs": 17060,
+    "timestampMs": 17180,
+    "confidence": 0.999851
+  },
+  {
+    "text": " diferentes",
+    "startMs": 17060,
+    "endMs": 17720,
+    "timestampMs": 17680,
+    "confidence": 0.986448
+  },
+  {
+    "text": " de",
+    "startMs": 17720,
+    "endMs": 17850,
+    "timestampMs": 17860,
+    "confidence": 0.985086
+  },
+  {
+    "text": " sites",
+    "startMs": 17850,
+    "endMs": 18310,
+    "timestampMs": 18160,
+    "confidence": 0.861258
+  },
+  {
+    "text": ",",
+    "startMs": 18310,
+    "endMs": 18370,
+    "timestampMs": 18360,
+    "confidence": 0.213465
+  },
+  {
+    "text": " para",
+    "startMs": 18370,
+    "endMs": 18460,
+    "timestampMs": 18560,
+    "confidence": 0.597357
+  },
+  {
+    "text": " você",
+    "startMs": 18460,
+    "endMs": 18680,
+    "timestampMs": 18820,
+    "confidence": 0.995027
+  },
+  {
+    "text": " escol",
+    "startMs": 18680,
+    "endMs": 18860,
+    "timestampMs": 19000,
+    "confidence": 0.985113
+  },
+  {
+    "text": "her",
+    "startMs": 18860,
+    "endMs": 18980,
+    "timestampMs": 19080,
+    "confidence": 0.999497
+  },
+  {
+    "text": " aquela",
+    "startMs": 18980,
+    "endMs": 19240,
+    "timestampMs": 19280,
+    "confidence": 0.764787
+  },
+  {
+    "text": " que",
+    "startMs": 19240,
+    "endMs": 19320,
+    "timestampMs": 19400,
+    "confidence": 0.953146
+  },
+  {
+    "text": " mais",
+    "startMs": 19320,
+    "endMs": 19680,
+    "timestampMs": 19680,
+    "confidence": 0.949265
+  },
+  {
+    "text": " comb",
+    "startMs": 19680,
+    "endMs": 19800,
+    "timestampMs": 19940,
+    "confidence": 0.719906
+  },
+  {
+    "text": "ina",
+    "startMs": 19800,
+    "endMs": 20020,
+    "timestampMs": 19980,
+    "confidence": 0.986476
+  },
+  {
+    "text": " com",
+    "startMs": 20020,
+    "endMs": 20120,
+    "timestampMs": 20160,
+    "confidence": 0.900157
+  },
+  {
+    "text": " o",
+    "startMs": 20120,
+    "endMs": 20230,
+    "timestampMs": 20300,
+    "confidence": 0.768025
+  },
+  {
+    "text": " seu",
+    "startMs": 20230,
+    "endMs": 20330,
+    "timestampMs": 20400,
+    "confidence": 0.991904
+  },
+  {
+    "text": " negócio",
+    "startMs": 20330,
+    "endMs": 20760,
+    "timestampMs": 20740,
+    "confidence": 0.990938
+  },
+  {
+    "text": ".",
+    "startMs": 20760,
+    "endMs": 20800,
+    "timestampMs": 20900,
+    "confidence": 0.795926
+  },
+  {
+    "text": " E",
+    "startMs": 20800,
+    "endMs": 20900,
+    "timestampMs": 21000,
+    "confidence": 0.952209
+  },
+  {
+    "text": " o",
+    "startMs": 20900,
+    "endMs": 20910,
+    "timestampMs": 21140,
+    "confidence": 0.970025
+  },
+  {
+    "text": " melhor",
+    "startMs": 20910,
+    "endMs": 21210,
+    "timestampMs": 21360,
+    "confidence": 0.998811
+  },
+  {
+    "text": ",",
+    "startMs": 21210,
+    "endMs": 21310,
+    "timestampMs": 21580,
+    "confidence": 0.833087
+  },
+  {
+    "text": " seus",
+    "startMs": 21310,
+    "endMs": 21580,
+    "timestampMs": 21740,
+    "confidence": 0.981697
+  },
+  {
+    "text": " client",
+    "startMs": 21580,
+    "endMs": 21820,
+    "timestampMs": 22000,
+    "confidence": 0.995961
+  },
+  {
+    "text": "es",
+    "startMs": 21820,
+    "endMs": 21920,
+    "timestampMs": 22080,
+    "confidence": 0.993581
+  },
+  {
+    "text": " ter",
+    "startMs": 21920,
+    "endMs": 22090,
+    "timestampMs": 22240,
+    "confidence": 0.991567
+  },
+  {
+    "text": "ão",
+    "startMs": 22090,
+    "endMs": 22220,
+    "timestampMs": 22400,
+    "confidence": 0.995904
+  },
+  {
+    "text": " acesso",
+    "startMs": 22220,
+    "endMs": 22530,
+    "timestampMs": 22680,
+    "confidence": 0.969287
+  },
+  {
+    "text": " dire",
+    "startMs": 22530,
+    "endMs": 22730,
+    "timestampMs": 23060,
+    "confidence": 0.980555
+  },
+  {
+    "text": "to",
+    "startMs": 22730,
+    "endMs": 22830,
+    "timestampMs": 23140,
+    "confidence": 0.997291
+  },
+  {
+    "text": " ao",
+    "startMs": 22830,
+    "endMs": 22930,
+    "timestampMs": 23240,
+    "confidence": 0.931523
+  },
+  {
+    "text": " seu",
+    "startMs": 22930,
+    "endMs": 23080,
+    "timestampMs": 23440,
+    "confidence": 0.988516
+  },
+  {
+    "text": " cont",
+    "startMs": 23080,
+    "endMs": 23320,
+    "timestampMs": 23660,
+    "confidence": 0.998401
+  },
+  {
+    "text": "ato",
+    "startMs": 23320,
+    "endMs": 23500,
+    "timestampMs": 23700,
+    "confidence": 0.999079
+  },
+  {
+    "text": " apenas",
+    "startMs": 23500,
+    "endMs": 23740,
+    "timestampMs": 24060,
+    "confidence": 0.582168
+  },
+  {
+    "text": " a",
+    "startMs": 23740,
+    "endMs": 23820,
+    "timestampMs": 24200,
+    "confidence": 0.91124
+  },
+  {
+    "text": " um",
+    "startMs": 23820,
+    "endMs": 23890,
+    "timestampMs": 24340,
+    "confidence": 0.996907
+  },
+  {
+    "text": " to",
+    "startMs": 23890,
+    "endMs": 23990,
+    "timestampMs": 24460,
+    "confidence": 0.963114
+  },
+  {
+    "text": "que",
+    "startMs": 23990,
+    "endMs": 24140,
+    "timestampMs": 24500,
+    "confidence": 0.9967
+  },
+  {
+    "text": " de",
+    "startMs": 24140,
+    "endMs": 24290,
+    "timestampMs": 24780,
+    "confidence": 0.993691
+  },
+  {
+    "text": " dist",
+    "startMs": 24290,
+    "endMs": 24450,
+    "timestampMs": 24940,
+    "confidence": 0.999251
+  },
+  {
+    "text": "ância",
+    "startMs": 24450,
+    "endMs": 24810,
+    "timestampMs": 25020,
+    "confidence": 0.985456
+  },
+  {
+    "text": ".",
+    "startMs": 24810,
+    "endMs": 25040,
+    "timestampMs": 25120,
+    "confidence": 0.776395
+  },
+  {
+    "text": " C",
+    "startMs": 25040,
+    "endMs": 25100,
+    "timestampMs": 25320,
+    "confidence": 0.850576
+  },
+  {
+    "text": "ri",
+    "startMs": 25100,
+    "endMs": 25200,
+    "timestampMs": 25320,
+    "confidence": 0.997213
+  },
+  {
+    "text": "ar",
+    "startMs": 25200,
+    "endMs": 25310,
+    "timestampMs": 25440,
+    "confidence": 0.999474
+  },
+  {
+    "text": " seu",
+    "startMs": 25310,
+    "endMs": 25470,
+    "timestampMs": 25600,
+    "confidence": 0.925851
+  },
+  {
+    "text": " site",
+    "startMs": 25470,
+    "endMs": 25690,
+    "timestampMs": 25920,
+    "confidence": 0.998795
+  },
+  {
+    "text": " é",
+    "startMs": 25690,
+    "endMs": 25850,
+    "timestampMs": 26120,
+    "confidence": 0.992627
+  },
+  {
+    "text": " gr",
+    "startMs": 25850,
+    "endMs": 25910,
+    "timestampMs": 26360,
+    "confidence": 0.932789
+  },
+  {
+    "text": "át",
+    "startMs": 25910,
+    "endMs": 26070,
+    "timestampMs": 26380,
+    "confidence": 0.997843
+  },
+  {
+    "text": "is",
+    "startMs": 26070,
+    "endMs": 26180,
+    "timestampMs": 26480,
+    "confidence": 0.999783
+  },
+  {
+    "text": ",",
+    "startMs": 26180,
+    "endMs": 26310,
+    "timestampMs": 26620,
+    "confidence": 0.603378
+  },
+  {
+    "text": " você",
+    "startMs": 26310,
+    "endMs": 26580,
+    "timestampMs": 26780,
+    "confidence": 0.99049
+  },
+  {
+    "text": " só",
+    "startMs": 26580,
+    "endMs": 26730,
+    "timestampMs": 27020,
+    "confidence": 0.997767
+  },
+  {
+    "text": " p",
+    "startMs": 26730,
+    "endMs": 26820,
+    "timestampMs": 27160,
+    "confidence": 0.992797
+  },
+  {
+    "text": "aga",
+    "startMs": 26820,
+    "endMs": 27000,
+    "timestampMs": 27220,
+    "confidence": 0.999546
+  },
+  {
+    "text": " na",
+    "startMs": 27000,
+    "endMs": 27050,
+    "timestampMs": 27360,
+    "confidence": 0.981976
+  },
+  {
+    "text": " hora",
+    "startMs": 27050,
+    "endMs": 27270,
+    "timestampMs": 27460,
+    "confidence": 0.999489
+  },
+  {
+    "text": " de",
+    "startMs": 27270,
+    "endMs": 27380,
+    "timestampMs": 27640,
+    "confidence": 0.997421
+  },
+  {
+    "text": " public",
+    "startMs": 27380,
+    "endMs": 27710,
+    "timestampMs": 27900,
+    "confidence": 0.995076
+  },
+  {
+    "text": "ar",
+    "startMs": 27710,
+    "endMs": 27810,
+    "timestampMs": 28060,
+    "confidence": 0.998795
+  },
+  {
+    "text": ".",
+    "startMs": 27810,
+    "endMs": 28080,
+    "timestampMs": 28060,
+    "confidence": 0.919137
+  },
+  {
+    "text": " A",
+    "startMs": 28140,
+    "endMs": 28170,
+    "timestampMs": 28320,
+    "confidence": 0.805834
+  },
+  {
+    "text": "ces",
+    "startMs": 28170,
+    "endMs": 28320,
+    "timestampMs": 28480,
+    "confidence": 0.977954
+  },
+  {
+    "text": "se",
+    "startMs": 28320,
+    "endMs": 28460,
+    "timestampMs": 28580,
+    "confidence": 0.999424
+  },
+  {
+    "text": " agora",
+    "startMs": 28460,
+    "endMs": 28740,
+    "timestampMs": 28760,
+    "confidence": 0.942478
+  },
+  {
+    "text": " o",
+    "startMs": 28740,
+    "endMs": 28800,
+    "timestampMs": 28800,
+    "confidence": 0.979335
+  },
+  {
+    "text": " link",
+    "startMs": 28800,
+    "endMs": 29040,
+    "timestampMs": 29000,
+    "confidence": 0.935106
+  },
+  {
+    "text": " na",
+    "startMs": 29040,
+    "endMs": 29160,
+    "timestampMs": 29180,
+    "confidence": 0.813493
+  },
+  {
+    "text": " bio",
+    "startMs": 29160,
+    "endMs": 29360,
+    "timestampMs": 29300,
+    "confidence": 0.0344261
+  },
+  {
+    "text": " e",
+    "startMs": 29360,
+    "endMs": 29390,
+    "timestampMs": 29420,
+    "confidence": 0.951566
+  },
+  {
+    "text": " come",
+    "startMs": 29390,
+    "endMs": 29580,
+    "timestampMs": 29560,
+    "confidence": 0.917624
+  },
+  {
+    "text": "ce",
+    "startMs": 29580,
+    "endMs": 29610,
+    "timestampMs": 29600,
+    "confidence": 0.999558
+  },
+  {
+    "text": " a",
+    "startMs": 29610,
+    "endMs": 29610,
+    "timestampMs": 29840,
+    "confidence": 0.960294
+  },
+  {
+    "text": " criar",
+    "startMs": 29610,
+    "endMs": 29790,
+    "timestampMs": 29840,
+    "confidence": 0.995023
+  },
+  {
+    "text": " seus",
+    "startMs": 29790,
+    "endMs": 29900,
+    "timestampMs": 30040,
+    "confidence": 0.685724
+  },
+  {
+    "text": " sites",
+    "startMs": 29900,
+    "endMs": 30080,
+    "timestampMs": 30220,
+    "confidence": 0.954431
+  },
+  {
+    "text": " com",
+    "startMs": 30080,
+    "endMs": 30310,
+    "timestampMs": 30460,
+    "confidence": 0.891631
+  },
+  {
+    "text": " o",
+    "startMs": 30310,
+    "endMs": 30380,
+    "timestampMs": 30520,
+    "confidence": 0.643775
+  },
+  {
+    "text": " Br",
+    "startMs": 30380,
+    "endMs": 30530,
+    "timestampMs": 30720,
+    "confidence": 0.838693
+  },
+  {
+    "text": "ot",
+    "startMs": 30530,
+    "endMs": 30680,
+    "timestampMs": 30720,
+    "confidence": 0.445821
+  },
+  {
+    "text": "as",
+    "startMs": 30680,
+    "endMs": 30830,
+    "timestampMs": 30900,
+    "confidence": 0.91673
+  },
+  {
+    "text": "ites",
+    "startMs": 30830,
+    "endMs": 31160,
+    "timestampMs": 31140,
+    "confidence": 0.490259
+  },
+  {
+    "text": ".",
+    "startMs": 31160,
+    "endMs": 31160,
+    "timestampMs": 31140,
+    "confidence": 0.546231
+  }
+]

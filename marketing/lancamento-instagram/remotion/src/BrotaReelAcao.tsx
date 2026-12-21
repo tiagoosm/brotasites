@@ -1,7 +1,9 @@
+import { Audio } from "@remotion/media";
 import {
   AbsoluteFill,
   Interactive,
   interpolate,
+  staticFile,
   Track,
   useCurrentFrame,
 } from "remotion";
@@ -127,6 +129,8 @@ export const BrotaReelAcao = () => {
         />
       </Track>
       <Legendas name="Captions" captions={captions} />
+      {/* The owner's own voice; the captions are its transcript. */}
+      <Audio name="Voice" src={staticFile("audio/voz.m4a")} />
     </AbsoluteFill>
   );
 };

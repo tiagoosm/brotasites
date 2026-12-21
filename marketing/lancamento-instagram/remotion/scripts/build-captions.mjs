@@ -1,7 +1,8 @@
-// Builds the word-by-word captions of BrotaReelAcao (no audio: timings follow the scene rhythm)
-// and writes them twice: src/captions/legenda-acao.json (Caption[] from @remotion/captions)
-// and ../legenda-acao.srt (one cue per caption page). Run: node scripts/build-captions.mjs
-import { writeFileSync } from "node:fs";
+// Builds the word-by-word captions of BrotaReelAcao from the transcript of the owner's voice
+// (scripts/voz-captions.raw.json, made by scripts/transcribe-voz.mjs) and writes them twice:
+// src/captions/legenda-acao.json (Caption[] from @remotion/captions) and ../legenda-acao.srt
+// (one cue per caption page). Run: node scripts/build-captions.mjs
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,61 +11,99 @@ const require = createRequire(import.meta.url);
 const { serializeSrt } = require("@remotion/captions");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const tokens = JSON.parse(readFileSync(join(root, "scripts/voz-captions.raw.json"), "utf8"));
 
-// Each page: [startMs, endMs, text, proof]. Every sentence comes from ../legenda.srt or the
-// step names, all listed in ../provas.md.
-const pages = [
-  [250, 2900, "5 passos e seu site pronto.", "P01"],
-  [3000, 5300, "Você responde um passo por tela.", "P11"],
-  [5400, 7700, "Marca e sensação.", "P04"],
-  [7800, 10100, "Páginas.", "P04"],
-  [10200, 12500, "Conteúdo.", "P04"],
-  [12600, 14900, "Contato.", "P04"],
-  [15000, 19450, "Depois escolha entre 3 direções.", "P02"],
-  [21000, 22550, "No celular, seu cliente chama", "P07, P19"],
-  [22600, 23950, "no WhatsApp com um toque.", "P07, P19"],
-  [24000, 25350, "Criar é grátis.", "P03"],
-  [25400, 26950, "Você só paga para publicar.", "P03"],
-  [27000, 29350, "Gere seu site agora,", "P03"],
-  [29400, 31800, "link na bio.", "P03"],
+// Whisper gives word pieces: a piece with a leading space starts a word, punctuation closes it.
+const words = [];
+for (const t of tokens) {
+  const text = t.text;
+  if (/^[.,!?]$/.test(text.trim())) {
+    words[words.length - 1].text += text.trim();
+  } else if (text.startsWith(" ") || words.length === 0) {
+    words.push({ text: text.trim(), startMs: t.startMs, endMs: t.endMs });
+  } else {
+    const w = words[words.length - 1];
+    w.text += text;
+    w.endMs = t.endMs;
+  }
+}
+
+// Only spellings Whisper cannot know. The words themselves are what was said.
+const fixes = [
+  [/^Brotasites?([.,]?)$/, "BrotaSites$1"],
+  [/^cinco$/, "5"],
+  [/^três$/, "3"],
+  [/!$/, "."],
 ];
+for (const w of words) {
+  for (const [from, to] of fixes) w.text = w.text.replace(from, to);
+}
+
+// Pages, split by hand along the voice's pauses so no phrase is cut in an odd place
+// (at most one sentence and two lines each). The check below makes sure that, put together,
+// they are the transcript word for word.
+const PAGE_TEXTS = [
+  "Você já conhece o BrotaSites,",
+  "uma plataforma onde você está",
+  "a apenas 5 passos",
+  "de ter seu próprio site.",
+  "É muito simples,",
+  "você preenche o formulário",
+  "com as informações do seu negócio,",
+  "a identidade da sua marca,",
+  "as páginas que desejam,",
+  "os conteúdos",
+  "e as formas de contato",
+  "para os seus clientes.",
+  "E pronto.",
+  "O BrotaSites gera 3 propostas",
+  "diferentes de sites,",
+  "para você escolher aquela",
+  "que mais combina com o seu negócio.",
+  "E o melhor,",
+  "seus clientes terão acesso direto",
+  "ao seu contato",
+  "apenas a um toque de distância.",
+  "Criar seu site é grátis,",
+  "você só paga na hora de publicar.",
+  "Acesse agora o link na bio",
+  "e comece a criar seus sites",
+  "com o BrotaSites.",
+];
+if (PAGE_TEXTS.join(" ") !== words.map((w) => w.text).join(" ")) {
+  throw new Error(`The pages do not match the transcript:\n${words.map((w) => w.text).join(" ")}`);
+}
+const pages = [];
+let cursor = 0;
+for (const text of PAGE_TEXTS) {
+  const count = text.split(" ").length;
+  pages.push(words.slice(cursor, cursor + count));
+  cursor += count;
+}
 
 const captions = [];
 const lines = [];
-for (const [startMs, endMs, text] of pages) {
-  const words = text.split(" ");
-  // Words share the page by length, with a floor so short words still read.
-  const weights = words.map((w) => Math.max(3, w.length) + 2);
-  const total = weights.reduce((a, b) => a + b, 0);
-  // Words come in over the first 70% of the page; the last word holds to the end.
-  const span = (endMs - startMs) * 0.7;
-  let cursor = startMs;
-  const line = [];
-  words.forEach((word, i) => {
-    const wordStart = Math.round(cursor);
-    cursor += (weights[i] / total) * span;
-    const isLast = i === words.length - 1;
-    const wordEnd = isLast ? endMs : Math.round(cursor);
+pages.forEach((page, p) => {
+  const next = pages[p + 1]?.[0];
+  const line = page.map((w, i) => {
+    const isLast = i === page.length - 1;
+    // The last word holds until the next page starts, so the screen is not left empty.
+    const endMs = isLast ? (next ? next.startMs : w.endMs + 600) : w.endMs;
     const caption = {
-      text: i === 0 ? word : ` ${word}`,
-      startMs: wordStart,
-      endMs: wordEnd,
-      timestampMs: Math.round((wordStart + wordEnd) / 2),
+      text: i === 0 ? w.text : ` ${w.text}`,
+      startMs: w.startMs,
+      endMs,
+      timestampMs: Math.round((w.startMs + endMs) / 2),
       confidence: null,
       ...(isLast ? { pageBreakAfter: true } : {}),
     };
     captions.push(caption);
-    line.push(caption);
+    return caption;
   });
   lines.push(line);
-}
+});
 
-writeFileSync(
-  join(root, "src/captions/legenda-acao.json"),
-  JSON.stringify(captions, null, 2) + "\n",
-);
-writeFileSync(
-  join(root, "../legenda-acao.srt"),
-  serializeSrt({ lines }) + "\n",
-);
+writeFileSync(join(root, "src/captions/legenda-acao.json"), JSON.stringify(captions, null, 2) + "\n");
+writeFileSync(join(root, "../legenda-acao.srt"), serializeSrt({ lines }) + "\n");
 console.log(`${captions.length} words, ${lines.length} pages`);
+console.log(lines.map((l) => l.map((c) => c.text).join("")).join("\n"));

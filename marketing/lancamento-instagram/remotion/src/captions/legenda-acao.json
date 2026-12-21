@@ -1,350 +1,846 @@
 [
   {
-    "text": "5",
-    "startMs": 250,
-    "endMs": 494,
-    "timestampMs": 372,
+    "text": "Você",
+    "startMs": 70,
+    "endMs": 270,
+    "timestampMs": 170,
+    "confidence": null
+  },
+  {
+    "text": " já",
+    "startMs": 270,
+    "endMs": 430,
+    "timestampMs": 350,
+    "confidence": null
+  },
+  {
+    "text": " conhece",
+    "startMs": 430,
+    "endMs": 810,
+    "timestampMs": 620,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 810,
+    "endMs": 930,
+    "timestampMs": 870,
+    "confidence": null
+  },
+  {
+    "text": " BrotaSites,",
+    "startMs": 930,
+    "endMs": 1640,
+    "timestampMs": 1285,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "uma",
+    "startMs": 1640,
+    "endMs": 1700,
+    "timestampMs": 1670,
+    "confidence": null
+  },
+  {
+    "text": " plataforma",
+    "startMs": 1700,
+    "endMs": 2160,
+    "timestampMs": 1930,
+    "confidence": null
+  },
+  {
+    "text": " onde",
+    "startMs": 2160,
+    "endMs": 2370,
+    "timestampMs": 2265,
+    "confidence": null
+  },
+  {
+    "text": " você",
+    "startMs": 2370,
+    "endMs": 2570,
+    "timestampMs": 2470,
+    "confidence": null
+  },
+  {
+    "text": " está",
+    "startMs": 2570,
+    "endMs": 2820,
+    "timestampMs": 2695,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "a",
+    "startMs": 2820,
+    "endMs": 2880,
+    "timestampMs": 2850,
+    "confidence": null
+  },
+  {
+    "text": " apenas",
+    "startMs": 2880,
+    "endMs": 3260,
+    "timestampMs": 3070,
+    "confidence": null
+  },
+  {
+    "text": " 5",
+    "startMs": 3260,
+    "endMs": 3540,
+    "timestampMs": 3400,
     "confidence": null
   },
   {
     "text": " passos",
-    "startMs": 494,
-    "endMs": 885,
-    "timestampMs": 690,
+    "startMs": 3540,
+    "endMs": 4040,
+    "timestampMs": 3790,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "de",
+    "startMs": 4040,
+    "endMs": 4100,
+    "timestampMs": 4070,
     "confidence": null
   },
   {
-    "text": " e",
-    "startMs": 885,
-    "endMs": 1129,
-    "timestampMs": 1007,
+    "text": " ter",
+    "startMs": 4100,
+    "endMs": 4320,
+    "timestampMs": 4210,
     "confidence": null
   },
   {
     "text": " seu",
-    "startMs": 1129,
-    "endMs": 1373,
-    "timestampMs": 1251,
+    "startMs": 4320,
+    "endMs": 4420,
+    "timestampMs": 4370,
     "confidence": null
   },
   {
-    "text": " site",
-    "startMs": 1373,
-    "endMs": 1666,
-    "timestampMs": 1520,
+    "text": " próprio",
+    "startMs": 4420,
+    "endMs": 4680,
+    "timestampMs": 4550,
+    "confidence": null
+  },
+  {
+    "text": " site.",
+    "startMs": 4680,
+    "endMs": 5180,
+    "timestampMs": 4930,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "É",
+    "startMs": 5180,
+    "endMs": 5360,
+    "timestampMs": 5270,
+    "confidence": null
+  },
+  {
+    "text": " muito",
+    "startMs": 5360,
+    "endMs": 5640,
+    "timestampMs": 5500,
+    "confidence": null
+  },
+  {
+    "text": " simples,",
+    "startMs": 5640,
+    "endMs": 6200,
+    "timestampMs": 5920,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "você",
+    "startMs": 6200,
+    "endMs": 6460,
+    "timestampMs": 6330,
+    "confidence": null
+  },
+  {
+    "text": " preenche",
+    "startMs": 6460,
+    "endMs": 6790,
+    "timestampMs": 6625,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 6790,
+    "endMs": 6790,
+    "timestampMs": 6790,
+    "confidence": null
+  },
+  {
+    "text": " formulário",
+    "startMs": 6790,
+    "endMs": 7260,
+    "timestampMs": 7025,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "com",
+    "startMs": 7260,
+    "endMs": 7390,
+    "timestampMs": 7325,
+    "confidence": null
+  },
+  {
+    "text": " as",
+    "startMs": 7390,
+    "endMs": 7490,
+    "timestampMs": 7440,
+    "confidence": null
+  },
+  {
+    "text": " informações",
+    "startMs": 7490,
+    "endMs": 8040,
+    "timestampMs": 7765,
+    "confidence": null
+  },
+  {
+    "text": " do",
+    "startMs": 8040,
+    "endMs": 8110,
+    "timestampMs": 8075,
+    "confidence": null
+  },
+  {
+    "text": " seu",
+    "startMs": 8110,
+    "endMs": 8240,
+    "timestampMs": 8175,
+    "confidence": null
+  },
+  {
+    "text": " negócio,",
+    "startMs": 8240,
+    "endMs": 8740,
+    "timestampMs": 8490,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "a",
+    "startMs": 8740,
+    "endMs": 8770,
+    "timestampMs": 8755,
+    "confidence": null
+  },
+  {
+    "text": " identidade",
+    "startMs": 8770,
+    "endMs": 9310,
+    "timestampMs": 9040,
+    "confidence": null
+  },
+  {
+    "text": " da",
+    "startMs": 9310,
+    "endMs": 9340,
+    "timestampMs": 9325,
+    "confidence": null
+  },
+  {
+    "text": " sua",
+    "startMs": 9340,
+    "endMs": 9500,
+    "timestampMs": 9420,
+    "confidence": null
+  },
+  {
+    "text": " marca,",
+    "startMs": 9500,
+    "endMs": 10040,
+    "timestampMs": 9770,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "as",
+    "startMs": 10040,
+    "endMs": 10150,
+    "timestampMs": 10095,
+    "confidence": null
+  },
+  {
+    "text": " páginas",
+    "startMs": 10150,
+    "endMs": 10580,
+    "timestampMs": 10365,
+    "confidence": null
+  },
+  {
+    "text": " que",
+    "startMs": 10580,
+    "endMs": 10740,
+    "timestampMs": 10660,
+    "confidence": null
+  },
+  {
+    "text": " desejam,",
+    "startMs": 10740,
+    "endMs": 11230,
+    "timestampMs": 10985,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "os",
+    "startMs": 11230,
+    "endMs": 11420,
+    "timestampMs": 11325,
+    "confidence": null
+  },
+  {
+    "text": " conteúdos",
+    "startMs": 11420,
+    "endMs": 11860,
+    "timestampMs": 11640,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "e",
+    "startMs": 11860,
+    "endMs": 11920,
+    "timestampMs": 11890,
+    "confidence": null
+  },
+  {
+    "text": " as",
+    "startMs": 11920,
+    "endMs": 12180,
+    "timestampMs": 12050,
+    "confidence": null
+  },
+  {
+    "text": " formas",
+    "startMs": 12180,
+    "endMs": 12440,
+    "timestampMs": 12310,
+    "confidence": null
+  },
+  {
+    "text": " de",
+    "startMs": 12440,
+    "endMs": 12480,
+    "timestampMs": 12460,
+    "confidence": null
+  },
+  {
+    "text": " contato",
+    "startMs": 12480,
+    "endMs": 12920,
+    "timestampMs": 12700,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "para",
+    "startMs": 12920,
+    "endMs": 13150,
+    "timestampMs": 13035,
+    "confidence": null
+  },
+  {
+    "text": " os",
+    "startMs": 13150,
+    "endMs": 13190,
+    "timestampMs": 13170,
+    "confidence": null
+  },
+  {
+    "text": " seus",
+    "startMs": 13190,
+    "endMs": 13410,
+    "timestampMs": 13300,
+    "confidence": null
+  },
+  {
+    "text": " clientes.",
+    "startMs": 13410,
+    "endMs": 14080,
+    "timestampMs": 13745,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "E",
+    "startMs": 14080,
+    "endMs": 14230,
+    "timestampMs": 14155,
     "confidence": null
   },
   {
     "text": " pronto.",
-    "startMs": 1666,
-    "endMs": 2900,
-    "timestampMs": 2283,
+    "startMs": 14230,
+    "endMs": 15260,
+    "timestampMs": 14745,
     "confidence": null,
     "pageBreakAfter": true
   },
   {
-    "text": "Você",
-    "startMs": 3000,
-    "endMs": 3242,
-    "timestampMs": 3121,
+    "text": "O",
+    "startMs": 15260,
+    "endMs": 15320,
+    "timestampMs": 15290,
     "confidence": null
   },
   {
-    "text": " responde",
-    "startMs": 3242,
-    "endMs": 3644,
-    "timestampMs": 3443,
+    "text": " BrotaSites",
+    "startMs": 15320,
+    "endMs": 15860,
+    "timestampMs": 15590,
     "confidence": null
   },
   {
-    "text": " um",
-    "startMs": 3644,
-    "endMs": 3845,
-    "timestampMs": 3745,
-    "confidence": null
-  },
-  {
-    "text": " passo",
-    "startMs": 3845,
-    "endMs": 4127,
-    "timestampMs": 3986,
-    "confidence": null
-  },
-  {
-    "text": " por",
-    "startMs": 4127,
-    "endMs": 4328,
-    "timestampMs": 4228,
-    "confidence": null
-  },
-  {
-    "text": " tela.",
-    "startMs": 4328,
-    "endMs": 5300,
-    "timestampMs": 4814,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Marca",
-    "startMs": 5400,
-    "endMs": 5890,
-    "timestampMs": 5645,
-    "confidence": null
-  },
-  {
-    "text": " e",
-    "startMs": 5890,
-    "endMs": 6240,
-    "timestampMs": 6065,
-    "confidence": null
-  },
-  {
-    "text": " sensação.",
-    "startMs": 6240,
-    "endMs": 7700,
-    "timestampMs": 6970,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Páginas.",
-    "startMs": 7800,
-    "endMs": 10100,
-    "timestampMs": 8950,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Conteúdo.",
-    "startMs": 10200,
-    "endMs": 12500,
-    "timestampMs": 11350,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Contato.",
-    "startMs": 12600,
-    "endMs": 14900,
-    "timestampMs": 13750,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Depois",
-    "startMs": 15000,
-    "endMs": 15623,
-    "timestampMs": 15312,
-    "confidence": null
-  },
-  {
-    "text": " escolha",
-    "startMs": 15623,
-    "endMs": 16324,
-    "timestampMs": 15974,
-    "confidence": null
-  },
-  {
-    "text": " entre",
-    "startMs": 16324,
-    "endMs": 16869,
-    "timestampMs": 16597,
+    "text": " gera",
+    "startMs": 15860,
+    "endMs": 16120,
+    "timestampMs": 15990,
     "confidence": null
   },
   {
     "text": " 3",
-    "startMs": 16869,
-    "endMs": 17258,
-    "timestampMs": 17064,
+    "startMs": 16120,
+    "endMs": 16450,
+    "timestampMs": 16285,
     "confidence": null
   },
   {
-    "text": " direções.",
-    "startMs": 17258,
-    "endMs": 19450,
-    "timestampMs": 18354,
+    "text": " propostas",
+    "startMs": 16450,
+    "endMs": 17060,
+    "timestampMs": 16755,
     "confidence": null,
     "pageBreakAfter": true
   },
   {
-    "text": "No",
-    "startMs": 21000,
-    "endMs": 21151,
-    "timestampMs": 21076,
+    "text": "diferentes",
+    "startMs": 17060,
+    "endMs": 17720,
+    "timestampMs": 17390,
     "confidence": null
   },
   {
-    "text": " celular,",
-    "startMs": 21151,
-    "endMs": 21452,
-    "timestampMs": 21302,
+    "text": " de",
+    "startMs": 17720,
+    "endMs": 17850,
+    "timestampMs": 17785,
     "confidence": null
   },
   {
-    "text": " seu",
-    "startMs": 21452,
-    "endMs": 21603,
-    "timestampMs": 21528,
-    "confidence": null
-  },
-  {
-    "text": " cliente",
-    "startMs": 21603,
-    "endMs": 21874,
-    "timestampMs": 21739,
-    "confidence": null
-  },
-  {
-    "text": " chama",
-    "startMs": 21874,
-    "endMs": 22550,
-    "timestampMs": 22212,
+    "text": " sites,",
+    "startMs": 17850,
+    "endMs": 18370,
+    "timestampMs": 18110,
     "confidence": null,
     "pageBreakAfter": true
   },
   {
-    "text": "no",
-    "startMs": 22600,
-    "endMs": 22743,
-    "timestampMs": 22672,
+    "text": "para",
+    "startMs": 18370,
+    "endMs": 18460,
+    "timestampMs": 18415,
     "confidence": null
   },
   {
-    "text": " WhatsApp",
-    "startMs": 22743,
-    "endMs": 23030,
-    "timestampMs": 22887,
+    "text": " você",
+    "startMs": 18460,
+    "endMs": 18680,
+    "timestampMs": 18570,
+    "confidence": null
+  },
+  {
+    "text": " escolher",
+    "startMs": 18680,
+    "endMs": 18980,
+    "timestampMs": 18830,
+    "confidence": null
+  },
+  {
+    "text": " aquela",
+    "startMs": 18980,
+    "endMs": 19240,
+    "timestampMs": 19110,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "que",
+    "startMs": 19240,
+    "endMs": 19320,
+    "timestampMs": 19280,
+    "confidence": null
+  },
+  {
+    "text": " mais",
+    "startMs": 19320,
+    "endMs": 19680,
+    "timestampMs": 19500,
+    "confidence": null
+  },
+  {
+    "text": " combina",
+    "startMs": 19680,
+    "endMs": 20020,
+    "timestampMs": 19850,
     "confidence": null
   },
   {
     "text": " com",
-    "startMs": 23030,
-    "endMs": 23173,
-    "timestampMs": 23102,
+    "startMs": 20020,
+    "endMs": 20120,
+    "timestampMs": 20070,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 20120,
+    "endMs": 20230,
+    "timestampMs": 20175,
+    "confidence": null
+  },
+  {
+    "text": " seu",
+    "startMs": 20230,
+    "endMs": 20330,
+    "timestampMs": 20280,
+    "confidence": null
+  },
+  {
+    "text": " negócio.",
+    "startMs": 20330,
+    "endMs": 20800,
+    "timestampMs": 20565,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "E",
+    "startMs": 20800,
+    "endMs": 20900,
+    "timestampMs": 20850,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 20900,
+    "endMs": 20910,
+    "timestampMs": 20905,
+    "confidence": null
+  },
+  {
+    "text": " melhor,",
+    "startMs": 20910,
+    "endMs": 21310,
+    "timestampMs": 21110,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "seus",
+    "startMs": 21310,
+    "endMs": 21580,
+    "timestampMs": 21445,
+    "confidence": null
+  },
+  {
+    "text": " clientes",
+    "startMs": 21580,
+    "endMs": 21920,
+    "timestampMs": 21750,
+    "confidence": null
+  },
+  {
+    "text": " terão",
+    "startMs": 21920,
+    "endMs": 22220,
+    "timestampMs": 22070,
+    "confidence": null
+  },
+  {
+    "text": " acesso",
+    "startMs": 22220,
+    "endMs": 22530,
+    "timestampMs": 22375,
+    "confidence": null
+  },
+  {
+    "text": " direto",
+    "startMs": 22530,
+    "endMs": 22830,
+    "timestampMs": 22680,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "ao",
+    "startMs": 22830,
+    "endMs": 22930,
+    "timestampMs": 22880,
+    "confidence": null
+  },
+  {
+    "text": " seu",
+    "startMs": 22930,
+    "endMs": 23080,
+    "timestampMs": 23005,
+    "confidence": null
+  },
+  {
+    "text": " contato",
+    "startMs": 23080,
+    "endMs": 23500,
+    "timestampMs": 23290,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "apenas",
+    "startMs": 23500,
+    "endMs": 23740,
+    "timestampMs": 23620,
+    "confidence": null
+  },
+  {
+    "text": " a",
+    "startMs": 23740,
+    "endMs": 23820,
+    "timestampMs": 23780,
     "confidence": null
   },
   {
     "text": " um",
-    "startMs": 23173,
-    "endMs": 23316,
-    "timestampMs": 23245,
+    "startMs": 23820,
+    "endMs": 23890,
+    "timestampMs": 23855,
     "confidence": null
   },
   {
-    "text": " toque.",
-    "startMs": 23316,
-    "endMs": 23950,
-    "timestampMs": 23633,
+    "text": " toque",
+    "startMs": 23890,
+    "endMs": 24140,
+    "timestampMs": 24015,
+    "confidence": null
+  },
+  {
+    "text": " de",
+    "startMs": 24140,
+    "endMs": 24290,
+    "timestampMs": 24215,
+    "confidence": null
+  },
+  {
+    "text": " distância.",
+    "startMs": 24290,
+    "endMs": 25040,
+    "timestampMs": 24665,
     "confidence": null,
     "pageBreakAfter": true
   },
   {
     "text": "Criar",
-    "startMs": 24000,
-    "endMs": 24315,
-    "timestampMs": 24158,
-    "confidence": null
-  },
-  {
-    "text": " é",
-    "startMs": 24315,
-    "endMs": 24540,
-    "timestampMs": 24428,
-    "confidence": null
-  },
-  {
-    "text": " grátis.",
-    "startMs": 24540,
-    "endMs": 25350,
-    "timestampMs": 24945,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Você",
-    "startMs": 25400,
-    "endMs": 25591,
-    "timestampMs": 25496,
-    "confidence": null
-  },
-  {
-    "text": " só",
-    "startMs": 25591,
-    "endMs": 25751,
-    "timestampMs": 25671,
-    "confidence": null
-  },
-  {
-    "text": " paga",
-    "startMs": 25751,
-    "endMs": 25943,
-    "timestampMs": 25847,
-    "confidence": null
-  },
-  {
-    "text": " para",
-    "startMs": 25943,
-    "endMs": 26134,
-    "timestampMs": 26039,
-    "confidence": null
-  },
-  {
-    "text": " publicar.",
-    "startMs": 26134,
-    "endMs": 26950,
-    "timestampMs": 26542,
-    "confidence": null,
-    "pageBreakAfter": true
-  },
-  {
-    "text": "Gere",
-    "startMs": 27000,
-    "endMs": 27395,
-    "timestampMs": 27198,
+    "startMs": 25040,
+    "endMs": 25310,
+    "timestampMs": 25175,
     "confidence": null
   },
   {
     "text": " seu",
-    "startMs": 27395,
-    "endMs": 27724,
-    "timestampMs": 27560,
+    "startMs": 25310,
+    "endMs": 25470,
+    "timestampMs": 25390,
     "confidence": null
   },
   {
     "text": " site",
-    "startMs": 27724,
-    "endMs": 28119,
-    "timestampMs": 27922,
+    "startMs": 25470,
+    "endMs": 25690,
+    "timestampMs": 25580,
     "confidence": null
   },
   {
-    "text": " agora,",
-    "startMs": 28119,
-    "endMs": 29350,
-    "timestampMs": 28735,
+    "text": " é",
+    "startMs": 25690,
+    "endMs": 25850,
+    "timestampMs": 25770,
+    "confidence": null
+  },
+  {
+    "text": " grátis,",
+    "startMs": 25850,
+    "endMs": 26310,
+    "timestampMs": 26080,
     "confidence": null,
     "pageBreakAfter": true
   },
   {
-    "text": "link",
-    "startMs": 29400,
-    "endMs": 29993,
-    "timestampMs": 29697,
+    "text": "você",
+    "startMs": 26310,
+    "endMs": 26580,
+    "timestampMs": 26445,
+    "confidence": null
+  },
+  {
+    "text": " só",
+    "startMs": 26580,
+    "endMs": 26730,
+    "timestampMs": 26655,
+    "confidence": null
+  },
+  {
+    "text": " paga",
+    "startMs": 26730,
+    "endMs": 27000,
+    "timestampMs": 26865,
     "confidence": null
   },
   {
     "text": " na",
-    "startMs": 29993,
-    "endMs": 30487,
-    "timestampMs": 30240,
+    "startMs": 27000,
+    "endMs": 27050,
+    "timestampMs": 27025,
     "confidence": null
   },
   {
-    "text": " bio.",
-    "startMs": 30487,
-    "endMs": 31800,
-    "timestampMs": 31144,
+    "text": " hora",
+    "startMs": 27050,
+    "endMs": 27270,
+    "timestampMs": 27160,
+    "confidence": null
+  },
+  {
+    "text": " de",
+    "startMs": 27270,
+    "endMs": 27380,
+    "timestampMs": 27325,
+    "confidence": null
+  },
+  {
+    "text": " publicar.",
+    "startMs": 27380,
+    "endMs": 28140,
+    "timestampMs": 27760,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "Acesse",
+    "startMs": 28140,
+    "endMs": 28460,
+    "timestampMs": 28300,
+    "confidence": null
+  },
+  {
+    "text": " agora",
+    "startMs": 28460,
+    "endMs": 28740,
+    "timestampMs": 28600,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 28740,
+    "endMs": 28800,
+    "timestampMs": 28770,
+    "confidence": null
+  },
+  {
+    "text": " link",
+    "startMs": 28800,
+    "endMs": 29040,
+    "timestampMs": 28920,
+    "confidence": null
+  },
+  {
+    "text": " na",
+    "startMs": 29040,
+    "endMs": 29160,
+    "timestampMs": 29100,
+    "confidence": null
+  },
+  {
+    "text": " bio",
+    "startMs": 29160,
+    "endMs": 29360,
+    "timestampMs": 29260,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "e",
+    "startMs": 29360,
+    "endMs": 29390,
+    "timestampMs": 29375,
+    "confidence": null
+  },
+  {
+    "text": " comece",
+    "startMs": 29390,
+    "endMs": 29610,
+    "timestampMs": 29500,
+    "confidence": null
+  },
+  {
+    "text": " a",
+    "startMs": 29610,
+    "endMs": 29610,
+    "timestampMs": 29610,
+    "confidence": null
+  },
+  {
+    "text": " criar",
+    "startMs": 29610,
+    "endMs": 29790,
+    "timestampMs": 29700,
+    "confidence": null
+  },
+  {
+    "text": " seus",
+    "startMs": 29790,
+    "endMs": 29900,
+    "timestampMs": 29845,
+    "confidence": null
+  },
+  {
+    "text": " sites",
+    "startMs": 29900,
+    "endMs": 30080,
+    "timestampMs": 29990,
+    "confidence": null,
+    "pageBreakAfter": true
+  },
+  {
+    "text": "com",
+    "startMs": 30080,
+    "endMs": 30310,
+    "timestampMs": 30195,
+    "confidence": null
+  },
+  {
+    "text": " o",
+    "startMs": 30310,
+    "endMs": 30380,
+    "timestampMs": 30345,
+    "confidence": null
+  },
+  {
+    "text": " BrotaSites.",
+    "startMs": 30380,
+    "endMs": 31760,
+    "timestampMs": 31070,
     "confidence": null,
     "pageBreakAfter": true
   }
