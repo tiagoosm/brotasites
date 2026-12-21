@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { limits } from "@/config/limits";
 import { pricing } from "@/config/pricing";
@@ -91,5 +93,25 @@ describe("FAQ (E54)", () => {
       .flatMap((group) => group.items.map((item) => item.answer))
       .join("\n");
     expect(text).toContain(`em nome dele, depois dos ${pricing.guaranteeDays} dias de garantia`);
+  });
+});
+
+// E59: the lawyer's review is still pending, but it is tracked in docs/legal-compliance.md and
+// docs/owner-steps.md, never shown to a client.
+describe("the pending legal review stays out of the pages", () => {
+  const sourceFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return sourceFiles(path);
+      return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+    });
+
+  it("no source file carries the mark or the draft notice", () => {
+    const marked = sourceFiles(join(import.meta.dirname, "..")).filter((path) =>
+      /revisão jurídica|pode mudar antes do lançamento|Versão 2026-11-draft/i.test(
+        readFileSync(path, "utf8"),
+      ),
+    );
+    expect(marked).toEqual([]);
   });
 });

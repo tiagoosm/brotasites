@@ -1,13 +1,6 @@
 import { domainsConfig, offeredEndingsText } from "@/config/domains";
 import { limits } from "@/config/limits";
-import {
-  adjustmentsList,
-  LEGAL_REVIEW_PENDING,
-  planOf,
-  planPriceList,
-  pricing,
-  renewalList,
-} from "@/config/pricing";
+import { adjustmentsList, planOf, planPriceList, pricing, renewalList } from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 import { ABUSE_EMAIL, CONTACT_EMAIL, PENDING, PRIVACY_EMAIL } from "./contact";
 
@@ -34,11 +27,9 @@ export interface LegalSection {
 }
 
 export const LEGAL_UPDATED = "14 de novembro de 2026";
-// PENDING LEGAL REVIEW ("pendente de revisão jurídica"): a provisional text, version
-// TERMS_VERSION ("2026-11-draft", src/lib/auth/schemas.ts and the accounts migration). Accounts
-// record the version they accepted; a new version asks everyone to accept again.
-export const LEGAL_NOTICE =
-  "Versão 2026-11-draft, pendente de revisão jurídica. O texto pode mudar antes do lançamento do serviço.";
+// The lawyer's review is still pending (docs/legal-compliance.md); no page says so since E59.
+// Accounts record the version they accepted (TERMS_VERSION, src/lib/auth/schemas.ts and
+// private.current_terms_version() in the database); a new version asks everyone to accept again.
 
 export const privacySections: LegalSection[] = [
   {
@@ -236,7 +227,6 @@ export function termsSectionsFor(domainAutomated: boolean): LegalSection[] {
       id: "preco",
       title: "Preço, renovação e reembolso",
       blocks: [
-        `Texto ${LEGAL_REVIEW_PENDING}.`,
         {
           list: [
             `O pagamento para publicar inclui ${hostingMonths} meses de hospedagem no endereço seunegocio.${EXAMPLE_SITES_DOMAIN} e ajustes em Meus sites por um tempo que depende do plano: ${adjustmentsList()}. Depois desse prazo, ajustes podem ser pedidos à parte, com o valor informado antes. O que cada plano inclui aparece na página inicial e na tela de pagamento.`,

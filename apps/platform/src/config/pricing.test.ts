@@ -86,7 +86,7 @@ describe("pricing", () => {
     expect(premium).not.toContain("por mês");
   });
 
-  it("keeps the legal texts marked until they are reviewed", () => {
+  it("records that the legal texts still wait for a lawyer", () => {
     expect(pricing.legalReviewed).toBe(false);
     expect(pricing.guaranteeDays).toBe(7);
   });

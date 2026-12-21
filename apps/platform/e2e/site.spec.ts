@@ -119,12 +119,11 @@ test("help answers open from a direct link and the contents lead to each part", 
   await expect(page.getByRole("heading", { name: "Seus dados e informações" })).toBeInViewport();
 });
 
-test("terms and privacy say they are under review", async ({ page }) => {
+test("terms and privacy show their date and no review notice", async ({ page }) => {
   for (const path of ["/termos", "/privacidade"]) {
     await page.goto(path);
-    await expect(page.getByRole("note")).toHaveText(
-      /Versão 2026-11-draft, pendente de revisão jurídica/,
-    );
+    await expect(page.getByText(/^Atualizado em /)).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/revisão jurídica|draft/);
   }
 });
 

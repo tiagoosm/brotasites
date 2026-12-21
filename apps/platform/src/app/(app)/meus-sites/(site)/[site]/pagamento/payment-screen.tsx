@@ -10,7 +10,6 @@ import {
   featuresOf,
   formatBRL,
   isPlanId,
-  LEGAL_REVIEW_PENDING,
   type PlanId,
   planIds,
   planOf,
@@ -670,7 +669,7 @@ function Checkout({
           >
             Termos de uso
           </Link>
-          .{!pricing.legalReviewed && ` (Texto ${LEGAL_REVIEW_PENDING}.)`}
+          .
         </p>
       </div>
       {error && (
