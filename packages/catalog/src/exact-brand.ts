@@ -14,7 +14,7 @@ import {
 } from "./palette.js";
 
 // E57 PR 1 (docs/art-direction.md, "Brand colors"): when the client chose colors, they stay
-// exact in every direction. The 1st is the primary, the 2nd the accent (support), the 3rd a
+// exact in "Do seu jeito" (every direction before E59, brand-treatments.ts). The 1st is the primary, the 2nd the accent (support), the 3rd a
 // detail. Background, surface and text are neutrals with at most a hint of the brand hue, and
 // contrast is reached by moving them and `onPrimary`, never the client's colors. A color that
 // cannot reach a role is used elsewhere, and `brandColorUsage` says where.
@@ -32,6 +32,8 @@ export interface BrandColorUsage {
   colors: { hex: string; role: BrandColorRole; usage: BrandColorUse }[];
   /** The client's primary and support merge for a color-blind visitor: kept, never the only signal. */
   cvdMerge: boolean;
+  /** E59 PR 2: absent when the palette holds the colors exactly. */
+  rule?: "evolved" | "contrast";
 }
 
 const roles: BrandColorRole[] = ["primary", "support", "detail"];
@@ -56,7 +58,11 @@ export function primaryTextColor(palette: Palette): string {
 }
 
 /** Where each chosen color can go on this palette, and whether the first two merge under CVD. */
-export function brandColorUsage(brandColors: readonly string[], palette: Palette): BrandColorUsage {
+export function brandColorUsage(
+  brandColors: readonly string[],
+  palette: Palette,
+  rule: "exact" | "evolved" | "contrast" = "exact",
+): BrandColorUsage {
   const unique = uniqueBrandColors(brandColors);
   const colors = unique.map((hex, index) => {
     const ratio = contrastRatio(hex, palette.background);
@@ -65,7 +71,7 @@ export function brandColorUsage(brandColors: readonly string[], palette: Palette
         ? "text"
         : ratio >= PRIMARY_ON_PAGE
           ? "button"
-          : index === 0
+          : index === 0 || hex === palette.background
             ? "band"
             : "decorative";
     return { hex, role: roles[index] as BrandColorRole, usage };
@@ -78,7 +84,7 @@ export function brandColorUsage(brandColors: readonly string[], palette: Palette
       accent: support as string,
       background: palette.background,
     }).some((issue) => issue.startsWith("primary and accent"));
-  return { colors, cvdMerge };
+  return { colors, cvdMerge, ...(rule === "exact" ? {} : { rule }) };
 }
 
 /** `onPrimary`: white or near-black, whichever reads better; pure black when neither reaches AA. */
@@ -161,7 +167,7 @@ function draft(
   };
 }
 
-/** `generatePalette` with `exactBrand`: the direction's mode, or the other one when it reads better. */
+/** `generatePalette` with the exact rule: the direction's mode, or the other one when it reads better. */
 export function exactBrandPalette(options: PaletteOptions, mode: PaletteMode): Palette {
   const config = personalityPalettes[options.personality];
   const brand = uniqueBrandColors(options.brandColors ?? []);

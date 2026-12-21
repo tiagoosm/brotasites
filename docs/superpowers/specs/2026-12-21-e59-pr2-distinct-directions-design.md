@@ -32,7 +32,7 @@ With chosen colors, the 3 palettes were the same primary and accent on near-whit
 
 - `features.brandRule`: `"evolved"` or `"contrast"` on new directions (`exactBrand` stays for the exact one). Not part of the distance or the fingerprint.
 - `brand.colorUsage.rule` (1.3, optional): the same; absent means exact, so stored sites keep their check.
-- Reviewer: "Cor da marca alterada" (`brand-color`, high) only for exact; `brand-rule` (medium, never holds a site alone on its first sight) for the other two.
+- Reviewer: "Cor da marca alterada" (`brand-color`, high) only for exact; `brand-rule` (low, a note for the team that never holds a site) for the other two.
 
 ## Not in this PR
 

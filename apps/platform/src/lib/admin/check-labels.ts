@@ -4,6 +4,7 @@
 
 const LABELS: Record<string, string> = {
   "brand-color": "Cor da marca alterada",
+  "brand-rule": "Cores fora da regra da direção",
   "logo-header": "Logo com contraste ruim",
   contrast: "Contraste abaixo de AA",
   schema: "Configuração inválida",

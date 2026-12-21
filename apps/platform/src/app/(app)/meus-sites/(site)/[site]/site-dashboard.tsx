@@ -14,7 +14,7 @@ import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
 import { adjustmentsPeriod, planOf, pricing } from "@/config/pricing";
-import { holdsBrandColors, yourColors } from "@/lib/brand-colors";
+import { brandNote, holdsBrandColors, yourColors } from "@/lib/brand-colors";
 import { chosenPlan } from "@/lib/chosen-plan";
 import { isFinishing } from "@/lib/dashboard";
 import { extraRoundRule, nextRoundAt, redoUsage } from "@/lib/limits-copy";
@@ -616,7 +616,7 @@ function DirectionCard({
   onChoose,
 }: {
   direction: DirectionRow;
-  /** E57 PR 1: the colors the client chose; the same in the 3 directions. */
+  /** The colors the client chose. */
   brandColors: readonly string[];
   renders: Record<string, string>;
   busy: boolean;
@@ -634,6 +634,7 @@ function DirectionCard({
     palette?.background && holdsBrandColors(brandColors, palette)
       ? yourColors(brandColors, { background: palette.background })
       : [];
+  const note = brandNote(direction.direction, brandColors, palette ?? {});
   const colors = Object.values(palette ?? {})
     .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
     .slice(0, 5);
@@ -682,14 +683,17 @@ function DirectionCard({
         </div>
       ) : (
         colors.length > 0 && (
-          <div className="flex gap-1.5" aria-hidden="true">
-            {colors.map((color) => (
-              <span
-                key={color}
-                className="size-5 rounded-full border border-border"
-                style={{ backgroundColor: color }}
-              />
-            ))}
+          <div className="grid gap-1.5">
+            <div className="flex gap-1.5" aria-hidden="true">
+              {colors.map((color) => (
+                <span
+                  key={color}
+                  className="size-5 rounded-full border border-border"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+            {note && <p className="text-sm text-ink-soft">{note}</p>}
           </div>
         )
       )}

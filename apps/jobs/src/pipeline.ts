@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import type { AiDirector } from "@brotasites/ai";
-import { brandColorUsage, isExactBrandPalette } from "@brotasites/catalog";
+import { brandColorUsage, brandRuleBroken } from "@brotasites/catalog";
 import {
   applyOverrides,
   avoidFor,
@@ -343,16 +343,19 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     // E57 PR 1: where each chosen color is used, recorded only for a direction drawn in exact
     // mode that still holds them. A direction drawn before E57 has no marker, even when it kept
     // the colors ("Fiel à marca" often did): it keeps its look and gets no record.
+    // E59 PR 2: the other two directions record their rule the same way.
     const brandColors = answers.brand.brandColors;
+    const { palette } = direction.identity;
+    const rule = direction.features.exactBrand ? "exact" : direction.features.brandRule;
     if (
       answers.schemaVersion === "1.3" &&
-      direction.features.exactBrand === true &&
+      rule &&
       brandColors.length > 0 &&
-      isExactBrandPalette(brandColors, direction.identity.palette)
+      !brandRuleBroken(rule, brandColors, palette)
     ) {
       answers.brand = {
         ...answers.brand,
-        colorUsage: brandColorUsage(brandColors, direction.identity.palette),
+        colorUsage: brandColorUsage(brandColors, palette, rule),
       };
     }
     // Colors changed after approval: kept with AA contrast, the identity itself stays locked.

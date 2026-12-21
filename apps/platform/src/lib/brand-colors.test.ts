@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { holdsBrandColors, yourColors } from "./brand-colors";
+import { brandNote, holdsBrandColors, yourColors } from "./brand-colors";
 
 // E57 PR 1: "Suas cores" on the choice screen, with a note when a color cannot be text.
 const light = { background: "#FFFFFF", primary: "#6B1E1E", accent: "#111111" };
@@ -39,5 +39,27 @@ describe("holdsBrandColors", () => {
     expect(holdsBrandColors(["#2F6B3F"], palette)).toBe(false);
     expect(holdsBrandColors(["#6B1E1E", "#F2C230"], palette)).toBe(false);
     expect(holdsBrandColors([], palette)).toBe(false);
+  });
+});
+
+// E59 PR 2: the other two directions do not hold every color; their cards say what they did.
+describe("brandNote", () => {
+  const palette = { background: "#6B1E1E", primary: "#F2C230", accent: "#A3B55A" };
+  it("says the evolved direction uses close tones", () => {
+    expect(brandNote("evolucao", ["#DC2626"], palette)).toBe("Tons próximos das suas cores.");
+  });
+  it("names the client's color on the page or in the highlights of the third", () => {
+    expect(brandNote("contraste", ["#6b1e1e", "#F2C230"], palette)).toBe(
+      "#6B1E1E no fundo do site e #F2C230 nos destaques.",
+    );
+    expect(brandNote("contraste", ["#6B1E1E"], palette)).toBe("#6B1E1E no fundo do site.");
+    expect(brandNote("contraste", ["#111111", "#F2C230"], palette)).toBe(
+      "#F2C230 nos destaques, sobre um fundo novo.",
+    );
+  });
+  it("says nothing without chosen colors or when none is there", () => {
+    expect(brandNote("evolucao", [], palette)).toBeUndefined();
+    expect(brandNote("contraste", ["#111111"], palette)).toBeUndefined();
+    expect(brandNote("fiel-a-marca", ["#111111"], palette)).toBeUndefined();
   });
 });

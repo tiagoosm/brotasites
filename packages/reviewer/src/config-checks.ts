@@ -1,4 +1,10 @@
-import { type LogoPalette, logoHeader, logoReads, uniqueBrandColors } from "@brotasites/catalog";
+import {
+  brandRuleBroken,
+  type LogoPalette,
+  logoHeader,
+  logoReads,
+  uniqueBrandColors,
+} from "@brotasites/catalog";
 import { effectivePalette } from "@brotasites/engine";
 import {
   type AnySiteConfig,
@@ -193,6 +199,20 @@ function checkParsed(input: unknown): { config?: AnySiteConfig; findings: Findin
     });
   }
 
+  const usage = config.schemaVersion === "1.3" ? config.brand.colorUsage : undefined;
+  const drawn = config.design.identity?.palette;
+  const broken =
+    usage?.rule && drawn ? brandRuleBroken(usage.rule, config.brand.brandColors, drawn) : undefined;
+  if (broken) {
+    // E59 PR 2: a note for the team, never a block: only "Do seu jeito" promises the exact colors.
+    findings.push({
+      check: "brand-rule",
+      severity: "low",
+      where: "page",
+      message: `Cores fora da regra da direção: ${broken}`,
+    });
+  }
+
   if (palette && logoHeaderWrong(config, palette)) {
     findings.push({
       check: "logo-header",
@@ -246,10 +266,12 @@ function checkParsed(input: unknown): { config?: AnySiteConfig; findings: Findin
  * E57 PR 1: a 1.3 site that recorded `brand.colorUsage` must keep the client's chosen colors
  * exactly in its identity palette (1st primary, 2nd accent), and the record must list each of
  * them. Colors the client changed after approval are their own choice and are not checked.
+ * A site with another rule (E59 PR 2) is checked by `brand-rule` instead.
  * Returns what moved, in pt-BR, or undefined.
  */
 export function brandColorMoved(config: AnySiteConfig): string | undefined {
   if (config.schemaVersion !== "1.3" || !config.brand.colorUsage) return undefined;
+  if (config.brand.colorUsage.rule) return undefined;
   const palette = config.design.identity?.palette;
   if (!palette) return undefined;
   const [primary, support] = uniqueBrandColors(config.brand.brandColors);
