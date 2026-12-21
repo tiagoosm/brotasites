@@ -436,7 +436,7 @@ Skill `marketing-skills:copy-editing`, as Sete Varreduras sobre todo o texto pú
 
 ## 9. Legenda curta do Reel de ação (`video-acao.mp4`, 2026-12-21)
 
-Pedida pelo dono para o Reel com a voz dele. Segue a ordem da fala. Hashtags da seção 3.
+Pedida pelo dono para o Reel com a voz dele. Segue a ordem da fala. Hashtags da seção 3. O endereço vai escrito na legenda a pedido do dono (2026-12-21); o Instagram não deixa link clicável na legenda, por isso o "link na bio" fica junto. Sem UTM: quem digita o endereço não leva os parâmetros.
 
 | # | Texto | Prova |
 |---|---|---|
@@ -445,14 +445,16 @@ Pedida pelo dono para o Reel com a voz dele. Segue a ordem da fala. Hashtags da 
 | 3 | O BrotaSites gera 3 propostas para você escolher. | P02, P30 |
 | 4 | Seus clientes chamam você no WhatsApp com um toque. | P07, P19 |
 | 5 | Criar é grátis. Você só paga para publicar. | P03 |
-| 6 | Link na bio. | P03, P29 |
+| 6 | Acesse brotasites.com.br ou o link na bio. | P03, P29; endereço da home em produção (`provas.md`) |
 
 ```
 5 passos e seu site pronto.
 
 Você conta sobre o seu negócio, a sua marca, as páginas, o conteúdo e o contato. O BrotaSites gera 3 propostas para você escolher. Seus clientes chamam você no WhatsApp com um toque.
 
-Criar é grátis. Você só paga para publicar. Link na bio.
+Criar é grátis. Você só paga para publicar.
+
+Acesse brotasites.com.br ou o link na bio.
 
 #brotasites #sitepronto #criarsite #siteparanegocio #whatsappbusiness
 ```
