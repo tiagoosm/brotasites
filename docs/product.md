@@ -8,7 +8,7 @@ Every value lives in `apps/platform/src/config/pricing.ts`. Three plans (owner's
 | --- | --- | --- | --- |
 | One-time payment (`price`, BRL) | 197 | 297 | 497 |
 | `launchPrice` | `null` | `null` | `null` |
-| `testPrice` (E58, temporary) | `1` | `1` | `1` |
+| `testPrice` (E58, reverted 2026-12-21) | `null` | `null` | `null` |
 | Address | `seunegocio.<BASE_DOMAIN>` | own domain (connection, E25) | own domain (connection, E25) |
 | `hostingMonths` | 12 | 12 | 12 |
 | `adjustments` | 7 days | 30 days | 12 months (`perMonth: 2`, not enforced yet) |
@@ -22,7 +22,7 @@ Choosing (E50): the plan cards on the home page link to `/criar?plano=<id>`; the
 
 The plan is recorded on the publishing payment (`payments.plan`, with `amount_cents`). The server computes the amount from the plan (`planAmountCents`); a value sent by the browser is never charged, and `server_approve` refuses an unknown plan. Payments from before the plans count as Completo (the single price then).
 
-Test price (E58, temporary): while a plan has `testPrice`, `planPrice` and `planAmountCents` use it before `launchPrice` and `price`, so the server charges it and the payment screen shows it with "Preço de teste" and the normal price. `planPriceList()`, the home page, the terms, the help and the renewals keep `price`. The team panel and `pnpm check:launch` warn while it is set. It exists for the owner's real-payment test (`docs/owner-steps.md`, "Test price"); revert by setting `testPrice: null` in the three plans and the normal prices back in `pricing.test.ts`. The checkout refuses a pending publishing payment whose amount differs from the plan's price today (`checkoutErrors.priceChanged`), so a row recorded before a price change never charges the old amount.
+Test price (E58; reverted to `null` on 2026-12-21 after the owner's real payment of 2026-12-17): while a plan has `testPrice`, `planPrice` and `planAmountCents` use it before `launchPrice` and `price`, so the server charges it and the payment screen shows it with "Preço de teste" and the normal price. `planPriceList()`, the home page, the terms, the help and the renewals keep `price`. The team panel and `pnpm check:launch` warn while it is set. It exists for the owner's real-payment test (`docs/owner-steps.md`, "Test price"); revert by setting `testPrice: null` in the three plans and the normal prices back in `pricing.test.ts`. The checkout refuses a pending publishing payment whose amount differs from the plan's price today (`checkoutErrors.priceChanged`), so a row recorded before a price change never charges the old amount.
 
 Every value shown on a page, in the FAQ or at checkout comes from this file. Never write price comparisons with competitors.
 
