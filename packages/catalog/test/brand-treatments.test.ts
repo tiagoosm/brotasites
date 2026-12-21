@@ -108,6 +108,21 @@ describe.each(brands.map((brand) => [brand.join(" "), brand] as const))("%s", (_
   });
 });
 
+describe("a black, white or gray brand", () => {
+  it("never gets a pink page: its neutrals are stone or slate", () => {
+    for (const personality of personalities) {
+      for (const lead of ["#111111", "#FFFFFF", "#808080"]) {
+        for (const rule of ["evolved", "contrast"] as const) {
+          for (const mode of ["light", "dark"] as const) {
+            const page = hexToOklch(draw(rule, [lead], personality, mode).background);
+            if (page.c > 0.005) expect(hueGap(page.h, 0)).toBeGreaterThan(45);
+          }
+        }
+      }
+    }
+  });
+});
+
 describe("contrast", () => {
   it("uses two chosen colors as page and button when they read together", () => {
     const palette = draw("contrast", ["#6B1E1E", "#111111", "#F2C230"], "elegante", "dark");

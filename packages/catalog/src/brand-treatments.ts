@@ -40,6 +40,9 @@ export const MIN_PALETTE_DISTANCE = 0.06;
 const areas = { background: 0.4, primary: 0.3, surface: 0.15, accent: 0.15 } as const;
 
 const wrap = (hue: number) => ((hue % 360) + 360) % 360;
+/** The hue a gray brand's pages take: the personality's own, or stone where it has none. */
+const stoneHue = (personality: PaletteOptions["personality"]) =>
+  personalityPalettes[personality].neutralHue || 75;
 const isGray = (color: Oklch) => color.c < GRAY;
 const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 const hex = (l: number, c: number, h: number) => oklchToHex({ l, c, h: wrap(h) });
@@ -63,7 +66,7 @@ function evolvedPalette(options: PaletteOptions, mode: PaletteMode): Palette {
     Oklch,
     Oklch?,
   ];
-  const { neutralHue } = personalityPalettes[options.personality];
+  const neutralHue = stoneHue(options.personality);
   const gray = isGray(lead);
   const turn = options.random.range(6, 11) * (options.random.next() < 0.5 ? -1 : 1);
   const evolve = (color: Oklch): Oklch => {
@@ -113,7 +116,7 @@ function onPage(page: string, primary: string, accentHue: number, mode: PaletteM
 }
 
 function contrastPalette(options: PaletteOptions, mode: PaletteMode): Palette {
-  const { neutralHue } = personalityPalettes[options.personality];
+  const neutralHue = stoneHue(options.personality);
   const brand = uniqueBrandColors(options.brandColors ?? []);
   const lead = hexToOklch(brand[0] as string);
   const hueOf = (color: Oklch) => (isGray(color) ? neutralHue : color.h);
