@@ -1,0 +1,15 @@
+---
+// E60: the text of a section or card title, inside its h1 to h3. On a config marked
+// `design.titles: "fit"` (body.titles-fit, site.css) it is drawn smaller until its longest word
+// fits the column; without the marker the span changes nothing. The word's width comes as a
+// class, never a style attribute, for the strict CSP.
+import { wordFitClass } from "../lib/title-fit";
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+
+<span class:list={["title-fit", wordFitClass(text)]}>{text}</span>

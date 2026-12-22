@@ -1,6 +1,7 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
 import ServiceOrder from "../components/ServiceOrder.astro";
+import TitleText from "../components/TitleText.astro";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
@@ -18,7 +19,7 @@ const rich = isRich(config);
       content.items.map((item, index) => (
         <li class="row">
           <span class="row-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{String(index + 1).padStart(2, "0")}</span>
-          <h3 class="row-name">{item.name}</h3>
+          <h3 class="row-name"><TitleText text={item.name} /></h3>
           {item.description && <p class="row-text">{item.description}</p>}
           {item.price && <p class:list={["row-price", rich && "price-tag"]}>{item.price}</p>}
           <ServiceOrder config={config} name={item.name} />

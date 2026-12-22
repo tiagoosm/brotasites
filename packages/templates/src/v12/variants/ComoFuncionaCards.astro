@@ -1,5 +1,6 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
@@ -16,7 +17,7 @@ const rich = isRich(config);
       content.steps.map((step, index) => (
         <li class="step-card">
           <span class="step-card-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{index + 1}</span>
-          <h3 class="step-card-title">{step.title}</h3>
+          <h3 class="step-card-title"><TitleText text={step.title} /></h3>
           <p class="step-card-text">{step.text}</p>
         </li>
       ))

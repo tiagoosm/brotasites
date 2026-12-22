@@ -286,6 +286,13 @@ Configs built from the form since E58 PR 4 carry `design.footer: "unified"` and 
 - **Depth and states**: cards (the catalog's and the blocks' `.b-card` and `.b-quote`) with a shadow tinted by the text color, a focus ring on the card that holds the focus, and a 2 px lift on hover (with `transform`, which the entrance animation leaves alone) only under `prefers-reduced-motion: no-preference`. Reveals keep the default choreography (at most 900 ms, `docs/default-motion.md`).
 - **Checked by** `packages/reviewer/test/e2e/sections-finish.test.ts`: every catalog section variant (its 1st, 2nd and 3rd per section) under two personalities, and the fixture's own pages, score at least 4 on the finish rubric at 360 and 1280 px with no text running into other text (`docs/ai-and-reviewer.md`, "Finish rubric"); a long menu price stays on the phone screen.
 
+## Fitted titles (E60)
+
+A wide heading font (Syne, Unbounded) broke words inside section and card titles ("Que / m som / os"): the type scale sized them, never their column. 1.3 configs of directions drawn since E60 carry `design.titles: "fit"` (`features.fitTitles`, `forDirection`); the body gets `titles-fit` and `TitleText.astro` draws each title at the size its variant asks for, or smaller until its widest word fits whole. No hyphenation; a title that already fits does not change. Stored configs keep their size.
+
+- **Width of a word:** `wordWidthUnits` (`packages/catalog/src/font-widths.ts`), an upper bound per letter, times the font's `headingWidthEm`. The mean alone, which the hero uses with 10% of slack, is not enough here: "Quem" in Syne is 48% wider than it. Re-measure both when a font is added; `title-fit-build.test.ts` checks the bound against every heading font.
+- **Limit:** a word past 32 mean characters (about 25 letters) still breaks, so no title becomes unreadable.
+
 ## End of E57 (2026-12-13)
 
 Before and after, with the same tools as the E56 baselines: `docs/ai-evals/e57-comparison-2026-12-13.md`. Contact sheets in `docs/ai-evals/baseline-2026-12-13/` (`critique.md` compares them with `baseline-2026-12-11/`), with a logo sheet (`logos.jpg`, `logos.json`: one business per synthetic logo case of PR 2, `pnpm --filter @brotasites/jobs contact-sheet --logos`). In short: the simulated critic's mean went from 98 to 100, the grave problems from 3 to 0, and distinct palettes fell from 111 to 79 by design (the client's colors stay exact).
