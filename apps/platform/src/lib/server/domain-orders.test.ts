@@ -6,6 +6,7 @@ import { registrantFromEnv } from "@/lib/domains/registrant";
 import {
   CloudflareRegistrar,
   type DomainRegistrar,
+  registrarFor,
   SimulatedRegistrar,
 } from "@/lib/domains/registrar";
 import { CloudflareZoneHosting, SimulatedZoneHosting } from "@/lib/domains/zone-hosting";
