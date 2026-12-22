@@ -124,7 +124,7 @@ BrotaSites registers the domain as the holder, with the registrar the domain's e
 
 Checked again in Cloudflare's documentation and API schema on 2026-12-22 (E59): the Registrar API is still in beta; it registers "all extensions supported by the dashboard" (premium names are not supported); a registration is billable and not refundable; the only field that can be changed is `auto_renew`. **There is no renew call: Cloudflare renews by auto-renewal**, trying from about 30 days before the expiry until the day before, without promising it works; turning it on any time before the expiry is accepted. So E54's plan holds: it is turned on `renewDaysBefore` (45) days before, only when the hosting is paid. A zone that never becomes active on the Free plan is removed by Cloudflare after 28 days, so a failed registration leaves nothing behind.
 
-Read by Claude Code on 2026-12-08 through the session's Cloudflare access (read calls only; the availability check is "a read-only operation — it does not create, modify, or reserve any domains", official API schema), and in the official API schema the same day. Nothing was registered or turned on: production keeps `DOMAINS_REGISTRAR_MODE=off`.
+Read by Claude Code on 2026-12-08 through the session's Cloudflare access (read calls only; the availability check is "a read-only operation — it does not create, modify, or reserve any domains", official API schema), and in the official API schema the same day. Nothing was registered or turned on: production kept `DOMAINS_REGISTRAR_MODE=off` until 2026-12-22 (`docs/launch-status.md`).
 
 | Check | Result | Source |
 | --- | --- | --- |

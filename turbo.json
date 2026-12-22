@@ -4,6 +4,15 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": [
+        "DOMAINS_REGISTRAR_MODE",
+        "DOMAINS_HOSTING",
+        "CLOUDFLARE_ACCOUNT_ID",
+        "CLOUDFLARE_ZONES_API_TOKEN",
+        "CLOUDFLARE_REGISTRAR_API_TOKEN",
+        "SITES_WORKER_NAME",
+        "DOMAIN_REGISTRANT_*"
+      ],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "typecheck": {

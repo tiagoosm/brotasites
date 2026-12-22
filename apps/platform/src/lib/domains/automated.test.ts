@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { domainRegistrationAutomated } from "./automated";
 import { REGISTRANT_ENV } from "./fixtures/registrant";
@@ -65,5 +66,29 @@ describe("domainRegistrationAutomated", () => {
         VERCEL_ENV: "production",
       }),
     ).toBe(false);
+  });
+
+  // Turborepo drops every variable turbo.json does not declare from the build, where the home,
+  // help and terms pages are rendered: they said "off" with everything set (2026-12-22).
+  it("reads only variables that turbo.json lets into the build", () => {
+    const read = new Set<string>();
+    const spy = new Proxy<Record<string, string | undefined>>(live, {
+      get: (target, key) => {
+        read.add(String(key));
+        return target[String(key)];
+      },
+    });
+    expect(domainRegistrationAutomated(spy)).toBe(true);
+    const turbo = JSON.parse(
+      readFileSync(new URL("../../../../../turbo.json", import.meta.url), "utf8"),
+    );
+    const declared: string[] = turbo.tasks.build.env ?? [];
+    const missing = [...read].filter(
+      (name) =>
+        !declared.some((item) =>
+          item.endsWith("*") ? name.startsWith(item.slice(0, -1)) : name === item,
+        ),
+    );
+    expect(missing).toEqual([]);
   });
 });
