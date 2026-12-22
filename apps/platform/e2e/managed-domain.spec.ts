@@ -45,7 +45,7 @@ test("offers names, asks for the exact name, then shows the order's progress", a
   const confirm = section.getByLabel("Digite padariadoze.com.br para confirmar");
   const register = section.getByRole("button", { name: "Registrar padariadoze.com.br" });
   await expect(section).toContainText("depois de registrado, o nome não pode ser trocado");
-  await expect(section).toContainText("pendente de revisão jurídica");
+  await expect(section).not.toContainText("revisão jurídica");
   await expect(register).toBeDisabled();
   await confirm.fill("padariadoze.com");
   await expect(register).toBeDisabled();

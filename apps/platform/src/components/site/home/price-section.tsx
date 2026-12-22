@@ -4,15 +4,7 @@ import { CreateSiteButton } from "@/components/site/create-site-button";
 import { GlowCard } from "@/components/site/home/glow-card";
 import { CREATE_HREF } from "@/components/site/nav";
 import { SplitWords } from "@/components/site/split-words";
-import {
-  featuresOf,
-  formatBRL,
-  LEGAL_REVIEW_PENDING,
-  type PlanId,
-  planIds,
-  planOf,
-  pricing,
-} from "@/config/pricing";
+import { featuresOf, formatBRL, type PlanId, planIds, planOf, pricing } from "@/config/pricing";
 import { domainRegistrationAutomated } from "@/lib/domains/automated";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
@@ -178,11 +170,6 @@ export function PriceSection() {
             <dd className="text-[0.9375rem] text-ink-soft">
               Desistiu? Devolvemos o valor integral em até {pricing.guaranteeDays} dias do
               pagamento, em qualquer plano.
-              {!pricing.legalReviewed && (
-                <span className="tag mt-2 block text-[0.75rem] text-ink-soft">
-                  Texto {LEGAL_REVIEW_PENDING}
-                </span>
-              )}
             </dd>
           </div>
         </dl>

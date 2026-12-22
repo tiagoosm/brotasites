@@ -4,7 +4,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { CustomDomain } from "@/components/domains/custom-domain";
 import { Button } from "@/components/ui/button";
-import { LEGAL_REVIEW_PENDING, pricing } from "@/config/pricing";
+import { pricing } from "@/config/pricing";
 import { formatDate } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 
@@ -258,9 +258,6 @@ export function ManagedDomain({
             O domínio fica registrado em nome do BrotaSites, que cuida da renovação, do endereço e
             do HTTPS enquanto o plano do site estiver ativo. Se quiser levá-lo para outro lugar, é
             só pedir.
-            {!pricing.legalReviewed && (
-              <span className="tag mt-1 block text-[0.75rem]">Texto {LEGAL_REVIEW_PENDING}</span>
-            )}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button

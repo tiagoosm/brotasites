@@ -1,6 +1,6 @@
 # Legal compliance (E43)
 
-What the platform does to follow Brazilian consumer, internet and data law, where each rule comes from, and what is still missing. Research of 2026-11-14. The official sites (planalto.gov.br, camara.leg.br) did not open from the development environment, so the texts were checked through secondary sources quoting them (links below); a lawyer must still review everything (`pricing.legalReviewed` stays `false` and the pages keep the "pendente de revisão jurídica" mark).
+What the platform does to follow Brazilian consumer, internet and data law, where each rule comes from, and what is still missing. Research of 2026-11-14. The official sites (planalto.gov.br, camara.leg.br) did not open from the development environment, so the texts were checked through secondary sources quoting them (links below); a lawyer must still review everything (`pricing.legalReviewed` stays `false`). Since E59 (2026-12-21, owner's decision) no page shows that the review is pending; it is tracked only here and in `docs/owner-steps.md`.
 
 ## Rules applied
 
@@ -16,7 +16,7 @@ What the platform does to follow Brazilian consumer, internet and data law, wher
 
 ## Ownership after the guarantee (E50, owner's decision of 2026-11-30)
 
-The site belongs to the client, and the copy to download (.zip) opens, only after the 7 days of the withdrawal period, counted from the payment confirmation; a withdrawal within them undoes the purchase and gives no copy. The Essencial plan has no copy. Texts changed (all marked "pendente de revisão jurídica" while `legalReviewed` is false): Terms, "Preço, renovação e reembolso" (ownership after 7 days, the copy only in Completo and Premium, no copy after a withdrawal) and "Tirar o site do ar e excluir" (the copy before a deletion only once the site is the client's); FAQ "E se eu não quiser mais?". **To review with a lawyer:** whether tying ownership and the copy to the end of the withdrawal period is valid for a digital service delivered before it ends (CDC art. 49), and how it reads with the client's own content (texts and photos they sent), which this rule does not address.
+The site belongs to the client, and the copy to download (.zip) opens, only after the 7 days of the withdrawal period, counted from the payment confirmation; a withdrawal within them undoes the purchase and gives no copy. The Essencial plan has no copy. Texts changed (all still waiting for the lawyer): Terms, "Preço, renovação e reembolso" (ownership after 7 days, the copy only in Completo and Premium, no copy after a withdrawal) and "Tirar o site do ar e excluir" (the copy before a deletion only once the site is the client's); FAQ "E se eu não quiser mais?". **To review with a lawyer:** whether tying ownership and the copy to the end of the withdrawal period is valid for a digital service delivered before it ends (CDC art. 49), and how it reads with the client's own content (texts and photos they sent), which this rule does not address.
 
 ## Renewal and the managed domain (E54, 2026-12-08)
 
