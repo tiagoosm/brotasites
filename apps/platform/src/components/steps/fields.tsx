@@ -139,9 +139,9 @@ export function SectionCard({
       <div aria-hidden="true" className="-mb-1 flex items-center gap-3">
         <span className="h-px w-5 shrink-0 bg-stem" />
         <span className="font-display text-[1.375rem] leading-tight">
-          {name}
+          {name}{" "}
           {optional && (
-            <span className="ml-2 inline-block align-middle leading-none">
+            <span className="inline-block align-middle leading-none">
               <OptionalBadge />
             </span>
           )}

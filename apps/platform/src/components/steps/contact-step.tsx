@@ -114,43 +114,41 @@ export function ContactStep() {
           Não tenho endereço fixo (atendo em domicílio ou on-line)
         </Confirm>
         {fixed ? (
-          <>
-            <div className="grid grid-cols-2 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)]">
-              <TextField
-                className="col-span-2 sm:col-span-1"
-                label="Rua"
-                autoComplete="address-line1"
-                value={contact.street}
-                maxLength={120}
-                placeholder="Ex.: Rua das Flores"
-                onChange={(street) => set({ street })}
-              />
-              <TextField
-                label="Número"
-                optional
-                value={contact.number}
-                maxLength={20}
-                onChange={(number) => set({ number })}
-              />
-              <TextField
-                label="Bairro"
-                optional
-                value={contact.district}
-                maxLength={80}
-                onChange={(district) => set({ district })}
-              />
-              <TextField
-                label="CEP"
-                optional
-                inputMode="numeric"
-                autoComplete="postal-code"
-                value={contact.zip}
-                maxLength={9}
-                placeholder="00000-000"
-                onChange={(zip) => set({ zip: formatZip(zip) })}
-              />
-            </div>
-          </>
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)]">
+            <TextField
+              className="col-span-2 sm:col-span-1"
+              label="Rua"
+              autoComplete="address-line1"
+              value={contact.street}
+              maxLength={120}
+              placeholder="Ex.: Rua das Flores"
+              onChange={(street) => set({ street })}
+            />
+            <TextField
+              label="Número"
+              optional
+              value={contact.number}
+              maxLength={20}
+              onChange={(number) => set({ number })}
+            />
+            <TextField
+              label="Bairro"
+              optional
+              value={contact.district}
+              maxLength={80}
+              onChange={(district) => set({ district })}
+            />
+            <TextField
+              label="CEP"
+              optional
+              inputMode="numeric"
+              autoComplete="postal-code"
+              value={contact.zip}
+              maxLength={9}
+              placeholder="00000-000"
+              onChange={(zip) => set({ zip: formatZip(zip) })}
+            />
+          </div>
         ) : (
           <ServiceAreaField
             value={contact.serviceArea ?? []}
