@@ -150,6 +150,33 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(config.brand.colorUsage).toBeUndefined();
   });
 
+  it("keeps item photos out of what the engine sees, and shows them in the site (E59)", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      const [first] = draft.content?.photos ?? [];
+      if (!first || !draft.content) throw new Error("no photo");
+      draft.content.photos = [];
+      draft.content.services = [
+        { name: "Pães artesanais", photo: { assetId: first.assetId, alt: "" } },
+      ];
+      itemId = first.assetId;
+    });
+    for (const id of store.assets.keys()) if (id !== itemId) store.assets.delete(id);
+    const asked = vi.spyOn(deps.ai, "generateDirections");
+    store.enqueue(siteId, "directions");
+    expect(await runNext(deps, store)).toBe("done");
+    const input = asked.mock.calls[0]?.[0].input;
+    expect(input).toMatchObject({ photos: "none", photoEvidence: [] });
+    expect(input).not.toHaveProperty("heroPhoto");
+    const direction = store.directions.find((d) => d.siteId === siteId);
+    const chosen = store.sites.get(siteId);
+    if (chosen) chosen.approvedDirection = direction?.id ?? null;
+    await store.updateSite(siteId, { status: "building" });
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    expect(JSON.stringify((await store.loadSite(siteId)).config)).toContain(itemId);
+  });
+  let itemId = "";
+
   // E57 PR 2: the smart logo, for directions drawn from now on only.
   function withLogo(setupResult: ReturnType<typeof setup>) {
     const { store, siteId } = setupResult;

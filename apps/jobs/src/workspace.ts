@@ -9,6 +9,7 @@ import {
   logoVisionPng,
   type PhotoFrame,
 } from "@brotasites/generator";
+import { type FormDraft, itemPhotos, PHOTO_LIMITS } from "@brotasites/schema/v1.2";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import type { AssetRecord, PipelineStore } from "./store.js";
 
@@ -52,10 +53,18 @@ export interface Workspace {
 }
 
 /** Downloads every photo the client sent and keeps only the cleaned copies (docs/security.md). */
-export async function prepareWorkspace(store: PipelineStore, siteId: string): Promise<Workspace> {
+export async function prepareWorkspace(
+  store: PipelineStore,
+  siteId: string,
+  content?: FormDraft["content"],
+): Promise<Workspace> {
   const dir = await mkdtemp(join(tmpdir(), `brotasites-job-${siteId.slice(0, 8)}-`));
   await mkdir(join(dir, "assets"));
   const assets = new Set<string>();
+  // E59: a photo of one product or person says nothing about the business's own photos, so the
+  // engine never picks a photo hero because of it.
+  const ofItems = new Set(itemPhotos(content).map((photo) => photo.assetId));
+  const beyond = new Set([...ofItems].slice(PHOTO_LIMITS.items));
   const warnings: string[] = [];
   let strongPhoto = false;
   let logoColors: string[] = [];
@@ -65,11 +74,13 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
   let logoPng: Workspace["logoPng"];
   let logoFacts: Workspace["logoFacts"];
   for (const asset of await store.listAssets(siteId)) {
+    if (beyond.has(asset.id)) continue;
     try {
       const clean = await cleanImage(await store.downloadAsset(asset), { kind: asset.kind });
       await writeFile(join(dir, "assets", `${asset.id}.webp`), clean.data);
       assets.add(asset.id);
-      if (asset.kind === "image" && clean.strong) strongPhoto = true;
+      const general = asset.kind === "image" && !ofItems.has(asset.id);
+      if (general && clean.strong) strongPhoto = true;
       if (asset.kind === "logo" && clean.dominantColors.length > 0) {
         logoColors = clean.dominantColors;
         logoEvidence = {
@@ -82,7 +93,7 @@ export async function prepareWorkspace(store: PipelineStore, siteId: string): Pr
         logoPng = await logoVisionPng(clean.data);
         if (clean.logo.lowResolution) warnings.push(LOGO_LOW_RESOLUTION_WARNING);
       }
-      if (asset.kind === "image") {
+      if (general) {
         photoEvidence.push(clean.evidence);
         photoFacts.set(asset.id, {
           strong: clean.strong,

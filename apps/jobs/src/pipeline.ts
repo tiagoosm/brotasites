@@ -112,7 +112,6 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
   if (!family || !business.name || !business.city || !business.category) {
     throw new JobError("Respostas incompletas: falta nome, tipo de negócio ou cidade.");
   }
-  const photos = [...workspace.assets].filter((id) => id !== site.draft.brand?.logoAsset);
   return {
     name: business.name,
     city: business.city,
@@ -126,7 +125,7 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
     hasLogo: Boolean(
       site.draft.brand?.logoAsset && workspace.assets.has(site.draft.brand.logoAsset),
     ),
-    photos: photos.length === 0 ? "none" : workspace.strongPhoto ? "good" : "weak",
+    photos: workspace.photoEvidence.length === 0 ? "none" : workspace.strongPhoto ? "good" : "weak",
     ...heroPhotoInput(site, workspace),
     sections: ["hero", ...sectionsOf(site.draft)],
     round: site.round,
@@ -176,7 +175,7 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
   const { store } = deps;
   const site = await store.loadSite(job.siteId);
   if (site.status !== "generating_directions") return;
-  const workspace = await prepareWorkspace(store, site.id);
+  const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     for (const warning of workspace.warnings)
       await store.addEvent(site.id, "photo_warning", warning);
@@ -280,7 +279,7 @@ export function missingEnvMessage(names: readonly string[]): string {
 async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<void> {
   const { store } = deps;
   if (!site.config) throw new JobError("Não há site montado para liberar.");
-  const workspace = await prepareWorkspace(store, site.id);
+  const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     const token = site.previewToken ?? randomBytes(24).toString("base64url");
     const outDir = await build(
@@ -322,7 +321,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     ? await store.getDirection(site.approvedDirection)
     : null;
   if (!direction) throw new JobError("A direção escolhida não foi encontrada.");
-  const workspace = await prepareWorkspace(store, site.id);
+  const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     for (const warning of workspace.warnings)
       await store.addEvent(site.id, "photo_warning", warning);
@@ -560,7 +559,7 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
     });
     return;
   }
-  const workspace = await prepareWorkspace(store, site.id);
+  const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     // E51: the main address in the pages (canonical, Open Graph, structured data) is the
     // client's own domain when it is active and chosen as main; otherwise the BrotaSites one.
