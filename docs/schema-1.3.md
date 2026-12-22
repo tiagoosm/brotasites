@@ -76,6 +76,15 @@ Order: the home page, then the sections in the client's order, then the own page
 
 `formToSiteConfig13` (`packages/schema/src/v1.3/form13.ts`) builds every new site as 1.3: the 1.2 builder makes the sections, then one page entry per page the client left on (`pagesOf`), switched off while under its minimum so the strict schema never refuses the config, plus the about extras when given. `pageTips` reads the same config and `pageRules` to tell the client what would earn a page. The jobs, the AI copy step and the reviewer read both versions (`AnySiteConfig`, `safeParseAnySiteConfig`); a stored 1.2 config keeps rendering as 1.2 until the site is rebuilt. The engine still chooses no navbar style.
 
+## Client edits (E59 PR 5)
+
+`draft.edits` (`packages/schema/src/v1.2/form.ts`, applied by `v1.3/edits.ts`) holds what the client changed on the site's page:
+
+- `texts`: the client's own words by config path. Only the paths `textFields(config)` lists are read, with that field's length limit; anything else is ignored. They become `ai.userEditedFields`.
+- `lists`: the lists (`servicos`, `diferenciais`, `faq`) whose words are now the client's.
+- `pending`: the areas saved and not in a built version yet ("3 mudanças não publicadas"). The job clears them when the version that includes them is ready; an answer saved while it was being built stays pending.
+- `rewrite`: the client told more about the business, so the next build asks the AI for new texts.
+
 ## Name hero (E58 PR 2)
 
 `design.heroText` takes `"compact"` (E57 PR 3) or `"name"`. Directions drawn since this PR (`features.nameHero`, set by `finishDirections`) build with `"name"` (`withNameHero`, `packages/schema/src/v1.3/hero.ts`, applied by `forDirection` in `apps/jobs/src/name-hero.ts`). A direction drawn before keeps `"compact"`, so an approved site never changes on a rebuild; `"compact"` and no value render as before.

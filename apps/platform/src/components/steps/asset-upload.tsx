@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormDraft } from "@brotasites/schema/v1.2";
 import { Camera, ImagePlus, LoaderCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm12 } from "@/lib/form-store";
@@ -31,8 +32,27 @@ let sending = 0;
 /** E59: a photo is still on its way, so the step waits instead of leaving it behind. */
 export const uploadsPending = () => sending > 0;
 
+let held: Set<string> | null = null;
+/**
+ * E59 PR 5: while a panel of the site page is open, files wait: the person may still cancel.
+ * Ends by deleting what `kept`, the answers that stay, do not use.
+ */
+export function holdAssets(kept: () => FormDraft): () => void {
+  const mine = new Set<string>();
+  held = mine;
+  return () => {
+    if (held === mine) held = null;
+    const used = JSON.stringify(kept());
+    for (const id of mine) if (!used.includes(id)) discardAsset(id);
+  };
+}
+
 /** Deletes a file the answers no longer use. */
 export function discardAsset(assetId: string | null | undefined) {
+  if (held && assetId) {
+    held.add(assetId);
+    return;
+  }
   const supabase = getBrowserSupabase();
   if (supabase && assetId) void removeAsset(supabase, assetId).catch(() => {});
 }
@@ -47,6 +67,7 @@ export function useUploader(kind: "image" | "logo", maxSide?: number) {
     setError(null);
     setBusy(files.length);
     sending += files.length;
+    const panel = held;
     for (const file of files) {
       try {
         const uploaded = await uploadAsset(
@@ -56,7 +77,10 @@ export function useUploader(kind: "image" | "logo", maxSide?: number) {
           kind,
           maxSide,
         );
-        onDone(uploaded.assetId, uploaded.previewUrl);
+        panel?.add(uploaded.assetId);
+        // The panel closed during the upload: nobody is waiting for this file.
+        if (panel && panel !== held) discardAsset(uploaded.assetId);
+        else onDone(uploaded.assetId, uploaded.previewUrl);
       } catch (caught) {
         setError(
           caught instanceof PhotoError

@@ -212,7 +212,9 @@ function SiteItem({ site }: { site: DashboardSite }) {
   const info = infoFor(site.status);
   const card = siteCard(site);
   const included =
-    site.status === "live" ? includedWindow(site.publishedAt, site.plan ?? undefined) : null;
+    site.status === "live"
+      ? includedWindow(site.paidAt ?? site.publishedAt, site.plan ?? undefined)
+      : null;
   const address = liveAddress(site.subdomain);
   const steps = milestones(site);
   // Unpaid and waiting on the person: when the cleanup would delete it (E24).

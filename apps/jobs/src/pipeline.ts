@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import type { AiDirector } from "@brotasites/ai";
+import { type AiDirector, type CopyResult, copyFromConfig, reuseCopy } from "@brotasites/ai";
 import { brandColorUsage, brandRuleBroken } from "@brotasites/catalog";
 import {
   applyOverrides,
@@ -30,6 +30,7 @@ import {
   redoFeedbackSchema,
   safeParseAnySiteConfig,
   sectionsOf,
+  withClientEdits,
 } from "@brotasites/schema/v1.3";
 import { runCascade } from "./cascade.js";
 import { logoNeedsLight, withImmersive } from "./immersive.js";
@@ -156,6 +157,36 @@ function parsedAnswers(input: unknown): AnySiteConfig {
     );
   }
   return parsed.data;
+}
+
+/**
+ * E59 PR 5: the composition the last build ended with (the reviewer may have swapped a variant),
+ * so a new phone number never moves the page. Colors and the rest stay the chosen direction's.
+ */
+function withLastComposition(config: AnySiteConfig, last: AnySiteConfig): AnySiteConfig {
+  const identity = config.design.identity;
+  const kept = last.design.identity;
+  if (
+    !identity ||
+    !kept ||
+    config.design.approvedDirectionId !== last.design.approvedDirectionId ||
+    config.design.round !== last.design.round
+  ) {
+    return config;
+  }
+  const { layouts: _drawn, ...rest } = identity;
+  return {
+    ...config,
+    design: {
+      ...config.design,
+      identity: {
+        ...rest,
+        heroVariant: kept.heroVariant,
+        sectionVariants: { ...identity.sectionVariants, ...kept.sectionVariants },
+        ...(kept.layouts ? { layouts: kept.layouts } : {}),
+      },
+    },
+  } as AnySiteConfig;
 }
 
 async function build(
@@ -294,7 +325,12 @@ async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<vo
     const next = needsHumanReview(site.draft.business?.category, deps.reviewPolicy)
       ? "in_review"
       : "awaiting_approval";
-    await store.updateSite(site.id, { status: next, statusMessage: null, previewToken: token });
+    await store.updateSite(site.id, {
+      status: next,
+      statusMessage: null,
+      previewToken: token,
+      editsBuilt: site.draft,
+    });
     await store.addEvent(
       site.id,
       "site_built",
@@ -328,7 +364,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       await store.addEvent(site.id, "photo_warning", warning);
     const caller = { siteId: site.id, accountId: site.ownerId };
     // E56 PR 5b: new builds are 1.3 (with no page on, the landing page it always was).
-    const answers = parsedAnswers(
+    const drawn = parsedAnswers(
       formToSiteConfig13(
         { ...site.draft, site: { subdomain: site.subdomain ?? site.draft.site?.subdomain } },
         {
@@ -340,6 +376,21 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         },
       ),
     );
+    // A person's change request (admin queue) reaches the copy step as notes.
+    const adminNotes = Array.isArray(job.payload.adminNotes)
+      ? job.payload.adminNotes.filter((note): note is string => typeof note === "string")
+      : [];
+    // E59 PR 5: a rebuild keeps the site's text and composition, and calls no model for them,
+    // unless the client told more about the business, the team asked for another text or the
+    // last build was refused (its text never passed the review, so it is not one to keep).
+    const last =
+      job.payload.rebuild === true &&
+      adminNotes.length === 0 &&
+      !site.draft.edits?.rewrite &&
+      !(await store.lastBuildHeld(site.id))
+        ? site.config
+        : null;
+    const answers = last ? withLastComposition(drawn, last) : drawn;
     // E57 PR 1: where each chosen color is used, recorded only for a direction drawn in exact
     // mode that still holds them. A direction drawn before E57 has no marker, even when it kept
     // the colors ("Fiel à marca" often did): it keeps its look and gets no record.
@@ -378,7 +429,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         : answers;
     // E57 PR 2: on the palette as it ends, for directions drawn after the smart logo only.
     // E58 PR 2: the name hero, for directions drawn after it only.
-    const form =
+    const styled =
       overridden.schemaVersion === "1.3"
         ? withImmersive(
             forDirection(
@@ -389,6 +440,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
             logoNeedsLight(workspace.logoFacts),
           )
         : overridden;
+    const form = withClientEdits(styled, site.draft);
     const input = engineInputOf(site, workspace);
     await deps.ai.recordApproved(site.id, input.family, input.city, {
       id: direction.direction,
@@ -399,18 +451,28 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     });
     await store.registry.markApproved(site.id);
 
-    // A person's change request (admin queue) reaches the copy step as notes.
-    const adminNotes = Array.isArray(job.payload.adminNotes)
-      ? job.payload.adminNotes.filter((note): note is string => typeof note === "string")
-      : [];
-    const copy = await deps.ai.writeCopy(form, caller, { notes: adminNotes });
+    const copy: Omit<CopyResult, "source"> & { source: CopyResult["source"] | "kept" } = last
+      ? {
+          config: reuseCopy(form, last),
+          source: "kept",
+          costUsd: 0,
+          warnings: [],
+          editor: "off",
+          thin: false,
+        }
+      : await deps.ai.writeCopy(form, caller, { notes: adminNotes });
+    // The compliance task reads what changed; the same text was read when it was written.
+    const sameText =
+      last !== null &&
+      JSON.stringify(copyFromConfig(copy.config)) === JSON.stringify(copyFromConfig(last));
     let reviewBuilds = 0;
     // Each reviewer call goes to the cost log too (E24), best effort.
     const agent: ReviewerAgent = {
       review: async (input) => {
         // E56 PR 7: the critic pays per page; past the site's cost ceiling or the day's budget
         // it is the simulated one (opinion never holds a site, so nothing is lost but taste).
-        const critic = (await deps.ai.canSpend(caller)) ? deps.agent : simulatedCritic;
+        // E59 PR 5: nor for a text the client typed: opinion is for what the AI wrote.
+        const critic = !last && (await deps.ai.canSpend(caller)) ? deps.agent : simulatedCritic;
         const result = await critic.review(input);
         // E56 PR 7: the first pass and the final critic, each on its own task and model.
         for (const call of result.calls ?? []) {
@@ -425,21 +487,24 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         return result;
       },
     };
-    const compliance: ComplianceChecker | undefined = deps.compliance && {
-      check: async (input) => {
-        const result = await (deps.compliance as ComplianceChecker).check(input);
-        if (result.call) {
-          await deps.ai.logCall({
-            task: "compliance",
-            model: result.call.model,
-            usage: result.call.usage,
-            costUsd: result.costUsd,
-            ...caller,
-          });
-        }
-        return result;
-      },
-    };
+    const compliance: ComplianceChecker | undefined =
+      !sameText && deps.compliance
+        ? {
+            check: async (input) => {
+              const result = await (deps.compliance as ComplianceChecker).check(input);
+              if (result.call) {
+                await deps.ai.logCall({
+                  task: "compliance",
+                  model: result.call.model,
+                  usage: result.call.usage,
+                  costUsd: result.costUsd,
+                  ...caller,
+                });
+              }
+              return result;
+            },
+          }
+        : undefined;
     const humanReview = needsHumanReview(site.draft.business?.category, deps.reviewPolicy);
     const cascade = await runCascade({
       copyConfig: copy.config,
@@ -529,6 +594,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       statusMessage: null,
       previewToken: token,
       config: report.config,
+      editsBuilt: site.draft,
     });
     await store.addEvent(
       site.id,

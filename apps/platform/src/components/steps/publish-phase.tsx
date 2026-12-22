@@ -17,6 +17,7 @@ import {
   reserveSubdomain,
   tidySubdomain,
 } from "@/lib/publication";
+import { pendingLabel } from "@/lib/site-edits";
 import { infoFor } from "@/lib/site-status";
 import { SITES_DOMAIN } from "@/lib/site-url";
 import { approveSite, previewUrl, SiteActionError } from "@/lib/sites";
@@ -44,6 +45,8 @@ export function PublishPhase() {
   const [saving, setSaving] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // E59 PR 5: what was built does not have these changes yet; approving would publish without them.
+  const pending = draft.edits?.pending?.length ?? 0;
   const preview = site ? previewUrl(site) : null;
 
   // Start from the business name, the way most clients would write it.
@@ -72,7 +75,7 @@ export function PublishPhase() {
   }
 
   async function approve() {
-    if (!saved || status !== "awaiting_approval") return;
+    if (!saved || status !== "awaiting_approval" || pending > 0) return;
     setApproving(true);
     setError(null);
     try {
@@ -91,7 +94,11 @@ export function PublishPhase() {
   }
 
   const action =
-    status === "awaiting_approval" ? (
+    pending > 0 ? (
+      <Button asChild size="lg" className="ml-auto flex-1 sm:flex-none">
+        <Link href={`/meus-sites/${siteId}#ajustes`}>Atualizar meu site</Link>
+      </Button>
+    ) : status === "awaiting_approval" ? (
       <Button
         aria-busy={approving || undefined}
         type="submit"
@@ -199,7 +206,12 @@ export function PublishPhase() {
               <span className="sr-only">(abre em outra aba)</span>
             </a>
           )}
-          {status === "awaiting_approval" && (
+          {pending > 0 && (
+            <p className="text-[0.9375rem]">
+              <strong>{pendingLabel(pending)}.</strong> Atualize o site antes de publicar.
+            </p>
+          )}
+          {status === "awaiting_approval" && pending === 0 && (
             <p className="text-sm text-ink-soft">
               Quer mudar algo? Ajuste as respostas e peça uma nova versão na{" "}
               <Link

@@ -3,6 +3,7 @@ import {
   type RedoFeedback,
   reclassifyLegacyCategory,
 } from "@brotasites/schema/v1.2";
+import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isPlanId, type PlanId, pricing } from "@/config/pricing";
 import type { JobState } from "@/lib/stuck-job";
@@ -28,6 +29,7 @@ export interface SiteRow {
   /** E42: when a scheduled deletion happens, and who scheduled it. */
   delete_after?: string | null;
   deletion_by?: "owner" | "admin" | null;
+  published_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -61,7 +63,7 @@ export interface EventRow {
 }
 
 const SITE_COLUMNS =
-  "id, subdomain, status, round, schema_version, status_message, preview_token, approved_direction, offline_by, offline_public_reason, delete_after, deletion_by, created_at, updated_at";
+  "id, subdomain, status, round, schema_version, status_message, preview_token, approved_direction, offline_by, offline_public_reason, delete_after, deletion_by, published_at, created_at, updated_at";
 
 export const directionLabels: Record<DirectionRow["direction"], string> = {
   "fiel-a-marca": "Do seu jeito",
@@ -111,6 +113,21 @@ export async function loadSite(
     draft: reclassifyLegacyCategory(config?.draft ?? {}),
     completed: config?.completed ?? [],
   };
+}
+
+/** The config of the last build: the words the site shows now (RLS: the owner's own). */
+export async function loadBuiltConfig(
+  supabase: SupabaseClient,
+  siteId: string,
+): Promise<AnySiteConfig | null> {
+  const { data, error } = await supabase
+    .from("site_configs")
+    .select("config")
+    .eq("site_id", siteId)
+    .maybeSingle();
+  if (error) throw error;
+  const config = (data as { config: AnySiteConfig | null } | null)?.config;
+  return config && Array.isArray(config.sections) ? config : null;
 }
 
 /** Why a new site could not start: the account already has one in progress (E24). */

@@ -9,6 +9,7 @@ import {
 import { maskJobError } from "@brotasites/schema/job-error";
 import {
   type AnySiteConfig,
+  clearBuiltEdits,
   type Family,
   type FormDraft,
   reclassifyLegacyCategory,
@@ -25,6 +26,7 @@ import type {
   SitePatch,
   SiteRecord,
 } from "./store.js";
+import { buildEnds } from "./store.js";
 
 // The store on Supabase, with the secret key (server only; RLS does not apply to it). Tables and
 // functions: supabase/migrations/20261028000000_platform_v12.sql.
@@ -274,6 +276,30 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           "update config",
         );
       }
+      if (patch.editsBuilt) {
+        // Read again: the job took minutes, and the answers may have moved since it started.
+        const row = check(
+          await db
+            .from("site_configs")
+            .select("draft, updated_at")
+            .eq("site_id", siteId)
+            .maybeSingle(),
+          "draft",
+        ) as { draft: FormDraft; updated_at: string } | null;
+        const now = row && reclassifyLegacyCategory(row.draft);
+        const cleared = now && clearBuiltEdits(now, patch.editsBuilt);
+        if (row && cleared !== now) {
+          check(
+            await db
+              .from("site_configs")
+              .update({ draft: cleared })
+              .eq("site_id", siteId)
+              // A save between the read and this write wins: its changes stay pending.
+              .eq("updated_at", row.updated_at),
+            "clear edits",
+          );
+        }
+      }
     },
     async addEvent(siteId, kind, message) {
       check(
@@ -436,6 +462,20 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
       if (error) throw new Error(`upload render ${path}: ${error.message}`);
     },
 
+    async lastBuildHeld(siteId) {
+      const last = check(
+        await db
+          .from("site_events")
+          .select("kind")
+          .eq("site_id", siteId)
+          .in("kind", buildEnds)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        "last build",
+      ) as { kind: string } | null;
+      return last?.kind === "review_needs_attention";
+    },
     async saveReport(siteId, status, report) {
       check(
         await db.from("review_reports").insert({ site_id: siteId, status, report }),

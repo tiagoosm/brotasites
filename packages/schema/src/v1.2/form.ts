@@ -432,6 +432,32 @@ export interface FormDraft {
    * build keeps them only with AA contrast, pulling them to the nearest passing tone if needed.
    */
   colorOverrides?: Partial<Record<"primary" | "accent", string>>;
+  /** E59 PR 5: changes made on the finished site (v1.3/edits.ts). */
+  edits?: ClientEdits;
+}
+
+/** What the client may change on a finished site, one panel each (E59 PR 5). */
+export const editAreas = [
+  "textos",
+  "fotos",
+  "contato",
+  "horarios",
+  "itens",
+  "cores",
+  "paginas",
+] as const;
+export type EditArea = (typeof editAreas)[number];
+export const editedLists = ["servicos", "diferenciais", "faq"] as const;
+
+export interface ClientEdits {
+  /** Saved and not in a built version yet; the build clears it. */
+  pending?: EditArea[];
+  /** The client told more about the business: the next build writes the text again. */
+  rewrite?: boolean;
+  /** The client's own words over the site's text, by config path. */
+  texts?: Record<string, string>;
+  /** Sections whose items were edited on the finished site: never rewritten. */
+  lists?: (typeof editedLists)[number][];
 }
 
 /** Loose check of a stored draft: shape only, so an old or partial draft still opens. */
@@ -454,6 +480,14 @@ export const formDraftSchema = z
       .optional(),
     colorOverrides: z
       .object({ primary: hexColorSchema.optional(), accent: hexColorSchema.optional() })
+      .optional(),
+    edits: z
+      .object({
+        pending: z.array(z.enum(editAreas)).optional(),
+        rewrite: z.boolean().optional(),
+        texts: z.record(z.string(), z.string().max(800)).optional(),
+        lists: z.array(z.enum(editedLists)).optional(),
+      })
       .optional(),
   })
   .loose();

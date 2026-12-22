@@ -61,7 +61,7 @@ export const statusInfo: Record<SiteStatus, StatusInfo> = {
   },
   awaiting_approval: {
     label: "Site pronto para conferir",
-    text: "Confira o site. Peça ajustes ou aprove para colocar no ar.",
+    text: "Confira o site. Mude o que quiser e publique quando gostar.",
     busy: false,
     yourTurn: true,
   },

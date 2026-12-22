@@ -64,6 +64,16 @@ All values live in `apps/platform/src/config/limits.ts`; the database enforces t
 
 Included and optional in the Completo and Premium plans (E50); the Essencial plan keeps `seunegocio.<BASE_DOMAIN>` and the server refuses a domain on it (`requestDomain`, by the plan of the paid payment). On the page of a published site: *Usar o seu próprio domínio*. States the client sees: *Aguardando configuração*, *Verificando*, *Ativo*, *Com problema* (with what to do), and *Removido*. Only a paid site can connect one; before that, Publicar only notes the domain the client means to use. The BrotaSites address keeps working; the client chooses the main address and the other redirects to it. Details in `docs/hosting.md`, "Client domains (E25)".
 
+## The site's page and direct edits (E59 PR 5)
+
+`/meus-sites/<site>`, code in `apps/platform/src/components/dashboard/site/` and `site-dashboard.tsx`:
+
+- **Top:** the chosen look's picture, the name, the status in plain words, the address with "Ver" and "Copiar" while it opens the site, and one main action per status (`lib/site-top.ts`, tested): continue the form, choose the look, "Aprovar e publicar", "Publicar as mudanças" (a new version of a paid site: no second payment), "Renovar", "Recolocar no ar" or "Tentar de novo". While we work there is none.
+- **Areas:** "Editar", "Domínio", "Plano e renovação", "Histórico": tabs on wide screens, a list that opens in place on phones. Addresses with `#dominio`, `#renovacao`, `#baixar` or `#editar-<area>` open the right one. Discarding, taking offline, withdrawing and deleting are folded at the end; the fold is open when a deletion is scheduled, a withdrawal was asked for or the team took the site offline.
+- **Editing without the 5 steps:** a card per thing to change (Textos, Fotos, Contato, Horários, Itens, Cores e logo, Páginas), each with its state now. A card opens a panel with only those fields, the same cards the form's steps use, over a copy of the answers: "Salvar" adds the area to the changes waiting, "Cancelar" drops the copy, and no photo file is deleted before one of the two. "N mudanças não publicadas" counts areas, and one button, "Atualizar meu site", builds the new version. "Publicar" waits for it: with changes pending, `/publicar` leads back here. The published site stays as it is until the client publishes the changes.
+- Open in `awaiting_approval`, `live` and `needs_attention` (with a look chosen); other statuses say why not. Once a look is chosen, `/criar/<site>/<passo>` leads to this page. The identity stays locked.
+- The last day of the changes included in the plan, counted from the payment, shows above the cards. The server does not refuse changes after it yet (owner's decision pending: `docs/owner-steps.md`).
+
 ## Site status
 
 | Status | What the client sees | Who acts |
@@ -73,7 +83,7 @@ Included and optional in the Completo and Premium plans (E50); the Essencial pla
 | `awaiting_direction_choice` | 3 cards to choose from | Client |
 | `building` | "Montando seu site" | System |
 | `in_review` | "Dando uma última olhada" (only when `REVIEW_POLICY` makes a person look first, E56) | Reviewer + admin |
-| `awaiting_approval` | Finished site: request changes, or approve and pay | Client |
+| `awaiting_approval` | Finished site: change what they want, or approve and pay (a paid site: publish the new version) | Client |
 | `publishing` | "Colocando no ar" | System |
 | `live` | Link to the site | |
 | `needs_attention` | A clear message about what is missing; after the review cascade's incident (E56), "Finalizando o seu site" with no action for the client | Client or admin |

@@ -27,9 +27,9 @@ const SENDABLE = ["draft", "needs_attention"];
 
 export function useSendAnswers() {
   const router = useRouter();
-  const { draft, completed, site, siteId, identityLocked } = useForm12();
+  const { draft, completed, site, siteId } = useForm12();
   const status = site?.status ?? "draft";
-  const canSend = !identityLocked && SENDABLE.includes(status);
+  const canSend = SENDABLE.includes(status);
   const missing = missingToGenerate(draft);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function useSendAnswers() {
     setError(null);
     const steps = completed.includes("contato") ? completed : [...completed, "contato" as const];
     if (!canSend) {
-      // Already sent (or the identity is approved): save the answers and go back to the site.
+      // Already sent : save the answers and go back to the site.
       setSending(true);
       await saveDraft(supabase, siteId, draft, steps).catch(() => {});
       announceNavigation();
@@ -69,7 +69,7 @@ export function useSendAnswers() {
     }
   }
 
-  return { send, sending, error, canSend, missing, status, identityLocked, siteId };
+  return { send, sending, error, canSend, missing, status, siteId };
 }
 
 type Sender = ReturnType<typeof useSendAnswers>;
@@ -112,12 +112,7 @@ export function SendReview({ sender }: { sender: Sender }) {
       >
         <AnswersSummary only={["negocio", "marca", "secoes", "conteudo"]} />
       </SectionCard>
-      {sender.identityLocked ? (
-        <LockedNote>
-          Visual já aprovado. Mudanças de conteúdo entram quando você pedir uma nova versão na
-          página do site.
-        </LockedNote>
-      ) : !sender.canSend ? (
+      {!sender.canSend ? (
         <LockedNote>{infoFor(sender.status).text}</LockedNote>
       ) : sender.missing.length > 0 ? (
         <div className="grid gap-3 rounded-lg border border-pollen/60 bg-pollen/10 p-4">

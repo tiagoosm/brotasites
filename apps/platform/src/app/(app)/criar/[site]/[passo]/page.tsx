@@ -22,17 +22,21 @@ const steps: Record<FormStepSlug12, () => React.ReactNode> = {
 export default function StepPage() {
   const { passo } = useParams<{ passo: string }>();
   const router = useRouter();
-  const { ready, missing, siteId, completed, isReachable } = useForm12();
+  const { ready, missing, siteId, completed, isReachable, identityLocked } = useForm12();
   const step = formSteps12.find((s) => s.slug === passo);
-  const ahead = Boolean(step && ready && !missing && !isReachable(step.slug));
+  const ahead = Boolean(step && ready && !missing && !identityLocked && !isReachable(step.slug));
   // A step ahead of the person's progress sends them to the first one still open.
   useEffect(() => {
     if (!ahead) return;
     const open = formSteps12.find((s) => !completed.includes(s.slug)) ?? formSteps12[0];
     router.replace(`/criar/${siteId}/${open.slug}`);
   }, [ahead, completed, router, siteId]);
+  // E59 PR 5: after a look is chosen, the site's page is the one place to change it.
+  useEffect(() => {
+    if (identityLocked) router.replace(`/meus-sites/${siteId}`);
+  }, [identityLocked, router, siteId]);
   if (!step) notFound();
-  if (!ready || ahead) return <Loading />;
+  if (!ready || ahead || identityLocked) return <Loading />;
   if (missing) {
     return (
       <Notice

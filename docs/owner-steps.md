@@ -261,6 +261,9 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 
 ## Decisions to review
 
+- **E59 PR 5, changes after the plan's period:** the site's page shows until when changes are included, but the server still accepts them afterwards, free. Charging them needs a price and a payment flow: decide whether to block, charge or leave as it is.
+- **E59 PR 5, withdrawing while a new version waits:** "Desistir da compra" works on a published site (`live`, `grace`, `offline`, `suspended`). Between "Atualizar meu site" and "Publicar as mudanças" the database refuses it, so the page gives the contact address instead. If the lawyer prefers the button always there, the withdrawal function needs a migration.
+
 Since 2026-10-27 the owner does not approve each task. Choices the plan reserved for the owner are taken with the recommended option and listed here; any of them can be reversed.
 
 - **2026-11-05, sign-in and sign-up:** the two pages are one frame (the same card, with the morning light behind it), and the sign-in link by email was removed: signing in is with the email and password only. An account without a password (made with the old link) signs in through "Esqueci a senha", which sends a link to create one. Optional, in Supabase: Authentication > Emails, the "Magic Link" template is no longer used.

@@ -8,7 +8,7 @@ import { discardSite, SiteActionError } from "@/lib/sites";
 import { cn } from "@/lib/utils";
 
 // Discarding an unpaid site: final, so it takes a second, deliberate click (Murphy), away from
-// the main actions (Fitts). On the site's page it is a section at the end; on the dashboard's
+// the main actions (Fitts). On the site's page it is folded at the end; on the dashboard's
 // card, a quiet button after the others. Either way the account's slot for a new site is freed.
 
 export function DiscardSite({
@@ -127,12 +127,9 @@ export function DiscardSite({
     );
   }
   return (
-    <section aria-labelledby="descartar" className="grid gap-3 border-t border-line pt-8">
-      <h2 id="descartar" className="text-[1.0625rem] font-semibold">
-        Descartar este site
-      </h2>
+    <div className="grid gap-3">
       {body}
       {alert}
-    </section>
+    </div>
   );
 }
