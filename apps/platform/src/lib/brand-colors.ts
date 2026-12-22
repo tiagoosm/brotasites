@@ -34,3 +34,21 @@ export function yourColors(
       : { hex, note: index === 0 ? BAND : DETAIL },
   );
 }
+
+/** E59 PR 2: what a direction marked with a color rule did with the chosen colors. */
+export function brandNote(
+  rule: "evolved" | "contrast" | null | undefined,
+  brandColors: readonly string[],
+  palette: { background?: string; primary?: string; accent?: string },
+): string | undefined {
+  if (brandColors.length === 0 || !rule) return undefined;
+  if (rule === "evolved") return "Parte das suas cores, em outros tons.";
+  const find = (roles: (string | undefined)[]) =>
+    brandColors
+      .map((hex) => hex.toUpperCase())
+      .find((hex) => roles.some((role) => role?.toUpperCase() === hex));
+  const page = find([palette.background]);
+  const highlight = find([palette.primary, palette.accent]);
+  if (page) return `${page} no fundo do site${highlight ? ` e ${highlight} nos destaques` : ""}.`;
+  return highlight && `${highlight} nos destaques, sobre um fundo novo.`;
+}

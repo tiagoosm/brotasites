@@ -101,9 +101,9 @@ export const pricing = {
   /** Days to withdraw with a full refund; the site belongs to the client after them (E50). */
   guaranteeDays: 7,
   /**
-   * False until the guarantee and refund texts are reviewed by a lawyer. While false, those
-   * texts carry a visible "pendente de revisão jurídica" mark. Do not publish to
-   * production without the owner's confirmation.
+   * False until a lawyer reviews the guarantee and refund texts. A record only: since E59 no
+   * page shows it (owner's decision); the pending review is tracked in docs/legal-compliance.md
+   * and docs/owner-steps.md.
    */
   legalReviewed: false,
   /**
@@ -188,8 +188,6 @@ export function adjustmentsList(): string {
   const items = planIds.map((id) => `${planOf(id).name} ${adjustmentsPeriod(id)}`);
   return `${items.slice(0, -1).join(", ")} e ${items.at(-1)}`;
 }
-
-export const LEGAL_REVIEW_PENDING = "pendente de revisão jurídica";
 
 /** "30 dias", "12 meses": how long changes are included. */
 export function adjustmentsPeriod(id: PlanId): string {

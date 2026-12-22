@@ -45,6 +45,11 @@ export const colorUsageSchema = z.strictObject({
     .min(1)
     .max(3),
   cvdMerge: z.boolean(),
+  /**
+   * E59 PR 2: how the approved direction treats the chosen colors: the hue kept and the tone
+   * moved, or one of them exact on an inverted page. Absent: all exact.
+   */
+  rule: z.enum(["evolved", "contrast"]).optional(),
 });
 
 /**

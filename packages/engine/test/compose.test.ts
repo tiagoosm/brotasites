@@ -9,6 +9,7 @@ import {
 } from "../src/index.js";
 import { businesses, fixtureVariants } from "./fixtures.js";
 
+type Choice = ReturnType<typeof choiceOf>;
 const inputs: EngineInput[] = businesses.map((business) => ({ ...business, round: 0 }));
 
 describe("composeDirections", () => {
@@ -62,6 +63,16 @@ describe("composeDirections", () => {
       id,
     }));
     expect(() => composeDirections(input, fixtureVariants, same)).toThrow(/too close/);
+  });
+
+  it("rejects a font pair repeated between two directions (E59 PR 2)", () => {
+    const input = inputs[0] as EngineInput;
+    const choices = drawDirections(input, fixtureVariants).directions.map(choiceOf);
+    const [first, second, third] = choices as [Choice, Choice, Choice];
+    const repeated = [first, { ...first, id: second.id }, third];
+    expect(() => composeDirections(input, fixtureVariants, repeated)).toThrow(
+      /fiel-a-marca and evolucao share the font pair/,
+    );
   });
 
   it("keeps the minimum distance from other sites of the same family and city", () => {

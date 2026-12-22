@@ -1,3 +1,4 @@
+import { contrastRatio } from "@brotasites/schema";
 import { contrastIssues } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import {
@@ -90,6 +91,39 @@ describe("identity lock", () => {
     expect(contrastIssues(palette)).toEqual([]);
     expect(palette.primary).toBe("#F2C230");
     expect(palette.accent).toBe("#6B1E1E");
+  });
+
+  // E59 PR 2: on "Outro caminho" the page itself can be the client's color.
+  it("keeps the client's page color when the new button does not read on it", () => {
+    const identity = approved.identity as NonNullable<typeof approved.identity>;
+    const contrast = {
+      ...approved,
+      identity: {
+        ...identity,
+        palette: {
+          background: "#6B1E1E",
+          surface: "#4F1010",
+          text: "#FFF0EE",
+          textMuted: "#E5C5C2",
+          primary: "#F2C230",
+          onPrimary: "#111111",
+          accent: "#E8C46A",
+        },
+      },
+    };
+    for (const primary of ["#DC2626", "#8A5A00", "#111111"]) {
+      const palette = effectivePalette(
+        applyOverrides(
+          contrast,
+          { colors: { primary } },
+          { repair: true, brandColors: ["#6b1e1e", "#F2C230"], keepPage: true },
+        ),
+      );
+      if (!palette) throw new Error("no palette");
+      expect(palette.background).toBe("#6B1E1E");
+      expect(contrastRatio(palette.primary, palette.background)).toBeGreaterThanOrEqual(3);
+      expect(contrastIssues(palette)).toEqual([]);
+    }
   });
 
   it("accepts only font pairs that suit the personality", () => {

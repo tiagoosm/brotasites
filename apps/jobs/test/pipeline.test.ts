@@ -74,21 +74,41 @@ describe("pipeline", { timeout: 240_000 }, () => {
     store.enqueue(siteId, "directions");
     await runNext(deps, store);
     const directions = store.directions.filter((d) => d.siteId === siteId);
-    for (const direction of directions) {
-      expect(direction.identity.palette.primary).toBe("#6B1E1E");
-      expect(direction.identity.palette.accent).toBe("#111111");
-    }
+    expect(directions[0]?.identity.palette.primary).toBe("#6B1E1E");
+    expect(directions[0]?.identity.palette.accent).toBe("#111111");
     await store.updateSite(siteId, { status: "building" });
     const record = store.sites.get(siteId);
-    if (record) record.approvedDirection = directions[2]?.id ?? null;
+    if (record) record.approvedDirection = directions[0]?.id ?? null;
     store.enqueue(siteId, "build");
     expect(await runNext(deps, store)).toBe("done");
     const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.colorUsage?.rule).toBeUndefined();
     expect(config.brand.colorUsage?.colors.map((color) => [color.hex, color.role])).toEqual([
       ["#6B1E1E", "primary"],
       ["#111111", "support"],
       ["#F2C230", "detail"],
     ]);
+  });
+
+  // E59 PR 2: the other two directions record their rule and build without a color finding.
+  it.each([
+    [1, "evolved"],
+    [2, "contrast"],
+  ] as const)("records the rule of direction %i (%s)", async (index, rule) => {
+    const { store, siteId, deps } = setup((draft) => {
+      if (draft.brand) draft.brand.brandColors = ["#6B1E1E", "#111111", "#F2C230"];
+    });
+    store.enqueue(siteId, "directions");
+    await runNext(deps, store);
+    const chosen = store.directions.filter((d) => d.siteId === siteId)[index];
+    await store.updateSite(siteId, { status: "building" });
+    const record = store.sites.get(siteId);
+    if (record) record.approvedDirection = chosen?.id ?? null;
+    store.enqueue(siteId, "build");
+    expect(await runNext(deps, store)).toBe("done");
+    const config = siteConfig13Schema.parse((await store.loadSite(siteId)).config);
+    expect(config.brand.colorUsage?.rule).toBe(rule);
+    expect(config.design.identity?.palette).toEqual(chosen?.identity.palette);
   });
 
   it("records no colorUsage for a direction drawn before E57 (hue moved)", async () => {

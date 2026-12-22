@@ -163,12 +163,17 @@ function logoCss(logo: LogoBrand): string {
   ].join("");
 }
 
-/** E57 PR 1: the detail color a 1.3 config recorded, if any. */
+/**
+ * E57 PR 1: the detail color a 1.3 config recorded, if any. E59 PR 2: on an evolved or contrast
+ * palette only when it shows there; else the ornaments keep the accent.
+ */
 export function detailColor(config: { brand?: object }): string | undefined {
   const brand = config.brand as
-    | { colorUsage?: { colors: { hex: string; role: string }[] } }
+    | { colorUsage?: { colors: { hex: string; role: string; usage?: string }[]; rule?: string } }
     | undefined;
-  return brand?.colorUsage?.colors.find((color) => color.role === "detail")?.hex;
+  const detail = brand?.colorUsage?.colors.find((color) => color.role === "detail");
+  const hidden = detail?.usage === "band" || detail?.usage === "decorative";
+  return brand?.colorUsage?.rule && hidden ? undefined : detail?.hex;
 }
 
 /**

@@ -1,13 +1,6 @@
 import { offeredEndingsText } from "@/config/domains";
 import { limits } from "@/config/limits";
-import {
-  adjustmentsList,
-  LEGAL_REVIEW_PENDING,
-  planOf,
-  planPriceList,
-  pricing,
-  renewalList,
-} from "@/config/pricing";
+import { adjustmentsList, planOf, planPriceList, pricing, renewalList } from "@/config/pricing";
 import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 
 // Questions and answers for /ajuda; the ones marked `main` also appear on the home page.
@@ -15,7 +8,6 @@ import { EXAMPLE_SITES_DOMAIN } from "@/lib/site-url";
 
 // Prices and conditions come from src/config/pricing.ts.
 const hostingMonths = planOf(pricing.defaultPlan).hostingMonths;
-const legalNote = pricing.legalReviewed ? "" : ` (texto ${LEGAL_REVIEW_PENDING})`;
 
 export interface Faq {
   slug: string;
@@ -133,7 +125,7 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
         {
           slug: "nao-quiser-mais",
           question: "E se eu não quiser mais?",
-          answer: `O site passa a ser seu depois dos ${pricing.guaranteeDays} dias de garantia; nos planos Completo e Premium, a cópia para baixar fica disponível a partir daí. Sem renovar, depois de ${hostingMonths} meses ele fica ${limits.renewal.graceDays} dias em carência, ainda no ar, e então sai do ar. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução${legalNote}. O mesmo vale para uma renovação, na página do site, em até ${pricing.guaranteeDays} dias do pagamento dela.`,
+          answer: `O site passa a ser seu depois dos ${pricing.guaranteeDays} dias de garantia; nos planos Completo e Premium, a cópia para baixar fica disponível a partir daí. Sem renovar, depois de ${hostingMonths} meses ele fica ${limits.renewal.graceDays} dias em carência, ainda no ar, e então sai do ar. Em até ${pricing.guaranteeDays} dias do pagamento, você pode desistir em Meus sites e receber o valor integral de volta; depois disso, não há devolução. O mesmo vale para uma renovação, na página do site, em até ${pricing.guaranteeDays} dias do pagamento dela.`,
         },
       ],
     },

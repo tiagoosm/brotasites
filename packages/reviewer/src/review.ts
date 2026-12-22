@@ -173,14 +173,19 @@ function restoreBrandColors(config: AnySiteConfig): AnySiteConfig {
   if (config.schemaVersion !== "1.3" || !identity || config.brand.brandColors.length === 0) {
     return config;
   }
+  // E59 PR 2: an evolved or contrast palette is repaired around its own primary and accent.
+  const rule = config.brand.colorUsage?.rule;
   const palette = fitAroundBrand(
     identity.palette,
-    config.brand.brandColors,
+    rule ? [identity.palette.primary, identity.palette.accent] : config.brand.brandColors,
     pageMode(identity.palette.background),
   );
   return {
     ...config,
-    brand: { ...config.brand, colorUsage: brandColorUsage(config.brand.brandColors, palette) },
+    brand: {
+      ...config.brand,
+      colorUsage: brandColorUsage(config.brand.brandColors, palette, rule),
+    },
     design: { ...config.design, identity: { ...identity, palette } },
   };
 }
@@ -199,7 +204,10 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
             repair: true,
             // E57 PR 1: repaired around the chosen colors, never moving them.
             ...(config.schemaVersion === "1.3" && config.brand.colorUsage
-              ? { brandColors: config.brand.brandColors }
+              ? {
+                  brandColors: config.brand.brandColors,
+                  keepPage: config.brand.colorUsage.rule === "contrast",
+                }
               : {}),
           },
         ),

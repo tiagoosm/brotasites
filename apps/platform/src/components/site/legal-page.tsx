@@ -1,7 +1,7 @@
-import { LEGAL_NOTICE, LEGAL_UPDATED, type LegalSection } from "@/content/legal";
+import { LEGAL_UPDATED, type LegalSection } from "@/content/legal";
 import { ReadingPage, ReadingSection } from "./reading-page";
 
-/** Terms and privacy: numbered sections, the last-updated date and the review notice. */
+/** Terms and privacy: numbered sections and the last-updated date. */
 export function LegalPage({
   eyebrow,
   title,
@@ -15,17 +15,7 @@ export function LegalPage({
     <ReadingPage
       eyebrow={eyebrow}
       title={title}
-      intro={
-        <div className="grid gap-4">
-          <p>Atualizado em {LEGAL_UPDATED}.</p>
-          <p
-            role="note"
-            className="rounded-lg border border-pollen/60 bg-pollen/10 px-4 py-3 text-[0.9375rem] text-ink"
-          >
-            {LEGAL_NOTICE}
-          </p>
-        </div>
-      }
+      intro={<p>Atualizado em {LEGAL_UPDATED}.</p>}
       toc={sections.map((section, index) => ({
         id: section.id,
         label: `${index + 1}. ${section.title}`,

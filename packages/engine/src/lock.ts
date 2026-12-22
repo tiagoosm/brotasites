@@ -1,6 +1,7 @@
 import {
   compatibleFontPairs,
   enforceContrast,
+  ensureContrast,
   fitAroundBrand,
   pageMode,
 } from "@brotasites/catalog";
@@ -60,6 +61,11 @@ export function applyOverrides(
      * (the client's own, or the chosen ones); a pale primary is a legal band color there.
      */
     brandColors?: readonly string[];
+    /**
+     * E59 PR 2: "Outro caminho", where the page may be one of the chosen colors: that page stays,
+     * and a button that does not read on it moves instead.
+     */
+    keepPage?: boolean;
   } = {},
 ): Design {
   const identity = design.identity;
@@ -81,6 +87,14 @@ export function applyOverrides(
         throw new LockError(
           "Essas cores deixam o texto difícil de ler. Escolha cores com mais contraste.",
         );
+      }
+      const page = identity.palette.background;
+      if (
+        options.keepPage &&
+        merged.background === page &&
+        options.brandColors?.some((hex) => hex.toUpperCase() === page)
+      ) {
+        merged.primary = ensureContrast(merged.primary, page, 3);
       }
       const repaired =
         options.brandColors && options.brandColors.length > 0

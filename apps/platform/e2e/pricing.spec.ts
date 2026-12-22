@@ -42,8 +42,8 @@ test("the home page shows the three plans, Completo highlighted (E50)", async ({
     "/criar?plano=premium",
   );
   await expect(section).toContainText(/Essencial R\$\s79 · Completo R\$\s149 · Premium R\$\s249/);
-  // The guarantee stays marked until it is reviewed by a lawyer.
-  await expect(section).toContainText("Texto pendente de revisão jurídica");
+  // E59: the pending legal review is tracked in docs/, never shown.
+  await expect(section).not.toContainText("revisão jurídica");
   await expect(section).not.toContainText("freelancer");
   // E58: a test price never shows on the home page; the normal prices stay.
   await expect(section).not.toContainText("Preço de teste");
@@ -86,8 +86,8 @@ test("help answers about price, changes and leaving agree with the price section
   await expect(
     page.getByRole("region", { name: "Posso mudar o site depois de publicar?" }),
   ).toContainText("30 dias");
-  await expect(page.getByRole("region", { name: "E se eu não quiser mais?" })).toContainText(
-    "pendente de revisão jurídica",
+  await expect(page.getByRole("region", { name: "E se eu não quiser mais?" })).not.toContainText(
+    "revisão jurídica",
   );
   await expect(
     page.getByRole("region", { name: "Qual vai ser o endereço do meu site?" }),
@@ -96,7 +96,7 @@ test("help answers about price, changes and leaving agree with the price section
   );
   await page.goto("/termos#preco");
   const terms = page.getByRole("region", { name: "Preço, renovação e reembolso" });
-  await expect(terms).toContainText("pendente de revisão jurídica");
+  await expect(terms).not.toContainText("revisão jurídica");
   await expect(terms).toContainText("conectar um domínio próprio está incluído e é opcional");
   await expect(terms).not.toContainText(/R\$\s97/);
 });

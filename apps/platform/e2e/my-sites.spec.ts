@@ -94,7 +94,7 @@ test("choosing one of the 3 directions, after a confirmation", async ({ page, co
   });
 });
 
-// E57 PR 1: the colors the client chose, the same in the 3 cards, with a note when one is
+// E57 PR 1: the colors the client chose, on each card that holds them, with a note when one is
 // only a detail.
 test("the choice screen shows the client's own colors", async ({ page, context }) => {
   await withSite(context, {
@@ -123,6 +123,37 @@ test("the choice screen shows the client's own colors", async ({ page, context }
   }
 });
 
+// E59 PR 2: each direction treats the colors its own way, and its card says how.
+test("each card says what its direction did with the client's colors", async ({
+  page,
+  context,
+}) => {
+  const palettes = [
+    { background: "#FFFAF2", primary: "#DC2626", accent: "#F2C230" },
+    { background: "#FFE9E4", primary: "#A8170F", accent: "#C99A1C" },
+    { background: "#1B1210", primary: "#F2C230", accent: "#DC8A26" },
+  ];
+  await withSite(context, {
+    site: siteRow("awaiting_direction_choice"),
+    draft: { ...padaria, brand: { brandColors: ["#DC2626", "#F2C230"], feelings: [] } },
+    completed: allSteps,
+    directions: threeDirections.map((direction, index) => ({
+      ...direction,
+      identity: {
+        ...direction.identity,
+        palette: { ...direction.identity.palette, ...palettes[index] },
+      },
+      brandRule: [null, "evolved", "contrast"][index],
+    })),
+  });
+  await page.goto(dashboard);
+  const card = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  await expect(card("Do seu jeito").getByRole("list", { name: "Suas cores" })).toBeVisible();
+  await expect(card("Um passo além")).toContainText("Parte das suas cores, em outros tons.");
+  await expect(card("Outro caminho")).toContainText("#F2C230 nos destaques, sobre um fundo novo.");
+  await expect(page.getByRole("list", { name: "Suas cores" })).toHaveCount(1);
+});
+
 test("a direction drawn before E57, with the hue moved, does not claim the client's colors", async ({
   page,
   context,
@@ -136,6 +167,7 @@ test("a direction drawn before E57, with the hue moved, does not claim the clien
   await page.goto(dashboard);
   // Only the first fixture direction kept #B45309 as its primary.
   await expect(page.getByRole("list", { name: "Suas cores" })).toHaveCount(1);
+  await expect(page.getByText("em outros tons")).toHaveCount(0);
 });
 
 test("none of the 3 fits: asking for 3 more", async ({ page, context }) => {
