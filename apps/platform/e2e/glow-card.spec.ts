@@ -186,8 +186,10 @@ test("the halo never shows inside the card, even when the card is its own layer 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.locator("#preco").scrollIntoViewIfNeeded();
   const card = page.locator(".glow-card");
+  // Entrances are set up when the page is idle; scrolling before that shows the card at once.
+  await expect(card).toHaveAttribute("data-entry", "waiting");
+  await page.locator("#preco").scrollIntoViewIfNeeded();
   await expect(card).toHaveAttribute("data-entry", "done");
   // As during its entrance (a transform and an opacity): the card becomes a stacking context,
   // which once let the blurred halo paint over the card's face.
