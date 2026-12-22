@@ -10,7 +10,7 @@ import { useForm12 } from "@/lib/form-store";
 import { discardAsset, uploadsPending } from "./asset-upload";
 import { Confirm, ItemList, SectionCard, TextField } from "./fields";
 import { ItemPhoto } from "./item-photo";
-import { cleanPageContent, PageContentCards } from "./page-content";
+import { cleanPageContent, PageContentCards, type SetContent } from "./page-content";
 import { PhotosCard } from "./photos-card";
 import { LockedNote, StepForm } from "./step-form";
 
@@ -46,8 +46,11 @@ export function ContentStep() {
   const { draft, updateDraft } = useForm12();
   const content = draft.content ?? {};
   const on = new Set(sectionsOf(draft));
-  const set = (patch: Partial<Content>) =>
-    updateDraft((d) => ({ ...d, content: { ...d.content, ...patch } }));
+  const set: SetContent = (patch) =>
+    updateDraft((d) => ({
+      ...d,
+      content: { ...d.content, ...(typeof patch === "function" ? patch(d.content ?? {}) : patch) },
+    }));
   const rows = <T,>(items: T[] | undefined, empty: T) =>
     items && items.length > 0 ? items : [empty];
 

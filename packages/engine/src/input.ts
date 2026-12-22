@@ -20,6 +20,11 @@ export interface EngineInput {
   photos: PhotoQuality;
   /** E58 PR 3: the hero photo's size and shape (the first business photo), when there is one. */
   heroPhoto?: { strong: boolean; orientation: "square" | "portrait" | "landscape" };
+  /**
+   * E59: false when the client has photos but none as the main one, so no hero is drawn around a
+   * photo. Left out otherwise.
+   */
+  heroHasPhoto?: false;
   /** E58 PR 3: the logo needs a light background (dark marks on white or transparent). */
   logoNeedsLight?: boolean;
   /** Sections after the hero; the family's defaults when omitted. */
@@ -44,6 +49,12 @@ export interface LogoEvidence {
   dominantColors: readonly string[];
   backgroundRemoved: boolean;
 }
+
+/** The photos a section can count on: the hero has none when no main photo was chosen (E59). */
+export const photosFor = (
+  input: Pick<EngineInput, "photos" | "heroHasPhoto">,
+  section: SectionId,
+): PhotoQuality => (section === "hero" && input.heroHasPhoto === false ? "none" : input.photos);
 
 /** Lowercase, no accents, single spaces: "  Padaria do ZÉ " and "padaria do ze" seed alike. */
 export function normalizeText(text: string): string {

@@ -1,16 +1,11 @@
 "use client";
 
-import type { PhotoAnswer } from "@brotasites/schema/v1.2";
+import { hasConsent, type PhotoAnswer } from "@brotasites/schema/v1.2";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Confirm } from "./fields";
 
 type People = Pick<PhotoAnswer, "showsPeople" | "peopleConsent" | "showsMinor" | "minorConsent">;
-
-/** A person (or a minor) in the photo without the consent it needs: the site cannot show it. */
-export const missingConsent = (photo: People, person = false) =>
-  ((person || photo.showsPeople) && !photo.peopleConsent) ||
-  (photo.showsMinor && !photo.minorConsent);
 
 /** The confirmations about the people in a photo, folded until one is missing. */
 export function PeopleFields({
@@ -23,8 +18,8 @@ export function PeopleFields({
   person?: boolean;
   onChange: (patch: People) => void;
 }) {
-  const missing = missingConsent(photo, person);
-  const [open, setOpen] = useState(Boolean(missing));
+  const missing = !hasConsent(photo, person);
+  const [open, setOpen] = useState(missing);
   const status = missing
     ? "Falta autorização"
     : person || photo.showsPeople || photo.showsMinor

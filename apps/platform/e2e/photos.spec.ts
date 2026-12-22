@@ -53,7 +53,14 @@ test("an older draft shows each photo where its site shows it, and moves without
 
   // Without a drag: the photo's options say where it goes, and the one there takes its place.
   await place(page, "Galeria").getByRole("button", { name: "Opções da foto: Foto 3" }).click();
+  await page.getByLabel("Lugar no site").focus();
+  // The arrow keys only choose; the photo moves on the button, and the focus goes with it.
+  await page.keyboard.press("ArrowUp");
+  expect(await alts(page, "Sobre")).toEqual(["Foto 2"]);
   await page.getByLabel("Lugar no site").selectOption({ label: "Foto principal" });
+  expect(await alts(page, "Foto principal")).toEqual(["Foto 1"]);
+  await page.getByRole("button", { name: "Mover", exact: true }).press("Enter");
+  await expect(page.getByRole("button", { name: "Opções da foto: Foto 3" })).toBeFocused();
   expect(await alts(page, "Foto principal")).toEqual(["Foto 3"]);
   expect(await alts(page, "Galeria")).toEqual(["Foto 1"]);
   await expect.poll(() => stored(state).photosPlaced).toBe(true);
@@ -160,6 +167,8 @@ test("a photo sent to a place stays there, and typing during the upload is kept"
   await page.getByLabel("O que aparece na foto").fill("Balcão novo");
   release();
   await expect(place(page, "Sobre").getByRole("img")).toHaveCount(1);
+  // Its options do not close the ones being typed in.
+  await expect(page.getByLabel("O que aparece na foto")).toBeFocused();
   expect(await alts(page, "Galeria")).toEqual(["Balcão novo"]);
   await expect
     .poll(() => stored(state).photos.map((item) => item.use))
@@ -243,4 +252,31 @@ test("an item gets one photo, the team asks for the consent, prices have none", 
   await row(0).getByRole("button", { name: "Remover a foto" }).click();
   await expect.poll(() => state.removed).toHaveLength(1);
   await expect(row(0).getByLabel("Enviar foto")).toBeAttached();
+});
+
+test("two items whose uploads end together keep both photos", async ({ page, context }) => {
+  const state = await open(
+    page,
+    context,
+    draftWith([], { content: { services: [{ name: "Troca de sola" }, { name: "Costura" }] } }),
+  );
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/storage/v1/object/site-uploads/**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  const row = (n: number) =>
+    page.getByRole("group", { name: "Serviços ou produtos" }).locator(`[data-row="${n}"]`);
+  await row(0).getByLabel("Enviar foto").setInputFiles(file("sola.jpg"));
+  await row(1).getByLabel("Enviar foto").setInputFiles(file("costura.jpg"));
+  await expect(page.getByText("Enviando a foto…")).toHaveCount(2);
+  release();
+  await expect
+    .poll(() =>
+      (state.draft.content as { services: { photo?: object }[] }).services.map((s) => !!s.photo),
+    )
+    .toEqual([true, true]);
 });

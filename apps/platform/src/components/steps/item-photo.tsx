@@ -43,6 +43,7 @@ export function ItemPhoto({
     },
     [],
   );
+  const box = useRef<HTMLDivElement>(null);
   const full = itemPhotos(draft.content).length >= limits.photos.items;
   const send = (files: File[]) =>
     void uploader.upload(files.slice(0, 1), (assetId, url) => {
@@ -52,7 +53,7 @@ export function ItemPhoto({
     });
 
   return (
-    <div className="grid gap-2">
+    <div ref={box} className="grid gap-2">
       <span className={labelClass}>
         Foto <OptionalBadge />
       </span>
@@ -66,6 +67,7 @@ export function ItemPhoto({
             onRemove={() => {
               discardAsset(photo.assetId);
               onChange(undefined);
+              requestAnimationFrame(() => box.current?.querySelector("input")?.focus());
             }}
           />
           <PeopleFields

@@ -207,6 +207,13 @@ export function ItemList<T>({
   const nextKey = useRef(0);
   while (keys.current.length < items.length) keys.current.push(nextKey.current++);
   keys.current.length = items.length;
+  // Two uploads may end before the next render: each change starts from the last one.
+  const rows = useRef(items);
+  rows.current = items;
+  const change = (next: T[]) => {
+    rows.current = next;
+    onChange(next);
+  };
 
   function focusRow(index: number) {
     requestAnimationFrame(() => {
@@ -235,7 +242,7 @@ export function ItemList<T>({
                   onClick={() => {
                     keys.current.splice(index, 1);
                     onRemove?.(item);
-                    onChange(items.filter((_, i) => i !== index));
+                    change(rows.current.filter((_, i) => i !== index));
                     focusRow(Math.max(0, index - 1));
                   }}
                   aria-label={`Remover ${itemName.toLocaleLowerCase("pt-BR")} ${index + 1}`}
@@ -248,7 +255,7 @@ export function ItemList<T>({
             {renderItem(
               item,
               (patch) =>
-                onChange(items.map((row, i) => (i === index ? { ...row, ...patch } : row))),
+                change(rows.current.map((row, i) => (i === index ? { ...row, ...patch } : row))),
               index,
             )}
           </li>
@@ -258,7 +265,7 @@ export function ItemList<T>({
         <button
           type="button"
           onClick={() => {
-            onChange([...items, newItem()]);
+            change([...rows.current, newItem()]);
             focusRow(items.length);
           }}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong text-[0.9375rem] font-semibold text-leaf-deep transition-colors duration-150 hover:border-leaf hover:bg-leaf-wash/50"

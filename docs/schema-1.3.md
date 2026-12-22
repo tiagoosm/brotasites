@@ -36,7 +36,7 @@ The ids are the page's address (`/cardapio/`) and stay in pt-BR.
 | `areas-atendidas` | `business.serviceArea` | `pages` holds only its title and intro |
 | `marcas` | `pages` | names only (≤30, 40 each), at least 3; a brand's logo is never drawn |
 
-Item photos (E59 PR 4): every `image` above is optional and comes only from the form (`itemImage`), never from the AI; its `alt` is the item's name unless the client wrote one. `precos` never gets one. A site without item photos builds as before.
+Item photos (E59 PR 4): every `image` above is optional and comes only from the form (`itemImage`), never from the AI; its `alt` is the item's name. `precos` never gets one. A site without item photos builds as before.
 
 Maximums always apply; minimums only on an enabled page. The AI never writes a price, a number or a testimonial (AI rules, `CLAUDE.md`).
 

@@ -61,10 +61,14 @@ export async function prepareWorkspace(
   const dir = await mkdtemp(join(tmpdir(), `brotasites-job-${siteId.slice(0, 8)}-`));
   await mkdir(join(dir, "assets"));
   const assets = new Set<string>();
-  // E59: a photo of one product or person says nothing about the business's own photos, so the
-  // engine never picks a photo hero because of it.
-  const ofItems = new Set(itemPhotos(content).map((photo) => photo.assetId));
-  const beyond = new Set([...ofItems].slice(PHOTO_LIMITS.items));
+  // E59: only the general photos of the answers count for the look. One product or person says
+  // nothing about the business's photos, nor does a file the answers no longer use.
+  const ofBusiness = content && new Set((content.photos ?? []).map((photo) => photo?.assetId));
+  const beyond = new Set(
+    itemPhotos(content)
+      .slice(PHOTO_LIMITS.items)
+      .map((photo) => photo.assetId),
+  );
   const warnings: string[] = [];
   let strongPhoto = false;
   let logoColors: string[] = [];
@@ -79,7 +83,7 @@ export async function prepareWorkspace(
       const clean = await cleanImage(await store.downloadAsset(asset), { kind: asset.kind });
       await writeFile(join(dir, "assets", `${asset.id}.webp`), clean.data);
       assets.add(asset.id);
-      const general = asset.kind === "image" && !ofItems.has(asset.id);
+      const general = asset.kind === "image" && (!ofBusiness || ofBusiness.has(asset.id));
       if (general && clean.strong) strongPhoto = true;
       if (asset.kind === "logo" && clean.dominantColors.length > 0) {
         logoColors = clean.dominantColors;

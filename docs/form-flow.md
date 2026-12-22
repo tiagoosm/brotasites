@@ -24,7 +24,7 @@ Photos (E41, part C): the photos card opens with a tip ("Fotos reais deixam o si
 
 Photos by place (E59 PR 4): instead of a list with "Onde usar", the card has a block per place of the site: "Foto principal", "Sobre", "Galeria", "Portfólio" and "Antes e depois" (the last two when those pages are on; Sobre and Galeria when they are on or have photos). Each block shows its photos where the site shows them, a short hint and an empty place to send or take one.
 
-- **Moving:** drag the photo with the mouse, or by its grip with a finger (the page still scrolls elsewhere). Dropped on a photo in a place that holds one, the two swap; in the gallery it takes that position. Without dragging, the photo's options have "Lugar no site" and arrows for the order. Nothing is ever removed by a move.
+- **Moving:** drag the photo with the mouse, or by its grip with a finger (the page still scrolls elsewhere). Dropped on a photo in a place that holds one, the two swap; in the gallery it takes that position. Without dragging, the photo's options have "Lugar no site" with a "Mover" button and arrows for the order. Nothing is ever removed by a move.
 - **Photo options** (press the photo): what it shows, the place, "Trocar por outra" (keeps the place, asks for the description and the confirmations again) and "Pessoas na foto", folded until a confirmation is missing. A photo with one missing says "Falta autorização".
 - **Older drafts** open with each photo in the place their site already used (`placePhotos`); the first change writes the places down (`content.photosPlaced`).
 - **Phones:** "Enviar foto" opens the gallery, "Tirar foto" the camera.

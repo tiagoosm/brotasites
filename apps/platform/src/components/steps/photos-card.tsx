@@ -2,6 +2,7 @@
 
 import {
   addPhoto,
+  hasConsent,
   listPhotos,
   movePhoto,
   type PhotoAnswer,
@@ -15,14 +16,15 @@ import {
   sectionsOf,
 } from "@brotasites/schema/v1.2";
 import { ArrowLeft, ArrowRight, GripVertical, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Tip } from "@/components/shared/tip";
+import { Button } from "@/components/ui/button";
 import { limits } from "@/config/limits";
 import { useForm12 } from "@/lib/form-store";
 import { cn } from "@/lib/utils";
 import { PickFiles, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
 import { labelClass, SectionCard, TextField } from "./fields";
-import { missingConsent, PeopleFields } from "./people-fields";
+import { PeopleFields } from "./people-fields";
 import { type DropTarget, usePhotoDrag } from "./use-photo-drag";
 
 // E59: the general photos, each block a place of the site. What a block shows is what the site
@@ -43,6 +45,9 @@ function nameOf(place: PhotoPlace, pairs: number) {
 }
 const isList = (place: PhotoPlace) => place === "galeria" || place === "portfolio";
 
+const focusLater = (selector: string) =>
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+
 export function PhotosCard() {
   const { draft, updateDraft } = useForm12();
   const places = photoPlacesOf(draft);
@@ -53,6 +58,10 @@ export function PhotosCard() {
   const [said, setSaid] = useState("");
   const uploader = useUploader("image");
   const [urls, remember] = useAssetUrls(photos.map((photo) => photo.assetId));
+  const now = useRef(places);
+  useEffect(() => {
+    now.current = places;
+  });
   const room = limits.photos.general - photos.length;
   const pairs = places.pairs.length + (room > 0 || places.pairs.length === 0 ? 1 : 0);
 
@@ -77,7 +86,11 @@ export function PhotosCard() {
   function move(assetId: string, to: PhotoPlace, beforeId?: string) {
     change((current) => movePhoto(current, assetId, to, beforeId));
     setSaid(`Foto movida para ${nameOf(to, pairs)}.`);
+    // Its options open again under the new block: the focus follows the photo there.
+    if (document.activeElement?.closest("[data-options]") && !samePlace(assetId, to))
+      focusLater(`[data-photo="${assetId}"] button`);
   }
+  const samePlace = (assetId: string, to: PhotoPlace) => placeOf(places, assetId) === to;
   function drop(assetId: string, { place, over }: DropTarget) {
     if (!isList(place) || !over) return move(assetId, place);
     const list = places[place as "galeria" | "portfolio"].map((photo) => photo.assetId);
@@ -90,20 +103,33 @@ export function PhotosCard() {
 
   function send(files: File[], place: PhotoPlace) {
     const several = isList(place);
+    const open = selected;
     let first = true;
+    // The pair by its other photo: a pair removed during the upload renumbers the next ones.
+    const [side, at] = place.split(":");
+    const other = side === "antes" ? "depois" : "antes";
+    const partner = at ? places.pairs[Number(at)]?.[other]?.assetId : undefined;
+    const target = (current: PhotoPlaces): PhotoPlace => {
+      if (!partner) return place;
+      const index = current.pairs.findIndex((pair) => pair[other]?.assetId === partner);
+      return `${side as "antes" | "depois"}:${index < 0 ? current.pairs.length : index}`;
+    };
     void uploader.upload(files.slice(0, several ? room : 1), (assetId, url) => {
       remember(assetId, url);
       change((current) => {
-        const { places: next, replaced } = addPhoto(current, { assetId, alt: "" }, place);
+        const { places: next, replaced } = addPhoto(current, { assetId, alt: "" }, target(current));
         // A photo moved here during the upload is kept, in the gallery.
         return replaced ? addPhoto(next, replaced, "galeria").places : next;
       });
-      if (first) setSelected(assetId);
+      // Not over a photo the client opened meanwhile: they may be typing in its options.
+      if (first) setSelected((current) => (current === open ? assetId : current));
       first = false;
     });
   }
   function replace(old: string, files: File[]) {
     void uploader.upload(files.slice(0, 1), (assetId, url) => {
+      // Removed during the upload: there is nothing left to replace.
+      if (!placeOf(now.current, old)) return uploader.discard(assetId);
       remember(assetId, url);
       updateDraft((d) => ({
         ...d,
@@ -117,7 +143,7 @@ export function PhotosCard() {
         },
       }));
       uploader.discard(old);
-      setSelected(assetId);
+      setSelected((current) => (current === old ? assetId : current));
     });
   }
 
@@ -147,6 +173,7 @@ export function PhotosCard() {
         uploader.discard(photo.assetId);
         change((current) => removePhoto(current, photo.assetId));
         setSaid("Foto removida.");
+        focusLater(`[data-drop="${place}"] :is(button, input)`);
       }}
     />
   );
@@ -170,7 +197,7 @@ export function PhotosCard() {
     const list = isList(place) ? places[place as "galeria" | "portfolio"] : [];
     return (
       <Options
-        key={photo.assetId}
+        key={`${photo.assetId}-${place}`}
         photo={photo}
         place={place}
         places={everyPlace.map((id) => ({ id, name: nameOf(id, pairs) }))}
@@ -406,7 +433,7 @@ function Tile({
       >
         <X aria-hidden="true" className="size-4" />
       </button>
-      {missingConsent(photo) && (
+      {!hasConsent(photo) && (
         <span className="absolute inset-x-1 bottom-1 rounded-md bg-card px-2 py-1 text-center text-xs font-semibold text-destructive">
           Falta autorização
         </span>
@@ -474,10 +501,13 @@ function Options({
   onReplace: (files: File[]) => void;
 }) {
   const id = useId();
+  // Moving waits for the button: the arrow keys change a closed list one option at a time, and
+  // each one would move the photo.
+  const [to, setTo] = useState(place);
   const arrow =
     "inline-flex size-12 items-center justify-center rounded-lg border border-input bg-card text-ink disabled:opacity-40";
   return (
-    <div className="grid gap-4 rounded-lg border border-border bg-paper p-4">
+    <div data-options className="grid gap-4 rounded-lg border border-border bg-paper p-4">
       <TextField
         label="O que aparece na foto"
         optional
@@ -493,8 +523,8 @@ function Options({
         <div className="flex gap-2">
           <select
             id={id}
-            value={place}
-            onChange={(event) => onMove(event.target.value as PhotoPlace)}
+            value={to}
+            onChange={(event) => setTo(event.target.value as PhotoPlace)}
             className="h-12 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base text-ink outline-none focus-visible:border-leaf focus-visible:ring-4 focus-visible:ring-leaf/15"
           >
             {places.map((option) => (
@@ -503,7 +533,12 @@ function Options({
               </option>
             ))}
           </select>
-          {count > 1 && (
+          {to !== place && (
+            <Button type="button" className="h-12 shrink-0" onClick={() => onMove(to)}>
+              Mover
+            </Button>
+          )}
+          {count > 1 && to === place && (
             <>
               <button
                 type="button"

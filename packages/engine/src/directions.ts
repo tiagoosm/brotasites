@@ -26,7 +26,13 @@ import {
   type Tuning,
 } from "@brotasites/schema/v1.2";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
+import {
+  type EngineInput,
+  effectiveBrandColors,
+  photosFor,
+  preferredPaletteMode,
+  seedFor,
+} from "./input.js";
 import { directionPersonalities } from "./personality.js";
 import {
   avoidFor,
@@ -144,9 +150,9 @@ export function allowedVariants(
 ): Variant[] {
   const eligible = immersiveEligible(input);
   const usable = variants.filter((variant) => variant.onlyWhen !== "immersive" || eligible);
-  const exact = variantsFor(usable, section, input.family, personality, input.photos);
+  const exact = variantsFor(usable, section, input.family, personality, photosFor(input, section));
   if (exact.length > 0) return exact;
-  return variantsFor(usable, section, input.family, undefined, input.photos);
+  return variantsFor(usable, section, input.family, undefined, photosFor(input, section));
 }
 
 /** Draw weight: the immersive hero takes IMMERSIVE_SHARE of the draw whatever the others weigh. */

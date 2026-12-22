@@ -150,6 +150,22 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(config.brand.colorUsage).toBeUndefined();
   });
 
+  it("draws no photo hero when every photo is in the gallery (E59)", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      if (!draft.content) throw new Error("no content");
+      draft.content.photos = (draft.content.photos ?? []).map((photo) => ({
+        ...photo,
+        use: "galeria" as const,
+      }));
+      draft.content.photosPlaced = true;
+    });
+    const asked = vi.spyOn(deps.ai, "generateDirections");
+    store.enqueue(siteId, "directions");
+    expect(await runNext(deps, store)).toBe("done");
+    expect(asked.mock.calls[0]?.[0].input).toMatchObject({ heroHasPhoto: false });
+    expect(asked.mock.calls[0]?.[0].input.photos).not.toBe("none");
+  });
+
   it("keeps item photos out of what the engine sees, and shows them in the site (E59)", async () => {
     const { store, siteId, deps } = setup((draft) => {
       const [first] = draft.content?.photos ?? [];

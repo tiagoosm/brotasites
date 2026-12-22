@@ -5,6 +5,7 @@ import {
   formToSiteConfig,
   itemPhotos,
   listPhotos,
+  missingToGenerate,
   movePhoto,
   PHOTO_LIMITS,
   type PhotoAnswer,
@@ -209,6 +210,24 @@ describe("item photos (E59)", () => {
     const gone = formToSiteConfig13(draft, { availableAssets: new Set([id(13)]) });
     expect(JSON.stringify(gone)).not.toContain(id(10));
     expect(JSON.stringify(gone)).toContain(id(13));
+  });
+
+  it("never uses a general photo of people without their consent either", () => {
+    const one = (extra: Partial<PhotoAnswer>) => draftOf([photo(1, extra)]);
+    expect(imagesOf(one({ showsPeople: true }))).not.toContain(id(1));
+    expect(imagesOf(one({ showsPeople: true, peopleConsent: true }))).toContain(id(1));
+  });
+
+  it("does not send with a consent missing in a photo the client can see", () => {
+    const asks = (d: FormDraft) => missingToGenerate(d).some((item) => item.includes("foto"));
+    expect(asks(draftOf([photo(1)]))).toBe(false);
+    expect(asks(draftOf([photo(1, { showsPeople: true })]))).toBe(true);
+    const team = {
+      content: { services: [{ name: "Sola" }], team: [{ name: "A", photo: photo(2) }] },
+    };
+    expect(asks(draftOf([], { ...team, pages: ["equipe"] }))).toBe(true);
+    // The page is off: its card is not on the screen and the photo is not on the site.
+    expect(asks(draftOf([], team))).toBe(false);
   });
 
   it("asks for the consents in the step, always for the team", () => {

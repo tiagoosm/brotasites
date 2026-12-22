@@ -136,10 +136,11 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
 function heroPhotoInput(
   site: SiteRecord,
   workspace: Workspace,
-): Pick<EngineInput, "heroPhoto" | "logoNeedsLight"> {
+): Pick<EngineInput, "heroPhoto" | "heroHasPhoto" | "logoNeedsLight"> {
   const answer = heroPhotoAnswer(site.draft, { availableAssets: workspace.assets });
   const facts = answer ? workspace.photoFacts.get(answer.assetId) : undefined;
   return {
+    ...(!facts && workspace.photoEvidence.length > 0 ? { heroHasPhoto: false as const } : {}),
     ...(facts ? { heroPhoto: { strong: facts.strong, orientation: facts.orientation } } : {}),
     ...(logoNeedsLight(workspace.logoFacts) ? { logoNeedsLight: true } : {}),
   };

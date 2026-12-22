@@ -24,6 +24,11 @@ type Brand = { name: string };
 type Value = { text: string };
 type Figure = NonNullable<NonNullable<Content["about"]>["numbers"]>[number];
 
+/** A change to the answers; a function gets the current ones (an upload may end at any time). */
+export type SetContent = (
+  patch: Partial<Content> | ((current: Content) => Partial<Content>),
+) => void;
+
 const catalogCards: Record<CatalogPageId, { name: string; item: string; example: string }> = {
   cardapio: { name: "Cardápio", item: "Item", example: "Ex.: Pão de queijo" },
   produtos: { name: "Produtos", item: "Produto", example: "Ex.: Vaso de cerâmica" },
@@ -35,13 +40,7 @@ const catalogCards: Record<CatalogPageId, { name: string; item: string; example:
 const rows = <T,>(items: T[] | undefined, empty: T) =>
   items && items.length > 0 ? items : [empty];
 
-export function PageContentCards({
-  draft,
-  set,
-}: {
-  draft: FormDraft;
-  set: (patch: Partial<Content>) => void;
-}) {
+export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetContent }) {
   const content = draft.content ?? {};
   const pages = new Set<string>(pagesOf(draft));
   const about = content.about ?? {};
@@ -68,7 +67,9 @@ export function PageContentCards({
                 itemName={card.item}
                 addLabel={`Adicionar ${card.item.toLowerCase()}`}
                 newItem={() => ({ name: "" })}
-                onChange={(items) => set({ catalog: { ...content.catalog, [id]: items } })}
+                onChange={(items) =>
+                  set((current) => ({ catalog: { ...current.catalog, [id]: items } }))
+                }
                 onRemove={(item) => discardAsset(item.photo?.assetId)}
                 renderItem={(item, update, index) => (
                   <>

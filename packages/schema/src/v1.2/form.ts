@@ -787,18 +787,46 @@ export function missingToGenerate(draft: FormDraft): string[] {
   if (offerMissing(draft)) {
     missing.push("um serviço ou uma descrição com pelo menos 60 caracteres");
   }
+  if (consentMissing(draft)) {
+    missing.push("a autorização das pessoas que aparecem nas fotos (passo 4)");
+  }
   const blocked = blockedTopic(business.name, business.description, business.categoryLabel);
   if (blocked) missing.push(`um tipo de negócio que a gente atende (${blocked} não é aceito)`);
   return missing;
 }
 
-/** The photos a build can use: uploaded, still there, and with a guardian's consent if needed. */
+/** Everyone in the photo agreed, and a guardian for a minor. The team's photos always show someone. */
+export const hasConsent = (photo: Partial<PhotoAnswer>, person = false): boolean =>
+  (!(photo.showsPeople || person) || photo.peopleConsent === true) &&
+  (!photo.showsMinor || photo.minorConsent === true);
+
+/** The photos on the client's screen (a page that is off hides its items) without a consent. */
+function consentMissing(draft: FormDraft): boolean {
+  const { content } = draft;
+  const pages = new Set<string>(pagesOf(draft));
+  const catalog = Object.entries(content?.catalog ?? {})
+    .filter(([id]) => id !== "precos" && pages.has(id))
+    .flatMap(([, items]) => items ?? []);
+  const items = [
+    ...(sectionsOf(draft).includes("servicos") ? (content?.services ?? []) : []),
+    ...catalog,
+    ...(pages.has("cursos-turmas") ? (content?.courses ?? []) : []),
+  ];
+  const team = pages.has("equipe") ? (content?.team ?? []) : [];
+  return (
+    (content?.photos ?? []).some((photo) => photo && !hasConsent(photo)) ||
+    items.some((item) => item?.photo && !hasConsent(item.photo)) ||
+    team.some((item) => item?.photo && !hasConsent(item.photo, true))
+  );
+}
+
+/** The photos a build can use: uploaded, still there, and with the consents they need. */
 export function usablePhotos(draft: FormDraft, options: ToConfigOptions = {}): PhotoAnswer[] {
   return (draft.content?.photos ?? []).filter(
     (photo) =>
       Boolean(photo.assetId) &&
       (!options.availableAssets || options.availableAssets.has(photo.assetId)) &&
-      (!photo.showsMinor || photo.minorConsent),
+      hasConsent(photo),
   );
 }
 
@@ -840,8 +868,7 @@ export function itemImage(
   const { photo } = item;
   if (!photo?.assetId || (options.availableAssets && !options.availableAssets.has(photo.assetId)))
     return undefined;
-  if ((photo.showsPeople || person) && !photo.peopleConsent) return undefined;
-  if (photo.showsMinor && !photo.minorConsent) return undefined;
+  if (!hasConsent(photo, person)) return undefined;
   return configImage(photo, item.name);
 }
 
