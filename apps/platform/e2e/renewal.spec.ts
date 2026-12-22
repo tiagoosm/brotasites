@@ -55,7 +55,7 @@ test("before the window: until when it is paid, when renewing opens, no button",
     payments: paid,
     renewal: { ...base, state: "too_early", opensAt: "2026-11-11T12:00:00.000Z" },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#renovacao`);
   await expect(block(page)).toContainText("Hospedagem paga até 10/01/2027");
   await expect(block(page)).toContainText("A renovação abre em 11/11/2026");
   await expect(block(page).getByRole("button")).toHaveCount(0);
@@ -73,7 +73,7 @@ test("in the window: Renovar opens Stripe at the address the server gave", async
     renewal: open,
     renewalCheckoutUrl: CHECKOUT,
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#renovacao`);
   await expect(block(page)).toContainText("A hospedagem termina em 10/01/2027");
   await expect(block(page)).toContainText("fica no ar até 10/01/2028");
   if (shots) await block(page).screenshot({ path: `${shots}-aberta.png` });
@@ -93,7 +93,7 @@ test("in grace: the urgent block with the renew button", async ({ page, context 
     payments: paid,
     renewal: open,
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#renovacao`);
   await expect(block(page)).toContainText("A hospedagem terminou em 10/01/2027");
   await expect(block(page)).toContainText("continua no ar até 09/02/2027");
   await expect(block(page).getByRole("button", { name: /Renovar por/ })).toBeVisible();
@@ -118,7 +118,7 @@ test("just renewed: Desistir da renovação asks first, then shows the request (
       withdrawal: { state: "available", until: "2026-12-12T15:00:00.000Z", amountCents: 14900 },
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#renovacao`);
   await expect(block(page)).toContainText("Mudou de ideia? Até 12/12/2026");
   if (shots) await block(page).screenshot({ path: `${shots}-desistir.png` });
   await block(page).getByRole("button", { name: "Desistir da renovação" }).click();
@@ -163,7 +163,7 @@ test("taken offline by the owner after renewing: the withdrawal stays on the pag
       },
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#renovacao`);
   await expect(block(page).getByRole("heading", { name: "Renovação" })).toBeVisible();
   await expect(block(page).getByRole("button", { name: "Desistir da renovação" })).toBeVisible();
   await expect(block(page).getByRole("button", { name: /Renovar/ })).toHaveCount(0);
@@ -181,7 +181,7 @@ test("offline without renewal: says the time is over, nothing to buy", async ({
     payments: paid,
     renewal: { ...base, state: "too_late" },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#renovacao`);
   await expect(block(page)).toContainText("O prazo para renovar terminou");
   await expect(block(page).getByRole("button")).toHaveCount(0);
   if (shots) await block(page).screenshot({ path: `${shots}-encerrada.png` });

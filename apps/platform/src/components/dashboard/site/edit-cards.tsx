@@ -136,9 +136,9 @@ export function EditCards({
     );
   }
   return (
-    <ul ref={list} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul ref={list} className="grid gap-3 sm:grid-cols-2">
       {cards.map(({ id, name, icon: Icon }) => (
-        <li key={id}>
+        <li key={id} className="sm:last:odd:col-span-2">
           <button
             type="button"
             id={`editar-${id}`}

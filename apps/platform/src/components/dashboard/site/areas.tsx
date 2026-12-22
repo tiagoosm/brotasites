@@ -40,7 +40,7 @@ export function Areas({
                 aria-controls={`area-${id}-painel`}
                 onClick={() => onOpen(id)}
                 className={cn(
-                  "flex min-h-13 scroll-mt-6 items-center gap-3 rounded-xl border px-4 text-left text-base font-semibold transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-leaf/30 md:min-h-12 md:rounded-b-none md:border-0 md:border-b-2 md:px-4",
+                  "flex min-h-13 scroll-mt-6 items-center gap-3 rounded-xl border px-4 text-left font-sans text-base font-semibold transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-leaf/30 md:min-h-12 md:rounded-b-none md:border-0 md:border-b-2 md:px-4",
                   active
                     ? "border-input bg-card text-ink md:border-leaf md:bg-transparent"
                     : "border-border text-ink-soft hover:text-ink md:border-line",

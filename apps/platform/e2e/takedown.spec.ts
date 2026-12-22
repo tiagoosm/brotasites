@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { padaria, SITE, siteRow, withSite } from "./support/supabase";
+import { MANAGE, openFold, padaria, SITE, siteRow, withSite } from "./support/supabase";
 import { findSmallTargetsWhileScrolling } from "./support/targets";
 
 // "Gerenciar o site" (E42): the client takes their published site offline and back, schedules
@@ -34,6 +34,7 @@ test("taking the site offline asks once, says nothing is deleted, and it comes b
     payments: paidDaysAgo(30),
   });
   await page.goto(page_);
+  await openFold(page, MANAGE);
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await section.getByRole("button", { name: "Tirar do ar" }).click();
   await expect(section).toContainText("Nada é apagado");
@@ -42,8 +43,9 @@ test("taking the site offline asks once, says nothing is deleted, and it comes b
   await expect(page.getByRole("status").filter({ hasText: "O site saiu do ar" })).toBeVisible();
   await expect(page.getByText("Fora do ar", { exact: true })).toBeVisible();
   // The copy can still be downloaded while it is offline.
+  await page.getByRole("button", { name: "Plano e renovação" }).click();
   await expect(page.getByRole("button", { name: "Baixar o site (.zip)" })).toBeVisible();
-  await section.getByRole("button", { name: "Recolocar no ar" }).click();
+  await page.getByRole("button", { name: "Recolocar no ar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "O site voltou ao ar" })).toBeVisible();
   expect(state.takedowns?.map((item) => item.action)).toEqual(["offline", "online"]);
 });
@@ -58,6 +60,7 @@ test("deleting goes in steps, needs the exact address, and can be cancelled", as
     payments: paidDaysAgo(30),
   });
   await page.goto(page_);
+  await openFold(page, MANAGE);
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await section.getByRole("button", { name: "Excluir o site" }).click();
 
@@ -86,7 +89,7 @@ test("deleting goes in steps, needs the exact address, and can be cancelled", as
 
   await section.getByRole("button", { name: "Cancelar a exclusão" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Exclusão cancelada" })).toBeVisible();
-  await expect(section.getByRole("button", { name: "Recolocar no ar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recolocar no ar" })).toBeVisible();
 });
 
 test("the team's measures show their reason and only the team undoes them", async ({
@@ -107,7 +110,7 @@ test("the team's measures show their reason and only the team undoes them", asyn
   await expect(section).toContainText(
     "A equipe tirou o site do ar: o endereço de contato precisa ser confirmado",
   );
-  await expect(section.getByRole("button", { name: "Recolocar no ar" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Recolocar no ar" })).toHaveCount(0);
 
   await withSite(context, {
     site: live({
@@ -138,6 +141,7 @@ for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await withSite(context, { site: live(), draft: padaria });
     await page.goto(page_);
+    await openFold(page, MANAGE);
     await page.getByRole("button", { name: "Excluir o site" }).click();
     const steps = page.getByRole("region", { name: "Excluir o site" });
     await expect(steps.getByRole("heading", { name: "O que fica" })).toBeVisible();
@@ -160,6 +164,7 @@ test("within 7 days of paying, the client withdraws and gets the receipt at once
 }) => {
   const state = await withSite(context, { site: live(), draft: padaria, payments: paidDaysAgo(2) });
   await page.goto(page_);
+  await openFold(page, MANAGE);
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await expect(section).toContainText("receber de volta os R$ 297 pagos");
   await expect(section).toContainText("Código de Defesa do Consumidor, art. 49");
@@ -189,6 +194,7 @@ test("within the 7 days, the delete steps point to the withdrawal instead", asyn
 }) => {
   await withSite(context, { site: live(), draft: padaria, payments: paidDaysAgo(1) });
   await page.goto(page_);
+  await openFold(page, MANAGE);
   await page.getByRole("button", { name: "Excluir o site" }).click();
   const steps = page.getByRole("region", { name: "Excluir o site" });
   await expect(steps).toContainText("Excluir não devolve o valor pago");
@@ -201,6 +207,7 @@ test("after the 7 days, there is no withdrawal and deleting says it refunds noth
 }) => {
   await withSite(context, { site: live(), draft: padaria, payments: paidDaysAgo(10) });
   await page.goto(page_);
+  await openFold(page, MANAGE);
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await expect(section.getByRole("button", { name: "Tirar do ar" })).toBeVisible();
   await expect(section.getByRole("button", { name: "Desistir da compra" })).toHaveCount(0);
@@ -245,6 +252,7 @@ test("a suspended site can still be withdrawn within the 7 days, and nothing els
     payments: paidDaysAgo(3),
   });
   await page.goto(page_);
+  await openFold(page, "Desistir da compra");
   const section = page.getByRole("region", { name: "Gerenciar o site" });
   await expect(section.getByRole("button", { name: "Desistir da compra" })).toBeVisible();
   await expect(section.getByRole("button", { name: "Tirar do ar" })).toHaveCount(0);

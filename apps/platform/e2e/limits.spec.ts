@@ -3,6 +3,7 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import {
   fakeAccounts,
   fakeSupabase,
+  openFold,
   padaria,
   SITE,
   SUPABASE,
@@ -180,6 +181,7 @@ test.describe("one unpaid site in progress", () => {
       directions: threeDirections,
     });
     await page.goto(dashboardOf(SITE));
+    await openFold(page, "Descartar este site");
     await page.getByRole("button", { name: "Descartar este site" }).click();
     await expect(
       page.getByText("Apagar este site, as respostas e as fotos? Isso não pode ser desfeito."),
@@ -238,6 +240,7 @@ test.describe("one unpaid site in progress", () => {
       draft: padaria,
     });
     await page.goto(dashboardOf(SITE));
+    await openFold(page, "Descartar este site");
     await page.getByRole("button", { name: "Descartar este site" }).click();
     await expect(page.getByText(/O que estamos preparando para ele para na hora\./)).toBeVisible();
     await page.getByRole("button", { name: "Sim, descartar" }).click();
@@ -250,6 +253,7 @@ test.describe("one unpaid site in progress", () => {
     await page.goto(dashboardOf(SITE));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Descartar este site" })).toHaveCount(0);
+    await expect(page.getByText("Descartar este site")).toHaveCount(0);
   });
 });
 

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { BrowserContext, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import { isPlanId, type PlanId, planAmountCents, planIds } from "../../src/config/pricing";
 import { buckets, parsePeriod } from "../../src/lib/admin/trends";
 import { checkDomain } from "../../src/lib/domains/validate";
@@ -115,6 +115,8 @@ export interface FakeState {
   } | null;
   draft: Record<string, unknown>;
   completed: string[];
+  /** The config of the last build (E59 PR 5): the words the site shows. */
+  config?: unknown;
   directions: FakeDirection[];
   events: { id: number; kind: string; message: string; created_at: string }[];
   /** Addresses taken by someone else. */
@@ -313,6 +315,13 @@ export const allBefore = (slug: string) => {
   return stepSlugs.slice(0, index);
 };
 
+/** Opens what the site page keeps folded at its end (E59 PR 5). */
+export async function openFold(page: Page, title: string) {
+  const fold = page.locator("details").filter({ has: page.locator("summary", { hasText: title }) });
+  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").click();
+}
+export const MANAGE = "Tirar do ar, desistir ou excluir";
+
 /** The 5 steps, all answered. */
 export const allSteps = [...stepSlugs];
 
@@ -431,6 +440,7 @@ export async function fakeSupabase(
       }
     }
     if (table === "site_configs") {
+      if (method === "GET") return answer([{ config: state.config ?? null }]);
       if (method === "POST" || method === "PATCH") {
         const body = request.postDataJSON() as {
           draft?: Record<string, unknown>;

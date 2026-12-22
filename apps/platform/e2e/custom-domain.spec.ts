@@ -18,7 +18,7 @@ test("a published site connects its domain, sees the steps, verifies it and pick
   context,
 }) => {
   const state = await withSite(context, { site: live(), draft: padaria });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Usar o seu próprio domínio" });
   await expect(section).toContainText("Opcional e incluído nos planos Completo e Premium");
   await section.getByLabel("Seu domínio").fill("PadariaDoZe.com.br");
@@ -54,7 +54,7 @@ test("a domain still waiting says so, and a refused one says what to do", async 
   context,
 }) => {
   await withSite(context, { site: live(), draft: padaria });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Usar o seu próprio domínio" });
   await section.getByLabel("Seu domínio").fill("pendente.padariadoze.com.br");
   await section.getByRole("button", { name: "Conectar domínio" }).click();
@@ -72,7 +72,7 @@ test("refusals come with the right message, and a domain another site uses is re
     draft: padaria,
     takenDomains: ["www.oficinanova.com.br"],
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Usar o seu próprio domínio" });
   const field = section.getByLabel("Seu domínio");
   const connect = section.getByRole("button", { name: "Conectar domínio" });
@@ -112,7 +112,7 @@ test("removing asks first, and the site stays at its BrotaSites address", async 
       failure: null,
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Usar o seu próprio domínio" });
   await section.getByRole("button", { name: "Remover domínio" }).click();
   await expect(section).toContainText(
@@ -138,7 +138,7 @@ test("an unpaid site has no domain flow, only a note on Publicar; the route refu
     }),
     draft: padaria,
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Usar o seu próprio domínio" })).toHaveCount(0);
   const refused = await page.evaluate(async (site) => {
@@ -170,7 +170,7 @@ test("another account never reaches the domain of a site that is not theirs", as
     user: { id: "2c0a7b5e-9d2f-4f61-8b3a-5e7d9c2a4f11", email: "outra@conta.com.br" },
   });
   await fakeSupabase(context, user, { site: null });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   await expect(page.getByRole("region", { name: "Usar o seu próprio domínio" })).toHaveCount(0);
   const status = await page.evaluate(
     async (site) => (await fetch(`/api/sites/${site}/domain`)).status,
@@ -209,7 +209,7 @@ test("the domain section passes axe, with 44px targets and no sideways scroll at
       ],
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Usar o seu próprio domínio" });
   await expect(section.getByRole("heading", { name: "Como configurar" })).toBeVisible();
   const axe = await new AxeBuilder({ page }).include("#dominio").analyze();

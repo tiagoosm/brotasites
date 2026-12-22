@@ -246,7 +246,7 @@ export function ItemList<T>({
                     focusRow(Math.max(0, index - 1));
                   }}
                   aria-label={`Remover ${itemName.toLocaleLowerCase("pt-BR")} ${index + 1}`}
-                  className="inline-flex size-8 items-center justify-center rounded-full text-ink-soft transition-colors duration-150 hover:bg-table hover:text-ink"
+                  className="touch-target inline-flex size-8 items-center justify-center rounded-full text-ink-soft transition-colors duration-150 hover:bg-table hover:text-ink"
                 >
                   <X aria-hidden="true" className="size-4" />
                 </button>

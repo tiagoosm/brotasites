@@ -32,7 +32,7 @@ test("offers names, asks for the exact name, then shows the order's progress", a
     draft: padaria,
     managed: { automated: true },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Seu domínio" });
   await expect(section).toContainText("Incluído no seu plano");
   const names = section
@@ -83,7 +83,7 @@ test("at launch, a confirmed order says the day the registration starts (E54)", 
       },
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Seu domínio" });
   await expect(section.locator('[aria-current="step"]')).toContainText("Pedido confirmado");
   await expect(section).toContainText(
@@ -104,7 +104,7 @@ test("a .com.br at the registry says it can take days; an active one opens", asy
       order: { domain: "padariadoze.com.br", step: "registering", slowRegistry: true },
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Seu domínio" });
   await expect(section.locator('[aria-current="step"]')).toContainText("Registro do domínio");
   await expect(section).toContainText("pode levar alguns dias");
@@ -139,7 +139,7 @@ test("after a failure, says nothing changed and offers other names; search finds
       order: { domain: "padariadoze.com.br", step: "failed", slowRegistry: false },
     },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Seu domínio" });
   await expect(section.getByRole("alert")).toContainText(
     "Não foi possível registrar padariadoze.com.br. Nada muda para você",
@@ -152,7 +152,7 @@ test("after a failure, says nothing changed and offers other names; search finds
 
 test("'Já tenho um domínio' leads to connecting it, and back", async ({ page, context }) => {
   await withSite(context, { site: live(), draft: padaria, managed: { automated: true } });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   await page
     .getByRole("region", { name: "Seu domínio" })
     .getByRole("button", { name: "Conectar o meu domínio" })
@@ -172,7 +172,7 @@ test("the Essencial plan keeps the BrotaSites address, and nothing changes while
     draft: padaria,
     managed: { automated: true, included: false },
   });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   await expect(page.getByRole("region", { name: "Seu domínio" })).toContainText(
     "Domínio próprio faz parte dos planos Completo e Premium",
   );
@@ -193,7 +193,7 @@ test("names and confirmation pass axe, with 44px targets and no sideways scroll 
 }) => {
   await page.setViewportSize({ width: 360, height: 760 });
   await withSite(context, { site: live(), draft: padaria, managed: { automated: true } });
-  await page.goto(page_);
+  await page.goto(`${page_}#dominio`);
   const section = page.getByRole("region", { name: "Seu domínio" });
   await expect(section.getByRole("button", { name: /padariadoze\.com\.br/ })).toBeVisible();
   for (const step of ["names", "confirm"]) {
