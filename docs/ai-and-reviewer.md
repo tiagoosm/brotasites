@@ -18,6 +18,10 @@ A playbook per family in `packages/ai/playbooks/{family}.md`, versioned: vocabul
 
 Pages (E56 PR 5b): on a 1.3 site the copy step also writes a title (60) and an intro (300) for each own page the hybrid rule shows (`copySchema`'s `pages`). The page's items go in as data without prices; names, prices, schedules, brands, people, numbers and the history are never in the answer and stay as the client typed them. Fields the client edited (`pages.<id>.content.title`) are kept. The common playbook (`common@4`) has a "Pages" section and the compact hero limits (E57); prompt `copy-2026-12-12.1`. The jobs build every new site as 1.3 (`formToSiteConfig13`) and every stage reads both versions (`AnySiteConfig`, `safeParseAnySiteConfig`), so a stored 1.2 config keeps working. The reviewer's gates read every enabled page's text, and the client's page answers (items, history, values) count as their own words.
 
+### Rebuilds that only change the client's data (E59 PR 5)
+
+A rebuild of a site already built keeps its composition and its words (`reuseCopy`, `packages/ai/src/reuse.ts`; copy source `kept` in `apps/jobs/src/pipeline.ts`): no AI call for a new phone, photo, price or color. The AI is called again when the client told more about the business (`edits.rewrite`), when the team asked for changes, or when something new needs words the last version does not have. The automatic gates always run; the compliance task is skipped only when the text is identical to the version already checked.
+
 ## AI security
 
 Client text goes in as delimited data, never as an instruction. The AI has no tools and no secrets. Its output is only validated JSON. A corpus of prompt injection tests (hidden instructions in the name, description, services, FAQ). Limit of rounds per site and per day (default 20), per account, a global budget with an alert, a ceiling on the total AI cost of one site (E56, default US$ 2), and the cost of each round measured.
