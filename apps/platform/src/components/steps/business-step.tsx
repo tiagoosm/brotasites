@@ -6,8 +6,10 @@ import {
   businessAnswersSchema,
   categoryNotOpen,
   type FormDraft,
+  offerMissing,
   storyHints,
   storyQuestions,
+  withCategory,
 } from "@brotasites/schema/v1.2";
 import { useEffect, useId, useState } from "react";
 import { useForm12 } from "@/lib/form-store";
@@ -52,6 +54,11 @@ export function BusinessStep() {
     );
   }, [business.foundedYear]);
 
+  const needsDescription = offerMissing({
+    ...draft,
+    business: { ...business, description: "" },
+  });
+
   return (
     <StepForm
       step="negocio"
@@ -88,7 +95,9 @@ export function BusinessStep() {
           siteId={siteId}
           value={business.category}
           label={business.categoryLabel}
-          onChange={(category, categoryLabel) => set({ category, categoryLabel })}
+          onChange={(category, categoryLabel) =>
+            updateDraft((d) => withCategory(d, category, categoryLabel))
+          }
         />
         {notOpen && (
           <p role="status" className="text-sm font-semibold text-destructive">
@@ -110,15 +119,22 @@ export function BusinessStep() {
         </div>
         <TextField
           label="Conte em poucas palavras o que você faz"
+          // A named service or item says it too (missingToGenerate).
+          optional={!needsDescription}
           multiline
           value={business.description}
           maxLength={500}
-          hint="Do seu jeito, com detalhes: o que você vende, para quem, desde quando."
+          hint={`Do seu jeito, com detalhes: o que você vende, para quem, desde quando.${
+            offerMissing(draft)
+              ? " Com menos de 60 letras aqui, você informa pelo menos um item no passo 4."
+              : ""
+          }`}
           onChange={(description) => set({ description })}
         />
         <DescriptionCoach category={business.category} description={business.description} />
         <TextField
-          label="Ano em que começou (opcional)"
+          label="Ano em que começou"
+          optional
           inputMode="numeric"
           autoComplete="off"
           value={year}
@@ -138,12 +154,14 @@ export function BusinessStep() {
 
       <SectionCard
         name="Deixe o site com a sua cara"
-        note="Opcional, mas faz diferença: o site usa só o que você contar. Nomes, lugares e detalhes concretos deixam o texto com a sua cara."
+        optional
+        note="Faz diferença: o site usa só o que você contar. Nomes, lugares e detalhes concretos deixam o texto com a sua cara."
       >
         {storyQuestions.map(([key, question]) => (
           <TextField
             key={key}
             label={question}
+            optional
             multiline
             value={business.story?.[key]}
             hint={storyHints[key]}

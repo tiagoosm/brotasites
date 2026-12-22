@@ -38,7 +38,7 @@ The ids are the page's address (`/cardapio/`) and stay in pt-BR.
 
 Maximums always apply; minimums only on an enabled page. The AI never writes a price, a number or a testimonial (AI rules, `CLAUDE.md`).
 
-Each family lists its recommended pages in `familyInfo[family].recommendedPages` (`packages/schema/src/v1.2/taxonomy.ts`), contact included in all.
+Each family lists its recommended pages in `familyInfo[family].recommendedPages` (`packages/schema/src/v1.2/taxonomy.ts`), contact included in all. E59: what the form offers each category is in `packages/schema/src/v1.2/page-matrix.ts`.
 
 ## The hybrid rule
 

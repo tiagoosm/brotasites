@@ -1,211 +1,145 @@
 "use client";
 
 import {
-  beforeAfterFormFamilies,
+  categoryInfo,
   type FormPageId,
-  familyInfo,
-  familyOf,
   formPageIds,
+  type PageChoiceId,
+  pageChoicesOf,
   pagesOf,
   type SectionId,
   sectionsOf,
 } from "@brotasites/schema/v1.2";
-import { ChevronDown, Lock } from "lucide-react";
+import {
+  Award,
+  Boxes,
+  CircleHelp,
+  Columns2,
+  GraduationCap,
+  Images,
+  type LucideIcon,
+  MapPin,
+  Megaphone,
+  MessageCircle,
+  Package,
+  Quote,
+  Shapes,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Tag,
+  Users,
+  UtensilsCrossed,
+} from "lucide-react";
 import { Switch } from "radix-ui";
-import { useEffect, useState } from "react";
 import { useForm12 } from "@/lib/form-store";
 import { cn } from "@/lib/utils";
 import { StepForm } from "./step-form";
 
-// Step 3 (E56 PR 5b): the pages of the site. The family's recommended pages come on and lead
-// the list; the rest wait under "Mais páginas" (Hick: a short first choice). A page only goes
-// live with content: with little, it becomes a part of the home page (the hybrid rule).
+// Step 3 (E56 PR 5b, E59): the pages of the site, in three short groups. What each trade is
+// offered comes from the page matrix (packages/schema, page-matrix.ts). A page only goes live
+// with content: with little, it becomes a part of the home page (the hybrid rule).
 
-type Choice = { id: SectionId | FormPageId; name: string; description: string };
+type HomeId = "diferenciais" | "cta-final";
+type Choice = { name: string; line: string; icon: LucideIcon };
 
-const pageChoices: Record<string, Omit<Choice, "id">> = {
-  sobre: { name: "Sobre", description: "A história do negócio e o que ele tem de especial." },
-  servicos: { name: "Serviços", description: "O que você oferece, com uma linha sobre cada um." },
-  galeria: { name: "Galeria", description: "Fotos do espaço, dos produtos ou do trabalho." },
-  depoimentos: {
-    name: "Depoimentos",
-    description: "Opiniões reais e autorizadas. Só aparece se houver pelo menos uma.",
-  },
-  faq: { name: "Dúvidas", description: "Respostas para as perguntas que mais aparecem." },
-  cardapio: { name: "Cardápio", description: "O que você serve, com preço se quiser." },
-  produtos: { name: "Produtos", description: "O que a loja vende, com preço se quiser." },
-  precos: { name: "Preços", description: "Uma tabela simples com o valor de cada serviço." },
-  pacotes: { name: "Pacotes", description: "Combinações prontas, como festa ou ensaio completo." },
-  promocoes: { name: "Promoções", description: "As ofertas do momento, do seu jeito." },
-  portfolio: {
-    name: "Portfólio",
-    description: "Trabalhos que você já fez. Aparece com pelo menos 3 fotos.",
-  },
-  equipe: { name: "Equipe", description: "Quem atende, com a função de cada pessoa." },
-  "cursos-turmas": {
-    name: "Cursos e turmas",
-    description: "Cada curso ou turma, com horário e preço se quiser.",
-  },
-  "antes-depois": {
-    name: "Antes e depois",
-    description: "Fotos reais de um trabalho seu, antes e depois.",
-  },
-  "areas-atendidas": {
-    name: "Onde atendemos",
-    description: "Os bairros e cidades que você atende (você informa no Contato).",
-  },
-  marcas: {
-    name: "Marcas",
-    description: "As marcas que você vende ou usa. Aparece com pelo menos 3.",
+const choices: Record<PageChoiceId | HomeId, Choice> = {
+  sobre: { name: "Sobre", line: "A história do negócio", icon: Store },
+  servicos: { name: "Serviços", line: "O que você faz", icon: Sparkles },
+  galeria: { name: "Galeria", line: "Fotos do espaço e do trabalho", icon: Images },
+  depoimentos: { name: "Depoimentos", line: "Opiniões reais e autorizadas", icon: Quote },
+  faq: { name: "Dúvidas", line: "O que mais perguntam a você", icon: CircleHelp },
+  cardapio: { name: "Cardápio", line: "O que você serve", icon: UtensilsCrossed },
+  produtos: { name: "Produtos", line: "O que você vende", icon: ShoppingBag },
+  precos: { name: "Preços", line: "Uma tabela com os valores", icon: Tag },
+  pacotes: { name: "Pacotes", line: "Combinações prontas", icon: Package },
+  promocoes: { name: "Promoções", line: "As ofertas do momento", icon: Megaphone },
+  portfolio: { name: "Portfólio", line: "Fotos dos seus trabalhos", icon: Shapes },
+  equipe: { name: "Equipe", line: "Quem atende", icon: Users },
+  "cursos-turmas": { name: "Cursos e turmas", line: "O que você ensina", icon: GraduationCap },
+  "antes-depois": { name: "Antes e depois", line: "O mesmo trabalho em 2 fotos", icon: Columns2 },
+  "areas-atendidas": { name: "Onde atendemos", line: "Seus bairros e cidades", icon: MapPin },
+  marcas: { name: "Marcas", line: "As que você vende ou usa", icon: Boxes },
+  diferenciais: { name: "Diferenciais", line: "Por que escolher você", icon: Award },
+  "cta-final": {
+    name: "Chamada final",
+    line: "Convite para falar com você",
+    icon: MessageCircle,
   },
 };
 
-const sectionPages: SectionId[] = ["sobre", "servicos", "galeria", "depoimentos", "faq"];
-
-const homeChoices: Choice[] = [
-  {
-    id: "diferenciais",
-    name: "Diferenciais",
-    description: "Por que escolher você. Aparece com pelo menos 3.",
-  },
-  { id: "cta-final", name: "Chamada final", description: "Um último convite para falar com você." },
-];
+const homeIds: readonly HomeId[] = ["diferenciais", "cta-final"];
 
 const isFormPage = (id: string): id is FormPageId =>
   (formPageIds as readonly string[]).includes(id);
 
 export function SectionsStep() {
   const { draft, updateDraft } = useForm12();
-  const sections = new Set<string>(sectionsOf(draft));
-  const pages = new Set<string>(pagesOf(draft));
-  const family = familyOf(draft.business?.category);
-  const psychology = draft.business?.category === "psicologia";
-  const recommended = family
-    ? familyInfo[family].recommendedPages.filter((id) => id !== "contato")
-    : ["servicos", "sobre"];
-  const available = [...sectionPages, ...formPageIds].filter(
-    (id) => id !== "antes-depois" || (family && beforeAfterFormFamilies.includes(family)),
-  );
-  const first = recommended.filter((id) => available.includes(id as never));
-  const more = available.filter((id) => !first.includes(id));
+  const on = new Set<string>([...sectionsOf(draft), ...pagesOf(draft)]);
+  const category = draft.business?.category;
+  const { recommended, more } = pageChoicesOf(draft);
+  const trade = draft.business?.categoryLabel ?? (category && categoryInfo(category)?.label);
 
-  function toggle(id: string, enabled: boolean) {
+  // Starts from the stored list: a page hidden for now is not taken out of the draft.
+  function toggle(id: PageChoiceId | HomeId, enabled: boolean) {
     updateDraft((d) => {
-      if (isFormPage(id)) {
-        const current = new Set(pagesOf(d));
-        if (enabled) current.add(id);
-        else current.delete(id);
-        return { ...d, pages: [...current] };
-      }
-      const current = new Set(sectionsOf(d));
-      if (enabled) current.add(id as SectionId);
-      else current.delete(id as SectionId);
-      return { ...d, sections: [...current] };
+      const page = isFormPage(id);
+      const current = new Set<string>(page ? (d.pages ?? pagesOf(d)) : sectionsOf(d));
+      if (enabled) current.add(id);
+      else current.delete(id);
+      return page
+        ? { ...d, pages: [...current] as FormPageId[] }
+        : { ...d, sections: [...current] as SectionId[] };
     });
   }
 
-  const row = (id: string) => {
-    const choice = pageChoices[id];
-    if (!choice) return null;
-    const unavailable = id === "depoimentos" && psychology;
-    const on = !unavailable && (isFormPage(id) ? pages.has(id) : sections.has(id));
-    return (
-      <PageRow
-        key={id}
-        id={id}
-        name={choice.name}
-        description={
-          unavailable
-            ? "Sites de psicologia não mostram depoimentos, pelas regras do conselho."
-            : choice.description
-        }
-        on={on}
-        disabled={unavailable}
-        onChange={(value) => toggle(id, value)}
-      />
-    );
-  };
-  const moreOn = more.filter((id) => (isFormPage(id) ? pages.has(id) : sections.has(id))).length;
-  // Open at first when one of its pages is on; then only the client opens or closes it.
-  // A draft that loads later opens it too; switching a page off never closes it under the focus.
-  const [moreOpen, setMoreOpen] = useState(moreOn > 0);
-  const anyMoreOn = moreOn > 0;
-  useEffect(() => {
-    if (anyMoreOn) setMoreOpen(true);
-  }, [anyMoreOn]);
+  const group = (title: string, ids: readonly (PageChoiceId | HomeId)[]) => (
+    <section className="grid gap-3">
+      <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
+      <ul className="grid gap-2.5" aria-label={title}>
+        {ids.map((id) => {
+          // The profession's council does not allow them.
+          const unavailable = id === "depoimentos" && category === "psicologia";
+          return (
+            <PageRow
+              key={id}
+              id={id}
+              choice={choices[id]}
+              line={unavailable ? "Sites de psicologia não mostram depoimentos" : undefined}
+              on={!unavailable && on.has(id)}
+              disabled={unavailable}
+              onChange={(value) => toggle(id, value)}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
 
   return (
     <StepForm step="secoes">
       <p className="text-[0.9375rem] text-ink-soft">
-        Uma página só vai para o ar quando tiver conteúdo. Com pouco, ela vira um trecho da página
-        inicial. Você completa tudo no próximo passo.
+        Início e Contato sempre aparecem. As outras só vão ao ar com conteúdo, que você põe nos
+        próximos passos.
       </p>
-      <ul className="grid gap-2.5" aria-label="Páginas do seu site">
-        <FixedRow
-          name="Início"
-          description="Nome, uma frase de apresentação e o botão principal."
-        />
-        {first.map(row)}
-        <FixedRow
-          name="Contato"
-          description="Canais, endereço ou área atendida e horários, em todas as páginas."
-        />
-      </ul>
-
-      {more.length > 0 && (
-        <details
-          className="group grid gap-3"
-          open={moreOpen}
-          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
-        >
-          <summary className="touch-target flex cursor-pointer list-none items-center gap-2 font-semibold text-leaf-deep">
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 transition-transform duration-200 group-open:rotate-180"
-            />
-            Mais páginas
-            {moreOn > 0 && (
-              <span className="tag text-ink-soft">
-                {moreOn} {moreOn === 1 ? "ligada" : "ligadas"}
-              </span>
-            )}
-          </summary>
-          <ul className="mt-3 grid gap-2.5" aria-label="Mais páginas">
-            {more.map(row)}
-          </ul>
-        </details>
-      )}
-
-      <div className="grid gap-2.5">
-        <h2 className="text-[1.0625rem] font-semibold">Na página inicial</h2>
-        <ul className="grid gap-2.5" aria-label="Partes da página inicial">
-          {homeChoices.map((choice) => (
-            <PageRow
-              key={choice.id}
-              id={choice.id}
-              name={choice.name}
-              description={choice.description}
-              on={sections.has(choice.id)}
-              onChange={(value) => toggle(choice.id, value)}
-            />
-          ))}
-        </ul>
-      </div>
+      {group(trade ? `Recomendadas para ${trade}` : "Recomendadas", recommended)}
+      {group("Você também pode ter", more)}
+      {group("Na página inicial", homeIds)}
     </StepForm>
   );
 }
 
 function PageRow({
   id,
-  name,
-  description,
+  choice: { name, line: usual, icon: Icon },
+  line = usual,
   on,
   disabled,
   onChange,
 }: {
   id: string;
-  name: string;
-  description: string;
+  choice: Choice;
+  line?: string;
   on: boolean;
   disabled?: boolean;
   onChange: (value: boolean) => void;
@@ -215,16 +149,21 @@ function PageRow({
   return (
     <li
       className={cn(
-        "grid grid-cols-[1fr_auto] items-center gap-4 rounded-xl border bg-card p-4 transition-colors duration-200",
+        "grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border bg-card px-4 py-3 transition-colors duration-200",
         on ? "border-input" : "border-dashed border-border bg-paper",
       )}
     >
+      <Icon
+        aria-hidden="true"
+        className={cn("size-5", on ? "text-leaf-deep" : "text-ink-soft")}
+        strokeWidth={1.75}
+      />
       <div className="min-w-0">
-        <label htmlFor={switchId} className="text-[1.0625rem] font-semibold">
+        <label htmlFor={switchId} className="text-base font-semibold">
           {name}
         </label>
-        <p id={descriptionId} className="mt-0.5 text-sm text-ink-soft">
-          {description}
+        <p id={descriptionId} className="text-sm text-ink-soft">
+          {line}
         </p>
       </div>
       <Switch.Root
@@ -237,21 +176,6 @@ function PageRow({
       >
         <Switch.Thumb className="block size-6 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[var(--ease-out)] data-[state=checked]:translate-x-[1.375rem]" />
       </Switch.Root>
-    </li>
-  );
-}
-
-function FixedRow({ name, description }: { name: string; description: string }) {
-  return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-4 rounded-xl border border-input bg-card p-4">
-      <div>
-        <p className="text-[1.0625rem] font-semibold">{name}</p>
-        <p className="mt-0.5 text-sm text-ink-soft">{description}</p>
-      </div>
-      <span className="tag inline-flex items-center gap-1.5 text-ink-soft">
-        <Lock aria-hidden="true" className="size-3.5" />
-        Sempre aparece
-      </span>
     </li>
   );
 }
