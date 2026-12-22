@@ -46,7 +46,7 @@ export const areaNames = Object.fromEntries(cards.map(({ id, name }) => [id, nam
 
 const count = (n: number, one: string, many: string) =>
   n === 0
-    ? `Nenhum${one.endsWith("a") || one === "foto" ? "a" : ""} ${one}`
+    ? `${["foto", "página"].includes(one) ? "Nenhuma" : "Nenhum"} ${one}`
     : `${n} ${n === 1 ? one : many}`;
 
 /** The state of each area now, in a few words. */
@@ -104,8 +104,8 @@ export function EditCards({
   config: AnySiteConfig | null;
   open: EditArea | null;
   onOpen: (id: EditArea | null) => void;
-  /** After saving, so the page reads the answers again. */
-  onSaved: () => Promise<void>;
+  /** With the answers just saved: the next panel opens from them. */
+  onSaved: (draft: FormDraft) => void;
 }) {
   const pending = new Set(site.draft.edits?.pending ?? []);
   // Closing a panel gives the focus back to its card.
@@ -128,8 +128,8 @@ export function EditCards({
         account={account}
         config={config}
         opened={editing(open, site.draft, config)}
-        onClose={async (saved) => {
-          if (saved) await onSaved();
+        onClose={(saved) => {
+          if (saved) onSaved(saved);
           onOpen(null);
         }}
       />

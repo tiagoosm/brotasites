@@ -20,7 +20,7 @@ Pages (E56 PR 5b): on a 1.3 site the copy step also writes a title (60) and an i
 
 ### Rebuilds that only change the client's data (E59 PR 5)
 
-A rebuild of a site already built keeps its composition and its words (`reuseCopy`, `packages/ai/src/reuse.ts`; copy source `kept` in `apps/jobs/src/pipeline.ts`): no AI call for a new phone, photo, price or color. The AI is called again when the client told more about the business (`edits.rewrite`), when the team asked for changes, or when something new needs words the last version does not have. The automatic gates always run; the compliance task is skipped only when the text is identical to the version already checked.
+A rebuild of a site already built keeps its composition and its words (`reuseCopy`, `packages/ai/src/reuse.ts`; copy source `kept` in `apps/jobs/src/pipeline.ts`): no AI call for a new phone, photo, price or color. A new business name or "em <city>" is swapped in the kept text; a text that cites the old city another way, a removed channel, the old hours or a fact no longer in the answers, or that passes its limit, goes back to the answers' own text. The AI is called again when the client told more about the business (`edits.rewrite`), when the team asked for changes, when the last build ended in an incident (its text never passed the review), or when something new needs words the last version does not have. The automatic gates always run; the compliance task is skipped only when the text is identical to the version already checked.
 
 ## AI security
 

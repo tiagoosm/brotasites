@@ -68,14 +68,17 @@ export interface AssetRecord {
   kind: "logo" | "image";
 }
 
+/** The timeline entries a finished build leaves: ready, or held for the team. */
+export const buildEnds = ["site_built", "review_needs_attention"];
+
 export interface SitePatch {
   status?: SiteStatus;
   statusMessage?: string | null;
   previewToken?: string;
   config?: AnySiteConfig;
   publishedAt?: Date;
-  /** E59 PR 5: the client's pending changes are in this build (`clearBuiltEdits` on the draft). */
-  editsBuilt?: boolean;
+  /** E59 PR 5: the answers this version was built from (`clearBuiltEdits` on the draft). */
+  editsBuilt?: FormDraft;
 }
 
 /** What a deleted site left in hosting (site_purges, E15). */
@@ -127,6 +130,8 @@ export interface PipelineStore {
   /** Writes a render (direction screenshot) to the private renders bucket. */
   uploadRender(path: string, data: Uint8Array, contentType: string): Promise<void>;
 
+  /** E59 PR 5: true when the last finished build ended in an incident for the team. */
+  lastBuildHeld(siteId: string): Promise<boolean>;
   saveReport(siteId: string, status: string, report: unknown): Promise<void>;
   /** True when the site has a confirmed payment to publish. */
   hasPaidPublish(siteId: string): Promise<boolean>;

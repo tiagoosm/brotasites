@@ -106,9 +106,13 @@ export function withClientEdits<C extends AnySiteConfig>(config: C, draft: FormD
   return next;
 }
 
-/** The draft once its changes are in a built version: nothing pending, the client's texts kept. */
-export function clearBuiltEdits(draft: FormDraft): FormDraft {
-  if (!draft.edits) return draft;
+/**
+ * The draft once the version built from `built` is ready: nothing pending, the client's texts
+ * kept. Answers saved while it was being built are not in it, so the draft comes back untouched.
+ */
+export function clearBuiltEdits(draft: FormDraft, built: FormDraft): FormDraft {
+  const answers = (value: FormDraft) => JSON.stringify({ ...value, site: undefined });
+  if (!draft.edits || answers(draft) !== answers(built)) return draft;
   const { pending: _pending, rewrite: _rewrite, ...edits } = draft.edits;
   return { ...draft, edits };
 }

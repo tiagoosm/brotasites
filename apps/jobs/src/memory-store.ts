@@ -13,6 +13,7 @@ import type {
   SitePurge,
   SiteRecord,
 } from "./store.js";
+import { buildEnds } from "./store.js";
 
 // The store in memory: tests and local experiments without a database.
 
@@ -102,7 +103,7 @@ export class MemoryStore implements PipelineStore {
     const site = this.sites.get(siteId);
     if (!site) throw new Error(`site ${siteId} not found`);
     const { editsBuilt, ...fields } = patch;
-    if (editsBuilt) site.draft = clearBuiltEdits(site.draft);
+    if (editsBuilt) site.draft = clearBuiltEdits(site.draft, editsBuilt);
     Object.assign(
       site,
       Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)),
@@ -161,6 +162,12 @@ export class MemoryStore implements PipelineStore {
   }
   async uploadRender(path: string, data: Uint8Array) {
     this.renders.set(path, data);
+  }
+  async lastBuildHeld(siteId: string) {
+    const last = this.events.findLast(
+      ({ siteId: id, kind }) => id === siteId && buildEnds.includes(kind),
+    );
+    return last?.kind === "review_needs_attention";
   }
   async saveReport(siteId: string, status: string, report: unknown) {
     this.reports.push({ siteId, status, report });

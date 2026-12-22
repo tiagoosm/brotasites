@@ -36,7 +36,7 @@ import { PhotosCard } from "@/components/steps/photos-card";
 import { PageChoices } from "@/components/steps/sections-step";
 import { Button } from "@/components/ui/button";
 import { BufferedForm, type FormAccount, forgetLocalAnswers, useForm12 } from "@/lib/form-store";
-import { finishEdit } from "@/lib/site-edits";
+import { finishEdit, heroProblem } from "@/lib/site-edits";
 import { type SiteWithDraft, saveDraft } from "@/lib/sites";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 
@@ -52,7 +52,8 @@ interface PanelProps {
   config: AnySiteConfig | null;
   /** The answers as the panel opens them (lib/site-edits.ts). */
   opened: FormDraft;
-  onClose: (saved: boolean) => Promise<void> | void;
+  /** With the answers saved, or null when there was nothing to save. */
+  onClose: (saved: FormDraft | null) => void;
 }
 
 export function EditPanel(props: PanelProps) {
@@ -114,6 +115,8 @@ function PanelForm({
         const texts = draft.edits?.texts ?? {};
         const empty = fields.find((f) => !f.optional && texts[f.path]?.trim() === "");
         if (empty) return `Escreva o texto de “${empty.group}: ${empty.label}”.`;
+        const hero = heroProblem(config, texts);
+        if (hero) return hero;
         const topic = blockedTopicOf(draft) || blockedTopic(...Object.values(texts));
         if (topic) return `Não atendemos negócios de ${topic}.`;
         const yearIssue = year.check();
@@ -143,7 +146,7 @@ function PanelForm({
     }
     const answers = area === "contato" || area === "horarios" ? withContactDefaults(draft) : draft;
     const next = finishEdit(area, site.draft, opened, answers);
-    if (!next) return void onClose(false);
+    if (!next) return onClose(null);
     const supabase = getBrowserSupabase();
     if (!supabase) return;
     setSaving(true);
@@ -151,7 +154,7 @@ function PanelForm({
       await saveDraft(supabase, site.id, next, site.completed);
       onKeep(next);
       forgetLocalAnswers(site.id);
-      await onClose(true);
+      onClose(next);
     } catch {
       setProblem("Não foi possível salvar agora. O que você mudou continua aqui: tente de novo.");
       setSaving(false);
@@ -212,7 +215,7 @@ function PanelForm({
             size="lg"
             variant="ghost"
             disabled={saving}
-            onClick={() => void onClose(false)}
+            onClick={() => onClose(null)}
           >
             Cancelar
           </Button>

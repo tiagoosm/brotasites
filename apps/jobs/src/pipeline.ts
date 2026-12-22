@@ -325,7 +325,12 @@ async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<vo
     const next = needsHumanReview(site.draft.business?.category, deps.reviewPolicy)
       ? "in_review"
       : "awaiting_approval";
-    await store.updateSite(site.id, { status: next, statusMessage: null, previewToken: token });
+    await store.updateSite(site.id, {
+      status: next,
+      statusMessage: null,
+      previewToken: token,
+      editsBuilt: site.draft,
+    });
     await store.addEvent(
       site.id,
       "site_built",
@@ -376,9 +381,13 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       ? job.payload.adminNotes.filter((note): note is string => typeof note === "string")
       : [];
     // E59 PR 5: a rebuild keeps the site's text and composition, and calls no model for them,
-    // unless the client told more about the business or the team asked for another text.
+    // unless the client told more about the business, the team asked for another text or the
+    // last build was refused (its text never passed the review, so it is not one to keep).
     const last =
-      job.payload.rebuild === true && adminNotes.length === 0 && !site.draft.edits?.rewrite
+      job.payload.rebuild === true &&
+      adminNotes.length === 0 &&
+      !site.draft.edits?.rewrite &&
+      !(await store.lastBuildHeld(site.id))
         ? site.config
         : null;
     const answers = last ? withLastComposition(drawn, last) : drawn;
@@ -585,7 +594,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       statusMessage: null,
       previewToken: token,
       config: report.config,
-      editsBuilt: true,
+      editsBuilt: site.draft,
     });
     await store.addEvent(
       site.id,

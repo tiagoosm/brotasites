@@ -103,7 +103,7 @@ describe("clearBuiltEdits", () => {
       texts: { a: "b" },
       lists: ["faq" as const],
     };
-    expect(clearBuiltEdits({ ...draft, edits }).edits).toEqual({
+    expect(clearBuiltEdits({ ...draft, edits }, { ...draft, edits }).edits).toEqual({
       texts: { a: "b" },
       lists: ["faq"],
     });

@@ -207,6 +207,39 @@ test("changes add up, and one button updates the site", async ({ page, context }
   await expect(page.getByText("padaria-do-ze.sites.localhost").first()).toBeVisible();
 });
 
+test("a second change keeps the first one when the page could not be read again", async ({
+  page,
+  context,
+}) => {
+  const state = await withSite(context, live());
+  await page.goto(page_);
+  await card(page, "Contato").click();
+  await page.getByLabel(/^E-mail/).fill("ze@padariadoze.com.br");
+  await page.route("**/rest/v1/sites?**", (route) =>
+    route.request().method() === "GET" ? route.abort() : route.fallback(),
+  );
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("1 mudança não publicada")).toBeVisible();
+  await card(page, "Horários").click();
+  await page.getByText("24 horas").click();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("2 mudanças não publicadas")).toBeVisible();
+  expect(state.draft).toMatchObject({
+    contact: { email: "ze@padariadoze.com.br", openingHours: { mode: "always" } },
+    edits: { pending: ["contato", "horarios"] },
+  });
+});
+
+test("Publicar waits for the changes not in the site yet", async ({ page, context }) => {
+  const state = await withSite(context, withStatus("awaiting_approval"));
+  state.draft = { ...state.draft, edits: { pending: ["itens"] } };
+  await page.goto(`${page_}/publicar`);
+  await expect(page.getByText("1 mudança não publicada")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aprovar e publicar" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Atualizar meu site" }).click();
+  await expect(page.getByRole("button", { name: "Atualizar meu site" })).toBeVisible();
+});
+
 test("canceling keeps nothing, and saving without a change counts nothing", async ({
   page,
   context,

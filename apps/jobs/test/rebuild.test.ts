@@ -129,4 +129,39 @@ describe.concurrent("rebuild after a client's change", { timeout: 240_000 }, () 
     expect(site.record.status).toBe("needs_attention");
     expect(site.record.draft.edits?.pending).toEqual(["contato"]);
   });
+
+  it("after an incident the refused text is written and checked again", async () => {
+    const site = await live();
+    site.store.events.push({
+      siteId: site.siteId,
+      kind: "review_needs_attention",
+      message: "Incidente.",
+    });
+    await rebuild(site);
+    expect(site.calls.copy).toBe(1);
+    expect(site.calls.compliance).toBeGreaterThan(0);
+  });
+
+  it("the team's release counts the changes as built", async () => {
+    const site = await live();
+    site.record.draft = { ...site.record.draft, edits: { pending: ["contato"] } };
+    await rebuild(site, { release: true });
+    expect(site.record.draft.edits?.pending).toBeUndefined();
+  });
+
+  it("an answer saved while the site was being built stays pending", async () => {
+    const site = await live();
+    site.record.draft = { ...site.record.draft, edits: { pending: ["contato"] } };
+    const upload = site.deps.previews.upload.bind(site.deps.previews);
+    site.deps.previews.upload = async (...args) => {
+      site.record.draft = {
+        ...site.record.draft,
+        contact: { ...site.record.draft.contact, email: "novo@exemplo.com" },
+      };
+      return upload(...args);
+    };
+    await rebuild(site);
+    expect(site.record.draft.edits?.pending).toEqual(["contato"]);
+    expect(site.record.draft.contact?.email).toBe("novo@exemplo.com");
+  });
 });

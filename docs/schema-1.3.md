@@ -82,7 +82,7 @@ Order: the home page, then the sections in the client's order, then the own page
 
 - `texts`: the client's own words by config path. Only the paths `textFields(config)` lists are read, with that field's length limit; anything else is ignored. They become `ai.userEditedFields`.
 - `lists`: the lists (`servicos`, `diferenciais`, `faq`) whose words are now the client's.
-- `pending`: the areas saved and not in a built version yet ("3 mudanças não publicadas"). The job clears them when the version that includes them is ready.
+- `pending`: the areas saved and not in a built version yet ("3 mudanças não publicadas"). The job clears them when the version that includes them is ready; an answer saved while it was being built stays pending.
 - `rewrite`: the client told more about the business, so the next build asks the AI for new texts.
 
 ## Name hero (E58 PR 2)

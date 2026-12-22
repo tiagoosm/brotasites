@@ -119,4 +119,54 @@ describe("reuseCopy", () => {
     const next = reuseCopy(formOf({ ...base, content: { ...base.content, faq } }), built());
     expect(section(next, "faq").items.map((item) => item.answer)).toEqual(["Tem.", "Sim."]);
   });
+
+  const heroOf = (draft: FormDraft, was: SiteConfig13) => reuseCopy(formOf(draft), was);
+
+  it("a longer business name never makes the config invalid", () => {
+    const name = "Panificadora e Confeitaria Nossa Senhora Aparecida do Vale";
+    const next = heroOf(
+      { ...base, business: { ...base.business, name } },
+      built((config) => {
+        config.seo.title = "Padaria do Zé: pães e bolos frescos em Itajubá";
+      }),
+    );
+    expect(siteConfig13Schema.safeParse(next).success).toBe(true);
+    expect(next.seo.title).not.toContain("Padaria do Zé");
+  });
+
+  it("a new city does not touch the same word in the business name", () => {
+    const named = { ...base, business: { ...base.business, name: "Padaria Itajubá" } };
+    const was = siteConfig13Schema.parse({
+      ...formOf(named),
+      seo: {
+        ...formOf(named).seo,
+        title: "Padaria Itajubá: pão quente",
+        description: "Pães em Itajubá.",
+      },
+    });
+    const next = reuseCopy(
+      formOf({ ...named, business: { ...named.business, city: "Guarujá" } }),
+      was,
+    );
+    expect(next.seo.title).toBe("Padaria Itajubá: pão quente");
+    // A text that named the old city goes back to the answers' own.
+    expect(next.seo.description).not.toMatch(/em Itajubá/);
+  });
+
+  it("a text about WhatsApp or the old hours goes back to the answers", () => {
+    const was = built((config) => {
+      section(config, "cta-final").subtitle = "Peça pelo WhatsApp.";
+      section(config, "sobre").text = "Abrimos de segunda a sábado, sempre com pão quente.";
+    });
+    const { whatsapp: _gone, ...contact } = base.contact ?? {};
+    const next = reuseCopy(
+      formOf({
+        ...base,
+        contact: { ...contact, phone: "3534710000", openingHours: { mode: "always", rules: [] } },
+      }),
+      was,
+    );
+    expect(section(next, "cta-final").subtitle ?? "").not.toMatch(/whats/i);
+    expect(section(next, "sobre").text).not.toMatch(/segunda/);
+  });
 });

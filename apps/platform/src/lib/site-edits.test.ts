@@ -5,7 +5,7 @@ import {
   siteConfig13Schema,
 } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
-import { editing, finishEdit, pendingLabel } from "./site-edits";
+import { editing, finishEdit, heroProblem, pendingLabel } from "./site-edits";
 
 const draft: FormDraft = {
   business: {
@@ -92,6 +92,29 @@ describe("finishEdit", () => {
     expect(finishEdit("textos", draft, draft, more)?.edits?.rewrite).toBe(true);
     const renamed = { ...draft, business: { ...draft.business, name: "Padaria Sol" } };
     expect(finishEdit("textos", draft, draft, renamed)?.edits?.rewrite).toBeUndefined();
+  });
+  it("says when the client's own hero text is over the limits", () => {
+    const base = siteConfig13Schema.parse(formToSiteConfig13(draft));
+    const compact = { ...base, design: { ...base.design, heroText: "compact" as const } };
+    const title = "sections.hero.content.title";
+    expect(heroProblem(compact, { [title]: "Um dois três quatro cinco seis sete oito" })).toMatch(
+      /7 palavras/,
+    );
+    expect(heroProblem(compact, { "sections.hero.content.subtitle": "Uma. Duas." })).toMatch(
+      /uma frase só/,
+    );
+    expect(heroProblem(compact, { [title]: "Pão quente" })).toBeNull();
+    const older = { ...base, design: { ...base.design, heroText: undefined } };
+    expect(heroProblem(older, { [title]: "Um dois três quatro cinco seis sete oito" })).toBeNull();
+    expect(heroProblem(compact, {})).toBeNull();
+  });
+  it("asks for new texts when Sobre is made of the history that changed", () => {
+    const bare = { ...draft, business: { ...draft.business, description: "" } };
+    const history = { ...bare, content: { ...bare.content, about: { history: "Desde 1998." } } };
+    expect(finishEdit("textos", bare, bare, history)?.edits?.rewrite).toBe(true);
+    // With a description, the history goes to the page as typed.
+    const both = { ...draft, content: { ...draft.content, about: { history: "Desde 1998." } } };
+    expect(finishEdit("textos", draft, draft, both)?.edits?.rewrite).toBeUndefined();
   });
   it("does not count blank rows as a change", () => {
     const after = structuredClone(draft);

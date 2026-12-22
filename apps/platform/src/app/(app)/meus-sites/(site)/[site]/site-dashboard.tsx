@@ -5,7 +5,7 @@ import { type EditArea, editAreas, fewFacts } from "@brotasites/schema/v1.3";
 import { CreditCard, Globe, History, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { DiscardSite } from "@/components/dashboard/discard-site";
 import { canWithdraw, ManageSite } from "@/components/dashboard/manage-site";
 import { RenewalSection } from "@/components/dashboard/renewal-section";
@@ -103,9 +103,13 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   const [editing, setEditing] = useState<EditArea | null>(null);
   const [canRenew, setCanRenew] = useState(false);
 
+  // Only the last reading counts: an older one arriving late would undo what was saved since.
+  const reading = useRef(0);
   const load = useCallback(async () => {
     const supabase = getBrowserSupabase();
     if (!supabase) return;
+    reading.current += 1;
+    const mine = reading.current;
     try {
       const site = await loadSite(supabase, siteId);
       if (!site) {
@@ -129,6 +133,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           chosen ? loadBuiltConfig(supabase, siteId).catch(() => null) : Promise.resolve(null),
         ],
       );
+      if (mine !== reading.current) return;
       const shot = look?.screenshots.find((path) => path.endsWith("-1280.png"));
       setView((current) => {
         const before = typeof current === "object" && current ? current : null;
@@ -292,6 +297,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             <EditNotes
               site={site}
               plan={withdrawal?.plan}
+              paidAt={withdrawal?.paidAt}
               published={published}
               onOpen={setEditing}
             />
@@ -302,7 +308,15 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             config={config}
             open={editing}
             onOpen={setEditing}
-            onSaved={load}
+            onSaved={(draft) => {
+              // Shown before the reading below, which may fail: no later panel saves over it.
+              setView((current) =>
+                typeof current === "object" && current
+                  ? { ...current, site: { ...current.site, draft } }
+                  : current,
+              );
+              void load();
+            }}
           />
         </div>
       ) : (
@@ -526,16 +540,19 @@ function whyClosed(status: string, finishing: boolean): string {
 function EditNotes({
   site,
   plan,
+  paidAt,
   published,
   onOpen,
 }: {
   site: SiteWithDraft;
+  paidAt: string | null | undefined;
   plan: WithdrawalInfo["plan"] | undefined;
   published: boolean;
   onOpen: (area: EditArea) => void;
 }) {
   const included = published
-    ? includedWindow(site.published_at ?? null, plan ?? pricing.defaultPlan)
+    ? // From the payment: publishing a change does not start the period again.
+      includedWindow(paidAt ?? site.published_at ?? null, plan ?? pricing.defaultPlan)
     : null;
   const few = fewFacts(site.draft.business ?? {});
   const noPhotos = (site.draft.content?.photos ?? []).length === 0;
