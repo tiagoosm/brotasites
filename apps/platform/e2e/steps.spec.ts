@@ -168,14 +168,16 @@ test("content: testimonials need authorization, photos need consent", async ({ p
   );
   await page.getByText("Essa pessoa autorizou o uso do depoimento").click();
 
-  await page.getByLabel("Enviar fotos").setInputFiles({
+  const hero = page.getByRole("region", { name: "Foto principal" });
+  await hero.getByLabel("Enviar foto").setInputFiles({
     name: "balcao.jpg",
     mimeType: "image/jpeg",
     buffer: (await import("./support/supabase")).photoBytes,
   });
-  await expect(page.getByRole("button", { name: "Remover a foto 1" })).toBeVisible();
+  await expect(hero.getByRole("button", { name: "Remover a foto" })).toBeVisible();
   expect(state.uploads[0]).toMatch(new RegExp(`^${USER.id}/${SITE}/[0-9a-f-]+\\.webp$`));
   await page.getByLabel("O que aparece na foto").fill("Balcão com pães");
+  await page.getByText("Pessoas na foto").click();
   await page.getByText("Aparecem pessoas nesta foto").click();
   await next.click();
   await expect(page.locator("#step-problem")).toHaveText(

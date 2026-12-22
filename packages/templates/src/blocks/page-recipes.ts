@@ -1,6 +1,6 @@
 import type { Block } from "@brotasites/schema/blocks";
 import type { CatalogItem, Page, SiteConfig13 } from "@brotasites/schema/v1.3";
-import type { Recipe, RecipeContext } from "./recipes";
+import { cardPhotos, type Recipe, type RecipeContext } from "./recipes";
 
 // Recipes of the page kinds schema 1.3 adds (E56 PR 5a, docs/blocks.md): each own page drawn
 // with the blocks of PR 4. Facts (prices, names, numbers) are copied from the config; no URL is
@@ -55,26 +55,23 @@ function catalogBlocks(items: readonly CatalogItem[], ctx: RecipeContext): Block
   const named = all.length > 1 || all[0]?.[0] !== undefined;
   return all.flatMap(([category, list]): Block[] => {
     const heading: Block[] = named ? [{ type: "titulo", text: category ?? "Outros", size: 3 }] : [];
-    const photo = (item: CatalogItem) =>
-      item.image && ctx.hasAsset(item.image.assetId) ? item.image : undefined;
-    if (list.some(photo)) {
+    const { images, frame } = cardPhotos(list, ctx);
+    if ("framed" in frame) {
       return [
         ...heading,
         ...chunks(list, 12).map(
-          (part): Block => ({
+          (part, at): Block => ({
             type: "cartoes",
             columns: columnsFor(part.length),
             look: "card",
-            items: part.map((item) => {
-              const image = photo(item);
-              return {
-                title: item.name,
-                text: item.description,
-                price: item.price,
-                image: image && { assetId: image.assetId, alt: image.alt },
-                order: true,
-              };
-            }),
+            ...frame,
+            items: part.map((item, index) => ({
+              title: item.name,
+              text: item.description,
+              price: item.price,
+              ...images[at * 12 + index],
+              order: true,
+            })),
           }),
         ),
       ];
@@ -185,21 +182,20 @@ export function pageRecipe(page: Page, config: SiteConfig13, ctx: RecipeContext)
     }
     case "equipe": {
       const members = page.content.members;
+      const { images, frame } = cardPhotos(members, ctx);
       blocks = members.length
         ? [
             ...intro(page.content.intro),
             ...chunks(members, 12).map(
-              (part): Block => ({
+              (part, at): Block => ({
                 type: "cartoes",
                 columns: columnsFor(part.length),
                 look: "card",
-                items: part.map((member) => ({
+                ...frame,
+                items: part.map((member, index) => ({
                   title: member.name,
                   text: [member.role, member.bio].filter(Boolean).join(". ") || undefined,
-                  image:
-                    member.image && has(member.image)
-                      ? { assetId: member.image.assetId, alt: member.image.alt }
-                      : undefined,
+                  ...images[at * 12 + index],
                 })),
               }),
             ),
@@ -209,18 +205,21 @@ export function pageRecipe(page: Page, config: SiteConfig13, ctx: RecipeContext)
     }
     case "cursos-turmas": {
       const items = page.content.items;
+      const { images, frame } = cardPhotos(items, ctx);
       blocks = items.length
         ? [
             ...intro(page.content.intro),
             ...chunks(items, 12).map(
-              (part): Block => ({
+              (part, at): Block => ({
                 type: "cartoes",
                 columns: columnsFor(part.length),
                 look: "card",
-                items: part.map((item) => ({
+                ...frame,
+                items: part.map((item, index) => ({
                   title: item.name,
                   text: [item.schedule, item.description].filter(Boolean).join(" · ") || undefined,
                   price: item.price,
+                  ...images[at * 12 + index],
                 })),
               }),
             ),

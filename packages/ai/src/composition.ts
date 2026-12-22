@@ -16,6 +16,7 @@ import {
   type DirectionId,
   directionIds,
   type EngineInput,
+  photosFor,
 } from "@brotasites/engine";
 import {
   familyInfo,
@@ -43,7 +44,7 @@ export function pageSections(input: EngineInput, variants: readonly Variant[]): 
   return (input.sections ?? familyInfo[input.family].defaultSections).filter(
     (section) =>
       section !== "hero" &&
-      variantsFor(variants, section, input.family, undefined, input.photos).length > 0,
+      variantsFor(variants, section, input.family, undefined, photosFor(input, section)).length > 0,
   );
 }
 
@@ -76,7 +77,11 @@ const tuningFields = {
 
 export function compositionSchema(input: EngineInput, variants: readonly Variant[]) {
   const forSection = (section: SectionId) =>
-    unique(variantsFor(variants, section, input.family, undefined, input.photos).map((v) => v.id));
+    unique(
+      variantsFor(variants, section, input.family, undefined, photosFor(input, section)).map(
+        (v) => v.id,
+      ),
+    );
   if (forSection("hero").length === 0) throw new Error(`No hero variant for ${input.family}`);
   const sections = pageSections(input, variants);
   const movable = movableSections(input);
@@ -224,11 +229,17 @@ export function catalogMenu(input: EngineInput, variants: readonly Variant[]) {
     personalities.map((personality) => {
       const rules = grammar[personality];
       const variantList = (section: SectionId) => {
-        const exact = variantsFor(variants, section, input.family, personality, input.photos);
+        const exact = variantsFor(
+          variants,
+          section,
+          input.family,
+          personality,
+          photosFor(input, section),
+        );
         const list =
           exact.length > 0
             ? exact
-            : variantsFor(variants, section, input.family, undefined, input.photos);
+            : variantsFor(variants, section, input.family, undefined, photosFor(input, section));
         return list.map((variant) => variant.id);
       };
       return [

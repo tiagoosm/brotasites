@@ -74,6 +74,8 @@ const cardsBlock = z.strictObject({
   columns: z.int().min(1).max(4),
   /** "card": a raised surface; "plain": an icon badge over open space. */
   look: z.enum(["card", "plain"]),
+  /** E59: every card opens with a frame of the same shape, its photo or its icon in it. */
+  framed: z.literal(true).optional(),
   items: z
     .array(
       z.strictObject({

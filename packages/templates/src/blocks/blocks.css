@@ -572,3 +572,47 @@
   align-self: start;
   margin-top: 0.75rem;
 }
+
+/* E59: cards with item photos. The frame reaches the card's edges, and prices and buttons stand
+   on the same line along a row. */
+
+.b-cards-framed .b-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.b-cards-card.b-cards-framed .b-card {
+  --pad: clamp(1.25rem, 3vw, 2rem);
+  overflow: hidden;
+  padding: 0 var(--pad) var(--pad);
+}
+
+.b-cards-card.b-cards-framed .item-frame {
+  margin: 0 calc(var(--pad) * -1);
+  border-radius: 0;
+}
+
+.b-cards-framed .b-card-text,
+.b-cards-framed .b-card-title:not(:has(+ .b-card-text)) {
+  margin-bottom: 0.75rem;
+}
+
+/* One card per line: nothing to line up with, so an empty frame is only a longer page. */
+@media (max-width: 639px) {
+  .b-cards-framed .item-blank {
+    display: none;
+  }
+
+  .b-cards-card.b-cards-framed .item-blank + .b-card-title {
+    margin-top: var(--pad);
+  }
+}
+
+.b-cards-framed .b-card-price {
+  align-self: start;
+  margin-top: auto;
+}
+
+.b-cards-framed .b-card > .b-order:not(.b-card-price + .b-order) {
+  margin-top: auto;
+}

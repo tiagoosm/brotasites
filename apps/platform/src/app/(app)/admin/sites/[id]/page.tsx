@@ -1,6 +1,6 @@
 "use client";
 
-import { categoryInfo, type FormDraft } from "@brotasites/schema/v1.2";
+import { categoryInfo, type FormDraft, itemPhotos } from "@brotasites/schema/v1.2";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -156,6 +156,7 @@ export default function AdminSitePage() {
   const business = draft.business ?? {};
   const contact = draft.contact ?? {};
   const content = draft.content ?? {};
+  const photos = [...(content.photos ?? []), ...itemPhotos(content)];
   const preview = previewUrl({ id: site.id, preview_token: site.preview_token });
   const report = detail.reports[0];
   const findings = [...(report?.report.findings ?? [])].sort(
@@ -372,7 +373,7 @@ export default function AdminSitePage() {
                   .join(" · ")}
               </Row>
               <Row label="Fotos">
-                {`${(content.photos ?? []).length} (${(content.photos ?? []).filter((p) => p.showsPeople).length} com pessoas, ${(content.photos ?? []).filter((p) => p.showsMinor).length} com menores)`}
+                {`${photos.length} (${photos.length - (content.photos ?? []).length} em itens, ${photos.filter((p) => p.showsPeople).length} com pessoas, ${photos.filter((p) => p.showsMinor).length} com menores)`}
               </Row>
               <Row label="Pagamentos">
                 {detail.payments

@@ -64,6 +64,43 @@ export interface RecipeContext {
 /** Up to 3 columns, 2 for an even 4, never more than the items. */
 const columnsFor = (count: number) => (count === 4 ? 2 : Math.max(1, Math.min(3, count)));
 
+type ItemImage = { assetId: string; alt: string };
+
+/**
+ * E59: the photo of each card, and `framed` once one of them has a photo that can be shown, so
+ * the cards without one keep the same shape.
+ */
+export function cardPhotos(items: readonly { image?: ItemImage }[], ctx: RecipeContext) {
+  const images = items.map(({ image }) =>
+    image && ctx.hasAsset(image.assetId)
+      ? { image: { assetId: image.assetId, alt: image.alt } }
+      : {},
+  );
+  const framed = images.some((item) => "image" in item);
+  return { images, frame: framed ? { framed: true as const } : {} };
+}
+
+function serviceCards(
+  items: Extract<Section, { id: "servicos" }>["content"]["items"],
+  shape: { columns: number; look: "card" | "plain" },
+  ctx: RecipeContext,
+): Block {
+  const { images, frame } = cardPhotos(items, ctx);
+  return {
+    type: "cartoes",
+    ...shape,
+    ...frame,
+    items: items.map((item, index) => ({
+      title: item.name,
+      text: item.description || undefined,
+      price: item.price || undefined,
+      icon: item.icon,
+      ...images[index],
+      ...(ctx.order ? { order: true } : {}),
+    })),
+  };
+}
+
 /** The block tree of a section, or null when the section has no block recipe or nothing to show. */
 export function recipeFor(section: Section, ctx: RecipeContext): Recipe | null {
   const tree = (id: string, frame: RecipeFrame, blocks: Block[]): Recipe => ({
@@ -92,18 +129,7 @@ export function recipeFor(section: Section, ctx: RecipeContext): Recipe | null {
       const { title, items } = section.content;
       if (items.length === 0) return tree("servicos", { title, label: "O que fazemos" }, []);
       return tree("servicos", { title, label: "O que fazemos", pattern: true }, [
-        {
-          type: "cartoes",
-          columns: columnsFor(items.length),
-          look: "card",
-          items: items.map((item) => ({
-            title: item.name,
-            text: item.description || undefined,
-            price: item.price || undefined,
-            icon: item.icon,
-            ...(ctx.order ? { order: true } : {}),
-          })),
-        },
+        serviceCards(items, { columns: columnsFor(items.length), look: "card" }, ctx),
       ]);
     }
     case "como-funciona": {
@@ -233,7 +259,9 @@ export function layoutRecipe(
     case "servicos": {
       const { items } = section.content;
       if (items.length === 0) return base;
-      if (layout.arrangement === "tabela") {
+      // A table or a list of names has no room for the photos the client sent.
+      const photos = "framed" in cardPhotos(items, ctx).frame;
+      if (layout.arrangement === "tabela" && !photos) {
         return swap([
           {
             type: "tabela-precos",
@@ -246,22 +274,11 @@ export function layoutRecipe(
           },
         ]);
       }
-      if (layout.arrangement === "lista") {
+      if (layout.arrangement === "lista" && !photos) {
         return swap([{ type: "lista", marker: "check", items: items.map((item) => item.name) }]);
       }
       return swap([
-        {
-          type: "cartoes",
-          columns: columns(items.length),
-          look: layout.look,
-          items: items.map((item) => ({
-            title: item.name,
-            text: item.description || undefined,
-            price: item.price || undefined,
-            icon: item.icon,
-            ...(ctx.order ? { order: true } : {}),
-          })),
-        },
+        serviceCards(items, { columns: columns(items.length), look: layout.look }, ctx),
       ]);
     }
     case "como-funciona": {

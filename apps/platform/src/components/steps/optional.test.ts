@@ -228,7 +228,6 @@ const blank: Record<string, (draft: FormDraft) => FormDraft> = {
   "Mais sobre o negócio / O que ele conta": inAbout({ numbers: [{ value: "25", label: "" }] }),
   Fotos: inContent({ photos: [] }),
   "Fotos / O que aparece na foto": inRow("photos", "alt"),
-  "Fotos / Onde usar": inContent({ photos: [photo] }),
   Canais: inContact({ whatsapp: "", phone: "", email: "" }),
   "Canais / WhatsApp": inContact({ whatsapp: "" }),
   "Canais / Telefone": inContact({ phone: "" }),

@@ -119,6 +119,29 @@ describe("block recipes (the safety composition)", () => {
     ]);
   });
 
+  it("frames every service once one has a photo, in any arrangement (E59)", () => {
+    const servicos = section("servicos");
+    const image = { assetId: "1e4b7c2d-8a3f-4c6e-9b1d-5f2a8e7c3d10", alt: "Pão" };
+    servicos.content.items = [{ name: "Pão", price: "R$ 1,00", image }, { name: "Bolo" }];
+    const recipes = [
+      recipeFor(servicos, everyAsset),
+      ...(["cartoes", "tabela", "lista"] as const).map((arrangement) =>
+        layoutRecipe(servicos, { arrangement, columns: 2, look: "plain" }, everyAsset),
+      ),
+    ];
+    for (const recipe of recipes) {
+      expect(compositionSchema.safeParse(recipe?.composition).success).toBe(true);
+      expect(recipe?.composition.blocks[0]).toMatchObject({
+        type: "cartoes",
+        framed: true,
+        items: [{ image }, { title: "Bolo" }],
+      });
+    }
+    // A file that did not pass the pipeline counts as no photo.
+    const plain = recipeFor(servicos, noAsset);
+    expect(JSON.stringify(plain)).not.toMatch(/framed|assetId/);
+  });
+
   it("turns the final call's button into a call block with the client's action", () => {
     const cta = section("cta-final");
     const call = recipeFor(cta, everyAsset)?.composition.blocks.find((b) => b.type === "chamada");

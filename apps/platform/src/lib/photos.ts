@@ -3,6 +3,8 @@
 // private "site-uploads" bucket under "<user id>/<site id>/".
 
 export const MAX_SIDE = 2000;
+/** E59: a card never shows an item's photo wider than this. */
+export const ITEM_MAX_SIDE = 1200;
 /** Larger originals are refused before reading them, to keep phones responsive. */
 export const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
 const QUALITY = 0.85;
@@ -20,7 +22,7 @@ export function photoPath(userId: string, siteId: string, id = crypto.randomUUID
 }
 
 /** Shrinks and converts a photo in the browser. Errors carry pt-BR messages. */
-export async function preparePhoto(file: File) {
+export async function preparePhoto(file: File, max = MAX_SIDE) {
   if (!/^image\/(jpeg|png|webp|heic|heif|avif)$/.test(file.type)) {
     throw new PhotoError("Escolha uma foto em JPG, PNG ou WebP.");
   }
@@ -33,7 +35,7 @@ export async function preparePhoto(file: File) {
   } catch {
     throw new PhotoError("Não foi possível abrir essa foto. Tente outra, em JPG ou PNG.");
   }
-  const size = fitWithin(bitmap.width, bitmap.height);
+  const size = fitWithin(bitmap.width, bitmap.height, max);
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;

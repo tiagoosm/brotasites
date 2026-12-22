@@ -8,7 +8,9 @@ import {
   pagesOf,
   sectionsOf,
 } from "@brotasites/schema/v1.2";
+import { discardAsset } from "./asset-upload";
 import { ItemList, SectionCard, TextField } from "./fields";
+import { ItemPhoto } from "./item-photo";
 
 // Step 4 (E56 PR 5b): what each page that is on needs. Facts stay as the client types them:
 // names, prices, schedules, brands, numbers and the history never pass through the AI. Each
@@ -22,6 +24,11 @@ type Brand = { name: string };
 type Value = { text: string };
 type Figure = NonNullable<NonNullable<Content["about"]>["numbers"]>[number];
 
+/** A change to the answers; a function gets the current ones (an upload may end at any time). */
+export type SetContent = (
+  patch: Partial<Content> | ((current: Content) => Partial<Content>),
+) => void;
+
 const catalogCards: Record<CatalogPageId, { name: string; item: string; example: string }> = {
   cardapio: { name: "Cardápio", item: "Item", example: "Ex.: Pão de queijo" },
   produtos: { name: "Produtos", item: "Produto", example: "Ex.: Vaso de cerâmica" },
@@ -33,13 +40,7 @@ const catalogCards: Record<CatalogPageId, { name: string; item: string; example:
 const rows = <T,>(items: T[] | undefined, empty: T) =>
   items && items.length > 0 ? items : [empty];
 
-export function PageContentCards({
-  draft,
-  set,
-}: {
-  draft: FormDraft;
-  set: (patch: Partial<Content>) => void;
-}) {
+export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetContent }) {
   const content = draft.content ?? {};
   const pages = new Set<string>(pagesOf(draft));
   const about = content.about ?? {};
@@ -66,7 +67,10 @@ export function PageContentCards({
                 itemName={card.item}
                 addLabel={`Adicionar ${card.item.toLowerCase()}`}
                 newItem={() => ({ name: "" })}
-                onChange={(items) => set({ catalog: { ...content.catalog, [id]: items } })}
+                onChange={(items) =>
+                  set((current) => ({ catalog: { ...current.catalog, [id]: items } }))
+                }
+                onRemove={(item) => discardAsset(item.photo?.assetId)}
                 renderItem={(item, update, index) => (
                   <>
                     <TextField
@@ -99,6 +103,10 @@ export function PageContentCards({
                       hint="Itens do mesmo grupo aparecem juntos. Ex.: Salgados."
                       onChange={(category) => update({ category })}
                     />
+                    {/* Preços is a table: no photos there. */}
+                    {id !== "precos" && (
+                      <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
+                    )}
                   </>
                 )}
               />
@@ -119,6 +127,7 @@ export function PageContentCards({
             addLabel="Adicionar curso ou turma"
             newItem={() => ({ name: "" })}
             onChange={(courses) => set({ courses })}
+            onRemove={(item) => discardAsset(item.photo?.assetId)}
             renderItem={(item, update, index) => (
               <>
                 <TextField
@@ -150,6 +159,7 @@ export function PageContentCards({
                   maxLength={30}
                   onChange={(price) => update({ price })}
                 />
+                <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
               </>
             )}
           />
@@ -165,6 +175,7 @@ export function PageContentCards({
             addLabel="Adicionar pessoa"
             newItem={() => ({ name: "" })}
             onChange={(team) => set({ team })}
+            onRemove={(item) => discardAsset(item.photo?.assetId)}
             renderItem={(item, update) => (
               <>
                 <TextField
@@ -188,6 +199,7 @@ export function PageContentCards({
                   maxLength={130}
                   onChange={(bio) => update({ bio })}
                 />
+                <ItemPhoto person photo={item.photo} onChange={(photo) => update({ photo })} />
               </>
             )}
           />
@@ -216,19 +228,6 @@ export function PageContentCards({
             )}
           />
         </SectionCard>
-      )}
-
-      {(pages.has("portfolio") || pages.has("antes-depois")) && (
-        <div className="grid gap-2 rounded-xl border border-input bg-card p-5 sm:p-6">
-          <h2 className="font-display text-[1.375rem] leading-none">Fotos das páginas</h2>
-          <p className="text-sm text-ink-soft">Use fotos reais do seu trabalho.</p>
-          <p className="text-[0.9375rem] text-ink-soft">
-            {pages.has("portfolio") &&
-              "Na lista de fotos abaixo, marque “Portfólio” nas fotos dos seus trabalhos. A página aparece com pelo menos 3. "}
-            {pages.has("antes-depois") &&
-              "Para o antes e depois, marque uma foto como “Antes” e a seguinte como “Depois”. Elas formam pares na ordem em que aparecem."}
-          </p>
-        </div>
       )}
 
       {sectionsOf(draft).includes("sobre") && (
@@ -314,14 +313,16 @@ export function cleanPageContent(content: Content, draft: FormDraft) {
         .filter(([id]) => pages.has(id))
         .map(([id, items]) => [
           id,
-          (items ?? []).filter((item) => filled(item.name, item.description, item.price)),
+          (items ?? []).filter(
+            (item) => filled(item.name, item.description, item.price) || item.photo,
+          ),
         ]),
     ),
-    team: (pages.has("equipe") ? (content.team ?? []) : []).filter((item) =>
-      filled(item.name, item.role, item.bio),
+    team: (pages.has("equipe") ? (content.team ?? []) : []).filter(
+      (item) => filled(item.name, item.role, item.bio) || item.photo,
     ),
-    courses: (pages.has("cursos-turmas") ? (content.courses ?? []) : []).filter((item) =>
-      filled(item.name, item.description, item.schedule, item.price),
+    courses: (pages.has("cursos-turmas") ? (content.courses ?? []) : []).filter(
+      (item) => filled(item.name, item.description, item.schedule, item.price) || item.photo,
     ),
     brands: (pages.has("marcas") ? (content.brands ?? []) : []).filter((brand) => filled(brand)),
     about: about && {
