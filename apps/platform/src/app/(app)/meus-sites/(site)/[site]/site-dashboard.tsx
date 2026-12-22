@@ -634,7 +634,7 @@ function DirectionCard({
     palette?.background && holdsBrandColors(brandColors, palette)
       ? yourColors(brandColors, { background: palette.background })
       : [];
-  const note = brandNote(direction.direction, brandColors, palette ?? {});
+  const note = brandNote(direction.brandRule, brandColors, palette ?? {});
   const colors = Object.values(palette ?? {})
     .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
     .slice(0, 5);

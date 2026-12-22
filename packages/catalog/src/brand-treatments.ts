@@ -1,5 +1,6 @@
 import { contrastRatio } from "@brotasites/schema";
 import type { Palette } from "@brotasites/schema/v1.2";
+import { cvdIssues } from "./cvd.js";
 import {
   exactBrandPalette,
   fitAroundBrand,
@@ -76,7 +77,7 @@ function evolvedPalette(options: PaletteOptions, mode: PaletteMode): Palette {
     if (isGray(color)) return { l, c: 0.03, h: neutralHue };
     // A yellow that turns toward green looks sick when it darkens: it always turns to orange.
     const side = color.h > 55 && color.h < 115 ? -Math.abs(turn) : turn;
-    return { l, c: Math.min(0.2, color.c * 1.15), h: wrap(color.h + side) };
+    return { l, c: Math.min(0.2, Math.max(0.04, color.c * 1.15)), h: wrap(color.h + side) };
   };
   const primary = evolve(lead);
   const neighbor = gray ? neutralHue : primary.h + 30;
@@ -129,7 +130,8 @@ function contrastPalette(options: PaletteOptions, mode: PaletteMode): Palette {
   };
   const light = mode === "light";
   const base = (hue: number) => (light ? hex(0.92, 0.06, hue) : hex(0.25, 0.06, hue));
-  const ink = (hue: number) => (light ? hex(0.33, 0.09, hue) : hex(0.92, 0.08, hue));
+  const ink = (hue: number, step = 0) =>
+    light ? hex(0.33 + step, 0.09, hue) : hex(0.92 - step, 0.08, hue);
   const palettes: Palette[] = [];
   const add = (palette: Palette) => {
     palettes.push(fixCvd(fitAroundBrand(palette, [palette.primary], mode)));
@@ -159,19 +161,29 @@ function contrastPalette(options: PaletteOptions, mode: PaletteMode): Palette {
   for (const accent of brand) {
     const page = base(baseHue(accent));
     if (contrastRatio(accent, page) < VISIBLE) continue;
-    const palette = { ...onPage(page, ink(baseHue(accent)), 0, mode), accent };
-    palettes.push(enforceContrast(palette));
+    // The chosen accent cannot move, so the leading color takes the tone a color-blind reader
+    // tells from it.
+    const tones = [0, 0.08, -0.08, 0.14].map((step) =>
+      enforceContrast({ ...onPage(page, ink(baseHue(accent), step), 0, mode), accent }),
+    );
+    const apart = tones.find((tone) => !cvdIssues(tone).some((i) => i.startsWith("primary and")));
+    palettes.push(apart ?? (tones[0] as Palette));
   }
 
   const opposite: PaletteMode = options.keepMode ? mode : light ? "dark" : "light";
-  const exact = exactBrandPalette(options, opposite);
+  const others = options.apartFrom?.length
+    ? options.apartFrom
+    : [exactBrandPalette(options, opposite)];
   const holds = palettes
     .filter(
       (palette) =>
         contrastRatio(palette.primary, palette.background) >= VISIBLE &&
         !brandRuleBroken("contrast", brand, palette),
     )
-    .map((palette) => ({ palette, distance: paletteDistance(palette, exact) }));
+    .map((palette) => ({
+      palette,
+      distance: Math.min(...others.map((other) => paletteDistance(palette, other))),
+    }));
   // Never empty: a color too deep (or too pale) for a button on this side works as the page.
   const far =
     holds.find((item) => item.distance >= MIN_PALETTE_DISTANCE) ??

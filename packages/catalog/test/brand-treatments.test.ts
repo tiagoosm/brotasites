@@ -5,6 +5,7 @@ import {
   type BrandRule,
   brandRuleBroken,
   createRandom,
+  cvdIssues,
   generatePalette,
   hexToOklch,
   MIN_PALETTE_DISTANCE,
@@ -45,11 +46,11 @@ const draw = (
   brandColors: string[],
   personality: (typeof personalities)[number],
   mode: PaletteMode,
-  extra: { keepMode?: boolean } = {},
+  { seed = "", ...extra }: { keepMode?: boolean; apartFrom?: Palette[]; seed?: string } = {},
 ) =>
   generatePalette({
     personality,
-    random: createRandom(`${brandColors.join()}|${personality}|${brandRule}`),
+    random: createRandom(`${brandColors.join()}|${personality}|${brandRule}${seed}`),
     mode,
     brandColors,
     brandRule,
@@ -104,6 +105,50 @@ describe.each(brands.map((brand) => [brand.join(" "), brand] as const))("%s", (_
       expect([contrast.primary, contrast.background].some((hex) => brand.includes(hex))).toBe(true);
       expect(contrastRatio(contrast.primary, contrast.background)).toBeGreaterThanOrEqual(3);
       expect(brandRuleBroken("contrast", brand, contrast)).toBeUndefined();
+    }
+  });
+});
+
+describe("hard color sets", () => {
+  // The other two palettes of the round are given: the contrast one stands apart from both.
+  it.each([
+    ["#FF0000", "light"],
+    ["#FF0000", "dark"],
+    ["#FFE500", "light"],
+    ["#F5F5DC #777777 #C522A2", undefined],
+  ] as const)("%s, asked for %s: the third stands apart from the first two", (colors, forced) => {
+    const brand = colors.split(" ");
+    personalities.forEach((_, i) => {
+      const at = (k: number) => personalities[(i + k) % personalities.length] ?? "moderno";
+      const extra = forced ? { keepMode: true } : {};
+      const exact = draw("exact", brand, at(0), forced ?? "light", extra);
+      const first = pageMode(exact.background);
+      const evolved = draw("evolved", brand, at(1), forced ?? first, extra);
+      const mode = forced ?? (first === "light" ? "dark" : "light");
+      const third = draw("contrast", brand, at(2), mode, {
+        ...extra,
+        apartFrom: [exact, evolved],
+      });
+      expect(paletteDistance(third, exact)).toBeGreaterThanOrEqual(MIN_PALETTE_DISTANCE);
+      expect(paletteDistance(third, evolved)).toBeGreaterThanOrEqual(MIN_PALETTE_DISTANCE);
+    });
+  });
+
+  it("keeps the forced third readable for a color-blind reader", () => {
+    for (const personality of personalities) {
+      const palette = draw("contrast", ["#B3031A"], personality, "light", { keepMode: true });
+      expect(cvdIssues(palette).filter((i) => i.startsWith("primary and accent"))).toEqual([]);
+    }
+  });
+
+  it("evolves a color that is almost gray within its rule", () => {
+    for (const personality of personalities) {
+      for (const color of ["#B8C4CF", "#C4B8B0", "#5A6470"]) {
+        for (let n = 0; n < 20; n++) {
+          const palette = draw("evolved", [color], personality, "light", { seed: `${n}` });
+          expect(brandRuleBroken("evolved", [color], palette)).toBeUndefined();
+        }
+      }
     }
   });
 });

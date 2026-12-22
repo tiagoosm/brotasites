@@ -251,7 +251,12 @@ export function composeDirections(
         brandColors: effectiveBrandColors(input),
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
-        ...(options.brandRule ? { brandRule: options.brandRule } : {}),
+        ...(options.brandRule
+          ? {
+              brandRule: options.brandRule,
+              apartFrom: directions.map((other) => other.identity.palette),
+            }
+          : {}),
         ...(options.keepMode ? { keepMode: true } : {}),
         harmony,
       }),

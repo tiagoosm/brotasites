@@ -370,7 +370,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
               {
                 repair: true,
                 ...(answers.schemaVersion === "1.3" && answers.brand.colorUsage
-                  ? { brandColors }
+                  ? { brandColors, keepPage: rule === "contrast" }
                   : {}),
               },
             ),

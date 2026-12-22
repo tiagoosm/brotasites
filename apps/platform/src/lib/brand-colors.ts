@@ -35,14 +35,14 @@ export function yourColors(
   );
 }
 
-/** E59 PR 2: what a direction that does not hold every chosen color did with them. */
+/** E59 PR 2: what a direction marked with a color rule did with the chosen colors. */
 export function brandNote(
-  direction: "fiel-a-marca" | "evolucao" | "contraste",
+  rule: "evolved" | "contrast" | null | undefined,
   brandColors: readonly string[],
   palette: { background?: string; primary?: string; accent?: string },
 ): string | undefined {
-  if (brandColors.length === 0 || direction === "fiel-a-marca") return undefined;
-  if (direction === "evolucao") return "Parte das suas cores, em outros tons.";
+  if (brandColors.length === 0 || !rule) return undefined;
+  if (rule === "evolved") return "Parte das suas cores, em outros tons.";
   const find = (roles: (string | undefined)[]) =>
     brandColors
       .map((hex) => hex.toUpperCase())

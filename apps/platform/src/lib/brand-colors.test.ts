@@ -46,22 +46,22 @@ describe("holdsBrandColors", () => {
 describe("brandNote", () => {
   const palette = { background: "#6B1E1E", primary: "#F2C230", accent: "#A3B55A" };
   it("says the evolved direction uses close tones", () => {
-    expect(brandNote("evolucao", ["#DC2626"], palette)).toBe(
+    expect(brandNote("evolved", ["#DC2626"], palette)).toBe(
       "Parte das suas cores, em outros tons.",
     );
   });
   it("names the client's color on the page or in the highlights of the third", () => {
-    expect(brandNote("contraste", ["#6b1e1e", "#F2C230"], palette)).toBe(
+    expect(brandNote("contrast", ["#6b1e1e", "#F2C230"], palette)).toBe(
       "#6B1E1E no fundo do site e #F2C230 nos destaques.",
     );
-    expect(brandNote("contraste", ["#6B1E1E"], palette)).toBe("#6B1E1E no fundo do site.");
-    expect(brandNote("contraste", ["#111111", "#F2C230"], palette)).toBe(
+    expect(brandNote("contrast", ["#6B1E1E"], palette)).toBe("#6B1E1E no fundo do site.");
+    expect(brandNote("contrast", ["#111111", "#F2C230"], palette)).toBe(
       "#F2C230 nos destaques, sobre um fundo novo.",
     );
   });
   it("says nothing without chosen colors or when none is there", () => {
-    expect(brandNote("evolucao", [], palette)).toBeUndefined();
-    expect(brandNote("contraste", ["#111111"], palette)).toBeUndefined();
-    expect(brandNote("fiel-a-marca", ["#111111"], palette)).toBeUndefined();
+    expect(brandNote("evolved", [], palette)).toBeUndefined();
+    expect(brandNote("contrast", ["#111111"], palette)).toBeUndefined();
+    expect(brandNote(undefined, ["#111111"], palette)).toBeUndefined();
   });
 });

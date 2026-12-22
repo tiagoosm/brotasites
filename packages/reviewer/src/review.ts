@@ -204,7 +204,10 @@ function repairColors(config: AnySiteConfig): AnySiteConfig {
             repair: true,
             // E57 PR 1: repaired around the chosen colors, never moving them.
             ...(config.schemaVersion === "1.3" && config.brand.colorUsage
-              ? { brandColors: config.brand.brandColors }
+              ? {
+                  brandColors: config.brand.brandColors,
+                  keepPage: config.brand.colorUsage.rule === "contrast",
+                }
               : {}),
           },
         ),

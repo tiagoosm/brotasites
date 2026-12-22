@@ -18,7 +18,13 @@ import {
   type Variant,
   variantsFor,
 } from "@brotasites/catalog";
-import { familyInfo, type Identity, type SectionId, type Tuning } from "@brotasites/schema/v1.2";
+import {
+  familyInfo,
+  type Identity,
+  type Palette,
+  type SectionId,
+  type Tuning,
+} from "@brotasites/schema/v1.2";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
 import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
 import { directionPersonalities } from "./personality.js";
@@ -233,6 +239,7 @@ function drawIdentity(
   weights: CatalogWeights = NO_WEIGHTS,
   base?: CompositionChoices,
   avoid: RedoAvoid = NO_AVOID,
+  apartFrom: readonly Palette[] = [],
 ): Identity {
   const { personality } = options;
   const rules = grammar[personality];
@@ -268,7 +275,7 @@ function drawIdentity(
       brandColors: effectiveBrandColors(input),
       keepBrandColor: options.keepBrandColor,
       hueShift: options.hueShift,
-      ...(options.brandRule ? { brandRule: options.brandRule } : {}),
+      ...(options.brandRule ? { brandRule: options.brandRule, apartFrom } : {}),
       ...(options.keepMode ? { keepMode: true } : {}),
       ...(options.harmony ? { harmony: options.harmony } : {}),
     }),
@@ -421,6 +428,7 @@ export function drawDirections(
         // A recommended composition would undo "Layout diferente" or "Outras fontes".
         avoid.heroVariants.size + avoid.fontPairs.size > 0 ? undefined : base,
         avoid,
+        directions.map((other) => other.identity.palette),
       );
       const features = featuresOf(identity);
       const toDirections = Math.min(

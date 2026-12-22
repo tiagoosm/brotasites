@@ -219,6 +219,8 @@ export interface PaletteOptions {
   brandRule?: BrandRule;
   /** E57 PR 1: the client asked for this mode ("Mais claro", "Mais escuro"): never flipped. */
   keepMode?: boolean;
+  /** E59 PR 2: the palettes of the round so far; the "contrast" rule stands apart from them. */
+  apartFrom?: readonly Palette[];
 }
 
 const wrap = (hue: number) => ((hue % 360) + 360) % 360;

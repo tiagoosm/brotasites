@@ -143,6 +143,7 @@ test("each card says what its direction did with the client's colors", async ({
         ...direction.identity,
         palette: { ...direction.identity.palette, ...palettes[index] },
       },
+      brandRule: [null, "evolved", "contrast"][index],
     })),
   });
   await page.goto(dashboard);
@@ -166,6 +167,7 @@ test("a direction drawn before E57, with the hue moved, does not claim the clien
   await page.goto(dashboard);
   // Only the first fixture direction kept #B45309 as its primary.
   await expect(page.getByRole("list", { name: "Suas cores" })).toHaveCount(1);
+  await expect(page.getByText("em outros tons")).toHaveCount(0);
 });
 
 test("none of the 3 fits: asking for 3 more", async ({ page, context }) => {
