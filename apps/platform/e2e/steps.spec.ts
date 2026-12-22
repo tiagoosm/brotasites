@@ -106,6 +106,26 @@ test("pages: a gym without a menu is not offered one (E59)", async ({ page, cont
   await expect(page.getByRole("switch", { name: "Cardápio" })).toHaveCount(0);
 });
 
+test("content: with no item and a short description, step 4 says what is missing (E59)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, {
+    draft: {
+      business: { ...padaria.business, category: "roupas", description: "Loja de roupas." },
+      pages: ["produtos"],
+      sections: ["sobre", "contato"],
+    },
+    completed: allBefore("conteudo"),
+  });
+  await page.goto(at("conteudo"));
+  await page.getByRole("button", { name: "Próximo: contato" }).click();
+  await expect(page.locator("#step-problem")).toHaveText(/Informe pelo menos um serviço ou item/);
+  await page.getByLabel("Nome").first().fill("Vestido");
+  await page.getByRole("button", { name: "Próximo: contato" }).click();
+  await expect(page).toHaveURL(new RegExp(at("contato")));
+});
+
 test("form: one sentence says what is mandatory, and the badge is read with the label (E59)", async ({
   page,
   context,

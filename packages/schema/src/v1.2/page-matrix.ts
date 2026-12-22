@@ -85,6 +85,10 @@ export const pageExceptions: readonly PageException[] = [
     ),
     hide: ["portfolio"],
   },
+  {
+    categories: ids("salao-beleza barbearia barbearia-classica"),
+    add: ["produtos"],
+  },
   // Health
   {
     categories: ids("pilates-personal educador-fisico"),
@@ -133,6 +137,7 @@ export const pageExceptions: readonly PageException[] = [
     recommended: ["servicos", "precos", "faq"],
     hide: ["antes-depois", "marcas"],
   },
+  { categories: ids("borracharia som-insulfilme"), add: ["produtos"] },
   // Home and technical services
   {
     categories: ids(
@@ -211,6 +216,7 @@ export const pageExceptions: readonly PageException[] = [
     add: ["promocoes"],
   },
   { categories: ids("consultor-coach"), add: ["cursos-turmas"] },
+  { categories: ids("corretor-imoveis"), add: ["produtos"] },
   {
     categories: ids(
       "babysitter cuidadores motorista-particular transporte-escolar transporte-passageiros pet-sitter-profissional",

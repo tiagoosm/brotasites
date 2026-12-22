@@ -10,7 +10,7 @@ Source: the owner's E59 prompt (PR 3), taken as the approved design.
 - **It says what the validation does.** Something is optional when the answers still pass with it blank. Three answers depend on others, so their badge does too: the channels (one is enough) and the description, services and page items (one real service or item, or 60 characters of description, `offerMissing`).
 - **Matrix.** `packages/schema/src/v1.2/page-matrix.ts`: per family, recommended and possible pages; per category, exceptions. Anything else is hidden.
 - **Old drafts.** A page now hidden that holds content stays on and stays on the list. Without content it is off. Nothing is deleted from the draft. Before and after stays forbidden outside its families, content or not.
-- **Sites already made do not change.** Sections on by default before stay on by default.
+- **Sites already made do not change.** A draft without its own list keeps the family's defaults of before; the new ones are written when the category is chosen or changed (`withCategory`).
 - **Step 3.** Three groups: "Recomendadas para {categoria}", "Você também pode ter", "Na página inicial". Cards with an icon, the name, one line and a switch. Início and Contato become one sentence.
 
 ## Approaches

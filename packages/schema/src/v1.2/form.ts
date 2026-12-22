@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { bestCategoryFor } from "./category-search.js";
 import { type OpeningHours, openingHoursSchema } from "./hours.js";
-import { type PageChoiceId, type PageChoices, pageChoicesFor } from "./page-matrix.js";
+import { type PageChoices, pageChoicesFor } from "./page-matrix.js";
 import {
   assetIdSchema,
   cleanText,
@@ -580,10 +580,9 @@ export function sectionsOf(draft: FormDraft): SectionId[] {
   const family = familyOf(draft.business?.category);
   if (!family) return ["servicos", "sobre", "cta-final", "contato"];
   const info = familyInfo[family];
-  // E59: the category's pages join the family's; nothing that was on by default goes off.
-  const pages = new Set<string>(pageChoicesFor(draft.business?.category).recommended);
-  for (const id of info.recommendedPages) if (id !== "servicos") pages.add(id);
-  const recommended = pageSections.filter((id) => pages.has(id));
+  const recommended = info.recommendedPages.filter((id): id is SectionId =>
+    pageSections.includes(id as SectionId),
+  );
   // The family's defaults stay on (about and gallery included); only services wait for items.
   const defaults = info.defaultSections.filter((id) => id !== "hero" && id !== "servicos");
   const hasServices = (draft.content?.services ?? []).some((item) => item?.name?.trim());
@@ -605,7 +604,7 @@ export function sectionsOf(draft: FormDraft): SectionId[] {
 export function pageHasContent(draft: FormDraft, id: FormPageId): boolean {
   const content = draft.content ?? {};
   const photo = (...uses: string[]) =>
-    (content.photos ?? []).some((item) => uses.includes(item.use ?? ""));
+    (content.photos ?? []).some((item) => uses.includes(item?.use ?? ""));
   switch (id) {
     case "equipe":
       return Boolean(content.team?.length);
@@ -642,22 +641,75 @@ const isFormPage = (id: string): id is FormPageId =>
   (formPageIds as readonly string[]).includes(id);
 
 /**
- * E56: the own pages the client left on, or the category's recommended ones. E59: only pages the
- * category is offered, or that have content; the draft itself keeps everything.
+ * E56: the own pages the client left on, or the family's recommended ones. E59: only pages the
+ * category is offered, or that have content; the draft itself keeps everything. A draft without
+ * its own list is from before E59 (`withCategory` writes one), so its defaults never change.
  */
 export function pagesOf(draft: FormDraft): FormPageId[] {
   const { recommended, more } = pageChoicesOf(draft);
-  if (draft.pages) {
-    const shown = new Set<PageChoiceId>([...recommended, ...more]);
-    return [...new Set(draft.pages)].filter((id) => isFormPage(id) && shown.has(id));
-  }
+  const shown = new Set<string>([...recommended, ...more]);
   const family = familyOf(draft.business?.category);
+  const stored = draft.pages ?? (family ? familyInfo[family].recommendedPages : []);
+  return [...new Set(stored)].filter((id): id is FormPageId => isFormPage(id) && shown.has(id));
+}
+
+/** The sections a category starts with: the family's, and the pages it recommends. */
+function startSections(categoryId: string | undefined): SectionId[] {
+  const family = familyOf(categoryId);
   if (!family) return [];
-  // The family's page a category no longer starts with stays on when it has content.
-  const before = familyInfo[family].recommendedPages.filter(
-    (id) => isFormPage(id) && more.includes(id) && pageHasContent(draft, id),
-  );
-  return [...recommended, ...before].filter(isFormPage);
+  const { recommended } = pageChoicesFor(categoryId);
+  return [
+    ...new Set<SectionId>([
+      ...familyInfo[family].defaultSections.filter((id) => id !== "hero" && id !== "servicos"),
+      ...pageSections.filter((id) => (recommended as string[]).includes(id)),
+      "cta-final",
+      "contato",
+    ]),
+  ];
+}
+
+/**
+ * E59: the draft with another category, and the pages it starts with. What the client turned on
+ * stays on, what they turned off stays off, and a page with content is never left out.
+ */
+export function withCategory(
+  draft: FormDraft,
+  category: string | undefined,
+  categoryLabel?: string,
+): FormDraft {
+  const old = draft.business?.category;
+  const next = { ...draft, business: { ...draft.business, category, categoryLabel } };
+  if (!category || category === old) return next;
+  const content = draft.content ?? {};
+  const named = (items: ({ name?: string } | null)[] | undefined) =>
+    (items ?? []).some((item) => item?.name?.trim());
+  const sectionHasContent = (id: SectionId) =>
+    (id === "servicos" && named(content.services)) ||
+    (id === "faq" && Boolean(content.faq?.some((item) => item?.question?.trim()))) ||
+    (id === "depoimentos" && named(content.testimonials));
+  const carry = <T>(start: T[], before: T[], on: T[], has: (id: T) => boolean): T[] => [
+    ...new Set([
+      ...start.filter((id) => !before.includes(id) || on.includes(id)),
+      ...on.filter((id) => !before.includes(id) || has(id)),
+    ]),
+  ];
+  const starts = (id: string | undefined) =>
+    id ? pageChoicesFor(id).recommended.filter(isFormPage) : [];
+  // Without a list of its own nothing was turned on or off: what is on is the start itself.
+  const pages = draft.pages ?? pagesOf(draft);
+  const sections = old || draft.sections ? sectionsOf(draft) : [];
+  return {
+    ...next,
+    pages: carry(starts(category), draft.pages ? starts(old) : pages, pages, (id) =>
+      pageHasContent(draft, id),
+    ),
+    sections: carry(
+      startSections(category),
+      draft.sections ? startSections(old) : sections,
+      sections,
+      sectionHasContent,
+    ),
+  };
 }
 
 /** Nothing yet says what the business offers: no named item and a short description. */

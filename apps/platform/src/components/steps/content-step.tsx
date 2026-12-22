@@ -15,7 +15,7 @@ import { useForm12 } from "@/lib/form-store";
 import { PickFiles, Thumb, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
 import { ItemList, labelClass, OptionalBadge, SectionCard, TextField } from "./fields";
 import { cleanPageContent, PageContentCards } from "./page-content";
-import { StepForm } from "./step-form";
+import { LockedNote, StepForm } from "./step-form";
 
 // Step 4: what the business offers, in the client's words. Prices and facts go to the site as
 // typed; the AI only tidies the text. Blank rows are ignored. Photos need the consent of the
@@ -28,6 +28,8 @@ type Question = NonNullable<Content["faq"]>[number];
 type Testimonial = Partial<NonNullable<Content["testimonials"]>[number]>;
 
 const MAX_PHOTOS = 12;
+const OFFER_NOTE =
+  "Informe pelo menos um serviço ou item, ou conte mais na descrição do passo 1 (60 letras ou mais).";
 const filled = (...values: (string | undefined)[]) => values.some((value) => value?.trim());
 
 /** The answers without blank rows, as the step checks them. */
@@ -56,9 +58,11 @@ export function ContentStep() {
       step="conteudo"
       validate={() => {
         const parsed = contentAnswersSchema.safeParse(cleanContent(content, draft));
-        return parsed.success ? null : (parsed.error.issues[0]?.message ?? "Confira as respostas.");
+        if (!parsed.success) return parsed.error.issues[0]?.message ?? "Confira as respostas.";
+        return offerMissing(draft) ? OFFER_NOTE : null;
       }}
     >
+      {offerMissing(draft) && <LockedNote>{OFFER_NOTE}</LockedNote>}
       {on.has("servicos") && (
         <SectionCard
           name="Serviços ou produtos"

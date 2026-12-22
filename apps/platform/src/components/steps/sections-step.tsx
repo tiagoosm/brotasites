@@ -80,10 +80,11 @@ export function SectionsStep() {
   const { recommended, more } = pageChoicesOf(draft);
   const trade = draft.business?.categoryLabel ?? (category && categoryInfo(category)?.label);
 
+  // Starts from the stored list: a page hidden for now is not taken out of the draft.
   function toggle(id: PageChoiceId | HomeId, enabled: boolean) {
     updateDraft((d) => {
       const page = isFormPage(id);
-      const current = new Set<string>(page ? pagesOf(d) : sectionsOf(d));
+      const current = new Set<string>(page ? (d.pages ?? pagesOf(d)) : sectionsOf(d));
       if (enabled) current.add(id);
       else current.delete(id);
       return page

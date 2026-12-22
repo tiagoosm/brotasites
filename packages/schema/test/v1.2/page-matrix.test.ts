@@ -11,6 +11,7 @@ import {
   pageExceptions,
   pagesOf,
   sectionsOf,
+  withCategory,
 } from "../../src/v1.2/index.js";
 
 const all = (id?: string) => {
@@ -133,21 +134,62 @@ describe("drafts and the matrix (E59)", () => {
     expect(pagesOf(draft("padaria", { pages: ["antes-depois"], content: { photos } }))).toEqual([]);
   });
 
-  it("starts an untouched draft from the category, keeping the family page with content", () => {
-    expect(pagesOf(draft("emporio"))).toEqual(["produtos", "promocoes"]);
-    expect(pagesOf(draft("emporio", { content: menu }))).toEqual([
-      "produtos",
-      "promocoes",
-      "cardapio",
-    ]);
+  it("opens a draft with a broken photo", () => {
+    const content = { photos: [null] } as unknown as FormDraft["content"];
+    expect(() => pagesOf(draft("padaria", { content }))).not.toThrow();
   });
 
-  it("never turns off a section that was on by default", () => {
-    // Events recommend testimonials; the exception for lodging must not lose what was on.
-    expect(sectionsOf(draft("oficinas"))).toContain("depoimentos");
-    expect(sectionsOf(draft("autopecas"))).toEqual(expect.arrayContaining(["galeria", "sobre"]));
-    // A shop starts without the services card until it lists some.
-    expect(sectionsOf(draft("autopecas"))).not.toContain("servicos");
+  it("never gives a draft from before E59 a page or a section it did not have", () => {
+    for (const { id, family } of categories) {
+      const { recommendedPages, defaultSections } = familyInfo[family];
+      const before = [...recommendedPages, ...defaultSections, "cta-final"];
+      const now = [...pagesOf(draft(id)), ...sectionsOf(draft(id))];
+      expect(
+        now.filter((page) => !before.includes(page)),
+        id,
+      ).toEqual([]);
+      const about = now.includes("sobre");
+      expect(about, id).toBe(before.includes("sobre"));
+    }
+    expect(pagesOf(draft("emporio", { content: menu }))).toEqual(["cardapio"]);
+  });
+});
+
+describe("choosing the category (E59)", () => {
+  const menu = { catalog: { cardapio: [{ name: "Suco" }] } };
+  const on = (d: FormDraft) => [...pagesOf(d), ...sectionsOf(d)];
+
+  it("turns the recommended pages on, in every category", () => {
+    for (const { id } of categories) {
+      const chosen = withCategory({}, id);
+      expect(on(chosen), id).toEqual(expect.arrayContaining(pageChoicesFor(id).recommended));
+    }
+    expect(withCategory({}, "emporio").pages).toEqual(["produtos", "promocoes"]);
+  });
+
+  it("starts over with the new trade when the client changed nothing", () => {
+    const changed = withCategory(withCategory({}, "padaria"), "academia");
+    expect(changed).toEqual(withCategory({}, "academia"));
+  });
+
+  it("keeps on a page with content, also in a draft from before", () => {
+    const old = withCategory(draft("padaria", { content: menu }), "academia");
+    expect(pagesOf(old)).toEqual(["cursos-turmas", "precos", "equipe", "cardapio"]);
+    const current = { ...withCategory({}, "padaria"), content: menu };
+    expect(pagesOf(withCategory(current, "academia"))).toContain("cardapio");
+  });
+
+  it("keeps what the client turned on and off", () => {
+    const start = withCategory({}, "padaria");
+    const touched: FormDraft = { ...start, pages: ["cardapio", "promocoes"], sections: ["sobre"] };
+    const changed = withCategory(touched, "restaurante");
+    expect(changed.pages).toEqual(["cardapio", "promocoes"]);
+    expect(changed.sections).toEqual(["sobre"]);
+  });
+
+  it("changes nothing when the same category is chosen again", () => {
+    const old = draft("padaria");
+    expect(withCategory(old, "padaria", "Pães").pages).toBeUndefined();
   });
 
   it("says when what the business offers is still missing", () => {

@@ -332,6 +332,21 @@ describe("the optional badge and the validation (E59)", () => {
     });
   }
 
+  it("marks no alternative as optional while all of them are blank", () => {
+    const empty: FormDraft = { business: { category: "roupas" }, pages: ["produtos"] };
+    const optionalOf = (step: ComponentType) =>
+      Object.fromEntries(marks(step, empty).map((mark) => [mark.name, mark.optional]));
+    expect(optionalOf(BusinessStep)).toMatchObject({
+      "O básico / Conte em poucas palavras o que você faz": false,
+    });
+    expect(optionalOf(ContentStep)).toMatchObject({ Produtos: false, Fotos: true });
+    expect(optionalOf(ContactStep)).toMatchObject({
+      "Canais / WhatsApp": false,
+      "Canais / Telefone": false,
+      "Canais / E-mail": false,
+    });
+  });
+
   it("writes the badge one way only", () => {
     for (const [, step] of steps) {
       state.draft = full;
