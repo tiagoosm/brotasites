@@ -445,6 +445,8 @@ export function drawDirections(
           toPalettes / MIN_PALETTE_DISTANCE,
           toSites / MIN_SITE_DISTANCE,
           toEarlier,
+          // E59 PR 2: each direction has its own font pair.
+          directions.some((other) => other.identity.fontPair === identity.fontPair) ? 0.9 : 1,
         ) - (isRetired(identity, weights) ? 2 : 0);
       const direction: Direction = {
         id,

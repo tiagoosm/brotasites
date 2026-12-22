@@ -132,3 +132,14 @@ describe("directions with chosen colors", () => {
     }
   });
 });
+
+describe("type", () => {
+  it("gives each of the 3 directions its own font pair", () => {
+    for (const input of businesses) {
+      for (const round of [0, 1, 2]) {
+        const { directions } = drawDirections({ ...input, round }, fixtureVariants);
+        expect(new Set(directions.map((d) => d.identity.fontPair)).size).toBe(3);
+      }
+    }
+  });
+});

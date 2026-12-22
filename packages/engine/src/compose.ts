@@ -292,6 +292,9 @@ export function composeDirections(
       if (value < MIN_DIRECTION_DISTANCE) {
         distance.push(`${direction.id} and ${other.id} too close (${value.toFixed(2)})`);
       }
+      if (direction.identity.fontPair === other.identity.fontPair) {
+        distance.push(`${direction.id} and ${other.id} share the font pair`);
+      }
     }
     if (redoScore(direction.features, earlier) < 1) {
       const visible = Math.min(
