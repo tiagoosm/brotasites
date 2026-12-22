@@ -49,6 +49,8 @@ export interface DirectionRow {
   };
   source: "ai" | "engine";
   screenshots: string[];
+  /** E59 PR 2: what the direction did with the chosen colors; absent before it. */
+  brandRule?: "evolved" | "contrast" | null;
 }
 
 export interface EventRow {
@@ -160,7 +162,7 @@ export async function loadDirections(
 ): Promise<DirectionRow[]> {
   const { data, error } = await supabase
     .from("site_directions")
-    .select("id, round, direction, identity, source, screenshots")
+    .select("id, round, direction, identity, source, screenshots, brandRule:features->>brandRule")
     .eq("site_id", siteId)
     .eq("round", round);
   if (error) throw error;
@@ -462,7 +464,7 @@ export async function loadDirection(
 ): Promise<DirectionRow | null> {
   const { data, error } = await supabase
     .from("site_directions")
-    .select("id, round, direction, identity, source, screenshots")
+    .select("id, round, direction, identity, source, screenshots, brandRule:features->>brandRule")
     .eq("id", directionId)
     .maybeSingle();
   if (error) throw error;

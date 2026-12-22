@@ -43,6 +43,11 @@ describe("schema 1.3", () => {
     const with13 = clone();
     with13.brand.colorUsage = usage;
     expect(siteConfig13Schema.safeParse(with13).error?.issues).toBeUndefined();
+    // E59 PR 2: the direction's rule, absent when the colors are exact.
+    with13.brand.colorUsage = { ...usage, rule: "contrast" };
+    expect(siteConfig13Schema.safeParse(with13).error?.issues).toBeUndefined();
+    with13.brand.colorUsage = { ...usage, rule: "any" };
+    expect(paths(with13)).toContain("brand.colorUsage.rule");
     const with12 = structuredClone(example12);
     with12.brand.colorUsage = usage;
     expect(parseAnySiteConfig(with12).success).toBe(false);

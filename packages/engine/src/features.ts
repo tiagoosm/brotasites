@@ -27,6 +27,11 @@ export interface DesignFeatures {
    */
   exactBrand?: true;
   /**
+   * E59 PR 2: how "Um passo além" and "Outro caminho" treat the chosen colors (catalog
+   * `brand-treatments.ts`). Never part of the distance or the fingerprint.
+   */
+  brandRule?: "evolved" | "contrast";
+  /**
    * E57 PR 2: drawn after the smart logo; the build stores brand.logo only for these. Never part
    * of the distance or the fingerprint.
    */
@@ -107,6 +112,7 @@ export function designDistance(a: DesignFeatures, b: DesignFeatures): number {
 export function fingerprintOf(features: DesignFeatures): string {
   const {
     exactBrand: _exact,
+    brandRule: _rule,
     smartLogo: _smart,
     nameHero: _name,
     fontMatch: _match,

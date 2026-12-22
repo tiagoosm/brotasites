@@ -41,3 +41,7 @@ Limits: the simulated critic measures proxies (sizes, spacing, images, the text 
 
 - `baseline-2026-12-17/`: the contact sheets of 12 businesses (one or more per family) on the code at the end of E58. `critique.md` there compares them with `baseline-2026-12-13/`. Since E58 PR 5 the sheet gives the hero the fixture's strong horizontal photo, as the taste run does, so the "Foto boa" rows show the heroes that need one (the immersive hero).
 - `e58-comparison-2026-12-17.md`: the taste regression and the variety evaluator at the end of E57 against the end of E58, the hero LCP on a phone, and the cost per site (no new AI call).
+
+## E59 PR 2 (2026-12-22)
+
+- `e59-directions-2026-12-22/`: 10 businesses before and after the color rule of each direction (exact, evolved, contrast), side by side.

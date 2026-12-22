@@ -1,7 +1,9 @@
 // Design catalog for client sites (docs/art-direction.md): tokens, fonts, palettes, shapes,
 // dividers, patterns, ornaments, photo treatments, backgrounds and the grammar that ties them
 // to the 5 personalities. Section variants arrive in E6.
+
 export * from "./backgrounds.js";
+export * from "./brand-treatments.js";
 export * from "./catalog.js";
 export * from "./css.js";
 export * from "./cvd.js";

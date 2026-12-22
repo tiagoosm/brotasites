@@ -7,7 +7,6 @@ import {
   inTuningRange,
   type PaletteMode,
   type Personality,
-  personalityPalettes,
   type Variant,
 } from "@brotasites/catalog";
 import {
@@ -24,6 +23,7 @@ import {
 import {
   allowedTreatments,
   allowedVariants,
+  brandOptions,
   type Direction,
   type DirectionId,
   type DirectionsResult,
@@ -31,13 +31,13 @@ import {
   directionLabels,
   drawStyle,
   EngineError,
-  exactOptions,
   MIN_DIRECTION_DISTANCE,
   MIN_SITE_DISTANCE,
+  markBrand,
   optionsFor,
 } from "./directions.js";
 import { type DesignFeatures, designDistance, featuresOf, fingerprintOf } from "./features.js";
-import { type EngineInput, effectiveBrandColors, preferredPaletteMode, seedFor } from "./input.js";
+import { type EngineInput, effectiveBrandColors, seedFor } from "./input.js";
 import {
   avoidFor,
   lastRoundPersonalities,
@@ -234,16 +234,8 @@ export function composeDirections(
     const choice = choices.find((item) => item.id === id) as DirectionChoice;
     const subSeed = `${seed}|${id}|composed`;
     const random = createRandom(subSeed);
-    const options = {
-      ...optionsFor(id, choice.personality, random, firstMode, forcedMode),
-      ...exactOptions(input),
-    };
-    if (!forcedMode) {
-      const photoMode = preferredPaletteMode(input);
-      if (photoMode && personalityPalettes[choice.personality].modes.includes(photoMode)) {
-        options.mode = photoMode;
-      }
-    }
+    const drawn = optionsFor(id, choice.personality, random, firstMode, forcedMode);
+    const options = brandOptions(id, input, drawn, firstMode, forcedMode);
     const style = drawStyle(subSeed, input, choice.personality);
     const harmony = choice.harmony ?? style.harmony;
     const marks = grammar[choice.personality].marks;
@@ -259,7 +251,12 @@ export function composeDirections(
         brandColors: effectiveBrandColors(input),
         keepBrandColor: options.keepBrandColor,
         hueShift: options.hueShift,
-        ...(options.exactBrand ? { exactBrand: true } : {}),
+        ...(options.brandRule
+          ? {
+              brandRule: options.brandRule,
+              apartFrom: directions.map((other) => other.identity.palette),
+            }
+          : {}),
         ...(options.keepMode ? { keepMode: true } : {}),
         harmony,
       }),
@@ -288,7 +285,7 @@ export function composeDirections(
       label: directionLabels[id],
       seed: subSeed,
       identity: { ...identity, fingerprint: fingerprintOf(features) },
-      features: options.exactBrand ? { ...features, exactBrand: true } : features,
+      features: markBrand(features, options.brandRule),
       harmony,
     });
   }
@@ -299,6 +296,9 @@ export function composeDirections(
       const value = designDistance(direction.features, other.features);
       if (value < MIN_DIRECTION_DISTANCE) {
         distance.push(`${direction.id} and ${other.id} too close (${value.toFixed(2)})`);
+      }
+      if (direction.identity.fontPair === other.identity.fontPair) {
+        distance.push(`${direction.id} and ${other.id} share the font pair`);
       }
     }
     if (redoScore(direction.features, earlier) < 1) {

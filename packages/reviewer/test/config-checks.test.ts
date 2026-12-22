@@ -56,6 +56,24 @@ describe("brand colors", () => {
     expect(checks(config)).toContain("brand-color");
   });
 
+  // E59 PR 2: the other two directions have their own rule, and breaking it never holds a site.
+  it("checks an evolved or contrast site against its own rule only", () => {
+    for (const rule of ["evolved", "contrast"] as const) {
+      const config = fixture13();
+      if (!config.brand.colorUsage || !config.design.identity) throw new Error("fixture");
+      config.brand.colorUsage.rule = rule;
+      const { palette } = config.design.identity;
+      palette.accent = "#1D4ED8";
+      palette.primary = rule === "evolved" ? "#8A3B00" : "#B45309";
+      expect(checks(config)).not.toContain("brand-color");
+      expect(checks(config)).not.toContain("brand-rule");
+      palette.primary = "#1D4ED8";
+      const finding = checkConfig(config).findings.find((item) => item.check === "brand-rule");
+      expect(finding).toMatchObject({ severity: "low", where: "page" });
+      expect(checks(config)).not.toContain("brand-color");
+    }
+  });
+
   it("leaves a site without the record alone (approved before E57)", () => {
     const config = fixture13();
     config.brand.colorUsage = undefined;

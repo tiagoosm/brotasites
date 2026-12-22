@@ -54,16 +54,9 @@ jobs:
           timeout 180 pnpm --filter @brotasites/templates exec playwright install --with-deps chromium \
             || pnpm --filter @brotasites/templates exec playwright install chromium
 
-      # The platform's timing checks measure the first sign of loading under a 4x CPU throttle:
-      # alone on the runner, before the browser suites below build sites in parallel (E58 PR 2:
-      # sharing the CPU with them made the 150 ms budget miss by chance, not by a slower page).
-      - name: End-to-end timing checks (alone)
-        run: pnpm --filter @brotasites/platform exec playwright test e2e/loading.spec.ts
-
+      # The sites' suites (templates, reviewer, jobs). The platform's run in their own job below.
       - name: End-to-end tests
-        run: pnpm test:e2e
-        env:
-          E2E_TIMING_APART: "1"
+        run: pnpm exec turbo run test:e2e --filter='!@brotasites/platform'
 
       - name: Upload Playwright report
         if: failure()
@@ -72,6 +65,47 @@ jobs:
           name: playwright-report
           path: packages/templates/playwright-report
           retention-days: 7
+
+  # Apart from the job above since E59: together they took 40 minutes and one run passed the
+  # 45-minute limit with every test green.
+  platform-e2e:
+    name: Platform e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable pnpm
+        run: corepack enable pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build what the platform uses
+        run: pnpm exec turbo run build --filter='@brotasites/platform^...'
+
+      # With its system packages; if the Ubuntu mirror is unreachable (it was, on 2026-11-11),
+      # give up on them after 3 minutes and install the browser alone: the runner image already
+      # has what Chromium needs to run.
+      - name: Install Playwright browser
+        run: |
+          timeout 180 pnpm --filter @brotasites/templates exec playwright install --with-deps chromium \
+            || pnpm --filter @brotasites/templates exec playwright install chromium
+
+      # The platform's timing checks measure the first sign of loading under a 4x CPU throttle:
+      # alone on the runner, before the suites below run in parallel (E58 PR 2:
+      # sharing the CPU with them made the 150 ms budget miss by chance, not by a slower page).
+      - name: End-to-end timing checks (alone)
+        run: pnpm --filter @brotasites/platform exec playwright test e2e/loading.spec.ts
+
+      - name: End-to-end tests
+        run: pnpm --filter @brotasites/platform test:e2e
+        env:
+          E2E_TIMING_APART: "1"
 
       - name: Upload the platform's e2e results
         if: failure()
