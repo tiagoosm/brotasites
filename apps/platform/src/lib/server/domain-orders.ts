@@ -9,7 +9,7 @@ import {
   registrarMode,
   tldOf,
 } from "@/lib/domains/registrar";
-import { nameProblem } from "@/lib/domains/suggestions";
+import { nameProblem, PUNYCODE } from "@/lib/domains/suggestions";
 import type { DomainHosting } from "@/lib/domains/zone-hosting";
 import { addMonthsUtc } from "@/lib/renewal";
 import {
@@ -237,6 +237,7 @@ export async function createDomainOrder(
   if (input.confirmedName !== domain) throw new OrderRefused("name_mismatch");
   const tld = tldOf(domain);
   if (!tld || domain.slice(0, -tld.length).includes(".")) throw new OrderRefused("unsupported");
+  if (PUNYCODE.test(domain)) throw new OrderRefused("unsupported");
   if (nameProblem(domain.slice(0, -tld.length))) throw new OrderRefused("protected_name");
   const locks = moneyLocks(deps.env);
   const registrar = deps.registrarFor(domain);
@@ -363,6 +364,8 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
 
   switch (order.state) {
     case "requested": {
+      // The rules may be stricter than when it was ordered; BrotaSites becomes the holder.
+      if (nameProblem(order.domain.slice(0, -order.tld.length))) return fail("protected_name");
       const registrar = registrarOf(order, deps);
       if (!registrar) return wait(60, { alert: "registrar_missing" });
       if (locks.mode !== "simulated" && !deps.registrant().ok) {
@@ -801,7 +804,9 @@ export async function runDomainOrderRoutine(
         detail: { from: order.state, error: patch.lastError ?? null },
       });
       // The client waited days for this: said in the account's notices, never worth an error.
-      if (order.siteId && (patch.state === "failed" || patch.activeAt)) {
+      // After the registration a failure is the team's to solve, not another name to pick.
+      const failed = patch.state === "failed" && !order.registeredAt && !patch.registeredAt;
+      if (order.siteId && (failed || patch.activeAt)) {
         await deps.store
           .outcome(order.siteId, patch.activeAt ? "domain_active" : "domain_failed")
           .catch(() => {});

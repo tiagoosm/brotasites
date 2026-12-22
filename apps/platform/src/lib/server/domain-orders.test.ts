@@ -418,6 +418,7 @@ describe("creating an order", () => {
       ["loja.padariadoze.com", "unsupported"],
       ["brotasites-ze.com", "protected_name"],
       ["meunubank.com", "protected_name"],
+      ["xn--nubnk-3ta.com", "unsupported"],
       ["ocupado.com", "unavailable"],
       ["premium.com", "premium"],
       ["caro.com", "price_limit"],
@@ -847,5 +848,30 @@ describe("end to end, from the choice to the address on the air", () => {
       expect(order()).toMatchObject({ state: "requested", alert: "registrar_missing" });
       expect(t.hosting.zones.size).toBe(0);
     }
+  });
+
+  it("a name the rules refuse now is never registered, even if it was ordered before", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("bancoitau.com");
+    t.later(8 * 24 * 60);
+    await t.run();
+    expect(order()).toMatchObject({ state: "failed", lastError: "protected_name" });
+    expect(t.calls("register")).toBe(0);
+  });
+
+  it("a failure after the domain was registered is the team's: the client is not told to pick another", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("padariadoze.com");
+    t.later(8 * 24 * 60);
+    t.hosting.zone = async (zoneId) => ({ zoneId, nameServers: [], status: "failed" });
+    for (let i = 0; i < 6 && order().state !== "failed" && order().state !== "active"; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order()).toMatchObject({ state: "failed" });
+    expect(order().registeredAt).not.toBeNull();
+    expect(t.store.outcomes).toEqual([]);
   });
 });

@@ -316,7 +316,7 @@ export const VARIABLES = [
     secret: false,
     expected:
       "cloudflare while a client's connected domain exists (E25; none is connected since E59)",
-    without: "Domains connected before E59 are no longer checked every day.",
+    without: "Domains connected before E59 are not checked nor dropped at the hosting.",
     step: "client-domains",
   },
   {

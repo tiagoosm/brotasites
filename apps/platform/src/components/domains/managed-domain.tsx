@@ -35,7 +35,7 @@ interface View {
 
 interface TypedName {
   domain: string | null;
-  status: "available" | "taken" | "invalid" | "platform" | "protected";
+  status: "available" | "taken" | "unavailable" | "invalid" | "platform" | "protected";
 }
 
 /** E50: the same words as the server for a plan without a domain. */
@@ -114,7 +114,7 @@ export function DomainSection({
   if (view.order && view.order.step !== "failed") {
     return (
       <Shell included>
-        <Progress order={view.order} siteAddress={siteAddress} />
+        <Progress order={view.order} siteAddress={siteAddress} paused={!view.automated} />
       </Shell>
     );
   }
@@ -122,13 +122,13 @@ export function DomainSection({
     return (
       <Shell>
         <p className="rounded-lg border border-border bg-paper p-4 text-[0.9375rem] text-ink-soft">
-          {notIncluded}
+          {view.automated ? notIncluded : "O seu site fica no endereço do BrotaSites."}
         </p>
       </Shell>
     );
   }
   return (
-    <Shell included>
+    <Shell included={view.automated}>
       {view.order && (
         <p
           role="alert"
@@ -136,15 +136,21 @@ export function DomainSection({
         >
           Não foi possível registrar{" "}
           <span className="font-mono break-all">{view.order.domain}</span>. Nada muda para você: o
-          site continua no endereço do BrotaSites. Escolha outro nome abaixo.
+          site continua no endereço do BrotaSites.{view.automated && " Escolha outro nome abaixo."}
         </p>
       )}
       {view.automated ? (
-        <ChooseDomain siteId={siteId} onOrder={(order) => setView({ ...view, order })} />
+        <ChooseDomain
+          siteId={siteId}
+          onOrder={(order) => {
+            setView({ ...view, order });
+            focusLater("dominio-titulo");
+          }}
+        />
       ) : (
         <p className="rounded-lg border border-border bg-paper p-4 text-[0.9375rem] text-ink-soft">
           O registro de domínios está parado agora. O seu site continua no endereço do BrotaSites, e
-          você escolhe o domínio aqui assim que ele voltar.
+          a escolha do nome aparece aqui quando o registro voltar.
         </p>
       )}
     </Shell>
@@ -155,7 +161,11 @@ function Shell({ included, children }: { included?: boolean; children: React.Rea
   return (
     <section id="dominio" aria-labelledby="dominio-titulo" className="grid scroll-mt-24 gap-5">
       <div className="grid gap-1.5">
-        <h2 id="dominio-titulo" className="font-display text-[1.75rem] leading-tight">
+        <h2
+          id="dominio-titulo"
+          tabIndex={-1}
+          className="font-display text-[1.75rem] leading-tight outline-none"
+        >
           Seu domínio
         </h2>
         {included && (
@@ -169,19 +179,27 @@ function Shell({ included, children }: { included?: boolean; children: React.Rea
   );
 }
 
-function Waiting({ children }: { children: React.ReactNode }) {
+function Waiting({ live = true, children }: { live?: boolean; children: React.ReactNode }) {
   return (
-    <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-soft">
+    <p
+      role={live ? "status" : undefined}
+      className="flex items-center gap-2 text-[0.9375rem] text-ink-soft"
+    >
       <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
       {children}
     </p>
   );
 }
 
+/** The button pressed is gone from the page: the focus goes to what took its place. */
+const focusLater = (id: string) =>
+  requestAnimationFrame(() => document.getElementById(id)?.focus());
+
 /** What the page answers about the name typed. */
 const typedTexts: Record<TypedName["status"], string> = {
   available: "está livre.",
   taken: "já tem dono. Veja os nomes livres abaixo ou tente outro.",
+  unavailable: "não está disponível para o seu plano. Tente outro nome.",
   invalid: "Use letras, números e hífen, com pelo menos 2 caracteres.",
   platform: "Escolha um nome sem “brotasites”, que é a nossa marca.",
   protected:
@@ -226,7 +244,15 @@ function ChooseDomain({ siteId, onOrder }: { siteId: string; onOrder: (order: Or
 
   if (chosen) {
     return (
-      <ConfirmDomain base={base} domain={chosen} onOrder={onOrder} onBack={() => setChosen(null)} />
+      <ConfirmDomain
+        base={base}
+        domain={chosen}
+        onOrder={onOrder}
+        onBack={() => {
+          setChosen(null);
+          focusLater(searchId);
+        }}
+      />
     );
   }
 
@@ -272,24 +298,15 @@ function ChooseDomain({ siteId, onOrder }: { siteId: string; onOrder: (order: Or
         </div>
       </form>
 
-      {searching ? (
-        <Waiting>Procurando nomes livres…</Waiting>
-      ) : (
+      {/* Always on the page, so a screen reader hears each answer. */}
+      <div role="status" className="grid gap-3 empty:-mb-5">
+        {searching && <Waiting live={false}>Procurando nomes livres…</Waiting>}
+        {!searching && typed && <TypedAnswer typed={typed} />}
+      </div>
+      {!searching && (
         <>
-          {typed && (
-            <div role="status" className="grid gap-3">
-              <p className="text-[0.9375rem]">
-                {typed.domain && ["available", "taken"].includes(typed.status) && (
-                  <>
-                    <strong className="font-mono break-all">{typed.domain}</strong>{" "}
-                  </>
-                )}
-                {typedTexts[typed.status]}
-              </p>
-              {typed.status === "available" && typed.domain && (
-                <NameButton domain={typed.domain} onChoose={setChosen} />
-              )}
-            </div>
+          {typed?.status === "available" && typed.domain && (
+            <NameButton domain={typed.domain} onChoose={setChosen} />
           )}
           {found && found.names.length > 0 ? (
             <fieldset>
@@ -307,7 +324,7 @@ function ChooseDomain({ siteId, onOrder }: { siteId: string; onOrder: (order: Or
           ) : (
             found &&
             typed?.status !== "available" && (
-              <p role="status" className="text-[0.9375rem] text-ink-soft">
+              <p className="text-[0.9375rem] text-ink-soft">
                 Não achamos outros nomes livres. Tente um diferente acima.
               </p>
             )
@@ -331,6 +348,19 @@ function ChooseDomain({ siteId, onOrder }: { siteId: string; onOrder: (order: Or
         </>
       )}
     </div>
+  );
+}
+
+function TypedAnswer({ typed }: { typed: TypedName }) {
+  return (
+    <p className="text-[0.9375rem]">
+      {typed.domain && ["available", "taken", "unavailable"].includes(typed.status) && (
+        <>
+          <strong className="font-mono break-all">{typed.domain}</strong>{" "}
+        </>
+      )}
+      {typedTexts[typed.status]}
+    </p>
   );
 }
 
@@ -384,7 +414,12 @@ function ConfirmDomain({
           });
       }}
     >
-      <h3 id={`${id}-titulo`} className="text-[1.0625rem] font-semibold">
+      <h3
+        id={`${id}-titulo`}
+        ref={(heading) => heading?.focus()}
+        tabIndex={-1}
+        className="text-[1.0625rem] font-semibold outline-none"
+      >
         Confirme o domínio
       </h3>
       <p className="font-mono text-[1.25rem] break-all">{domain}</p>
@@ -440,12 +475,23 @@ const STEPS: { key: Exclude<Step, "failed">; title: string }[] = [
 ];
 
 /** The order's way to the air, honest about what is slow. */
-function Progress({ order, siteAddress }: { order: Order; siteAddress: string | null }) {
+function Progress({
+  order,
+  siteAddress,
+  paused,
+}: {
+  order: Order;
+  siteAddress: string | null;
+  /** New registrations are off now: no date can be promised. */
+  paused: boolean;
+}) {
   const current = STEPS.findIndex((step) => step.key === order.step);
   const text: Record<(typeof STEPS)[number]["key"], string> = {
-    confirmed: order.registersFrom
-      ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia. Até lá o nome não fica reservado: se alguém o registrar antes, você escolhe outro aqui.`
-      : "Recebemos o seu pedido. O registro começa em breve.",
+    confirmed: paused
+      ? "O registro de domínios está parado agora. O seu pedido está guardado e segue quando ele voltar. Até lá o nome não fica reservado."
+      : order.registersFrom
+        ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia. Até lá o nome não fica reservado: se alguém o registrar antes, você escolhe outro aqui.`
+        : "Recebemos o seu pedido. O registro começa em breve.",
     registering: order.slowRegistry
       ? "Domínios .com.br passam pela conferência do registro brasileiro, que pode levar alguns dias."
       : "Estamos registrando o domínio.",

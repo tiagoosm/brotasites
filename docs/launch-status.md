@@ -162,7 +162,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `NEXT_PUBLIC_CONTACT_EMAIL` | platform (`apps/platform`) | Vercel, Production | optional | Default from the platform's host. | contato@brotasites.com.br (default) |
 | `NEXT_PUBLIC_PRIVACY_EMAIL` | platform (`apps/platform`) | Vercel, Production | optional | Default from the platform's host. | privacidade@brotasites.com.br (default) |
 | `NEXT_PUBLIC_ABUSE_EMAIL` | platform (`apps/platform`) | Vercel, Production | optional | Default from the platform's host. | abuso@brotasites.com.br (default) |
-| `DOMAINS_MODE` | platform (`apps/platform`) | Vercel, Production | optional | Domains connected before E59 are no longer checked every day. | cloudflare while a client's connected domain exists (E25; none is connected since E59) |
+| `DOMAINS_MODE` | platform (`apps/platform`) | Vercel, Production | optional | Domains connected before E59 are not checked nor dropped at the hosting. | cloudflare while a client's connected domain exists (E25; none is connected since E59) |
 | `CLOUDFLARE_SAAS_ZONE_ID` | platform (`apps/platform`) | Vercel, Production | optional | Only with DOMAINS_MODE=cloudflare. | the brotasites.com zone id |
 | `CLOUDFLARE_SAAS_API_TOKEN` | platform (`apps/platform`) | Vercel, Production, Sensitive | optional | Only with DOMAINS_MODE=cloudflare. | secret (never in the repo) |
 | `CUSTOM_DOMAIN_TARGET` | platform (`apps/platform`) | Vercel, Production | optional | Default clientes.<BASE_DOMAIN>. | clientes.brotasites.com (default) |

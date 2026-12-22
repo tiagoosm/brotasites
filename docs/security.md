@@ -83,7 +83,7 @@ Domains BrotaSites registers (E51, E59; `lib/domains/suggestions.ts`, `lib/serve
 - **Confirmation:** the client types the exact name; the server compares both.
 - **Limits:** searching and ordering count per IP (60 an hour), per account (40 a day) and per site (30 a day). Money locks: `docs/hosting.md`.
 - **Messages:** pt-BR, with what to do; never the registrar's own text, an internal code or the holder's data.
-- **Domains connected before E59 (E25):** a domain is in KV only while the hosting says the hostname and its certificate are active; a failure, a removal or a deleted site take it out of KV and the hosting (`domain_purges`). One site per domain and one domain per site, by unique indexes; read by the owner (RLS), written only by the server's functions.
+- **Domains connected before E59 (E25):** a domain enters KV only once the hosting says the hostname and its certificate are active; a removal or a deleted site take it out of KV and the hosting (`domain_purges`). One site per domain and one domain per site, by unique indexes; read by the owner (RLS), written only by the server's functions.
 - **Platform and sites apart:** `lib/domains/hosts.ts` uses the Public Suffix List to refuse a production setup where both share a registrable domain.
 
 ## 8. Accounts and supply chain

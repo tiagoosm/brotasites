@@ -62,13 +62,19 @@ describe("typedLabel", () => {
       ["www.pao.ind.br", "pao"],
       ["pão.com", "pao"],
       ["A & B", "aeb"],
+      ["Dr.Ana", "drana"],
+      ["padaria.do.ze", "padariadoze"],
+      ["padariadoze.com:443", "padariadoze"],
+      ["https://padariadoze.com?x=1", "padariadoze"],
+      ["padariadoze.com.", "padariadoze"],
+      ["padariadoze.store", "padariadoze"],
     ] as const) {
       expect(typedLabel(typed), typed).toBe(label);
     }
   });
 
   it("is null when nothing there can be a name", () => {
-    for (const typed of ["", "  ", "!!!", "a", ".com", "-", "x".repeat(64)]) {
+    for (const typed of ["", "  ", "!!!", "a", ".com", "-", "x".repeat(64), "xn--nubnk-3ta"]) {
       expect(typedLabel(typed), typed).toBeNull();
     }
   });
@@ -81,10 +87,21 @@ describe("nameProblem", () => {
     expect(nameProblem("brota-sites")).toBe("platform");
     expect(nameProblem("banco-do-ze")).toBe("protected");
     expect(nameProblem("meunubank")).toBe("protected");
+    // Split or joined, it is the same imitation.
+    for (const name of ["receita-federal", "mercado-livre", "bancoitau", "itaubank", "nu-bank"]) {
+      expect(nameProblem(name), name).toBe("protected");
+    }
   });
 
   it("accepts ordinary names that only contain a short brand word", () => {
-    for (const name of ["padariadoze", "bancodepraca", "pixelfoto", "brotinho"]) {
+    for (const name of [
+      "padariadoze",
+      "bancodepraca",
+      "pixelfoto",
+      "brotinho",
+      "saboresdoamazonas",
+      "padariaitauna",
+    ]) {
       expect(nameProblem(name), name).toBeNull();
     }
   });

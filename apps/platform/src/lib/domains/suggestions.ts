@@ -45,14 +45,27 @@ const LONG_IMITATIONS = [...imitationWords].filter((word) => word.length >= 6);
 
 export type NameProblem = "platform" | "protected";
 
-/** Why BrotaSites does not register a name: its own brand, or an imitation. */
+/** Why BrotaSites does not register a name: its own brand, or an imitation, split or joined. */
 export function nameProblem(label: string): NameProblem | null {
-  if (label.replace(/-/g, "").includes("brotasites")) return "platform";
-  return label.split("-").some((word) => imitationWords.has(word)) ||
-    LONG_IMITATIONS.some((word) => label.includes(word))
+  // The river and the state are not the shop.
+  const joined = label.replace(/-/g, "").replace(/amazonas/g, "");
+  if (joined.includes("brotasites")) return "platform";
+  const pair = [...imitationWords].some(
+    (word) =>
+      joined.includes(word) &&
+      [...imitationWords].some((next) => next !== word && joined.includes(word + next)),
+  );
+  return pair ||
+    label.split("-").some((word) => imitationWords.has(word)) ||
+    LONG_IMITATIONS.some((word) => joined.includes(word))
     ? "protected"
     : null;
 }
+
+/** Endings people type; any other dot is part of the name ("Dr.Ana"). */
+const TYPED_ENDINGS = new Set(
+  "com net org br app store shop loja online site website io co me info biz dev blog".split(" "),
+);
 
 /**
  * The name in what the client typed (Postel): "Padaria do Zé", "https://www.padariadoze.com/"
@@ -64,19 +77,25 @@ export function typedLabel(typed: string): string | null {
     .toLowerCase()
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
-    .replace(/\/.*$/, "");
+    .replace(/[/?#].*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.+$/, "");
   const parts = text.split(".");
   const ending = parts.at(-1) ?? "";
-  if (parts.length > 1 && /^[a-z]{2,4}$/.test(ending)) {
+  if (parts.length > 1 && TYPED_ENDINGS.has(ending)) {
     parts.pop();
     // ".com.br", ".ind.br": the short part before a country's ending goes too.
-    if (ending.length === 2 && parts.length > 1 && (parts.at(-1) ?? "").length <= 3) parts.pop();
+    if (ending === "br" && parts.length > 1 && (parts.at(-1) ?? "").length <= 3) parts.pop();
     text = parts.at(-1) ?? "";
   }
   const plain = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (PUNYCODE.test(plain)) return null;
   const label = LABEL.test(plain) ? plain : words(text).join("");
   return label.length >= 2 && LABEL.test(label) ? label : null;
 }
+
+/** "xn--" and the like: letters that look like others. Never registered. */
+export const PUNYCODE = /^..--/;
 
 /**
  * The candidate names, best first: what the client typed, then the business name joined, with

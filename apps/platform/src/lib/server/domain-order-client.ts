@@ -101,6 +101,31 @@ export interface ManagedDomainView {
   order: ClientOrder | null;
 }
 
+interface OrderRow {
+  domain: string;
+  state: OrderState;
+  tld: string;
+  registered_at: string | null;
+  created_at: string;
+}
+
+/** The site's last order; a domain withdrawn or let go is history (E51 part 4). */
+async function latestOrder(db: SupabaseClient, siteId: string): Promise<OrderRow | null> {
+  const { data } = await db
+    .from("domain_orders")
+    .select("domain, state, tld, registered_at, created_at")
+    .eq("site_id", siteId)
+    .not("state", "in", "(cancelled,expired)")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  // Without the domain_orders table (migration not applied): no order, nothing breaks.
+  return (data?.[0] ?? null) as OrderRow | null;
+}
+
+/** Registered and paid, then something failed: the team solves it; no second domain is bought. */
+const setupFailed = (row: OrderRow | null): boolean =>
+  row?.state === "failed" && row.registered_at !== null;
+
 /** Where the site's managed domain stands. Throws DomainRefusal when the site is not theirs. */
 export async function managedDomainView(
   db: SupabaseClient,
@@ -109,21 +134,7 @@ export async function managedDomainView(
   env: Record<string, string | undefined> = process.env,
 ): Promise<ManagedDomainView> {
   const current = await currentDomain(db, siteId, userId);
-  const { data } = await db
-    .from("domain_orders")
-    .select("domain, state, tld, created_at")
-    .eq("site_id", siteId)
-    // A domain withdrawn or let go is history: the client may pick another (E51 part 4).
-    .not("state", "in", "(cancelled,expired)")
-    .order("created_at", { ascending: false })
-    .limit(1);
-  // Without the domain_orders table (migration not applied): no order, nothing breaks.
-  const row = (data?.[0] ?? null) as {
-    domain: string;
-    state: OrderState;
-    tld: string;
-    created_at: string;
-  } | null;
+  const row = await latestOrder(db, siteId);
   return {
     automated: domainRegistrationAutomated(env),
     included: current.included,
@@ -131,7 +142,7 @@ export async function managedDomainView(
     order: row
       ? {
           domain: row.domain,
-          step: clientStep(row.state),
+          step: setupFailed(row) ? "preparing" : clientStep(row.state),
           registersFrom: await registersFrom(db, siteId, row.state),
           slowRegistry:
             row.tld === ".com.br" &&
@@ -145,7 +156,7 @@ export async function managedDomainView(
 export interface TypedName {
   /** The domain the typed text means; null when there is no name in it. */
   domain: string | null;
-  status: "available" | "taken" | "invalid" | NameProblem;
+  status: "available" | "taken" | "unavailable" | "invalid" | NameProblem;
 }
 
 /**
@@ -194,7 +205,9 @@ function typedName(
   const domain = `${label}${offeredEndings()[0]}`;
   const problem = nameProblem(label);
   if (problem) return { domain, status: problem };
-  return { domain, status: canBeHad(answers.get(domain), maxPriceUsd) ? "available" : "taken" };
+  const answer = answers.get(domain);
+  if (canBeHad(answer, maxPriceUsd)) return { domain, status: "available" };
+  return { domain, status: answer?.reason === "taken" ? "taken" : "unavailable" };
 }
 
 /** The client's words for each refusal (never a registrar's text). */
@@ -247,7 +260,9 @@ export async function orderManagedDomain(
     subdomain,
   } = await currentDomain(db, input.siteId, input.userId);
   if (!included) throw new OrderRefused("plan_without_domain");
-  if (connected?.status === "active") throw new OrderRefused("order_exists");
+  if (connected?.status === "active" || setupFailed(await latestOrder(db, input.siteId))) {
+    throw new OrderRefused("order_exists");
+  }
   const order = await createDomainOrder(db, input, {
     registrarFor: (domain) => registrarFor(domain, env),
     registrant: () => registrantFromEnv(env),

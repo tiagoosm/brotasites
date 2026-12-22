@@ -142,8 +142,11 @@ describe("suggestionsFor", () => {
     });
   });
 
-  it("a name above the plan's price counts as taken: it cannot be had", async () => {
-    expect((await suggestionsFor(zeDb, "s1", "caro", simulated)).typed?.status).toBe("taken");
+  it("a premium name or one above the plan's price is unavailable, not 'taken'", async () => {
+    for (const name of ["caro", "premium"]) {
+      const { typed } = await suggestionsFor(zeDb, "s1", name, simulated);
+      expect(typed?.status, name).toBe("unavailable");
+    }
   });
 
   it("with no registrar answering, refuses instead of saying there are no names", async () => {
@@ -206,6 +209,36 @@ const order = {
   confirmedName: "padariadoze.com",
   confirm: true,
 };
+
+describe("a domain already registered whose setup failed", () => {
+  const failed = [
+    {
+      domain: "padariadoze.com",
+      state: "failed",
+      tld: ".com",
+      registered_at: "2026-12-10T12:00:00Z",
+      created_at: "2026-12-01T12:00:00Z",
+    },
+  ];
+  it("shows as being set up, and no second domain can be ordered", async () => {
+    const view = await managedDomainView(siteDb(null, failed).db, "s1", "u1", simulated);
+    expect(view.order?.step).toBe("preparing");
+    const { db, rpcs } = siteDb(null, failed);
+    await expect(
+      orderManagedDomain(
+        db,
+        { ...order, domain: "outro.com", confirmedName: "outro.com" },
+        simulated,
+      ),
+    ).rejects.toMatchObject({ code: "order_exists" });
+    expect(rpcs).toEqual([]);
+  });
+  it("one that failed before being registered lets the client pick another", async () => {
+    const before = [{ ...failed[0], registered_at: null }];
+    const view = await managedDomainView(siteDb(null, before).db, "s1", "u1", simulated);
+    expect(view.order?.step).toBe("failed");
+  });
+});
 
 describe("a domain connected before E59", () => {
   it("shows only while it works", async () => {

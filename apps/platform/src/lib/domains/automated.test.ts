@@ -11,6 +11,7 @@ const live = {
   DOMAINS_HOSTING: "cloudflare",
   CLOUDFLARE_ACCOUNT_ID: "acc",
   CLOUDFLARE_REGISTRAR_API_TOKEN: "t",
+  CLOUDFLARE_ZONES_API_TOKEN: "z",
   OPENSRS_USERNAME: "u",
   OPENSRS_API_KEY: "k",
   OPENSRS_HOST: "horizon.opensrs.net",
@@ -24,6 +25,8 @@ describe("domainRegistrationAutomated", () => {
   it("is on live only with the hosting, the registrar of each ending offered and a valid holder", () => {
     expect(domainRegistrationAutomated(live)).toBe(true);
     expect(domainRegistrationAutomated({ ...live, DOMAINS_HOSTING: undefined })).toBe(false);
+    // Without the zones' token the hosting would be the simulated one: a real domain, no site.
+    expect(domainRegistrationAutomated({ ...live, CLOUDFLARE_ZONES_API_TOKEN: "" })).toBe(false);
     // Only .com is offered (2026-12-02): OpenSRS's credentials are not needed.
     expect(domainRegistrationAutomated({ ...live, OPENSRS_API_KEY: undefined })).toBe(true);
     expect(domainRegistrationAutomated({ ...live, CLOUDFLARE_REGISTRAR_API_TOKEN: "" })).toBe(

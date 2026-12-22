@@ -56,6 +56,13 @@ test("the client types a name, sees it is free, confirms it and follows the wait
   await expect(section.getByRole("status")).toContainText("paoquente.com está livre.");
   await shot(page, "dominio-livre");
   await section.getByRole("button", { name: "paoquente.com Escolher" }).click();
+  await expect(section.getByRole("heading", { name: "Confirme o domínio" })).toBeFocused();
+  await section.getByRole("button", { name: "Escolher outro" }).click();
+  await expect(section.getByLabel("Que nome você quer?")).toBeFocused();
+  await section.getByRole("button", { name: "padariaze.com Escolher" }).waitFor();
+  await section.getByLabel("Que nome você quer?").fill("paoquente");
+  await section.getByRole("button", { name: "Ver se está livre" }).click();
+  await section.getByRole("button", { name: "paoquente.com Escolher" }).click();
 
   const register = section.getByRole("button", { name: "Pedir este domínio" });
   await expect(section).toContainText("depois do pedido, o nome não pode ser trocado");
@@ -68,6 +75,7 @@ test("the client types a name, sees it is free, confirms it and follows the wait
   await register.click();
 
   await expect(section.locator('[aria-current="step"]')).toContainText("Pedido confirmado");
+  await expect(section.getByRole("heading", { name: "Seu domínio" })).toBeFocused();
   await expect(section).toContainText("O registro começa em 29/12/2026");
   await expect(section).toContainText("Até lá o nome não fica reservado");
   await expect(section.getByRole("link", { name: /padaria-do-ze/ })).toHaveAttribute(
@@ -178,7 +186,18 @@ test("Essencial, a paused registrar and a domain connected before each say it pl
   await show({ automated: true, included: false });
   await expect(area(page)).toContainText("faz parte dos planos Completo e Premium");
   await expect(area(page)).not.toContainText("Incluído no seu plano");
+  await show({ automated: false, included: false });
+  await expect(area(page)).toContainText("O seu site fica no endereço do BrotaSites");
+  await expect(area(page)).not.toContainText("Completo");
+  const waiting = { domain: "paodoze.com", step: "confirmed", slowRegistry: false };
+  await show({ automated: false, order: { ...waiting, registersFrom: "2026-12-29T15:00:00Z" } });
+  await expect(area(page)).toContainText("O seu pedido está guardado");
+  await expect(area(page)).not.toContainText("29/12/2026");
+  await show({ automated: false, order: { ...waiting, step: "failed" } });
+  await expect(area(page)).toContainText("Não foi possível registrar paodoze.com");
+  await expect(area(page)).not.toContainText("abaixo");
   await show({ automated: false });
+  await expect(area(page)).not.toContainText("Incluído no seu plano");
   await expect(area(page)).toContainText("O registro de domínios está parado agora");
   await expect(area(page).getByRole("textbox")).toHaveCount(0);
   await shot(page, "dominio-parado");
