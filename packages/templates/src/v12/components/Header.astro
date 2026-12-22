@@ -1,5 +1,7 @@
 ---
 import type { SiteConfig } from "@brotasites/schema/v1.2";
+import { findAsset } from "../lib/assets";
+import { headerName } from "../lib/header-name";
 import { primaryContact } from "../lib/links";
 import Button from "./Button.astro";
 import Mark from "./Mark.astro";
@@ -11,9 +13,11 @@ interface Props {
 
 const { config, markStyle } = Astro.props;
 const { business, navigation, brand } = config;
+const hasLogo = markStyle === "logo" && Boolean(findAsset(brand.logoAsset));
+const name = headerName(config, { hasLogo });
 ---
 
-<header class:list={["site-header", "tone-base", navigation.sticky && "is-sticky"]}>
+<header class:list={["site-header", "tone-base", navigation.sticky && "is-sticky", name?.classes]}>
   <div class="container header-row">
     {/* Named by its visible text (the monogram is hidden from screen readers) or the logo's alt. */}
     <a href="#inicio" class="header-home">

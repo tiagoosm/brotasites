@@ -53,4 +53,5 @@ next-env.d.ts
 # Blind test kit (apps/jobs blind-test): generated sites, briefs and the answer key
 apps/jobs/kit/
 dist-e2e-v13/
+dist-e2e-names/
 taste-report/

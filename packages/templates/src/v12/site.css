@@ -359,11 +359,6 @@ svg.ornament {
   max-height: 88px;
 }
 
-/* On a phone the wide logo leaves room for the menu and the contact button, kept on one line. */
-.logo-header .header-cta {
-  white-space: nowrap;
-}
-
 @media (max-width: 479px) {
   .mark-small .mark-logo-wide {
     max-width: 28vw;
@@ -411,6 +406,124 @@ svg.ornament {
   border-radius: 50%;
   outline: 2px dashed var(--button-bg);
   outline-offset: 3px;
+}
+
+/* The business name in the header (lib/header-name.ts) wraps only between words. Its longest word
+   sets how narrow the home link gets, so the contact button wraps first; --name-room is what the
+   menu and that button leave. The name shrinks to fit there, then drops the monogram
+   (.name-tight), then takes a row of its own (.name-row). Only a word wider than the whole screen
+   at 12 px breaks, so nothing ever runs off it. */
+.has-name {
+  --cta-pad: 1rem;
+  --row-gap: 1rem;
+}
+.has-name.has-menu {
+  --menu-room: calc(44px + var(--row-gap));
+}
+.has-name .header-row {
+  gap: var(--row-gap);
+}
+.has-name .header-cta {
+  padding-inline: var(--cta-pad);
+}
+.has-name .header-home {
+  --name-room: calc(
+    100vw -
+    2 *
+    clamp(1rem, 4vw, 2.5rem) -
+    var(--menu-room, 0px) -
+    var(--row-gap) -
+    (var(--cta-word) * var(--step--1) + 2 * var(--cta-pad) + 4px)
+  );
+  min-width: auto;
+  max-width: var(--name-room);
+}
+.has-name .header-home .mark,
+.has-name .header-home .mark-name {
+  min-width: 0;
+  max-width: 100%;
+}
+.has-name .header-home .mark-name {
+  overflow-wrap: break-word;
+  font-size: max(0.75rem, min(1em, calc((var(--name-room) - var(--mark-side)) / var(--name-word))));
+}
+
+@media (max-width: 479px) {
+  .has-name {
+    --row-gap: 0.5rem;
+  }
+  :is(.name-tight, .name-row) .header-home {
+    --mark-side: 0px;
+    padding-block: 0.4rem;
+  }
+  :is(.name-tight, .name-row) .header-home .mark {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+  :is(.name-tight, .name-row) .header-home .monogram {
+    display: none;
+  }
+  :is(.name-tight, .name-row) .header-home .mark-logo {
+    max-height: 28px;
+  }
+  .name-row .header-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 0.5rem;
+  }
+  .name-row .header-home {
+    --name-room: calc(100vw - 2 * clamp(1rem, 4vw, 2.5rem));
+    flex: 1 0 100%;
+  }
+  .name-row .header-cta {
+    margin-inline-start: auto;
+  }
+  .name-row.has-menu .header-cta {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .has-name {
+    --cta-pad: 0.75rem;
+  }
+  :is(.name-tight-small, .name-row-small) .header-home {
+    --mark-side: 0px;
+    padding-block: 0.4rem;
+  }
+  :is(.name-tight-small, .name-row-small) .header-home .mark {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+  :is(.name-tight-small, .name-row-small) .header-home .monogram {
+    display: none;
+  }
+  :is(.name-tight-small, .name-row-small) .header-home .mark-logo {
+    max-height: 28px;
+  }
+  .name-row-small .header-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 0.5rem;
+  }
+  .name-row-small .header-home {
+    --name-room: calc(100vw - 2 * clamp(1rem, 4vw, 2.5rem));
+    flex: 1 0 100%;
+  }
+  .name-row-small .header-cta {
+    margin-inline-start: auto;
+  }
+  .name-row-small.has-menu .header-cta {
+    margin-inline-start: 0;
+  }
+}
+
+/* On a phone the wide logo leaves room for the menu and the contact button, kept on one line
+   unless the name shares the row. */
+.logo-header:not(.has-name) .header-cta {
+  white-space: nowrap;
 }
 
 /* Footer */
