@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { bestCategoryFor } from "./category-search.js";
 import { type OpeningHours, openingHoursSchema } from "./hours.js";
+import { type PageChoiceId, type PageChoices, pageChoicesFor } from "./page-matrix.js";
 import {
   assetIdSchema,
   cleanText,
@@ -579,9 +580,10 @@ export function sectionsOf(draft: FormDraft): SectionId[] {
   const family = familyOf(draft.business?.category);
   if (!family) return ["servicos", "sobre", "cta-final", "contato"];
   const info = familyInfo[family];
-  const recommended = info.recommendedPages.filter((id): id is SectionId =>
-    pageSections.includes(id as SectionId),
-  );
+  // E59: the category's pages join the family's; nothing that was on by default goes off.
+  const pages = new Set<string>(pageChoicesFor(draft.business?.category).recommended);
+  for (const id of info.recommendedPages) if (id !== "servicos") pages.add(id);
+  const recommended = pageSections.filter((id) => pages.has(id));
   // The family's defaults stay on (about and gallery included); only services wait for items.
   const defaults = info.defaultSections.filter((id) => id !== "hero" && id !== "servicos");
   const hasServices = (draft.content?.services ?? []).some((item) => item?.name?.trim());
@@ -596,14 +598,83 @@ export function sectionsOf(draft: FormDraft): SectionId[] {
   ];
 }
 
-/** E56: the own pages the client left on, or the family's recommended ones. */
-export function pagesOf(draft: FormDraft): FormPageId[] {
+/**
+ * E59: whether the draft holds something for a page, blank rows included: a card must not vanish
+ * while its only item is typed again.
+ */
+export function pageHasContent(draft: FormDraft, id: FormPageId): boolean {
+  const content = draft.content ?? {};
+  const photo = (...uses: string[]) =>
+    (content.photos ?? []).some((item) => uses.includes(item.use ?? ""));
+  switch (id) {
+    case "equipe":
+      return Boolean(content.team?.length);
+    case "cursos-turmas":
+      return Boolean(content.courses?.length);
+    case "marcas":
+      return Boolean(content.brands?.length);
+    case "portfolio":
+      return photo("portfolio");
+    case "antes-depois":
+      return photo("antes", "depois");
+    case "areas-atendidas":
+      return Boolean(draft.contact?.serviceArea?.length);
+    default:
+      return Boolean(content.catalog?.[id]?.length);
+  }
+}
+
+/** E59: the pages step 3 shows: the category's, and any other that already has content. */
+export function pageChoicesOf(draft: FormDraft): PageChoices {
+  const { recommended, more } = pageChoicesFor(draft.business?.category);
   const family = familyOf(draft.business?.category);
-  const allowed = (id: string): id is FormPageId =>
-    (formPageIds as readonly string[]).includes(id) &&
-    (id !== "antes-depois" || (family !== undefined && beforeAfterFormFamilies.includes(family)));
-  if (draft.pages) return [...new Set(draft.pages)].filter(allowed);
-  return family ? familyInfo[family].recommendedPages.filter(allowed) : [];
+  const kept = formPageIds.filter(
+    (id) =>
+      ![...recommended, ...more].includes(id) &&
+      // Never outside its families, content or not (schema 1.3).
+      (id !== "antes-depois" || (family && beforeAfterFormFamilies.includes(family))) &&
+      pageHasContent(draft, id),
+  );
+  return { recommended, more: [...more, ...kept] };
+}
+
+const isFormPage = (id: string): id is FormPageId =>
+  (formPageIds as readonly string[]).includes(id);
+
+/**
+ * E56: the own pages the client left on, or the category's recommended ones. E59: only pages the
+ * category is offered, or that have content; the draft itself keeps everything.
+ */
+export function pagesOf(draft: FormDraft): FormPageId[] {
+  const { recommended, more } = pageChoicesOf(draft);
+  if (draft.pages) {
+    const shown = new Set<PageChoiceId>([...recommended, ...more]);
+    return [...new Set(draft.pages)].filter((id) => isFormPage(id) && shown.has(id));
+  }
+  const family = familyOf(draft.business?.category);
+  if (!family) return [];
+  // The family's page a category no longer starts with stays on when it has content.
+  const before = familyInfo[family].recommendedPages.filter(
+    (id) => isFormPage(id) && more.includes(id) && pageHasContent(draft, id),
+  );
+  return [...recommended, ...before].filter(isFormPage);
+}
+
+/** Nothing yet says what the business offers: no named item and a short description. */
+export function offerMissing(draft: FormDraft): boolean {
+  const services = draft.content?.services ?? [];
+  // E56: items on a page the client left on count as what the business offers.
+  const pages = new Set(pagesOf(draft));
+  const pageItems = [
+    ...catalogPageIds
+      .filter((id) => pages.has(id))
+      .flatMap((id) => draft.content?.catalog?.[id] ?? []),
+    ...(pages.has("cursos-turmas") ? (draft.content?.courses ?? []) : []),
+  ];
+  return (
+    ![...services, ...pageItems].some((item) => item?.name?.trim()) &&
+    (draft.business?.description?.trim().length ?? 0) < 60
+  );
 }
 
 /** What is still missing before the answers can be sent (docs/form-flow.md, minimum). */
@@ -618,20 +689,7 @@ export function missingToGenerate(draft: FormDraft): string[] {
   if (!business.city?.trim() || !business.state) missing.push("a cidade e o estado");
   if (!contact.whatsapp && !contact.phone && !contact.email)
     missing.push("um contato (WhatsApp, telefone ou e-mail)");
-  const services = (draft.content?.services ?? []).filter((item) => item?.name?.trim());
-  // E56: items on a page the client left on count as what the business offers.
-  const pages = new Set(pagesOf(draft));
-  const pageItems = [
-    ...catalogPageIds
-      .filter((id) => pages.has(id))
-      .flatMap((id) => draft.content?.catalog?.[id] ?? []),
-    ...(pages.has("cursos-turmas") ? (draft.content?.courses ?? []) : []),
-  ].filter((item) => item?.name?.trim());
-  if (
-    services.length === 0 &&
-    pageItems.length === 0 &&
-    (business.description?.trim().length ?? 0) < 60
-  ) {
+  if (offerMissing(draft)) {
     missing.push("um serviço ou uma descrição com pelo menos 60 caracteres");
   }
   const blocked = blockedTopic(business.name, business.description, business.categoryLabel);
