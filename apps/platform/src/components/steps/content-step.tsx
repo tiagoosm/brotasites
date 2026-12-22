@@ -4,17 +4,14 @@ import {
   contentAnswersSchema,
   type FormDraft,
   offerMissing,
-  type PhotoAnswer,
-  pagesOf,
-  photoTip,
   sectionsOf,
 } from "@brotasites/schema/v1.2";
-import { useId } from "react";
-import { Tip } from "@/components/shared/tip";
 import { useForm12 } from "@/lib/form-store";
-import { PickFiles, Thumb, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
-import { ItemList, labelClass, OptionalBadge, SectionCard, TextField } from "./fields";
+import { discardAsset, uploadsPending } from "./asset-upload";
+import { Confirm, ItemList, SectionCard, TextField } from "./fields";
+import { ItemPhoto } from "./item-photo";
 import { cleanPageContent, PageContentCards } from "./page-content";
+import { PhotosCard } from "./photos-card";
 import { LockedNote, StepForm } from "./step-form";
 
 // Step 4: what the business offers, in the client's words. Prices and facts go to the site as
@@ -27,7 +24,6 @@ type Highlight = NonNullable<Content["highlights"]>[number];
 type Question = NonNullable<Content["faq"]>[number];
 type Testimonial = Partial<NonNullable<Content["testimonials"]>[number]>;
 
-const MAX_PHOTOS = 12;
 const OFFER_NOTE =
   "Informe pelo menos um serviço ou item, ou conte mais na descrição do passo 1 (60 letras ou mais).";
 const filled = (...values: (string | undefined)[]) => values.some((value) => value?.trim());
@@ -35,11 +31,13 @@ const filled = (...values: (string | undefined)[]) => values.some((value) => val
 /** The answers without blank rows, as the step checks them. */
 export function cleanContent(content: Content, draft: FormDraft) {
   return {
-    services: (content.services ?? []).filter((s) => filled(s.name, s.description, s.price)),
+    services: (content.services ?? []).filter(
+      (s) => filled(s.name, s.description, s.price) || s.photo,
+    ),
     highlights: (content.highlights ?? []).filter((h) => filled(h.title, h.text)),
     faq: (content.faq ?? []).filter((q) => filled(q.question, q.answer)),
     testimonials: (content.testimonials ?? []).filter((t) => filled(t.name, t.text, t.context)),
-    photos: content.photos ?? [],
+    photos: (content.photos ?? []).filter(Boolean),
     ...cleanPageContent(content, draft),
   };
 }
@@ -57,6 +55,7 @@ export function ContentStep() {
     <StepForm
       step="conteudo"
       validate={() => {
+        if (uploadsPending()) return "Espere a foto terminar de enviar.";
         const parsed = contentAnswersSchema.safeParse(cleanContent(content, draft));
         if (!parsed.success) return parsed.error.issues[0]?.message ?? "Confira as respostas.";
         return offerMissing(draft) ? OFFER_NOTE : null;
@@ -76,6 +75,7 @@ export function ContentStep() {
             addLabel="Adicionar serviço"
             newItem={() => ({ name: "" })}
             onChange={(services) => set({ services })}
+            onRemove={(item) => discardAsset(item.photo?.assetId)}
             renderItem={(item, update, index) => (
               <>
                 <TextField
@@ -100,6 +100,7 @@ export function ContentStep() {
                   placeholder="Ex.: R$ 12,90 ou a partir de R$ 50"
                   onChange={(price) => update({ price })}
                 />
+                <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
               </>
             )}
           />
@@ -223,209 +224,7 @@ export function ContentStep() {
 
       <PageContentCards draft={draft} set={set} />
 
-      <PhotosCard
-        photos={content.photos ?? []}
-        pages={pagesOf(draft)}
-        onChange={(photos) => set({ photos })}
-      />
+      <PhotosCard />
     </StepForm>
-  );
-}
-
-function PhotosCard({
-  photos,
-  pages,
-  onChange,
-}: {
-  photos: PhotoAnswer[];
-  pages: string[];
-  onChange: (photos: PhotoAnswer[]) => void;
-}) {
-  const uploader = useUploader("image");
-  const [urls, remember] = useAssetUrls(photos.map((photo) => photo.assetId));
-  const room = MAX_PHOTOS - photos.length;
-  const update = (index: number, patch: Partial<PhotoAnswer>) =>
-    onChange(photos.map((photo, i) => (i === index ? { ...photo, ...patch } : photo)));
-
-  return (
-    <SectionCard
-      name="Fotos"
-      optional
-      note="Até 12, suas ou com permissão. Sem fotos, o site fica só com texto no topo."
-    >
-      {/* E41: what most sets a site apart is the client's own photos. */}
-      <Tip>
-        <p>{photoTip}</p>
-      </Tip>
-      <details className="rounded-lg border border-border bg-paper p-4 text-[0.9375rem]">
-        <summary className="-my-2.5 cursor-pointer py-2.5 font-semibold">
-          Como tirar boas fotos com o celular
-        </summary>
-        <ul className="mt-3 grid list-disc gap-1.5 pl-5 text-ink-soft">
-          <li>Use luz do dia, perto de uma janela ou na porta. Evite o flash.</li>
-          <li>Segure o celular deitado para a foto do topo.</li>
-          <li>Limpe a lente e arrume o fundo antes de fotografar.</li>
-          <li>Mostre o trabalho de verdade: o balcão, o produto, as mãos fazendo.</li>
-          <li>Prefira fotos com pelo menos 1200 pixels no lado maior.</li>
-        </ul>
-      </details>
-
-      {photos.length > 0 && (
-        <ol className="grid gap-3">
-          {photos.map((photo, index) => (
-            <li
-              key={photo.assetId}
-              className="grid gap-4 rounded-lg border border-border bg-paper p-4 sm:grid-cols-[6rem_minmax(0,1fr)]"
-            >
-              <Thumb
-                url={urls[photo.assetId]}
-                alt={photo.alt || `Foto ${index + 1}`}
-                removeLabel={`Remover a foto ${index + 1}`}
-                onRemove={() => {
-                  uploader.discard(photo.assetId);
-                  onChange(photos.filter((_, i) => i !== index));
-                }}
-              />
-              <div className="grid gap-4">
-                <TextField
-                  label="O que aparece na foto"
-                  optional
-                  value={photo.alt}
-                  maxLength={160}
-                  hint="Ajuda quem usa leitor de tela. Ex.: Balcão com pães e bolos."
-                  onChange={(alt) => update(index, { alt })}
-                />
-                <UseField
-                  value={photo.use}
-                  pages={pages}
-                  onChange={(use) => update(index, { use })}
-                />
-                <Confirm
-                  checked={photo.showsPeople === true}
-                  onChange={(showsPeople) => update(index, { showsPeople })}
-                >
-                  Aparecem pessoas nesta foto
-                </Confirm>
-                {photo.showsPeople && (
-                  <Confirm
-                    checked={photo.peopleConsent === true}
-                    onChange={(peopleConsent) => update(index, { peopleConsent })}
-                  >
-                    As pessoas da foto autorizaram o uso da imagem.
-                  </Confirm>
-                )}
-                <Confirm
-                  checked={photo.showsMinor === true}
-                  onChange={(showsMinor) => update(index, { showsMinor })}
-                >
-                  Aparece alguma criança ou adolescente
-                </Confirm>
-                {photo.showsMinor && (
-                  <Confirm
-                    checked={photo.minorConsent === true}
-                    onChange={(minorConsent) => update(index, { minorConsent })}
-                  >
-                    Os pais ou responsáveis autorizaram o uso da foto.
-                  </Confirm>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {room > 0 ? (
-        <PickFiles
-          label={photos.length > 0 ? "Adicionar mais fotos" : "Enviar fotos"}
-          multiple
-          disabled={uploader.busy > 0}
-          onFiles={(files) => {
-            const added: PhotoAnswer[] = [];
-            void uploader.upload(files.slice(0, room), (assetId, url) => {
-              remember(assetId, url);
-              added.push({ assetId, alt: "" });
-              onChange([...photos, ...added]);
-            });
-          }}
-        />
-      ) : (
-        <p className="text-sm text-ink-soft">Você chegou ao limite de {MAX_PHOTOS} fotos.</p>
-      )}
-      <UploadStatus busy={uploader.busy} error={uploader.error} />
-    </SectionCard>
-  );
-}
-
-const uses: { value: PhotoAnswer["use"] | ""; label: string }[] = [
-  { value: "", label: "A gente escolhe" },
-  { value: "hero", label: "Topo do site" },
-  { value: "sobre", label: "Sobre" },
-  { value: "galeria", label: "Galeria" },
-  // E56 PR 5b: only offered when the page is on.
-  { value: "portfolio", label: "Portfólio" },
-  { value: "antes", label: "Antes (de um antes e depois)" },
-  { value: "depois", label: "Depois (de um antes e depois)" },
-];
-const pageOfUse: Record<string, string> = {
-  portfolio: "portfolio",
-  antes: "antes-depois",
-  depois: "antes-depois",
-};
-
-function UseField({
-  value,
-  pages,
-  onChange,
-}: {
-  value: PhotoAnswer["use"];
-  pages: string[];
-  onChange: (use: PhotoAnswer["use"]) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="grid gap-2">
-      <label htmlFor={id} className={labelClass}>
-        Onde usar <OptionalBadge />
-      </label>
-      <select
-        id={id}
-        value={value ?? ""}
-        onChange={(event) => onChange((event.target.value || undefined) as PhotoAnswer["use"])}
-        className="h-12 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base text-ink outline-none focus-visible:border-leaf focus-visible:ring-4 focus-visible:ring-leaf/15"
-      >
-        {uses
-          .filter((use) => {
-            const page = pageOfUse[use.value ?? ""];
-            return !page || pages.includes(page) || use.value === value;
-          })
-          .map((use) => (
-            <option key={use.label} value={use.value}>
-              {use.label}
-            </option>
-          ))}
-      </select>
-    </div>
-  );
-}
-
-export function Confirm({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.9375rem]">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-5 shrink-0 accent-[var(--color-leaf)]"
-      />
-      <span>{children}</span>
-    </label>
   );
 }

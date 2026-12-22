@@ -18,8 +18,9 @@ export async function uploadAsset(
   owner: { userId: string; siteId: string },
   file: File,
   kind: "image" | "logo",
+  maxSide?: number,
 ): Promise<UploadedAsset> {
-  const { blob, width, height } = await preparePhoto(file);
+  const { blob, width, height } = await preparePhoto(file, maxSide);
   const path = photoPath(owner.userId, owner.siteId);
   const upload = await supabase.storage
     .from(UPLOAD_BUCKET)

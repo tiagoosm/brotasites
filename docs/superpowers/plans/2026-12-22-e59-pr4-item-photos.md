@@ -24,8 +24,8 @@
 
 ## Tasks
 
-- [ ] 1. `placePhotos`, `movePhoto`, `listPhotos`, `itemPhotos` in `packages/schema/src/v1.2/photo-places.ts`; `photo` in the answers; builder and `form13` use them. Test: `test/v1.2/photo-places.test.ts`.
-- [ ] 2. Jobs: item photos out of evidence and photo quality. Test: `apps/jobs/test/pipeline.test.ts`.
-- [ ] 3. Templates: cards, services list and menu. Tests: `blocks.test.ts`, `pages.test.ts`, a real build in the reviewer's e2e.
-- [ ] 4. Form: `photos-card.tsx`, `item-photo.tsx`; admin and summary counts. Tests: `optional.test.ts`, `e2e/photos.spec.ts`.
-- [ ] 5. Limits, docs, cost measured on a real build, screenshots, review, PR.
+- [x] 1. `placePhotos`, `movePhoto`, `listPhotos`, `itemPhotos` in `packages/schema/src/v1.2/photo-places.ts`; `photo` in the answers; builder and `form13` use them. Test: `test/v1.2/photo-places.test.ts`.
+- [x] 2. Jobs: item photos out of evidence and photo quality. Test: `apps/jobs/test/pipeline.test.ts`.
+- [x] 3. Templates: cards, services list and menu. Tests: `blocks.test.ts`, `pages.test.ts`, a real build in the reviewer's e2e.
+- [x] 4. Form: `photos-card.tsx`, `item-photo.tsx`; admin and summary counts. Tests: `optional.test.ts`, `e2e/photos.spec.ts`.
+- [x] 5. Limits, docs, cost measured on a real build, screenshots, review, PR.

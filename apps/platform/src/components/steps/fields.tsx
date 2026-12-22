@@ -117,6 +117,28 @@ export function TextField({
   );
 }
 
+export function Confirm({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.9375rem]">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-5 shrink-0 accent-[var(--color-leaf)]"
+      />
+      <span>{children}</span>
+    </label>
+  );
+}
+
 /** A card for one part of the site: its name, a short note and its fields. */
 export function SectionCard({
   name,
@@ -164,6 +186,7 @@ export function ItemList<T>({
   addLabel,
   newItem,
   onChange,
+  onRemove,
   renderItem,
 }: {
   items: T[];
@@ -173,9 +196,17 @@ export function ItemList<T>({
   addLabel: string;
   newItem: () => T;
   onChange: (items: T[]) => void;
+  /** A row was taken off: its file, if any, goes too. */
+  onRemove?: (item: T) => void;
   renderItem: (item: T, update: (patch: Partial<T>) => void, index: number) => React.ReactNode;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
+  // Rows have no ids of their own: a key per row keeps an upload under way with its own item
+  // when a row above it is removed (E59).
+  const keys = useRef<number[]>([]);
+  const nextKey = useRef(0);
+  while (keys.current.length < items.length) keys.current.push(nextKey.current++);
+  keys.current.length = items.length;
 
   function focusRow(index: number) {
     requestAnimationFrame(() => {
@@ -190,9 +221,7 @@ export function ItemList<T>({
       <ol ref={listRef} className="grid gap-3">
         {items.map((item, index) => (
           <li
-            // Rows have no ids of their own; values are controlled, so index keys are safe.
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above
-            key={index}
+            key={keys.current[index]}
             data-row={index}
             className="grid gap-4 rounded-lg border border-border bg-paper p-4"
           >
@@ -204,6 +233,8 @@ export function ItemList<T>({
                 <button
                   type="button"
                   onClick={() => {
+                    keys.current.splice(index, 1);
+                    onRemove?.(item);
                     onChange(items.filter((_, i) => i !== index));
                     focusRow(Math.max(0, index - 1));
                   }}

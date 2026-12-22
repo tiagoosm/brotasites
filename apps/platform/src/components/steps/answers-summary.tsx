@@ -5,6 +5,7 @@ import {
   categoryInfo,
   type FormStepSlug12,
   formSteps12,
+  itemPhotos,
   pageLabels,
   pagesOf,
   sectionsOf,
@@ -39,7 +40,7 @@ export function AnswersSummary({ only }: { only?: readonly FormStepSlug12[] } = 
     contact.email,
   ].filter(Boolean);
   const services = (content.services ?? []).filter((s) => s.name?.trim()).length;
-  const photos = (content.photos ?? []).length;
+  const photos = (content.photos ?? []).length + itemPhotos(content).length;
   const rows: [FormStepSlug12, string][] = [
     [
       "negocio",

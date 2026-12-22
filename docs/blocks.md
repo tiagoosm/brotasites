@@ -22,7 +22,7 @@ lives in one place.
 | `faixa` | children | `tone` base, surface, inverse or brand |
 | `lista` | 1–12 items (≤120) | `marker` check, dot or number |
 | `citacao` | text (≤300), author, optional context | none |
-| `cartoes` | 1–12 cards: title, text, price, icon, photo | `columns` 1–4, `look` card or plain |
+| `cartoes` | 1–12 cards: title, text, price, icon, photo | `columns` 1–4, `look` card or plain, `framed` (E59) |
 | `linha-do-tempo` | 1–8 steps: title, text | none |
 | `tabela-precos` | 1–24 rows: name, price, description | none |
 | `faq` | 1–12 questions and answers | none |
@@ -74,7 +74,9 @@ fallback site is drawn by blocks for every section except the hero and the conta
 Schema 1.3 pages (`docs/schema-1.3.md`) are drawn by `pageRecipe(page, config)` in
 `packages/templates/src/blocks/page-recipes.ts`, with the same primitives: catalog items as
 `cartoes` (with photos) or `tabela-precos` (without), grouped by category; portfolio, team and
-courses as `cartoes`; before-and-after as a two-image `grade`; areas and brands as `lista`; the
+courses as `cartoes` (services, catalog, team and courses with a photo on any item are `framed`:
+every card gets the same 4:3 frame, and an item without a photo shows its icon or initial there,
+hidden on phones, so names, prices and buttons stay in line); before-and-after as a two-image `grade`; areas and brands as `lista`; the
 about page's history, numbers and values. A catalog item can carry `order: true`: with the
 business's WhatsApp it gets a "Pedir este item" button whose `wa.me` link the generator builds
 (`orderLink`), never the AI.

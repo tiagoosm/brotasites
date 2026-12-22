@@ -26,15 +26,17 @@ The ids are the page's address (`/cardapio/`) and stay in pt-BR.
 |---|---|---|
 | `inicio` | the sections | always the home page |
 | `sobre` | `sections.sobre` + `pages.sobre` (extras) | extras: `history` (up to 1200), `values` (up to 6, 80 each), `numbers` (up to 4, `{value ≤12, label ≤40}`), all from the client |
-| `servicos`, `galeria`, `depoimentos`, `faq` | the 1.2 sections | |
+| `servicos`, `galeria`, `depoimentos`, `faq` | the 1.2 sections | a service may have an `image` (E59) |
 | `contato` | `sections.contato` | always an anchor on the home page, never its own page |
 | `produtos`, `cardapio`, `precos`, `pacotes`, `promocoes` | `pages` (catalog) | `title` (≤60), `intro` (≤300), `items` (≤48): `name` (≤60), `description` (≤200), `price` (≤30, form only), `category` (≤40), `image` |
 | `portfolio` | `pages` | `items` (≤24, image required), at least 3 when enabled |
 | `equipe` | `pages` | `members` (≤16): `name` (≤60), `role` (≤60), `bio` (≤130, so role and bio fit one card), `image` |
-| `cursos-turmas` | `pages` | `items` (≤24): `name` (≤60), `schedule` (≤60), `description` (≤130), `price` |
+| `cursos-turmas` | `pages` | `items` (≤24): `name` (≤60), `schedule` (≤60), `description` (≤130), `price`, `image` (E59) |
 | `antes-depois` | `pages` | `items` (≤12): `before`, `after` (both photos), `caption`. Only in the home-services, automotive and events-creative families; never in beauty or health |
 | `areas-atendidas` | `business.serviceArea` | `pages` holds only its title and intro |
 | `marcas` | `pages` | names only (≤30, 40 each), at least 3; a brand's logo is never drawn |
+
+Item photos (E59 PR 4): every `image` above is optional and comes only from the form (`itemImage`), never from the AI; its `alt` is the item's name unless the client wrote one. `precos` never gets one. A site without item photos builds as before.
 
 Maximums always apply; minimums only on an enabled page. The AI never writes a price, a number or a testimonial (AI rules, `CLAUDE.md`).
 

@@ -15,8 +15,7 @@ import {
 } from "@brotasites/schema/v1.2";
 import { useState } from "react";
 import { useForm12 } from "@/lib/form-store";
-import { Confirm } from "./content-step";
-import { SectionCard, TextField } from "./fields";
+import { Confirm, SectionCard, TextField } from "./fields";
 import { defaultHours, HoursEditor } from "./hours-editor";
 import { SendButton, SendReview, useSendAnswers } from "./send-answers";
 import { StepForm } from "./step-form";
