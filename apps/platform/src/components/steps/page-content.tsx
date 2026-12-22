@@ -43,7 +43,6 @@ const rows = <T,>(items: T[] | undefined, empty: T) =>
 export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetContent }) {
   const content = draft.content ?? {};
   const pages = new Set<string>(pagesOf(draft));
-  const about = content.about ?? {};
   // A block with items may stay blank while something else says what the business offers.
   const spare = (patch: Partial<Content>) =>
     !offerMissing({ ...draft, content: { ...content, ...patch } });
@@ -229,72 +228,77 @@ export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetCon
           />
         </SectionCard>
       )}
-
-      {sectionsOf(draft).includes("sobre") && (
-        <SectionCard
-          name="Mais sobre o negócio"
-          optional
-          note="Com uma história longa ou valores e números, Sobre ganha página própria."
-        >
-          <TextField
-            label="A história"
-            optional
-            multiline
-            value={about.history}
-            maxLength={1200}
-            hint="Como começou, quem fundou, o que mudou. Do seu jeito."
-            onChange={(history) => set({ about: { ...about, history } })}
-          />
-          <ItemList<Value>
-            items={rows(
-              (about.values ?? []).map((text) => ({ text })),
-              { text: "" },
-            )}
-            max={6}
-            itemName="Valor"
-            addLabel="Adicionar valor"
-            newItem={() => ({ text: "" })}
-            onChange={(values) => set({ about: { ...about, values: values.map((v) => v.text) } })}
-            renderItem={(item, update, index) => (
-              <TextField
-                label="O que vocês valorizam"
-                value={item.text}
-                maxLength={80}
-                placeholder={index === 0 ? "Ex.: Ingredientes da região" : undefined}
-                onChange={(text) => update({ text })}
-              />
-            )}
-          />
-          <ItemList<Figure>
-            items={rows(about.numbers, { value: "", label: "" })}
-            max={4}
-            itemName="Número"
-            addLabel="Adicionar número"
-            newItem={() => ({ value: "", label: "" })}
-            onChange={(numbers) => set({ about: { ...about, numbers } })}
-            renderItem={(item, update, index) => (
-              <>
-                <TextField
-                  label="Número"
-                  value={item.value}
-                  maxLength={12}
-                  placeholder={index === 0 ? "Ex.: 25 anos" : undefined}
-                  hint="Só números verdadeiros, que você pode comprovar."
-                  onChange={(value) => update({ value })}
-                />
-                <TextField
-                  label="O que ele conta"
-                  value={item.label}
-                  maxLength={40}
-                  placeholder={index === 0 ? "Ex.: no mesmo endereço" : undefined}
-                  onChange={(label) => update({ label })}
-                />
-              </>
-            )}
-          />
-        </SectionCard>
-      )}
     </>
+  );
+}
+
+/** The history, the values and the numbers: what makes Sobre a page of its own. */
+export function AboutCard({ draft, set }: { draft: FormDraft; set: SetContent }) {
+  if (!sectionsOf(draft).includes("sobre")) return null;
+  const about = draft.content?.about ?? {};
+  return (
+    <SectionCard
+      name="Mais sobre o negócio"
+      optional
+      note="Com uma história longa ou valores e números, Sobre ganha página própria."
+    >
+      <TextField
+        label="A história"
+        optional
+        multiline
+        value={about.history}
+        maxLength={1200}
+        hint="Como começou, quem fundou, o que mudou. Do seu jeito."
+        onChange={(history) => set({ about: { ...about, history } })}
+      />
+      <ItemList<Value>
+        items={rows(
+          (about.values ?? []).map((text) => ({ text })),
+          { text: "" },
+        )}
+        max={6}
+        itemName="Valor"
+        addLabel="Adicionar valor"
+        newItem={() => ({ text: "" })}
+        onChange={(values) => set({ about: { ...about, values: values.map((v) => v.text) } })}
+        renderItem={(item, update, index) => (
+          <TextField
+            label="O que vocês valorizam"
+            value={item.text}
+            maxLength={80}
+            placeholder={index === 0 ? "Ex.: Ingredientes da região" : undefined}
+            onChange={(text) => update({ text })}
+          />
+        )}
+      />
+      <ItemList<Figure>
+        items={rows(about.numbers, { value: "", label: "" })}
+        max={4}
+        itemName="Número"
+        addLabel="Adicionar número"
+        newItem={() => ({ value: "", label: "" })}
+        onChange={(numbers) => set({ about: { ...about, numbers } })}
+        renderItem={(item, update, index) => (
+          <>
+            <TextField
+              label="Número"
+              value={item.value}
+              maxLength={12}
+              placeholder={index === 0 ? "Ex.: 25 anos" : undefined}
+              hint="Só números verdadeiros, que você pode comprovar."
+              onChange={(value) => update({ value })}
+            />
+            <TextField
+              label="O que ele conta"
+              value={item.label}
+              maxLength={40}
+              placeholder={index === 0 ? "Ex.: no mesmo endereço" : undefined}
+              onChange={(label) => update({ label })}
+            />
+          </>
+        )}
+      />
+    </SectionCard>
   );
 }
 

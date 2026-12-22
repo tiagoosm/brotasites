@@ -75,6 +75,8 @@ export interface Included {
   hostingEnded: boolean;
   /** Days left of the changes included after publishing (the plan's adjustments). */
   adjustmentDaysLeft: number;
+  /** The last of those days, "dd/mm/aaaa". */
+  adjustmentsUntil: string;
 }
 
 /**
@@ -101,6 +103,7 @@ export function includedWindow(
   return {
     hostingUntil: formatDay(until),
     hostingEnded: today > dayNumber(until),
+    adjustmentsUntil: formatDay(brazilDay(new Date(changesUntil * 86_400_000 + 43_200_000))),
     adjustmentDaysLeft: Math.max(0, changesUntil - Math.max(today, dayNumber(start))),
   };
 }

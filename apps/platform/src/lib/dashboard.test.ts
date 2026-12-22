@@ -46,6 +46,7 @@ describe("what publishing includes", () => {
       hostingUntil: "29/10/2027",
       hostingEnded: false,
       adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 10,
+      adjustmentsUntil: "28/11/2026",
     });
   });
 
@@ -77,6 +78,7 @@ describe("what publishing includes", () => {
       hostingUntil: "20/12/2027",
       hostingEnded: false,
       adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 15,
+      adjustmentsUntil: "19/01/2027",
     });
     expect(addMonths([2028, 2, 29], 12)).toEqual([2029, 2, 28]);
     expect(addMonths([2026, 1, 31], 1)).toEqual([2026, 2, 28]);

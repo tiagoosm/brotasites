@@ -356,7 +356,7 @@ function Block({
           {title}
         </h2>
         <p className="text-sm text-ink-soft">
-          {off ? `${title} está desligada no passo 3: estas fotos não aparecem no site.` : hint}
+          {off ? `${title} está desligada em Páginas: estas fotos não aparecem no site.` : hint}
         </p>
       </div>
       {children}

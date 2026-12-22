@@ -16,7 +16,7 @@ import {
   useState,
 } from "react";
 import { designOpen } from "./site-status";
-import { loadSite, type SiteRow, saveDraft } from "./sites";
+import { loadSite, type SiteRow, type SiteWithDraft, saveDraft } from "./sites";
 import { getBrowserSupabase } from "./supabase/client";
 
 // The answers of one site (docs/form-flow.md): signing in comes first, and every change is
@@ -202,6 +202,50 @@ export function FormProvider({
     reloadSite,
   ]);
 
+  return <FormContext value={value}>{children}</FormContext>;
+}
+
+/** Drops the device's copy of the answers: the account's one is newer. */
+export function forgetLocalAnswers(siteId: string) {
+  try {
+    window.localStorage.removeItem(storageKey(siteId));
+  } catch {
+    // Private mode: there is no copy.
+  }
+}
+
+/**
+ * E59 PR 5: the same form over a copy of the answers, for the panels of the site's page. Nothing
+ * is saved until the panel saves `draft` itself; closing it drops the copy.
+ */
+export function BufferedForm({
+  site,
+  account,
+  initial,
+  children,
+}: {
+  site: SiteWithDraft;
+  account: FormAccount;
+  initial: FormDraft;
+  children: React.ReactNode;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const value: FormContextValue = {
+    siteId: site.id,
+    account,
+    site,
+    draft,
+    completed: knownSteps(site.completed),
+    ready: true,
+    missing: false,
+    saveState: "idle",
+    identityLocked: true,
+    busy: false,
+    updateDraft: setDraft,
+    completeStep: () => {},
+    isReachable: () => true,
+    reloadSite: async () => {},
+  };
   return <FormContext value={value}>{children}</FormContext>;
 }
 

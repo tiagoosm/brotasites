@@ -1,42 +1,47 @@
 "use client";
 
-import { fewFacts, pageTips, photoTipShort } from "@brotasites/schema/v1.3";
-import { ArrowRight, ExternalLink, LoaderCircle } from "lucide-react";
+import type { AnySiteConfig } from "@brotasites/schema/v1.3";
+import { type EditArea, editAreas, fewFacts } from "@brotasites/schema/v1.3";
+import { CreditCard, Globe, History, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { DiscardSite } from "@/components/dashboard/discard-site";
 import { canWithdraw, ManageSite } from "@/components/dashboard/manage-site";
-import { RedoPanel } from "@/components/dashboard/redo-panel";
 import { RenewalSection } from "@/components/dashboard/renewal-section";
+import { type Area, type AreaId, Areas } from "@/components/dashboard/site/areas";
+import { Directions } from "@/components/dashboard/site/directions";
+import { EditCards } from "@/components/dashboard/site/edit-cards";
+import { Ownership } from "@/components/dashboard/site/ownership";
+import { SiteTop } from "@/components/dashboard/site/top";
 import { DomainSection } from "@/components/domains/managed-domain";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Tip } from "@/components/shared/tip";
 import { Button } from "@/components/ui/button";
-import { adjustmentsPeriod, planOf, pricing } from "@/config/pricing";
-import { brandNote, holdsBrandColors, yourColors } from "@/lib/brand-colors";
+import { planOf, pricing } from "@/config/pricing";
+import { CONTACT_EMAIL } from "@/content/contact";
+import { useRequiredAccount } from "@/lib/account";
 import { chosenPlan } from "@/lib/chosen-plan";
-import { isFinishing } from "@/lib/dashboard";
-import { extraRoundRule, nextRoundAt, redoUsage } from "@/lib/limits-copy";
-import { brazilDate, ownership } from "@/lib/ownership";
+import { includedWindow, isFinishing } from "@/lib/dashboard";
+import { pendingLabel } from "@/lib/site-edits";
 import { canDiscard, infoFor } from "@/lib/site-status";
-import { SITES_DOMAIN } from "@/lib/site-url";
+import { type TopAction, topOf } from "@/lib/site-top";
 import {
   approveSite,
-  chooseDirection,
   type DirectionRow,
   type DirectionsQuota,
-  directionLabels,
   type EventRow,
+  loadBuiltConfig,
+  loadDirection,
   loadDirections,
   loadDirectionsQuota,
   loadEvents,
   loadLatestJob,
   loadSite,
   loadWithdrawal,
+  manageSite,
   previewUrl,
   renderUrls,
-  requestDirections,
   requestRebuild,
   retryJob,
   SiteActionError,
@@ -45,22 +50,12 @@ import {
 } from "@/lib/sites";
 import { isStuck, type JobState } from "@/lib/stuck-job";
 import { getBrowserSupabase } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
-/** E41: the photo tip's call to action, lowercase when it follows "Conte mais e". */
-const finishedPhotoAction = "envie fotos";
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-// One site of the dashboard: where it is, what the client can do now, and what happened. It
-// refreshes on its own while the system works; nothing here waits on a loading screen.
+// One site of the account (E59 PR 5): where it is and the one main action on top, then the areas
+// (edit, domain, plan, history), then what is final, folded. It refreshes on its own while the
+// system works; nothing here waits on a loading screen.
 
 const POLL_MS = 4000;
-
-const directionNotes: Record<DirectionRow["direction"], string> = {
-  "fiel-a-marca": "Segue de perto as suas cores e o seu jeito.",
-  evolucao: "Parte da sua marca e dá um passo além.",
-  contraste: "Um caminho diferente, para comparar.",
-};
 
 interface View {
   site: SiteWithDraft;
@@ -73,21 +68,40 @@ interface View {
   job: JobState | null;
   /** E43: the publication payment and the withdrawal, once published. */
   withdrawal: WithdrawalInfo | null;
+  /** The chosen look's picture. */
+  thumb?: string;
+  /** The last build, for the words the site shows now. */
+  config: AnySiteConfig | null;
 }
 
 const PUBLISHED = ["live", "grace", "offline", "suspended"];
+/** Published at least once: a new version of it is being made or checked. */
+const wasPublished = (site: SiteWithDraft) =>
+  PUBLISHED.includes(site.status) || Boolean(site.published_at);
 
-// Where an unpaid site waits on the person, they may discard it (E24).
+/** Where an address like /meus-sites/<id>#dominio lands (notices, the dashboard's cards). */
+function placeOf(hash: string): { area: AreaId; edit?: EditArea } | null {
+  const id = hash.replace("#", "");
+  if (id === "dominio" || id === "historico") return { area: id };
+  if (id === "renovacao" || id === "baixar" || id === "plano") return { area: "plano" };
+  if (id === "ajustes" || id === "editar") return { area: "editar" };
+  const edit = editAreas.find((area) => id === `editar-${area}`);
+  return edit ? { area: "editar", edit } : null;
+}
 
 export function SiteDashboard({ siteId }: { siteId: string }) {
   const router = useRouter();
+  const account = useRequiredAccount();
+  // Back from paying a renewal: the area that says how it went.
+  const returned = useSearchParams().get("volta") !== null;
   const [view, setView] = useState<View | null | "missing" | "failed">(null);
   const [acting, setActing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // E41: "Nenhuma serviu" opens "O que você não gostou?" before the round is spent.
-  const [redoOpen, setRedoOpen] = useState(false);
   // E42: what "Gerenciar o site" just did, announced once.
   const [done, setDone] = useState<string | null>(null);
+  const [area, setArea] = useState<AreaId>(returned ? "plano" : "editar");
+  const [editing, setEditing] = useState<EditArea | null>(null);
+  const [canRenew, setCanRenew] = useState(false);
 
   const load = useCallback(async () => {
     const supabase = getBrowserSupabase();
@@ -99,26 +113,41 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
         return;
       }
       const choosing = site.status === "awaiting_direction_choice";
-      const [events, directions, renders, quota, job, withdrawal] = await Promise.all([
-        loadEvents(supabase, siteId),
-        choosing ? loadDirections(supabase, siteId, site.round) : Promise.resolve([]),
-        choosing ? renderUrls(siteId) : Promise.resolve({}),
-        choosing ? loadDirectionsQuota(supabase, siteId) : Promise.resolve(null),
-        infoFor(site.status).busy ? loadLatestJob(supabase, siteId) : Promise.resolve(null),
-        PUBLISHED.includes(site.status)
-          ? loadWithdrawal(supabase, siteId, pricing.guaranteeDays).catch(() => null)
-          : Promise.resolve(null),
-      ]);
-      setView((current) => ({
-        site,
-        events,
-        directions,
-        quota,
-        job,
-        withdrawal,
-        // Keep addresses already signed, so the images do not flash on each refresh.
-        renders: { ...(typeof current === "object" && current ? current.renders : {}), ...renders },
-      }));
+      const chosen = site.approved_direction;
+      const [events, directions, renders, quota, job, withdrawal, look, config] = await Promise.all(
+        [
+          loadEvents(supabase, siteId),
+          choosing ? loadDirections(supabase, siteId, site.round) : Promise.resolve([]),
+          choosing || chosen ? renderUrls(siteId) : Promise.resolve({}),
+          choosing ? loadDirectionsQuota(supabase, siteId) : Promise.resolve(null),
+          infoFor(site.status).busy ? loadLatestJob(supabase, siteId) : Promise.resolve(null),
+          wasPublished(site)
+            ? loadWithdrawal(supabase, siteId, pricing.guaranteeDays).catch(() => null)
+            : Promise.resolve(null),
+          // The picture and the site's own words help; the page works without them.
+          chosen ? loadDirection(supabase, chosen).catch(() => null) : Promise.resolve(null),
+          chosen ? loadBuiltConfig(supabase, siteId).catch(() => null) : Promise.resolve(null),
+        ],
+      );
+      const shot = look?.screenshots.find((path) => path.endsWith("-1280.png"));
+      setView((current) => {
+        const before = typeof current === "object" && current ? current : null;
+        return {
+          site,
+          events,
+          directions,
+          quota,
+          job,
+          withdrawal,
+          config,
+          // An address already signed stays, so the image does not flash on each refresh.
+          thumb:
+            before?.site.approved_direction === chosen && before?.thumb
+              ? before.thumb
+              : shot && (renders as Record<string, string>)[shot],
+          renders: { ...before?.renders, ...renders },
+        };
+      });
     } catch {
       setView((current) => (typeof current === "object" && current ? current : "failed"));
     }
@@ -128,16 +157,41 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
     void load();
   }, [load]);
 
-  const busy = typeof view === "object" && view !== null && infoFor(view.site.status).busy;
+  const open = typeof view === "object" && view !== null ? view : null;
+  const busy = open !== null && infoFor(open.site.status).busy;
   useEffect(() => {
     if (!busy) return;
     const timer = setInterval(() => void load(), POLL_MS);
     return () => clearInterval(timer);
   }, [busy, load]);
 
+  const goTo = useCallback((hash: string) => {
+    const place = placeOf(hash);
+    if (place) {
+      setArea(place.area);
+      if (place.edit) setEditing(place.edit);
+    }
+    // After the area shows, or the element would have no place on the page yet.
+    requestAnimationFrame(() =>
+      (
+        document.getElementById(hash.replace("#", "")) ??
+        (place && document.getElementById(`area-${place.area}`))
+      )?.scrollIntoView({ block: "start" }),
+    );
+  }, []);
+  const ready = open !== null;
+  useEffect(() => {
+    if (!ready) return;
+    const follow = () => window.location.hash && goTo(window.location.hash);
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [ready, goTo]);
+
   async function act(name: string, run: () => Promise<void>) {
     setActing(name);
     setError(null);
+    setDone(null);
     try {
       await run();
       await load();
@@ -151,7 +205,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
     setActing(null);
   }
 
-  if (view === null) return <Loading />;
+  if (view === null || account.status !== "signed-in") return <Loading />;
   if (view === "missing") {
     return (
       <Notice
@@ -164,37 +218,30 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   if (view === "failed")
     return <Notice title="Não foi possível abrir agora" text="Tente de novo em instantes." />;
 
-  const { site, directions, events, renders, quota, job, withdrawal } = view;
-  const stuck = infoFor(site.status).busy && isStuck(job);
-  // The next round opens later (E24): the button says why instead of failing on click.
-  const waitUntil =
-    quota?.availableAt && new Date(quota.availableAt) > new Date()
-      ? new Date(quota.availableAt)
-      : null;
+  const { site, directions, events, renders, quota, job, withdrawal, config, thumb } = view;
   const supabase = getBrowserSupabase();
-  const info = infoFor(site.status);
   const name = site.draft.business?.name || "Site sem nome";
-  const preview = previewUrl(site);
-  const locked = Boolean(site.approved_direction);
-  // E56 PR 3: the review cascade could not finish the site alone; the team does it.
+  const published = wasPublished(site);
+  const pending = site.draft.edits?.pending ?? [];
+  const stuck = busy && isStuck(job);
   const finishing = isFinishing(site.status, site.status_message);
-  const liveUrl = site.subdomain ? `https://${site.subdomain}.${SITES_DOMAIN}` : null;
-  // E41: what would make the finished site better, from the client's own answers.
-  const finishedTips = [
-    ...(fewFacts(site.draft.business ?? {})
-      ? [
-          {
-            text: "Seu site ficaria ainda melhor com mais detalhes sobre o seu negócio.",
-            action: "Conte mais",
-          },
-        ]
-      : []),
-    ...((site.draft.content?.photos ?? []).length === 0
-      ? [{ text: photoTipShort, action: finishedPhotoAction }]
-      : []),
-  ];
-  // E56 PR 5b: what would earn the site a page, from the hybrid rule on the client's answers.
-  const tipsForPages = pageTips(site.draft);
+  const editable =
+    Boolean(site.approved_direction) &&
+    !finishing &&
+    ["awaiting_approval", "needs_attention", "live"].includes(site.status);
+  const top = topOf({
+    site,
+    completed: site.completed,
+    pending: pending.length,
+    paid: published && !withdrawal?.request,
+    canRenew,
+  });
+  const address = top.address?.replace("https://", "") ?? null;
+
+  const rebuild = () =>
+    act("rebuild", async () => {
+      if (supabase) await requestRebuild(supabase, site.id);
+    });
   const download = () =>
     act("export", async () => {
       const response = await fetch(`/api/sites/${site.id}/export`);
@@ -204,27 +251,135 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       }
       window.location.assign(body.url);
     });
+  function onAct(kind: Exclude<TopAction["kind"], "link">) {
+    if (kind === "rebuild") return void rebuild();
+    if (kind === "online") {
+      return void act("online", async () => {
+        await manageSite(site.id, "online");
+        setDone("O site voltou ao ar.");
+      });
+    }
+    void act("approve", async () => {
+      const result = await approveSite(site.id, withdrawal?.plan ?? chosenPlan());
+      if (result.paymentId) router.push(`/meus-sites/${site.id}/pagamento?p=${result.paymentId}`);
+    });
+  }
+
+  const history = (
+    <ol className="grid gap-3 border-l border-line-strong pl-5">
+      {events.map((event) => (
+        <li key={event.id} className="grid gap-0.5">
+          <span className="text-[0.9375rem]">{event.message}</span>
+          <time dateTime={event.created_at} className="text-[0.8125rem] text-ink-soft">
+            {new Date(event.created_at).toLocaleString("pt-BR", {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+          </time>
+        </li>
+      ))}
+    </ol>
+  );
+
+  const areas: Area[] = [
+    {
+      id: "editar",
+      name: "Editar",
+      icon: Pencil,
+      content: editable ? (
+        <div className="grid gap-5">
+          {!editing && (
+            <EditNotes
+              site={site}
+              plan={withdrawal?.plan}
+              published={published}
+              onOpen={setEditing}
+            />
+          )}
+          <EditCards
+            site={site}
+            account={{ userId: account.userId, email: account.email }}
+            config={config}
+            open={editing}
+            onOpen={setEditing}
+            onSaved={load}
+          />
+        </div>
+      ) : (
+        <p className="text-[0.9375rem] text-ink-soft">{whyClosed(site.status, finishing)}</p>
+      ),
+    },
+    {
+      id: "dominio",
+      name: "Domínio",
+      icon: Globe,
+      content: published ? (
+        <DomainSection
+          siteId={site.id}
+          siteAddress={address ?? null}
+          wish={site.draft.site?.customDomain}
+        />
+      ) : (
+        <Later siteId={site.id} status={site.status}>
+          {site.subdomain
+            ? "O endereço já está escolhido. O domínio do plano aparece aqui depois de publicar."
+            : "Você escolhe o endereço ao publicar."}
+        </Later>
+      ),
+    },
+    {
+      id: "plano",
+      name: "Plano e renovação",
+      icon: CreditCard,
+      content: published ? (
+        <div className="grid gap-5">
+          {withdrawal && !withdrawal.request && (
+            // E54: the yearly renewal; in grace it comes before the copy, which is the way out.
+            // Offline by the owner or the team, or suspended, only withdrawing from the last
+            // renewal stays (E55): the right does not depend on the site being online.
+            <Suspense>
+              <RenewalSection
+                siteId={site.id}
+                siteStatus={site.status}
+                onRenewed={load}
+                onCanRenew={setCanRenew}
+                withdrawalOnly={
+                  site.status === "suspended" ||
+                  (site.status === "offline" && site.offline_by !== "system")
+                }
+              />
+            </Suspense>
+          )}
+          {withdrawal && !withdrawal.request && site.status !== "suspended" && (
+            <Ownership withdrawal={withdrawal} disabled={acting !== null} onDownload={download} />
+          )}
+          {(!withdrawal || withdrawal.request) && (
+            <p className="text-[0.9375rem] text-ink-soft">Nenhum plano ativo neste site.</p>
+          )}
+        </div>
+      ) : (
+        <Later siteId={site.id} status={site.status}>
+          Você escolhe o plano e paga uma vez só, ao publicar.
+        </Later>
+      ),
+    },
+    { id: "historico", name: "Histórico", icon: History, content: history },
+  ];
 
   return (
-    <div className="grid gap-12">
-      <header className="grid gap-3">
-        <Link
-          href="/meus-sites"
-          className="touch-target justify-self-start text-sm font-semibold text-leaf-deep underline-offset-4 hover:underline"
-        >
-          ← Meus sites
-        </Link>
-        <h1 className="font-display text-[2.5rem] leading-[1.05] sm:text-[2.875rem]">{name}</h1>
-        <div role="status" className="grid gap-1">
-          <p className="flex items-center gap-2 text-[1.0625rem] font-semibold">
-            {info.busy && (
-              <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-leaf" />
-            )}
-            {finishing ? "Finalizando o seu site" : info.label}
-          </p>
-          <p className="text-[1.0625rem] text-ink-soft">{site.status_message || info.text}</p>
-        </div>
-      </header>
+    <div className="grid gap-8">
+      <SiteTop
+        name={name}
+        top={top}
+        thumb={thumb}
+        preview={
+          ["awaiting_approval", "publishing"].includes(site.status) ? previewUrl(site) : null
+        }
+        acting={acting}
+        disabled={acting !== null}
+        onAct={onAct}
+        onGo={goTo}
+      />
 
       {error && (
         <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
@@ -251,6 +406,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           <Button
             type="button"
             variant="outline"
+            size="lg"
             className="justify-self-start"
             aria-busy={acting === "retry" || undefined}
             disabled={acting !== null}
@@ -269,519 +425,192 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
         </section>
       )}
 
-      {site.status === "draft" && (
-        <Button asChild size="lg" className="justify-self-start">
-          <Link href={`/criar/${site.id}/negocio`}>
-            Continuar respondendo
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
-      )}
-
       {site.status === "awaiting_direction_choice" && (
-        <section aria-labelledby="direcoes" className="grid gap-6">
-          <div className="grid gap-2">
-            <h2 id="direcoes" className="font-display text-[1.75rem] leading-tight">
-              As 3 direções
-            </h2>
-            <p className="text-[0.9375rem] text-ink-soft">
-              A escolhida fixa cores, letras e formas. Textos, fotos e contato ainda mudam.
-            </p>
-          </div>
-          <ul className="grid gap-5 md:grid-cols-3">
-            {directions.map((direction) => (
-              <DirectionCard
-                key={direction.id}
-                direction={direction}
-                brandColors={site.draft.brand?.brandColors ?? []}
-                renders={renders}
-                busy={acting !== null}
-                choosing={acting === direction.id}
-                onChoose={() =>
-                  act(direction.id, async () => {
-                    if (supabase) await chooseDirection(supabase, site.id, direction.id);
-                  })
-                }
-              />
-            ))}
-          </ul>
-          <div className="grid gap-3">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={acting !== null || waitUntil !== null}
-                aria-describedby="refazer-info"
-                aria-expanded={redoOpen}
-                aria-controls="refazer-motivo"
-                onClick={() => setRedoOpen((open) => !open)}
-              >
-                Nenhuma serviu: criar outras 3
-              </Button>
-              <Link
-                href={`/criar/${site.id}/marca`}
-                className="touch-target text-sm font-semibold text-leaf-deep underline underline-offset-4"
-              >
-                Mudar cores ou sensação antes
-              </Link>
-            </div>
-            {redoOpen && waitUntil === null && (
-              <div id="refazer-motivo">
-                <RedoPanel
-                  busy={acting === "redo"}
-                  onSubmit={(feedback) =>
-                    act("redo", async () => {
-                      await requestDirections(site.id, feedback);
-                      setRedoOpen(false);
-                    })
-                  }
-                />
-              </div>
-            )}
-            {quota && (
-              <p id="refazer-info" className="text-sm text-ink-soft">
-                {waitUntil
-                  ? `${nextRoundAt(waitUntil)} ${extraRoundRule}`
-                  : redoUsage(quota.used, quota.free)}
-              </p>
-            )}
-          </div>
-        </section>
+        <Directions
+          site={site}
+          directions={directions}
+          renders={renders}
+          quota={quota}
+          acting={acting}
+          act={act}
+        />
       )}
 
-      {preview && ["awaiting_approval", "publishing", "live"].includes(site.status) && (
-        <section
-          aria-labelledby="site-pronto"
-          className="grid gap-4 rounded-xl border border-input bg-card p-6"
-        >
-          <h2 id="site-pronto" className="font-display text-[1.75rem] leading-tight">
-            Site pronto
-          </h2>
-          <p className="text-[0.9375rem] text-ink-soft">
-            Um endereço particular, só para você conferir. Ele não aparece no Google.
-          </p>
-          {site.status === "awaiting_approval" && finishedTips.length > 0 && (
-            // E41: the text is lean when the answers were, and real photos make the site the
-            // client's own; one note, one way to act on it.
-            <Tip>
-              <p>
-                {finishedTips.map((tip) => tip.text).join(" ")}{" "}
-                {capitalize(finishedTips.map((tip) => tip.action).join(" e "))} em{" "}
-                <a
-                  href="#ajustes"
-                  className="font-semibold text-leaf-deep underline underline-offset-4"
-                >
-                  Pedir ajustes
-                </a>
-                .
-              </p>
-            </Tip>
-          )}
-          <a
-            href={preview}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 justify-self-start font-semibold text-leaf-deep underline underline-offset-4"
-          >
-            Ver o site pronto
-            <ExternalLink aria-hidden="true" className="size-4" />
-            <span className="sr-only">(abre em outra aba)</span>
-          </a>
-          {site.status === "awaiting_approval" && (
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              {site.subdomain ? (
-                <Button
-                  aria-busy={acting === "approve" || undefined}
-                  size="lg"
-                  disabled={acting !== null}
-                  onClick={() =>
-                    act("approve", async () => {
-                      const result = await approveSite(site.id, chosenPlan());
-                      if (result.paymentId)
-                        router.push(`/meus-sites/${site.id}/pagamento?p=${result.paymentId}`);
-                    })
-                  }
-                >
-                  {acting === "approve" ? "Aprovando…" : "Aprovar e publicar"}
-                </Button>
-              ) : (
-                <Button asChild size="lg">
-                  <Link href={`/meus-sites/${site.id}/publicar`}>
-                    Publicar: endereço e aprovação
-                  </Link>
-                </Button>
-              )}
-            </div>
-          )}
-        </section>
+      {site.approved_direction ? (
+        <Areas areas={areas} open={area} onOpen={setArea} />
+      ) : (
+        events.length > 0 && (
+          <Fold title="Histórico" open>
+            {history}
+          </Fold>
+        )
       )}
 
-      {site.status === "live" && liveUrl && (
-        <a
-          href={liveUrl}
-          target="_blank"
-          rel="noopener"
-          className="touch-target inline-flex items-center gap-2 justify-self-start text-[1.0625rem] font-semibold text-leaf-deep underline underline-offset-4"
-        >
-          {liveUrl.replace("https://", "")}
-          <ExternalLink aria-hidden="true" className="size-4" />
-          <span className="sr-only">(abre em outra aba)</span>
-        </a>
-      )}
-
-      {withdrawal && !withdrawal.request && (
-        // E54: the yearly renewal; in grace it comes before the copy, which is the way out.
-        // Offline by the owner or the team, or suspended, only withdrawing from the last renewal
-        // stays (E55): the right does not depend on the site being online.
-        <Suspense>
-          <RenewalSection
-            siteId={site.id}
-            siteStatus={site.status}
-            onRenewed={load}
-            withdrawalOnly={
-              !(
-                ["live", "grace"].includes(site.status) ||
-                (site.status === "offline" && site.offline_by === "system")
-              )
+      {(site.status === "suspended"
+        ? // Only the withdrawal stays: the right does not depend on the team's measures.
+          canWithdraw(withdrawal) || withdrawal?.request
+        : PUBLISHED.includes(site.status)) &&
+        site.subdomain && (
+          <Fold
+            title={
+              site.status === "suspended"
+                ? "Desistir da compra"
+                : "Tirar do ar, desistir ou excluir"
             }
-          />
-        </Suspense>
-      )}
-
-      {["live", "grace", "offline"].includes(site.status) && withdrawal && !withdrawal.request && (
-        <Ownership withdrawal={withdrawal} disabled={acting !== null} onDownload={download} />
-      )}
-
-      {locked && site.status === "needs_attention" && !finishing && (
-        // E39: the build failed on our side. The answers and the chosen look are kept; the
-        // client asks for the same build again (request_rebuild, limited per day), no new site.
-        <section
-          aria-labelledby="tentar-de-novo"
-          className="grid gap-3 rounded-xl border border-pollen/60 bg-pollen/10 p-5"
-        >
-          <h2 id="tentar-de-novo" className="text-[1.0625rem] font-semibold">
-            Não conseguimos terminar o seu site
-          </h2>
+            open={Boolean(
+              site.delete_after ||
+                withdrawal?.request ||
+                (site.status === "offline" && site.offline_by === "admin"),
+            )}
+          >
+            <ManageSite
+              site={site}
+              withdrawal={withdrawal}
+              address={address ?? site.subdomain}
+              busy={acting !== null}
+              onDownload={download}
+              onChanged={async (message) => {
+                setDone(message);
+                await load();
+              }}
+            />
+          </Fold>
+        )}
+      {published && !PUBLISHED.includes(site.status) && (
+        <Fold title="Tirar do ar, desistir ou excluir">
           <p className="text-[0.9375rem] text-ink-soft">
-            Suas respostas e o visual escolhido estão guardados. Peça para tentar de novo; se ainda
-            não der, nossa equipe já foi avisada e resolve por aqui.
+            Isso volta a aparecer aqui quando você publicar a nova versão.
+            {CONTACT_EMAIL && ` Se quiser desistir da compra antes, escreva para ${CONTACT_EMAIL}.`}
+          </p>
+        </Fold>
+      )}
+      {canDiscard(site.status) && !published && (
+        <Fold title="Descartar este site">
+          <DiscardSite siteId={site.id} siteName={name} busy={acting !== null} working={busy} />
+        </Fold>
+      )}
+
+      {editable && !editing && pending.length > 0 && site.status !== "needs_attention" && (
+        <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border bg-paper px-5 py-4 sm:-mx-8 sm:px-8">
+          <p role="status" className="font-semibold">
+            {pendingLabel(pending.length)}
           </p>
           <Button
             type="button"
             size="lg"
-            className="justify-self-start"
             aria-busy={acting === "rebuild" || undefined}
             disabled={acting !== null}
-            onClick={() =>
-              act("rebuild", async () => {
-                if (supabase) await requestRebuild(supabase, site.id);
-              })
-            }
+            onClick={() => void rebuild()}
           >
-            {acting === "rebuild" ? "Pedindo…" : "Tentar de novo"}
+            {acting === "rebuild" ? "Pedindo…" : "Atualizar meu site"}
           </Button>
-        </section>
-      )}
-
-      {locked &&
-        !finishing &&
-        ["awaiting_approval", "needs_attention", "live"].includes(site.status) && (
-          <section aria-labelledby="ajustes" className="grid gap-4">
-            <h2 id="ajustes" className="font-display text-[1.75rem] leading-tight">
-              Pedir ajustes
-            </h2>
-            <p className="text-[0.9375rem] text-ink-soft">
-              {site.status === "needs_attention"
-                ? "Se quiser mudar alguma resposta, mude antes de tentar de novo. O visual escolhido continua."
-                : "Mude as respostas, ligue ou desligue páginas e peça uma nova versão. O visual aprovado continua."}
-              {site.status === "live" &&
-                ` Ajustes incluídos por ${adjustmentsPeriod(withdrawal?.plan ?? pricing.defaultPlan)} depois de publicar, no seu plano.`}
-            </p>
-            {tipsForPages.length > 0 && (
-              <Tip>
-                <p className="font-semibold">Para ganhar páginas</p>
-                <ul className="mt-1 grid list-disc gap-1 pl-5">
-                  {tipsForPages.map((tip) => (
-                    <li key={tip}>{tip}</li>
-                  ))}
-                </ul>
-              </Tip>
-            )}
-            <div className="flex flex-wrap gap-x-6 gap-y-6 text-[0.9375rem]">
-              {[
-                ["conteudo", "Textos, itens das páginas e fotos"],
-                ["contato", "Contato e horários"],
-                ["secoes", "Páginas"],
-                ["negocio", "Sobre o negócio"],
-              ].map(([slug, label]) => (
-                <Link
-                  key={slug}
-                  href={`/criar/${site.id}/${slug}`}
-                  className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-            {/* In needs_attention, "Tentar de novo" above is the one button for this (Hick). */}
-            {site.status !== "needs_attention" && (
-              <Button
-                aria-busy={acting === "rebuild" || undefined}
-                variant="outline"
-                size="lg"
-                // Wraps on phones: on one line it was wider than a 360px screen.
-                className="h-auto min-h-12 justify-self-start py-3 text-center whitespace-normal"
-                disabled={acting !== null}
-                onClick={() =>
-                  act("rebuild", async () => {
-                    if (supabase) await requestRebuild(supabase, site.id);
-                  })
-                }
-              >
-                {acting === "rebuild" ? "Pedindo…" : "Montar o site de novo com as mudanças"}
-              </Button>
-            )}
-          </section>
-        )}
-
-      {site.status === "needs_attention" && !locked && (
-        <Button asChild size="lg" className="justify-self-start">
-          <Link href={`/criar/${site.id}/contato`}>Revisar as respostas e tentar de novo</Link>
-        </Button>
-      )}
-
-      {canDiscard(site.status) && (
-        <DiscardSite
-          siteId={site.id}
-          siteName={name}
-          busy={acting !== null}
-          working={infoFor(site.status).busy}
-        />
-      )}
-
-      {["publishing", "live", "grace", "suspended", "offline"].includes(site.status) && (
-        <DomainSection
-          siteId={site.id}
-          siteAddress={liveUrl ? liveUrl.replace("https://", "") : null}
-          wish={site.draft.site?.customDomain}
-        />
-      )}
-
-      {(["live", "grace", "offline"].includes(site.status) ||
-        (site.status === "suspended" && (canWithdraw(withdrawal) || withdrawal?.request))) &&
-        liveUrl && (
-          <ManageSite
-            site={site}
-            withdrawal={withdrawal}
-            address={liveUrl.replace("https://", "")}
-            busy={acting !== null}
-            onDownload={download}
-            onChanged={async (message) => {
-              setDone(message);
-              await load();
-            }}
-          />
-        )}
-
-      {events.length > 0 && (
-        <section aria-labelledby="historico" className="grid gap-4">
-          <h2 id="historico" className="font-display text-[1.375rem] leading-tight">
-            O que aconteceu
-          </h2>
-          <ol className="grid gap-3 border-l border-line-strong pl-5">
-            {events.map((event) => (
-              <li key={event.id} className="grid gap-0.5">
-                <span className="text-[0.9375rem]">{event.message}</span>
-                <time dateTime={event.created_at} className="text-[0.8125rem] text-ink-soft">
-                  {new Date(event.created_at).toLocaleString("pt-BR", {
-                    dateStyle: "short",
-                    timeStyle: "short",
-                  })}
-                </time>
-              </li>
-            ))}
-          </ol>
-        </section>
+        </div>
       )}
     </div>
   );
 }
 
-function DirectionCard({
-  direction,
-  brandColors,
-  renders,
-  busy,
-  choosing,
-  onChoose,
-}: {
-  direction: DirectionRow;
-  /** The colors the client chose. */
-  brandColors: readonly string[];
-  renders: Record<string, string>;
-  busy: boolean;
-  choosing: boolean;
-  onChoose: () => void;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  const desktop = direction.screenshots.find((path) => path.endsWith("-1280.png"));
-  const phone = direction.screenshots.find((path) => path.endsWith("-390.png"));
-  const label = directionLabels[direction.direction];
-  const palette = direction.identity.palette;
-  // E57 PR 1: only a direction that holds the chosen colors says "Suas cores" (one drawn before
-  // E57 may have moved the hue).
-  const chosen =
-    palette?.background && holdsBrandColors(brandColors, palette)
-      ? yourColors(brandColors, { background: palette.background })
-      : [];
-  const note = brandNote(direction.brandRule, brandColors, palette ?? {});
-  const colors = Object.values(palette ?? {})
-    .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
-    .slice(0, 5);
+/** Why there is nothing to change now, and when there will be. */
+function whyClosed(status: string, finishing: boolean): string {
+  if (finishing)
+    return "Nossa equipe está finalizando o site. Você pode mudar assim que ele voltar.";
+  if (status === "publishing")
+    return "Estamos publicando. Você pode mudar assim que o site entrar no ar.";
+  if (infoFor(status).busy)
+    return "Estamos montando o site. Você pode mudar assim que ele ficar pronto.";
+  if (status === "grace") return "Renove a hospedagem para voltar a mudar o site.";
+  return "Dá para mudar o site quando ele estiver no ar.";
+}
 
+/** Until when changes are included, and what would make the site better (E41). */
+function EditNotes({
+  site,
+  plan,
+  published,
+  onOpen,
+}: {
+  site: SiteWithDraft;
+  plan: WithdrawalInfo["plan"] | undefined;
+  published: boolean;
+  onOpen: (area: EditArea) => void;
+}) {
+  const included = published
+    ? includedWindow(site.published_at ?? null, plan ?? pricing.defaultPlan)
+    : null;
+  const few = fewFacts(site.draft.business ?? {});
+  const noPhotos = (site.draft.content?.photos ?? []).length === 0;
+  const link = (text: string, area: EditArea) => (
+    <button
+      type="button"
+      onClick={() => onOpen(area)}
+      className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+    >
+      {text}
+    </button>
+  );
   return (
-    // A column, so the buttons line up at the bottom whatever each note's length.
-    <li className="flex flex-col gap-4 rounded-xl border border-input bg-card p-4">
-      <div className="relative">
-        <Shot
-          url={desktop && renders[desktop]}
-          alt={`Direção ${label}, no computador`}
-          className="aspect-[1280/800]"
-        />
-        {phone && (
-          <Shot
-            url={renders[phone]}
-            alt={`Direção ${label}, no celular`}
-            className="absolute right-2 -bottom-3 aspect-[390/844] w-[26%] shadow-lg"
-          />
-        )}
-      </div>
-      <div className="grid gap-1 pt-2">
-        <h3 className="text-[1.125rem] font-semibold">{label}</h3>
-        <p className="text-sm text-ink-soft">{directionNotes[direction.direction]}</p>
-      </div>
-      {chosen.length > 0 ? (
-        <div className="grid gap-2">
-          <p id={`cores-${direction.id}`} className="text-sm font-semibold">
-            Suas cores
+    <>
+      {included && (
+        <p className="text-[0.9375rem] text-ink-soft">
+          {included.adjustmentDaysLeft > 0
+            ? `Mudanças incluídas no plano ${planOf(plan ?? pricing.defaultPlan).name} até ${included.adjustmentsUntil}.`
+            : `As mudanças incluídas no plano ${planOf(plan ?? pricing.defaultPlan).name} foram até ${included.adjustmentsUntil}.`}
+        </p>
+      )}
+      {site.status === "awaiting_approval" && !published && (few || noPhotos) && (
+        <Tip>
+          <p>
+            O site fica melhor com {few && link("mais detalhes do negócio", "textos")}
+            {few && noPhotos && " e "}
+            {noPhotos && link("fotos suas", "fotos")}.
           </p>
-          <ul aria-labelledby={`cores-${direction.id}`} className="grid gap-1.5">
-            {chosen.map((color) => (
-              <li key={color.hex} className="flex items-start gap-2 text-sm">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 size-5 shrink-0 rounded-full border border-border"
-                  style={{ backgroundColor: color.hex }}
-                />
-                <span className="grid">
-                  <span className="font-mono text-[0.8125rem]">{color.hex}</span>
-                  {color.note && <span className="text-ink-soft">{color.note}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        colors.length > 0 && (
-          <div className="grid gap-1.5">
-            <div className="flex gap-1.5" aria-hidden="true">
-              {colors.map((color) => (
-                <span
-                  key={color}
-                  className="size-5 rounded-full border border-border"
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
-            {note && <p className="text-sm text-ink-soft">{note}</p>}
-          </div>
-        )
+        </Tip>
       )}
-      {confirming ? (
-        <div className="mt-auto grid gap-2">
-          <p className="text-sm">Escolher “{label}”? A identidade fica fixa depois disso.</p>
-          <div className="flex gap-2">
-            <Button aria-busy={choosing || undefined} size="lg" disabled={busy} onClick={onChoose}>
-              {choosing ? "Escolhendo…" : "Sim, escolher"}
-            </Button>
-            <Button size="lg" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
-              Voltar
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Button size="lg" disabled={busy} onClick={() => setConfirming(true)} className="mt-auto">
-          Escolher esta
-        </Button>
-      )}
-    </li>
+    </>
   );
 }
 
-function Shot({ url, alt, className }: { url?: string | false; alt: string; className?: string }) {
-  return (
-    <div className={cn("overflow-hidden rounded-lg border border-border bg-table", className)}>
-      {url ? (
-        // biome-ignore lint/performance/noImgElement: a short-lived signed address of a private file
-        <img src={url} alt={alt} className="size-full object-cover object-top" />
-      ) : (
-        <span className="sr-only">{alt}</span>
-      )}
-    </div>
-  );
-}
-
-/**
- * E50: "O site é seu" only after the guarantee days from the payment. During them, the copy's
- * button is shown off, with the day it opens; the Essencial plan has no copy (said in one
- * sentence, no promise of another plan).
- */
-function Ownership({
-  withdrawal,
-  disabled,
-  onDownload,
+/** An area that only starts after publishing. */
+function Later({
+  siteId,
+  status,
+  children,
 }: {
-  withdrawal: WithdrawalInfo;
-  disabled: boolean;
-  onDownload: () => void;
+  siteId: string;
+  status: string;
+  children: React.ReactNode;
 }) {
-  const state = ownership(withdrawal.plan, withdrawal.paidAt);
-  if (state.kind === "not-paid") return null;
-  const day = brazilDate(state.ownedFrom);
-  if (state.kind === "no-copy") {
-    return (
-      <div id="baixar" className="grid scroll-mt-6 gap-1.5">
-        <p className="font-semibold">
-          {state.owned ? "O site é seu." : `O site passa a ser seu em ${day}.`}
-        </p>
-        <p className="text-sm text-ink-soft">
-          O plano {planOf(withdrawal.plan ?? pricing.defaultPlan).name} não inclui a cópia do site
-          para baixar.
-        </p>
-      </div>
-    );
-  }
-  const waiting = state.kind === "waiting";
   return (
-    <div id="baixar" className="grid scroll-mt-6 gap-2">
-      <p className="font-semibold">
-        {waiting ? `O site passa a ser seu em ${day}.` : "O site é seu."}
-      </p>
-      <Button
-        variant="outline"
-        size="lg"
-        className="justify-self-start"
-        disabled={disabled || waiting}
-        aria-describedby="baixar-nota"
-        onClick={onDownload}
-      >
-        Baixar o site (.zip)
-      </Button>
-      <p id="baixar-nota" className="text-sm text-ink-soft">
-        {waiting
-          ? `A cópia fica disponível a partir de ${day}, depois dos ${pricing.guaranteeDays} dias de garantia. Até lá, você ainda pode desistir da compra.`
-          : "Guarde ou hospede onde quiser."}
-      </p>
+    <div className="grid justify-items-start gap-3 text-[0.9375rem]">
+      <p className="text-ink-soft">{children}</p>
+      {status === "awaiting_approval" && (
+        <Link
+          href={`/meus-sites/${siteId}/publicar`}
+          className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
+        >
+          Ver endereço e planos
+        </Link>
+      )}
     </div>
+  );
+}
+
+/** What is rarely needed or final, closed at the end of the page. */
+function Fold({
+  title,
+  open = false,
+  children,
+}: {
+  title: string;
+  open?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open={open} className="border-t border-line pt-2">
+      <summary className="min-h-11 cursor-pointer py-2.5 text-[0.9375rem] font-semibold text-ink-soft">
+        {title}
+      </summary>
+      <div className="pt-4 pb-2">{children}</div>
+    </details>
   );
 }

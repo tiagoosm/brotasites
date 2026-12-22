@@ -10,7 +10,7 @@ import { useForm12 } from "@/lib/form-store";
 import { discardAsset, uploadsPending } from "./asset-upload";
 import { Confirm, ItemList, SectionCard, TextField } from "./fields";
 import { ItemPhoto } from "./item-photo";
-import { cleanPageContent, PageContentCards, type SetContent } from "./page-content";
+import { AboutCard, cleanPageContent, PageContentCards, type SetContent } from "./page-content";
 import { PhotosCard } from "./photos-card";
 import { LockedNote, StepForm } from "./step-form";
 
@@ -42,29 +42,46 @@ export function cleanContent(content: Content, draft: FormDraft) {
   };
 }
 
-export function ContentStep() {
+/** What is wrong with the content answers, or null: the step and the site page ask the same. */
+export function contentProblem(draft: FormDraft): string | null {
+  if (uploadsPending()) return "Espere a foto terminar de enviar.";
+  const parsed = contentAnswersSchema.safeParse(cleanContent(draft.content ?? {}, draft));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? "Confira as respostas.";
+  return offerMissing(draft) ? OFFER_NOTE : null;
+}
+
+export function useContent() {
   const { draft, updateDraft } = useForm12();
-  const content = draft.content ?? {};
-  const on = new Set(sectionsOf(draft));
   const set: SetContent = (patch) =>
     updateDraft((d) => ({
       ...d,
       content: { ...d.content, ...(typeof patch === "function" ? patch(d.content ?? {}) : patch) },
     }));
+  return { draft, set };
+}
+
+export function ContentStep() {
+  const { draft, set } = useContent();
+  return (
+    <StepForm step="conteudo" validate={() => contentProblem(draft)}>
+      {offerMissing(draft) && <LockedNote>{OFFER_NOTE}</LockedNote>}
+      <ItemCards />
+      <AboutCard draft={draft} set={set} />
+      <PhotosCard />
+    </StepForm>
+  );
+}
+
+/** Everything the site lists: services, products, people, questions, testimonials. */
+export function ItemCards() {
+  const { draft, set } = useContent();
+  const content = draft.content ?? {};
+  const on = new Set(sectionsOf(draft));
   const rows = <T,>(items: T[] | undefined, empty: T) =>
     items && items.length > 0 ? items : [empty];
 
   return (
-    <StepForm
-      step="conteudo"
-      validate={() => {
-        if (uploadsPending()) return "Espere a foto terminar de enviar.";
-        const parsed = contentAnswersSchema.safeParse(cleanContent(content, draft));
-        if (!parsed.success) return parsed.error.issues[0]?.message ?? "Confira as respostas.";
-        return offerMissing(draft) ? OFFER_NOTE : null;
-      }}
-    >
-      {offerMissing(draft) && <LockedNote>{OFFER_NOTE}</LockedNote>}
+    <>
       {on.has("servicos") && (
         <SectionCard
           name="Serviços ou produtos"
@@ -226,8 +243,6 @@ export function ContentStep() {
       )}
 
       <PageContentCards draft={draft} set={set} />
-
-      <PhotosCard />
-    </StepForm>
+    </>
   );
 }

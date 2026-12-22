@@ -74,7 +74,15 @@ const isFormPage = (id: string): id is FormPageId =>
   (formPageIds as readonly string[]).includes(id);
 
 export function SectionsStep() {
-  const { draft, updateDraft } = useForm12();
+  return (
+    <StepForm step="secoes">
+      <PageChoices />
+    </StepForm>
+  );
+}
+
+export function PageChoices() {
+  const { draft, updateDraft, identityLocked } = useForm12();
   const on = new Set<string>([...sectionsOf(draft), ...pagesOf(draft)]);
   const category = draft.business?.category;
   const { recommended, more } = pageChoicesOf(draft);
@@ -117,15 +125,15 @@ export function SectionsStep() {
   );
 
   return (
-    <StepForm step="secoes">
+    <>
       <p className="text-[0.9375rem] text-ink-soft">
-        Início e Contato sempre aparecem. As outras só vão ao ar com conteúdo, que você põe nos
-        próximos passos.
+        Início e Contato sempre aparecem. As outras só vão ao ar com conteúdo, que você põe{" "}
+        {identityLocked ? "em Itens e Fotos" : "nos próximos passos"}.
       </p>
       {group(trade ? `Recomendadas para ${trade}` : "Recomendadas", recommended)}
       {group("Você também pode ter", more)}
       {group("Na página inicial", homeIds)}
-    </StepForm>
+    </>
   );
 }
 

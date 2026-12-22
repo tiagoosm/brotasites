@@ -375,20 +375,9 @@ export function ManageSite({
     body = (
       <div className="grid gap-4">
         {offline && !byTeam && (
-          <div className="grid gap-3">
-            <p className="text-[0.9375rem]">
-              Você tirou o site do ar. Nada foi apagado: recoloque quando quiser.
-            </p>
-            <Button
-              size="lg"
-              className="justify-self-start"
-              aria-busy={pending === "online" || undefined}
-              disabled={disabled}
-              onClick={() => run("online", "O site voltou ao ar.")}
-            >
-              {pending === "online" ? "Recolocando…" : "Recolocar no ar"}
-            </Button>
-          </div>
+          <p className="text-[0.9375rem]">
+            Você tirou o site do ar. Nada foi apagado: “Recolocar no ar” fica no alto da página.
+          </p>
         )}
         {byTeam && (
           <p className="text-[0.9375rem]">
@@ -434,7 +423,7 @@ export function ManageSite({
   }
 
   return (
-    <section aria-labelledby="gerenciar" className="grid gap-4 border-t border-line pt-8">
+    <section aria-labelledby="gerenciar" className="grid gap-4">
       <h2
         id="gerenciar"
         ref={headingRef}

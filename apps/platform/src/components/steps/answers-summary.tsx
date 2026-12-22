@@ -3,6 +3,7 @@
 import { formatPhone } from "@brotasites/schema";
 import {
   categoryInfo,
+  type EditArea,
   type FormStepSlug12,
   formSteps12,
   itemPhotos,
@@ -25,12 +26,21 @@ const sectionNames: Record<string, string> = {
   contato: "Contato",
 };
 
+/** Once a look is chosen, changes are made on the site's page (E59 PR 5). */
+const areaOf: Record<FormStepSlug12, EditArea> = {
+  negocio: "textos",
+  marca: "cores",
+  secoes: "paginas",
+  conteudo: "itens",
+  contato: "contato",
+};
+
 /**
  * The answers of the 5 steps in a few lines, each with a way back to its step (Murphy, Miller):
  * before sending them (the last step) and before approving (Publicar).
  */
 export function AnswersSummary({ only }: { only?: readonly FormStepSlug12[] } = {}) {
-  const { draft, siteId } = useForm12();
+  const { draft, siteId, identityLocked } = useForm12();
   const business = draft.business ?? {};
   const contact = draft.contact ?? {};
   const content = draft.content ?? {};
@@ -86,7 +96,11 @@ export function AnswersSummary({ only }: { only?: readonly FormStepSlug12[] } = 
                 {formSteps12.find((s) => s.slug === slug)?.title}
               </span>
               <Link
-                href={`/criar/${siteId}/${slug}`}
+                href={
+                  identityLocked
+                    ? `/meus-sites/${siteId}#editar-${areaOf[slug]}`
+                    : `/criar/${siteId}/${slug}`
+                }
                 className="touch-target text-sm font-semibold text-leaf-deep underline-offset-4 hover:underline"
               >
                 Mudar
