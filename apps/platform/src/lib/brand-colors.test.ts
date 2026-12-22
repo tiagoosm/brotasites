@@ -46,7 +46,9 @@ describe("holdsBrandColors", () => {
 describe("brandNote", () => {
   const palette = { background: "#6B1E1E", primary: "#F2C230", accent: "#A3B55A" };
   it("says the evolved direction uses close tones", () => {
-    expect(brandNote("evolucao", ["#DC2626"], palette)).toBe("Tons próximos das suas cores.");
+    expect(brandNote("evolucao", ["#DC2626"], palette)).toBe(
+      "Parte das suas cores, em outros tons.",
+    );
   });
   it("names the client's color on the page or in the highlights of the third", () => {
     expect(brandNote("contraste", ["#6b1e1e", "#F2C230"], palette)).toBe(

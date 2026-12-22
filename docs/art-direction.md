@@ -225,7 +225,7 @@ If the client asked for "Mais claro" or "Mais escuro", all 3 follow it and `cont
 - Display words that use the primary (HeroArch, HeroFeast) read `--color-primary-text`: the primary when it reaches 3:1, else the text color.
 - Color blindness: when the primary and the accent merge for a color-blind reader (`cvdMerge`), the colors are still kept; the templates never use color as the only signal (links and buttons carry text and shape).
 - The reviewer's check "Cor da marca alterada" (`brand-color`, high) holds a 1.3 site with exact colors that moved (the other two rules only leave a note, `brand-rule`); the repair puts them back and fits the neighbors again. A client's own color change that breaks AA is repaired around the brand colors too (`applyOverrides` with `brandColors`), never by darkening a pale primary.
-- The choice screen shows "Suas cores" on a direction that holds the colors: each chosen color with its hex and, when it cannot be text, where it will appear. The others show the palette and one line (`brandNote`): *Tons próximos das suas cores.* or where the client's color went, e.g. *#DC2626 nos destaques, sobre um fundo novo.*
+- The choice screen shows "Suas cores" on a direction that holds the colors: each chosen color with its hex and, when it cannot be text, where it will appear. The others show the palette and one line (`brandNote`): *Parte das suas cores, em outros tons.* or where the client's color went, e.g. *#DC2626 nos destaques, sobre um fundo novo.*
 
 ## Logo (E57 PR 2)
 

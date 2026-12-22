@@ -42,7 +42,7 @@ export function brandNote(
   palette: { background?: string; primary?: string; accent?: string },
 ): string | undefined {
   if (brandColors.length === 0 || direction === "fiel-a-marca") return undefined;
-  if (direction === "evolucao") return "Tons próximos das suas cores.";
+  if (direction === "evolucao") return "Parte das suas cores, em outros tons.";
   const find = (roles: (string | undefined)[]) =>
     brandColors
       .map((hex) => hex.toUpperCase())
