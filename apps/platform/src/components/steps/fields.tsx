@@ -8,8 +8,26 @@ import { cn } from "@/lib/utils";
 
 // Plain fields for questions that save as the client types (no submit validation).
 
+/**
+ * E59: the one mark for what may stay blank, inside the label so screen readers read it too.
+ * It must match the validation: optional.test.ts compares the two.
+ */
+export function OptionalBadge() {
+  return (
+    <span className="shrink-0 rounded-full bg-table px-2 py-0.5 font-sans text-xs leading-4 font-medium text-ink-soft">
+      Opcional
+    </span>
+  );
+}
+
+/** What stands next to a label: the name, and the badge when it may stay blank. */
+export const labelClass =
+  "flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] font-semibold";
+
 interface TextFieldProps {
   label: string;
+  /** The answers still pass with this blank. */
+  optional?: boolean;
   value: string | undefined;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -28,6 +46,7 @@ interface TextFieldProps {
 /** A labeled field. Long texts show how much room is left once it starts to run out. */
 export function TextField({
   label,
+  optional = false,
   value = "",
   onChange,
   onBlur,
@@ -51,8 +70,8 @@ export function TextField({
   return (
     <div className={cn("grid gap-2", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[0.9375rem] font-semibold">
-          {label}
+        <label htmlFor={id} className={labelClass}>
+          {label} {optional && <OptionalBadge />}
         </label>
         {showCount && (
           <span
@@ -101,19 +120,32 @@ export function TextField({
 /** A card for one part of the site: its name, a short note and its fields. */
 export function SectionCard({
   name,
+  optional = false,
   note,
   children,
 }: {
   name: string;
+  /** The answers still pass with the whole block blank. */
+  optional?: boolean;
   note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <fieldset className="grid gap-5 rounded-xl border border-input bg-card p-5 sm:p-6">
-      <legend className="sr-only">{name}</legend>
+      <legend className="sr-only">
+        {name}
+        {optional && " (opcional)"}
+      </legend>
       <div aria-hidden="true" className="-mb-1 flex items-center gap-3">
-        <span className="h-px w-5 bg-stem" />
-        <span className="font-display text-[1.375rem] leading-none">{name}</span>
+        <span className="h-px w-5 shrink-0 bg-stem" />
+        <span className="font-display text-[1.375rem] leading-tight">
+          {name}
+          {optional && (
+            <span className="ml-2 inline-block align-middle leading-none">
+              <OptionalBadge />
+            </span>
+          )}
+        </span>
       </div>
       {note && <div className="-mt-2 text-sm text-ink-soft">{note}</div>}
       {children}

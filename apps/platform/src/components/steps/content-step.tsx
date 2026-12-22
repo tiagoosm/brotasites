@@ -3,6 +3,7 @@
 import {
   contentAnswersSchema,
   type FormDraft,
+  offerMissing,
   type PhotoAnswer,
   pagesOf,
   photoTip,
@@ -12,7 +13,7 @@ import { useId } from "react";
 import { Tip } from "@/components/shared/tip";
 import { useForm12 } from "@/lib/form-store";
 import { PickFiles, Thumb, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
-import { ItemList, SectionCard, TextField } from "./fields";
+import { ItemList, labelClass, OptionalBadge, SectionCard, TextField } from "./fields";
 import { cleanPageContent, PageContentCards } from "./page-content";
 import { StepForm } from "./step-form";
 
@@ -61,7 +62,8 @@ export function ContentStep() {
       {on.has("servicos") && (
         <SectionCard
           name="Serviços ou produtos"
-          note="Até 9. Preço opcional, do jeito que você escrever."
+          optional={!offerMissing({ ...draft, content: { ...content, services: [] } })}
+          note="Até 9. O preço vai para o site do jeito que você escrever."
         >
           <ItemList<Service>
             items={rows(content.services, { name: "" })}
@@ -80,13 +82,15 @@ export function ContentStep() {
                   onChange={(name) => update({ name })}
                 />
                 <TextField
-                  label="Descrição (opcional)"
+                  label="Descrição"
+                  optional
                   value={item.description}
                   maxLength={200}
                   onChange={(description) => update({ description })}
                 />
                 <TextField
-                  label="Preço (opcional)"
+                  label="Preço"
+                  optional
                   value={item.price}
                   maxLength={30}
                   placeholder="Ex.: R$ 12,90 ou a partir de R$ 50"
@@ -99,7 +103,11 @@ export function ContentStep() {
       )}
 
       {on.has("diferenciais") && (
-        <SectionCard name="Diferenciais" note="Até 8, curtos. A seção aparece com pelo menos 3.">
+        <SectionCard
+          name="Diferenciais"
+          optional
+          note="Até 8, curtos. A seção aparece com pelo menos 3."
+        >
           <ItemList<Highlight>
             items={rows(content.highlights, { title: "" })}
             max={8}
@@ -117,7 +125,8 @@ export function ContentStep() {
                   onChange={(title) => update({ title })}
                 />
                 <TextField
-                  label="Detalhe (opcional)"
+                  label="Detalhe"
+                  optional
                   value={item.text}
                   maxLength={200}
                   onChange={(text) => update({ text })}
@@ -129,7 +138,7 @@ export function ContentStep() {
       )}
 
       {on.has("faq") && (
-        <SectionCard name="Perguntas frequentes" note="Opcional, até 10.">
+        <SectionCard name="Perguntas frequentes" optional note="Até 10.">
           <ItemList<Question>
             items={rows(content.faq, { question: "", answer: "" })}
             max={10}
@@ -161,6 +170,7 @@ export function ContentStep() {
       {on.has("depoimentos") && draft.business?.category !== "psicologia" && (
         <SectionCard
           name="Depoimentos"
+          optional
           note="Só reais e autorizados. Nunca inventamos depoimentos."
         >
           <ItemList<Testimonial>
@@ -181,7 +191,8 @@ export function ContentStep() {
                   onChange={(name) => update({ name })}
                 />
                 <TextField
-                  label="Quem é (opcional)"
+                  label="Quem é"
+                  optional
                   value={item.context}
                   maxLength={60}
                   placeholder="Ex.: cliente desde 2019"
@@ -235,6 +246,7 @@ function PhotosCard({
   return (
     <SectionCard
       name="Fotos"
+      optional
       note="Até 12, suas ou com permissão. Sem fotos, o site fica só com texto no topo."
     >
       {/* E41: what most sets a site apart is the client's own photos. */}
@@ -273,6 +285,7 @@ function PhotosCard({
               <div className="grid gap-4">
                 <TextField
                   label="O que aparece na foto"
+                  optional
                   value={photo.alt}
                   maxLength={160}
                   hint="Ajuda quem usa leitor de tela. Ex.: Balcão com pães e bolos."
@@ -367,8 +380,8 @@ function UseField({
   const id = useId();
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
-        Onde usar
+      <label htmlFor={id} className={labelClass}>
+        Onde usar <OptionalBadge />
       </label>
       <select
         id={id}

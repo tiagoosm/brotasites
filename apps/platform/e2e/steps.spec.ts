@@ -38,8 +38,16 @@ test("pages: the family's recommended ones come on, the rest wait", async ({ pag
   ).toBeVisible();
   await expect(page.getByRole("switch", { name: "Cardápio" })).toBeChecked();
   await expect(page.getByRole("switch", { name: "Galeria" })).toBeChecked();
-  // An older draft with services keeps them on, so "Mais páginas" opens by itself.
-  await expect(page.getByRole("switch", { name: "Serviços" })).toBeChecked();
+  // E59: three groups, the first named after the trade.
+  const recommended = page.getByRole("list", { name: "Recomendadas para Padaria" });
+  await expect(recommended.getByRole("switch")).toHaveCount(3);
+  const more = page.getByRole("list", { name: "Você também pode ter" });
+  // An older draft with services keeps them on.
+  await expect(more.getByRole("switch", { name: "Serviços" })).toBeChecked();
+  await expect(
+    page.getByRole("list", { name: "Na página inicial" }).getByRole("switch"),
+  ).toHaveCount(2);
+  await expect(page.getByRole("switch", { name: "Marcas" })).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Depoimentos" })).not.toBeChecked();
   await page.getByRole("switch", { name: "Depoimentos" }).click();
   await page.getByRole("switch", { name: "Equipe" }).click();
@@ -56,10 +64,62 @@ test("content: each page that is on asks for its items", async ({ page, context 
   });
   await page.goto(at("conteudo"));
   await page.getByLabel("Nome").nth(1).fill("Pão de queijo");
-  await page.getByLabel("Preço (opcional)").nth(1).fill("R$ 2,50");
+  await page.getByLabel("Preço").nth(1).fill("R$ 2,50");
   await expect
     .poll(() => (state.draft as FormDraft).content?.catalog?.cardapio?.[0])
     .toMatchObject({ name: "Pão de queijo", price: "R$ 2,50" });
+});
+
+test("pages: a page that no longer fits stays while it has content (E59)", async ({
+  page,
+  context,
+}) => {
+  const gym = { ...padaria.business, category: "academia" };
+  const menu = { catalog: { cardapio: [{ name: "Suco verde" }] } };
+  const state = await withSite(context, {
+    draft: { ...padaria, business: gym, pages: ["cardapio", "precos"], content: menu },
+    completed: allBefore("secoes"),
+  });
+  await page.goto(at("secoes"));
+  await expect(page.getByRole("switch", { name: "Cardápio" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Produtos" })).toHaveCount(0);
+  // Another switch does not take it away, and turning it off deletes nothing.
+  await page.getByRole("switch", { name: "Equipe" }).click();
+  await expect.poll(() => state.draft.pages).toEqual(["cardapio", "precos", "equipe"]);
+  await page.getByRole("switch", { name: "Cardápio" }).click();
+  await expect.poll(() => state.draft.pages).toEqual(["precos", "equipe"]);
+  await expect(page.getByRole("switch", { name: "Cardápio" })).not.toBeChecked();
+  expect(state.draft.content).toEqual(menu);
+});
+
+test("pages: a gym without a menu is not offered one (E59)", async ({ page, context }) => {
+  await withSite(context, {
+    draft: {
+      ...padaria,
+      business: { ...padaria.business, category: "academia" },
+      pages: ["cardapio"],
+    },
+    completed: allBefore("secoes"),
+  });
+  await page.goto(at("secoes"));
+  await expect(page.getByRole("switch", { name: "Cursos e turmas" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Cardápio" })).toHaveCount(0);
+});
+
+test("form: one sentence says what is mandatory, and the badge is read with the label (E59)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, { draft: padaria, completed: allSteps });
+  for (const slug of ["negocio", "marca", "conteudo", "contato"]) {
+    await page.goto(at(slug));
+    await expect(
+      page.getByText("Só o que não está marcado como opcional é obrigatório."),
+    ).toBeVisible();
+  }
+  await expect(page.getByRole("textbox", { name: "CEP Opcional" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Rua", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Redes sociais (opcional)" })).toBeVisible();
 });
 
 test("sections: psychology sites never show testimonials", async ({ page, context }) => {
@@ -68,7 +128,6 @@ test("sections: psychology sites never show testimonials", async ({ page, contex
     completed: allBefore("secoes"),
   });
   await page.goto(at("secoes"));
-  await page.getByText("Mais páginas").click();
   await expect(page.getByRole("switch", { name: "Depoimentos" })).toBeDisabled();
   await expect(page.getByText(/não mostram depoimentos/)).toBeVisible();
 });
@@ -168,7 +227,7 @@ test("contact: by appointment and 24 hours need no schedule", async ({ page, con
     completed: allBefore("contato"),
   });
   await page.goto(at("contato"));
-  await page.getByLabel("E-mail (opcional)").fill("ze@padariadoze.com.br");
+  await page.getByLabel("E-mail").fill("ze@padariadoze.com.br");
   await page.getByLabel("Rua").fill("Rua das Flores");
   await page.getByText("Sob agendamento").click();
   await expect(page.getByLabel("Abre")).toHaveCount(0);

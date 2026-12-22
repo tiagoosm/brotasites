@@ -57,6 +57,9 @@ export function ContactStep() {
   const contact = draft.contact ?? {};
   const set = (patch: Partial<Contact>) =>
     updateDraft((d) => ({ ...d, contact: { ...d.contact, ...patch } }));
+  // One channel is enough: each may stay blank once another is filled in.
+  const spare = (...others: ("whatsapp" | "phone" | "email")[]) =>
+    others.some((channel) => blank(contact[channel]));
   const fixed = contact.hasFixedAddress ?? true;
   const family = familyOf(draft.business?.category);
   const needsRegistration = family ? familyInfo[family].requiresRegistration : false;
@@ -87,10 +90,22 @@ export function ContactStep() {
       }}
     >
       <SectionCard name="Canais" note="Pelo menos um. O WhatsApp vira o botão principal do site.">
-        <WhatsappField value={contact.whatsapp} onChange={(whatsapp) => set({ whatsapp })} />
+        <WhatsappField
+          optional={spare("phone", "email")}
+          value={contact.whatsapp}
+          onChange={(whatsapp) => set({ whatsapp })}
+        />
         <div className="grid gap-5 sm:grid-cols-2">
-          <PhoneField value={contact.phone} onChange={(phone) => set({ phone })} />
-          <EmailField value={contact.email} onChange={(email) => set({ email })} />
+          <PhoneField
+            optional={spare("whatsapp", "email")}
+            value={contact.phone}
+            onChange={(phone) => set({ phone })}
+          />
+          <EmailField
+            optional={spare("whatsapp", "phone")}
+            value={contact.email}
+            onChange={(email) => set({ email })}
+          />
         </div>
       </SectionCard>
 
@@ -100,8 +115,9 @@ export function ContactStep() {
         </Confirm>
         {fixed ? (
           <>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)] gap-5">
+            <div className="grid grid-cols-2 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)]">
               <TextField
+                className="col-span-2 sm:col-span-1"
                 label="Rua"
                 autoComplete="address-line1"
                 value={contact.street}
@@ -111,20 +127,21 @@ export function ContactStep() {
               />
               <TextField
                 label="Número"
+                optional
                 value={contact.number}
                 maxLength={20}
                 onChange={(number) => set({ number })}
               />
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)] gap-5">
               <TextField
                 label="Bairro"
+                optional
                 value={contact.district}
                 maxLength={80}
                 onChange={(district) => set({ district })}
               />
               <TextField
-                label="CEP (opcional)"
+                label="CEP"
+                optional
                 inputMode="numeric"
                 autoComplete="postal-code"
                 value={contact.zip}
@@ -149,7 +166,7 @@ export function ContactStep() {
         />
       </SectionCard>
 
-      <SectionCard name="Redes sociais" note="Opcional. Só o nome de usuário.">
+      <SectionCard name="Redes sociais" optional note="Só o nome de usuário.">
         <div className="grid gap-5 sm:grid-cols-2">
           <SocialField
             network="instagram"
@@ -201,9 +218,11 @@ export function ContactStep() {
 
 /** Typed as people write it; saved as digits with the country code. */
 function WhatsappField({
+  optional,
   value,
   onChange,
 }: {
+  optional: boolean;
   value: string | undefined;
   onChange: (digits: string) => void;
 }) {
@@ -214,6 +233,7 @@ function WhatsappField({
   return (
     <TextField
       label="WhatsApp"
+      optional={optional}
       type="tel"
       inputMode="tel"
       autoComplete="tel"
@@ -233,16 +253,19 @@ function WhatsappField({
 }
 
 function PhoneField({
+  optional,
   value,
   onChange,
 }: {
+  optional: boolean;
   value: string | undefined;
   onChange: (digits: string) => void;
 }) {
   const [shown, setShown] = useState(() => formatPhone(value ?? ""));
   return (
     <TextField
-      label="Telefone (opcional)"
+      label="Telefone"
+      optional={optional}
       type="tel"
       inputMode="tel"
       autoComplete="tel"
@@ -284,6 +307,7 @@ function SocialField({
   return (
     <TextField
       label={label}
+      optional
       value={shown}
       maxLength={200}
       placeholder="padariadoze"
@@ -305,9 +329,11 @@ function SocialField({
 }
 
 function EmailField({
+  optional,
   value,
   onChange,
 }: {
+  optional: boolean;
   value: string | undefined;
   onChange: (email: string) => void;
 }) {
@@ -316,7 +342,8 @@ function EmailField({
   const invalid = checked && email !== "" && !emailSchema.safeParse(email).success;
   return (
     <TextField
-      label="E-mail (opcional)"
+      label="E-mail"
+      optional={optional}
       type="email"
       inputMode="email"
       autoComplete="email"

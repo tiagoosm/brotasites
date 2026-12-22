@@ -6,6 +6,7 @@ import {
   businessAnswersSchema,
   categoryNotOpen,
   type FormDraft,
+  offerMissing,
   storyHints,
   storyQuestions,
 } from "@brotasites/schema/v1.2";
@@ -110,6 +111,8 @@ export function BusinessStep() {
         </div>
         <TextField
           label="Conte em poucas palavras o que você faz"
+          // A named service or item says it too (missingToGenerate).
+          optional={!offerMissing({ ...draft, business: { ...business, description: "" } })}
           multiline
           value={business.description}
           maxLength={500}
@@ -118,7 +121,8 @@ export function BusinessStep() {
         />
         <DescriptionCoach category={business.category} description={business.description} />
         <TextField
-          label="Ano em que começou (opcional)"
+          label="Ano em que começou"
+          optional
           inputMode="numeric"
           autoComplete="off"
           value={year}
@@ -138,12 +142,14 @@ export function BusinessStep() {
 
       <SectionCard
         name="Deixe o site com a sua cara"
-        note="Opcional, mas faz diferença: o site usa só o que você contar. Nomes, lugares e detalhes concretos deixam o texto com a sua cara."
+        optional
+        note="Faz diferença: o site usa só o que você contar. Nomes, lugares e detalhes concretos deixam o texto com a sua cara."
       >
         {storyQuestions.map(([key, question]) => (
           <TextField
             key={key}
             label={question}
+            optional
             multiline
             value={business.story?.[key]}
             hint={storyHints[key]}

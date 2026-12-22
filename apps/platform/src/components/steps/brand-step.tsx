@@ -59,7 +59,8 @@ export function BrandStep() {
       {identityLocked && <ApprovedColors />}
       <SectionCard
         name="Logo"
-        note="Opcional. Sem logo, a gente cria um monograma com o nome do negócio."
+        optional
+        note="Sem logo, a gente cria um monograma com o nome do negócio."
       >
         <div className="flex flex-wrap items-center gap-4">
           {brand.logoAsset && (
@@ -88,10 +89,7 @@ export function BrandStep() {
         <UploadStatus busy={logo.busy} error={logo.error} />
       </SectionCard>
 
-      <SectionCard
-        name="Cores da marca"
-        note="Opcional, até 3. A paleta sai delas, sempre legível."
-      >
+      <SectionCard name="Cores da marca" optional note="Até 3. A paleta sai delas, sempre legível.">
         <fieldset disabled={identityLocked} className="flex flex-wrap items-center gap-3">
           <legend className="sr-only">Cores da marca</legend>
           {colors.map((color, index) => (
@@ -137,6 +135,7 @@ export function BrandStep() {
 
       <ChoiceGroup
         legend="Que sensação o site deve passar?"
+        optional
         hint="Até 2. Sem escolha, usamos o mais comum no seu ramo."
       >
         <div className="grid gap-2">

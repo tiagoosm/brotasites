@@ -170,7 +170,8 @@ export function PublishPhase() {
         </SectionCard>
 
         <SectionCard
-          name="Domínio próprio (opcional)"
+          name="Domínio próprio"
+          optional
           note="Incluído no preço. Você conecta depois que o site for publicado, na página do site. O registro do domínio é por sua conta."
         >
           <WishField

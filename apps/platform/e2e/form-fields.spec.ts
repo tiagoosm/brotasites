@@ -13,7 +13,7 @@ test("the year field shows each digit typed; the draft gets the year at 4 digits
   // The example has no founding year.
   const state = await withSite(context, { draft: padaria });
   await page.goto(`/criar/${SITE}/negocio`);
-  const year = page.getByLabel("Ano em que começou (opcional)");
+  const year = page.getByLabel("Ano em que começou");
   for (const typed of ["1", "19", "199"]) {
     await year.fill(typed);
     await expect(year).toHaveValue(typed);
@@ -40,7 +40,7 @@ test("a saved year comes back, and a year in the future is refused next to the f
     draft: { ...padaria, business: { ...padaria.business, foundedYear: 2001 } },
   });
   await page.goto(`/criar/${SITE}/negocio`);
-  const year = page.getByLabel("Ano em que começou (opcional)");
+  const year = page.getByLabel("Ano em que começou");
   await expect(year).toHaveValue("2001");
   await year.fill(String(new Date().getFullYear() + 1));
   await expect(page.getByText("O ano não pode estar no futuro.")).toBeVisible();

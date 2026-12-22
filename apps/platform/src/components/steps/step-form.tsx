@@ -7,6 +7,7 @@ import { StepFooter } from "@/components/wizard/step-footer";
 import { StepHeader } from "@/components/wizard/step-header";
 import { useForm12 } from "@/lib/form-store";
 import { announceNavigation } from "@/lib/navigation";
+import { labelClass, OptionalBadge } from "./fields";
 
 /**
  * A question whose answers save as the client goes. "Próximo" runs `validate` (when given):
@@ -81,16 +82,22 @@ export function StepForm({
 /** A titled group of choices inside a question. */
 export function ChoiceGroup({
   legend,
+  optional = false,
   hint,
   children,
 }: {
   legend: string;
+  optional?: boolean;
   hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-3 text-[0.9375rem] font-semibold">{legend}</legend>
+      <legend className="mb-3">
+        <span className={labelClass}>
+          {legend} {optional && <OptionalBadge />}
+        </span>
+      </legend>
       {hint && <p className="-mt-2 text-sm text-ink-soft">{hint}</p>}
       {children}
     </fieldset>

@@ -4,6 +4,7 @@ import {
   type CatalogPageId,
   catalogPageIds,
   type FormDraft,
+  offerMissing,
   pagesOf,
   sectionsOf,
 } from "@brotasites/schema/v1.2";
@@ -42,6 +43,9 @@ export function PageContentCards({
   const content = draft.content ?? {};
   const pages = new Set<string>(pagesOf(draft));
   const about = content.about ?? {};
+  // A block with items may stay blank while something else says what the business offers.
+  const spare = (patch: Partial<Content>) =>
+    !offerMissing({ ...draft, content: { ...content, ...patch } });
 
   return (
     <>
@@ -53,6 +57,7 @@ export function PageContentCards({
             <SectionCard
               key={id}
               name={card.name}
+              optional={spare({ catalog: { ...content.catalog, [id]: [] } })}
               note="Até 48. Aparece com pelo menos 1; com 7 ou mais, ganha página própria."
             >
               <ItemList<CatalogItem>
@@ -72,20 +77,23 @@ export function PageContentCards({
                       onChange={(name) => update({ name })}
                     />
                     <TextField
-                      label="Descrição (opcional)"
+                      label="Descrição"
+                      optional
                       value={item.description}
                       maxLength={200}
                       onChange={(description) => update({ description })}
                     />
                     <TextField
-                      label="Preço (opcional)"
+                      label="Preço"
+                      optional
                       value={item.price}
                       maxLength={30}
                       placeholder="Ex.: R$ 12,90"
                       onChange={(price) => update({ price })}
                     />
                     <TextField
-                      label="Grupo (opcional)"
+                      label="Grupo"
+                      optional
                       value={item.category}
                       maxLength={40}
                       hint="Itens do mesmo grupo aparecem juntos. Ex.: Salgados."
@@ -99,7 +107,11 @@ export function PageContentCards({
         })}
 
       {pages.has("cursos-turmas") && (
-        <SectionCard name="Cursos e turmas" note="Até 24. Aparece com pelo menos 1.">
+        <SectionCard
+          name="Cursos e turmas"
+          optional={spare({ courses: [] })}
+          note="Até 24. Aparece com pelo menos 1."
+        >
           <ItemList<Course>
             items={rows(content.courses, { name: "" })}
             max={24}
@@ -117,20 +129,23 @@ export function PageContentCards({
                   onChange={(name) => update({ name })}
                 />
                 <TextField
-                  label="Dias e horários (opcional)"
+                  label="Dias e horários"
+                  optional
                   value={item.schedule}
                   maxLength={60}
                   placeholder="Ex.: terças e quintas, 19h"
                   onChange={(schedule) => update({ schedule })}
                 />
                 <TextField
-                  label="Descrição (opcional)"
+                  label="Descrição"
+                  optional
                   value={item.description}
                   maxLength={130}
                   onChange={(description) => update({ description })}
                 />
                 <TextField
-                  label="Preço (opcional)"
+                  label="Preço"
+                  optional
                   value={item.price}
                   maxLength={30}
                   onChange={(price) => update({ price })}
@@ -142,7 +157,7 @@ export function PageContentCards({
       )}
 
       {pages.has("equipe") && (
-        <SectionCard name="Equipe" note="Até 16 pessoas. Aparece com pelo menos 1.">
+        <SectionCard name="Equipe" optional note="Até 16 pessoas. Aparece com pelo menos 1.">
           <ItemList<Member>
             items={rows(content.team, { name: "" })}
             max={16}
@@ -159,14 +174,16 @@ export function PageContentCards({
                   onChange={(name) => update({ name })}
                 />
                 <TextField
-                  label="Função (opcional)"
+                  label="Função"
+                  optional
                   value={item.role}
                   maxLength={60}
                   placeholder="Ex.: Cabeleireira"
                   onChange={(role) => update({ role })}
                 />
                 <TextField
-                  label="Uma frase sobre a pessoa (opcional)"
+                  label="Uma frase sobre a pessoa"
+                  optional
                   value={item.bio}
                   maxLength={130}
                   onChange={(bio) => update({ bio })}
@@ -178,7 +195,7 @@ export function PageContentCards({
       )}
 
       {pages.has("marcas") && (
-        <SectionCard name="Marcas" note="Só o nome, sem logo. Aparece com pelo menos 3.">
+        <SectionCard name="Marcas" optional note="Só o nome, sem logo. Aparece com pelo menos 3.">
           <ItemList<Brand>
             items={rows(
               (content.brands ?? []).map((name) => ({ name })),
@@ -217,10 +234,12 @@ export function PageContentCards({
       {sectionsOf(draft).includes("sobre") && (
         <SectionCard
           name="Mais sobre o negócio"
-          note="Opcional. Com uma história longa ou valores e números, Sobre ganha página própria."
+          optional
+          note="Com uma história longa ou valores e números, Sobre ganha página própria."
         >
           <TextField
-            label="A história (opcional)"
+            label="A história"
+            optional
             multiline
             value={about.history}
             maxLength={1200}
