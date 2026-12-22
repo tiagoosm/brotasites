@@ -1798,6 +1798,32 @@
                             "instagram",
                             "facebook"
                           ]
+                        },
+                        "image": {
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "alt": {
+                              "type": "string",
+                              "maxLength": 160
+                            },
+                            "showsMinor": {
+                              "type": "boolean"
+                            },
+                            "minorConsent": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "assetId",
+                            "alt"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -3205,6 +3231,32 @@
                         "price": {
                           "type": "string",
                           "maxLength": 30
+                        },
+                        "image": {
+                          "type": "object",
+                          "properties": {
+                            "assetId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "alt": {
+                              "type": "string",
+                              "maxLength": 160
+                            },
+                            "showsMinor": {
+                              "type": "boolean"
+                            },
+                            "minorConsent": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "assetId",
+                            "alt"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

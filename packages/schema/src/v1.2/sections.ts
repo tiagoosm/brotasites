@@ -47,6 +47,7 @@ export const servicesContentSchema = z.strictObject({
         description: z.string().trim().max(200).optional(),
         price: z.string().trim().max(30).optional(),
         icon: iconSchema.optional(),
+        image: imageSchema.optional(),
       }),
     )
     .max(9),

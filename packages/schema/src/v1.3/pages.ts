@@ -114,6 +114,7 @@ export const coursesContentSchema = z.strictObject({
         description: z.string().trim().max(130).optional(),
         schedule: z.string().trim().max(60).optional(),
         price,
+        image: imageSchema.optional(),
       }),
     )
     .max(24),

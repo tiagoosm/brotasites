@@ -1,14 +1,19 @@
 import type { z } from "zod";
 import {
   catalogPageIds,
+  configImage,
   type FormDraft,
   formToSiteConfig,
+  itemImage,
   type PhotoAnswer,
   pagesOf,
+  photoPlacesOf,
   sectionsOf,
   type ToConfigOptions,
   usablePhotos,
+  withImage,
 } from "../v1.2/form.js";
+import { PHOTO_LIMITS } from "../v1.2/photo-places.js";
 import { cleanText } from "../v1.2/primitives.js";
 import { type HeroText, shortenHero } from "./hero.js";
 import type { PageId } from "./pages.js";
@@ -34,13 +39,8 @@ export function formToSiteConfig13(
   const config = formToSiteConfig(draft, options);
   const content = draft.content ?? {};
   const name = draft.business?.name?.trim() ?? "";
-  const photos = usablePhotos(draft, options);
-  const image = (photo: PhotoAnswer) => ({
-    assetId: photo.assetId,
-    alt: cleanText(photo.alt || name),
-    ...(photo.showsMinor ? { showsMinor: true, minorConsent: true as const } : {}),
-  });
-  const tagged = (use: PhotoAnswer["use"]) => photos.filter((photo) => photo.use === use);
+  const places = photoPlacesOf(draft, usablePhotos(draft, options));
+  const image = (photo: PhotoAnswer) => configImage(photo, name);
   const pages: PageInput[] = [];
 
   for (const id of pagesOf(draft)) {
@@ -53,15 +53,15 @@ export function formToSiteConfig13(
           description: trimmed(item.description),
           price: trimmed(item.price),
           category: trimmed(item.category),
+          // A price table has no photos.
+          ...(id === "precos" ? {} : withImage(itemImage(item, options))),
         }));
       pages.push({ id, enabled: items.length >= 1, content: { title, items } } as PageInput);
     } else if (id === "portfolio") {
-      const items = tagged("portfolio")
-        .slice(0, 24)
-        .map((photo, index) => ({
-          title: cleanText(photo.alt).slice(0, 60).trim() || `Trabalho ${index + 1}`,
-          image: image(photo),
-        }));
+      const items = places.portfolio.slice(0, 24).map((photo, index) => ({
+        title: cleanText(photo.alt).slice(0, 60).trim() || `Trabalho ${index + 1}`,
+        image: image(photo),
+      }));
       pages.push({ id, enabled: items.length >= 3, content: { title, items } });
     } else if (id === "equipe") {
       const members = named(content.team)
@@ -70,6 +70,7 @@ export function formToSiteConfig13(
           name: member.name.trim(),
           role: trimmed(member.role),
           bio: trimmed(member.bio),
+          ...withImage(itemImage(member, options, true)),
         }));
       pages.push({ id, enabled: members.length >= 1, content: { title, members } });
     } else if (id === "cursos-turmas") {
@@ -80,15 +81,15 @@ export function formToSiteConfig13(
           description: trimmed(course.description),
           schedule: trimmed(course.schedule),
           price: trimmed(course.price),
+          ...withImage(itemImage(course, options)),
         }));
       pages.push({ id, enabled: items.length >= 1, content: { title, items } });
     } else if (id === "antes-depois") {
-      const before = tagged("antes");
-      const after = tagged("depois");
-      const items = before.slice(0, Math.min(after.length, 12)).map((photo, index) => ({
-        before: image(photo),
-        after: image(after[index] as PhotoAnswer),
-      }));
+      const items = places.pairs
+        .flatMap(({ antes, depois }) =>
+          antes && depois ? [{ before: image(antes), after: image(depois) }] : [],
+        )
+        .slice(0, 12);
       pages.push({ id, enabled: items.length >= 1, content: { title, items } });
     } else if (id === "areas-atendidas") {
       pages.push({
@@ -175,7 +176,6 @@ const formMax: Partial<Record<PageId, number>> = {
   faq: 10,
   "areas-atendidas": 10,
 };
-const MAX_PHOTOS = 12;
 const photoKinds = new Set<PageId>(["galeria", "portfolio", "antes-depois"]);
 
 function countOf(config: SiteConfig13, id: PageId): number {
@@ -201,7 +201,7 @@ export function pageTips(draft: FormDraft, options: ToConfigOptions = {}): strin
   if (!parsed.success) return [];
   const config = parsed.data;
   const wanted = new Set<PageId>([...sectionsOf(draft), ...pagesOf(draft)] as PageId[]);
-  const photoRoom = MAX_PHOTOS - (draft.content?.photos?.length ?? 0);
+  const photoRoom = PHOTO_LIMITS.general - (draft.content?.photos?.length ?? 0);
   const tips: { need: number; text: string }[] = [];
   for (const planned of planPages(config)) {
     const unit = units[planned.id];

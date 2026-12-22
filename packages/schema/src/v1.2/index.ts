@@ -6,6 +6,7 @@ export * from "./form.js";
 export * from "./hours.js";
 export * from "./json-schema.js";
 export * from "./page-matrix.js";
+export * from "./photo-places.js";
 export * from "./photo-tips.js";
 export * from "./primitives.js";
 export * from "./redo.js";
