@@ -2,7 +2,7 @@
 // BrotaSites account, the registry's nameservers pointed at it, the sites Worker attached to the
 // apex and the www as Workers Custom Domains (Cloudflare creates their DNS records and
 // certificates), then KV maps both hosts to the site. Separate from the registrar (who owns the
-// name, E51 part 2) and from Cloudflare for SaaS (provider.ts, "já tenho um domínio").
+// name, E51 part 2) and from Cloudflare for SaaS (provider.ts, domains connected before E59).
 //
 // Like provider.ts: an interface, a simulated one for development and tests (no network, ever),
 // and the real one written against Cloudflare's official API schema (github.com/cloudflare/

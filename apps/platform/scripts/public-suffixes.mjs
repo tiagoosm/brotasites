@@ -1,5 +1,5 @@
 // Writes src/lib/domains/public-suffixes.ts from the Public Suffix List (ICANN section only),
-// which the domain check uses to find the registrable part of a client's domain (E25).
+// which lib/domains/hosts.ts uses to find the registrable part of a host.
 // Run: node apps/platform/scripts/public-suffixes.mjs <path to public_suffix_list.dat>
 // Source: https://publicsuffix.org/list/public_suffix_list.dat (Mozilla Public License 2.0).
 import { readFileSync, writeFileSync } from "node:fs";

@@ -111,10 +111,10 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
         {
           slug: "endereco-do-site",
           question: "Qual vai ser o endereço do meu site?",
-          answer: `seu-negocio.${EXAMPLE_SITES_DOMAIN}, escolhido na hora de publicar. ${
+          answer: `seu-negocio.${EXAMPLE_SITES_DOMAIN}, escolhido na hora de publicar.${
             domainAutomated
-              ? `Nos planos Completo e Premium, um domínio próprio ${offeredEndingsText()} está incluído: o BrotaSites o registra em nome dele, depois dos ${pricing.guaranteeDays} dias de garantia, e cuida dele enquanto a hospedagem estiver paga. Se você já tem um domínio (um .com.br, por exemplo), pode conectá-lo.`
-              : "Nos planos Completo e Premium, você pode usar o seu próprio domínio (seunegocio.com.br): a conexão está incluída, e o registro e a renovação do domínio são por sua conta, no registrador."
+              ? ` Nos planos Completo e Premium, um domínio próprio ${offeredEndingsText()} está incluído: o BrotaSites o registra em nome dele, depois dos ${pricing.guaranteeDays} dias de garantia, e cuida dele enquanto a hospedagem estiver paga. Você escolhe o nome na página do site, depois de publicar.`
+              : ""
           }`,
         },
         {

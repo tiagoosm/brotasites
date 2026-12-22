@@ -9,6 +9,7 @@ import {
   registrarMode,
   tldOf,
 } from "@/lib/domains/registrar";
+import { nameProblem, PUNYCODE } from "@/lib/domains/suggestions";
 import type { DomainHosting } from "@/lib/domains/zone-hosting";
 import { addMonthsUtc } from "@/lib/renewal";
 import {
@@ -121,6 +122,8 @@ export interface OrderStore {
   activeForReattach(limit: number): Promise<DomainOrder[]>;
   /** E51 part 4: the site behind an order; null when the site is gone. */
   siteTerms(siteId: string): Promise<SiteTerms | null>;
+  /** The order opened the site or failed: a notice to the site's owner, once (E59). */
+  outcome(siteId: string, kind: "domain_active" | "domain_failed"): Promise<void>;
   /** A notice to the site's owner, once per kind, days and deadline (deduplicated there). */
   notice(
     siteId: string,
@@ -165,7 +168,7 @@ export function moneyLocks(env: Record<string, string | undefined> = process.env
 }
 
 /** The plans whose sites get a managed domain (config/pricing.ts). */
-export const plansWithDomain = () => planIds.filter((id) => planOf(id).ownDomainConnection);
+export const plansWithDomain = () => planIds.filter((id) => planOf(id).domainIncluded);
 
 // Creating an order ---------------------------------------------------------------------------
 
@@ -174,6 +177,7 @@ export type OrderRefusal =
   | "not_confirmed"
   | "name_mismatch"
   | "unsupported"
+  | "protected_name"
   | "unavailable"
   | "premium"
   | "price_limit"
@@ -220,7 +224,10 @@ export interface OrderInput {
 export async function createDomainOrder(
   db: SupabaseClient,
   input: OrderInput,
-  deps: Pick<OrderDeps, "registrarFor" | "registrant" | "env">,
+  deps: Pick<OrderDeps, "registrarFor" | "registrant" | "env"> & {
+    /** Runs once every check passed, right before the order is recorded. */
+    beforeCreate?: () => Promise<void>;
+  },
 ): Promise<{ id: string; domain: string; state: OrderState }> {
   const domain = input.domain.trim().toLowerCase();
   if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]+)+$/.test(domain)) {
@@ -230,6 +237,8 @@ export async function createDomainOrder(
   if (input.confirmedName !== domain) throw new OrderRefused("name_mismatch");
   const tld = tldOf(domain);
   if (!tld || domain.slice(0, -tld.length).includes(".")) throw new OrderRefused("unsupported");
+  if (PUNYCODE.test(domain)) throw new OrderRefused("unsupported");
+  if (nameProblem(domain.slice(0, -tld.length))) throw new OrderRefused("protected_name");
   const locks = moneyLocks(deps.env);
   const registrar = deps.registrarFor(domain);
   if (!registrar) throw new OrderRefused("registrar_unavailable");
@@ -245,6 +254,7 @@ export async function createDomainOrder(
   if (answer.priceUsd === null || answer.priceUsd > locks.maxPriceUsd) {
     throw new OrderRefused("price_limit");
   }
+  await deps.beforeCreate?.();
   const { data, error } = await db.rpc("server_create_domain_order", {
     p_site_id: input.siteId,
     p_user_id: input.userId,
@@ -354,6 +364,8 @@ export async function advanceOrder(order: DomainOrder, deps: OrderDeps): Promise
 
   switch (order.state) {
     case "requested": {
+      // The rules may be stricter than when it was ordered; BrotaSites becomes the holder.
+      if (nameProblem(order.domain.slice(0, -order.tld.length))) return fail("protected_name");
       const registrar = registrarOf(order, deps);
       if (!registrar) return wait(60, { alert: "registrar_missing" });
       if (locks.mode !== "simulated" && !deps.registrant().ok) {
@@ -791,6 +803,14 @@ export async function runDomainOrderRoutine(
         outcome: patch.state === "failed" ? "error" : "ok",
         detail: { from: order.state, error: patch.lastError ?? null },
       });
+      // The client waited days for this: said in the account's notices, never worth an error.
+      // After the registration a failure is the team's to solve, not another name to pick.
+      const failed = patch.state === "failed" && !order.registeredAt && !patch.registeredAt;
+      if (order.siteId && (failed || patch.activeAt)) {
+        await deps.store
+          .outcome(order.siteId, patch.activeAt ? "domain_active" : "domain_failed")
+          .catch(() => {});
+      }
     }
     if (alerting) {
       result.alerts += 1;
@@ -943,6 +963,13 @@ export function supabaseOrderStore(db: SupabaseClient): OrderStore {
       // A renewal the client withdrew from (E55) never pays for a domain renewal at the
       // registrar, even before the team refunds it: that charge could not be undone.
       return readSiteTerms(db, siteId, { countWithdrawing: false });
+    },
+    async outcome(siteId, kind) {
+      const site = check(await db.from("sites").select("owner_id").eq("id", siteId).maybeSingle());
+      if (!site) return;
+      check(
+        await db.from("notifications").insert({ user_id: site.owner_id, site_id: siteId, kind }),
+      );
     },
     async notice(siteId, kind, daysLeft, deadline) {
       check(

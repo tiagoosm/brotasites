@@ -328,11 +328,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       name: "Domínio",
       icon: Globe,
       content: published ? (
-        <DomainSection
-          siteId={site.id}
-          siteAddress={address ?? null}
-          wish={site.draft.site?.customDomain}
-        />
+        <DomainSection siteId={site.id} siteAddress={address} />
       ) : (
         <Later siteId={site.id} status={site.status}>
           {site.subdomain

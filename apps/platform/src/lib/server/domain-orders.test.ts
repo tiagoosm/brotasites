@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { domainsConfig } from "@/config/domains";
+import * as cf from "@/lib/domains/fixtures/cloudflare-registrar";
 import { REGISTRANT_ENV } from "@/lib/domains/fixtures/registrant";
 import { registrantFromEnv } from "@/lib/domains/registrant";
-import { type DomainRegistrar, SimulatedRegistrar } from "@/lib/domains/registrar";
-import { SimulatedZoneHosting } from "@/lib/domains/zone-hosting";
+import {
+  CloudflareRegistrar,
+  type DomainRegistrar,
+  registrarFor,
+  SimulatedRegistrar,
+} from "@/lib/domains/registrar";
+import { CloudflareZoneHosting, SimulatedZoneHosting } from "@/lib/domains/zone-hosting";
 import {
   backoffMinutes,
   createDomainOrder,
@@ -95,6 +101,10 @@ class MemoryStore implements OrderStore {
     ) {
       this.notices.push({ siteId, kind, daysLeft, deadline });
     }
+  }
+  outcomes: string[] = [];
+  async outcome(_siteId: string, kind: string) {
+    this.outcomes.push(kind);
   }
   async activeForReattach(limit: number) {
     return [...this.orders.values()].filter((order) => order.state === "active").slice(0, limit);
@@ -406,6 +416,9 @@ describe("creating an order", () => {
       // Owner's decision of 2026-12-02: only .com is offered (a .com.br is connected instead).
       ["padariadoze.com.br", "unsupported"],
       ["loja.padariadoze.com", "unsupported"],
+      ["brotasites-ze.com", "protected_name"],
+      ["meunubank.com", "protected_name"],
+      ["xn--nubnk-3ta.com", "unsupported"],
       ["ocupado.com", "unavailable"],
       ["premium.com", "premium"],
       ["caro.com", "price_limit"],
@@ -675,5 +688,190 @@ describe("siteTermsOf", () => {
     expect(siteTermsOf([publish, renewal], false, { countWithdrawing: false }).coveredUntil).toBe(
       "2027-01-10T12:00:00.000Z",
     );
+  });
+});
+
+// E59 PR 6: the only way to have a domain, from the client's choice to the site on it, without
+// network: the simulated registrar, then Cloudflare's own classes over its API's answers.
+describe("end to end, from the choice to the address on the air", () => {
+  const paidAt = "2026-12-01T12:00:00Z";
+  const guaranteeEnds = "2026-12-08T12:00:00.000Z";
+  beforeEach(() => {
+    domainsConfig.lifecycle.registerWhen = "afterGuarantee";
+  });
+
+  it("simulated: waits the 7 days with no call, then registers, opens the site and tells the client", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("padariadoze.com");
+    await t.run();
+    expect(order()).toMatchObject({ state: "requested", nextAttemptAt: guaranteeEnds });
+    t.later(6 * 24 * 60);
+    await t.run();
+    expect(t.calls("check") + t.calls("register")).toBe(0);
+    expect(t.hosting.zones.size).toBe(0);
+    t.later(24 * 60);
+    for (let i = 0; i < 8 && order().state !== "active"; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order().state).toBe("active");
+    expect(t.calls("register")).toBe(1);
+    expect(t.kv.get("domain:padariadoze.com")).toBe("padaria-do-ze");
+    expect(t.republished).toEqual(["site-1"]);
+    expect(t.store.outcomes).toEqual(["domain_active"]);
+  });
+
+  it("a name someone else took during the wait: nothing is spent and the client is told to pick another", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("ocupado.com");
+    t.later(8 * 24 * 60);
+    await t.run();
+    expect(order()).toMatchObject({ state: "failed", lastError: "unavailable" });
+    expect(t.calls("register")).toBe(0);
+    expect(t.hosting.zones.size).toBe(0);
+    expect(t.store.outcomes).toEqual(["domain_failed"]);
+    await t.run();
+    expect(t.store.outcomes).toHaveLength(1);
+  });
+
+  /** Cloudflare's API as its schema describes it: the registrar, the zone and the Worker's hosts. */
+  function cloudflareApi(clock: () => string) {
+    const calls: { method: string; path: string; body?: Record<string, unknown> }[] = [];
+    let registered = false;
+    const ok = (result: unknown, status = 200) =>
+      new Response(JSON.stringify({ success: true, errors: [], messages: [], result }), { status });
+    const zone = {
+      id: "z1",
+      name: "padariadoze.com",
+      status: "pending",
+      name_servers: ["bob.ns.cloudflare.com", "lola.ns.cloudflare.com"],
+    };
+    const fetcher = (async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      const path = String(url).replace("https://api.cloudflare.com/client/v4", "").split("?")[0];
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, path: path as string, body });
+      if (/domain-check$/.test(path as string)) return ok(cf.domainCheck.result);
+      if (method === "POST" && /registrations$/.test(path as string)) {
+        registered = true;
+        return ok(cf.workflowPending.result, 202);
+      }
+      if (/registrations\/padariadoze\.com$/.test(path as string)) {
+        return registered
+          ? ok({ ...cf.registrationActive.result, created_at: clock() })
+          : new Response(JSON.stringify(cf.notFound), { status: 404 });
+      }
+      if (method === "POST" && path === "/zones") return ok(zone);
+      if (path === "/zones/z1") return ok({ ...zone, status: registered ? "active" : "pending" });
+      if (/workers\/domains/.test(path as string)) return ok({ id: "w1" });
+      if (/ssl\/verification$/.test(path as string)) return ok([{ certificate_status: "active" }]);
+      return new Response(JSON.stringify(cf.notFound), { status: 404 });
+    }) as unknown as typeof fetch;
+    return { calls, fetcher };
+  }
+
+  it("Cloudflare: check, zone, registration without auto-renewal, Worker, certificate and KV, in order", async () => {
+    const api = cloudflareApi(() => "2026-12-08T12:00:00Z");
+    const t = setup({
+      registrar: new CloudflareRegistrar({ accountId: "acc", apiToken: "t", fetch: api.fetcher }),
+      env: { DOMAINS_REGISTRAR_MODE: "live" },
+    });
+    t.deps.hosting = new CloudflareZoneHosting({
+      accountId: "acc",
+      apiToken: "z",
+      service: "brotasites-sites",
+      fetch: api.fetcher,
+    });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("padariadoze.com");
+    await t.run();
+    expect(api.calls).toEqual([]);
+    t.later(7 * 24 * 60);
+    for (let i = 0; i < 8 && order().state !== "active"; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order()).toMatchObject({ state: "active", lastError: null });
+    const writes = api.calls.filter((call) => call.method !== "GET").map((call) => call.path);
+    // Attaching the Worker is a PUT, safe to repeat; the billable call happens once.
+    expect([...new Set(writes)]).toEqual([
+      "/accounts/acc/registrar/domain-check",
+      "/zones",
+      "/accounts/acc/registrar/registrations",
+      "/accounts/acc/workers/domains",
+    ]);
+    expect(writes.filter((path) => path.endsWith("/registrations"))).toHaveLength(1);
+    const registration = api.calls.find((call) => /registrations$/.test(call.path));
+    expect(registration?.body).toMatchObject({ domain_name: "padariadoze.com", auto_renew: false });
+    expect(t.kv.get("domain:padariadoze.com")).toBe("padaria-do-ze");
+  });
+
+  it("sandbox: only the test mirror is called, and the order stops once registered", async () => {
+    const api = cloudflareApi(() => "2026-12-08T12:00:00Z");
+    const t = setup({
+      registrar: new CloudflareRegistrar({
+        accountId: "acc",
+        apiToken: "t",
+        fetch: api.fetcher,
+        sandbox: true,
+      }),
+      env: { DOMAINS_REGISTRAR_MODE: "sandbox" },
+    });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("padariadoze.com");
+    t.later(7 * 24 * 60);
+    for (let i = 0; i < 4; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order()).toMatchObject({ state: "registered", lastError: "sandbox_registered" });
+    expect(api.calls.length).toBeGreaterThan(0);
+    for (const call of api.calls) expect(call.path).toContain("/registrar-sandbox/");
+    expect(t.kv.size).toBe(0);
+    expect(t.store.outcomes).toEqual([]);
+  });
+
+  it("with registration turned off, a waiting order waits: never a pretend registration", async () => {
+    for (const env of [
+      { DOMAINS_REGISTRAR_MODE: "off" },
+      { DOMAINS_REGISTRAR_MODE: "simulated", VERCEL_ENV: "production" },
+      { VERCEL_ENV: "production" },
+    ]) {
+      const t = setup({ registrar: new SimulatedRegistrar("cloudflare"), env });
+      t.deps.registrarFor = (domain) => registrarFor(domain, env);
+      t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+      const order = t.add("padariadoze.com");
+      t.later(8 * 24 * 60);
+      await t.run();
+      expect(order()).toMatchObject({ state: "requested", alert: "registrar_missing" });
+      expect(t.hosting.zones.size).toBe(0);
+    }
+  });
+
+  it("a name the rules refuse now is never registered, even if it was ordered before", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("bancoitau.com");
+    t.later(8 * 24 * 60);
+    await t.run();
+    expect(order()).toMatchObject({ state: "failed", lastError: "protected_name" });
+    expect(t.calls("register")).toBe(0);
+  });
+
+  it("a failure after the domain was registered is the team's: the client is not told to pick another", async () => {
+    const t = setup({ registrar: new SimulatedRegistrar("cloudflare") });
+    t.store.terms = { paidAt, coveredUntil: "2027-12-01T12:00:00Z", withdrawn: false };
+    const order = t.add("padariadoze.com");
+    t.later(8 * 24 * 60);
+    t.hosting.zone = async (zoneId) => ({ zoneId, nameServers: [], status: "failed" });
+    for (let i = 0; i < 6 && order().state !== "failed" && order().state !== "active"; i += 1) {
+      await t.run();
+      t.later(31);
+    }
+    expect(order()).toMatchObject({ state: "failed" });
+    expect(order().registeredAt).not.toBeNull();
+    expect(t.store.outcomes).toEqual([]);
   });
 });

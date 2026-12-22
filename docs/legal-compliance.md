@@ -24,7 +24,7 @@ All pending legal review (`legalReviewed: false`), in the Terms ("Preço, renova
 
 - **The renewal is a new purchase:** the 7-day withdrawal applies to it too, with the full amount back. Since E55 the client withdraws on the site's page ("Desistir da renovação", the same place it was bought, as Decreto 7.962/2013 art. 5 § 1 asks) or by writing to the contact address; the team refunds it with the "Reembolsar na Stripe" button, the webhook records the refund and the hosting's end goes back to what was paid before.
 - **A domain already renewed at the registrar is not undone:** the registrar does not refund a renewal (Cloudflare's API: "billable, non-refundable", `docs/hosting.md`). The Terms say so. **To review:** whether that cost may be kept from the refund (today it is not: the full amount goes back).
-- **Holder of the managed domain:** BrotaSites (`DOMAIN_REGISTRANT_*`), registered after the 7 days of guarantee; the client may ask for it to be moved elsewhere (transfer code by hand, owner-steps 13). **To review:** the client's rights over a domain registered in BrotaSites's name, especially after the hosting ends.
+- **Holder of the managed domain** (the only kind since E59): BrotaSites (`DOMAIN_REGISTRANT_*`), registered after the 7 days of guarantee; the client may ask for it to be moved elsewhere (transfer code by hand, owner-steps 13). **To review:** the client's rights over a domain registered in BrotaSites's name, especially after the hosting ends.
 - **Grace:** 30 days online after the paid hosting ends, then offline; nothing deleted. **To review:** whether a deletion policy for sites long offline needs its own notice.
 
 ## Decisions (owner, 2026-11-14)

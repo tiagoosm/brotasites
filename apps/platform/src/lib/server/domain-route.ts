@@ -1,14 +1,12 @@
-import { domainProvider } from "@/lib/domains/provider";
 import { clientIp, guardErrors, json, limitKey, refuse } from "@/lib/server/guard";
 import { rulesFor, withinLimits } from "@/lib/server/rate-limit";
 import { ownSite } from "@/lib/server/session";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { DomainRefusal } from "./domains";
 
-// What every route of the client's own domain needs (E25): the site is the person's, the limits
-// (per IP, per account and per site, a day), the service key on the server only, the hosting.
+// What every route of the site's domain needs (E25, E51): the site is the person's, the limits
+// (per IP, per account and per site, a day), the service key on the server only.
 
-/** Tries per site a day (asking, checking, removing): plenty for a person, little for a script. */
+/** Tries per site a day (searching, ordering): plenty for a person, little for a script. */
 const SITE_TRIES_PER_DAY = 30;
 
 export async function domainContext(request: Request, siteId: string, countTry = true) {
@@ -24,16 +22,7 @@ export async function domainContext(request: Request, siteId: string, countTry =
   }
   const db = getAdminSupabase();
   if (!db) return { error: refuse(503, guardErrors.unavailable) } as const;
-  return { owned, db, provider: domainProvider() } as const;
-}
-
-export const flowOff = () =>
-  refuse(503, "A conexão de domínio próprio ainda não está disponível. Tente de novo em breve.");
-
-/** A refusal in the client's words, or the generic one; never the hosting's own text. */
-export function domainError(error: unknown) {
-  if (error instanceof DomainRefusal) return refuse(error.status, error.message);
-  return refuse(503, guardErrors.unavailable);
+  return { owned, db } as const;
 }
 
 export { json };

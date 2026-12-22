@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { adminUrl, assertProductionHosts, productionHostProblems, readHosts } from "./hosts";
-import { checkDomain, platformHosts } from "./validate";
 
 const production = {
   NEXT_PUBLIC_PLATFORM_URL: "https://brotasites.com.br",
@@ -53,25 +52,6 @@ describe("hosts", () => {
   it("links to the team's area on its own host only when there is one", () => {
     expect(adminUrl("/admin/sites", readHosts({}))).toBe("/admin/sites");
     expect(adminUrl("/admin", readHosts(production))).toBe("https://admin.brotasites.com.br/admin");
-  });
-
-  it("lists the platform's own hosts, never connectable by a client", () => {
-    expect(platformHosts(production)).toEqual([
-      "brotasites.com.br",
-      "admin.brotasites.com.br",
-      "previa.brotasites.com",
-    ]);
-    const context = { baseDomain: "brotasites.com", platformHosts: platformHosts(production) };
-    for (const host of [
-      "brotasites.com.br",
-      "www.brotasites.com.br",
-      "admin.brotasites.com.br",
-      "previa.brotasites.com",
-      "brotasites.com",
-      "www.brotasites.com",
-    ]) {
-      expect(checkDomain(host, context), host).toMatchObject({ ok: false, problem: "platform" });
-    }
   });
 });
 

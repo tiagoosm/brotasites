@@ -394,8 +394,9 @@ const noticeTexts: Record<NoticeKind, (site: string, daysLeft?: number | null) =
     (daysLeft ?? 0) <= 1
       ? `${site} será apagado amanhã se não houver novidades.`
       : `${site} será apagado em ${daysLeft} dias se não houver novidades.`,
-  domain_active: (site) => `O domínio próprio de ${site} está ativo.`,
-  domain_failed: (site) => `Não conseguimos verificar o domínio próprio de ${site}.`,
+  domain_active: (site) => `O domínio de ${site} está no ar.`,
+  domain_failed: (site) =>
+    `O domínio de ${site} não pôde ser ligado. Escolha outro nome na página do site.`,
   site_taken_offline: (site) => `${site} saiu do ar.`,
   site_back_online: (site) => `${site} voltou ao ar.`,
   site_deletion_scheduled: (site) =>

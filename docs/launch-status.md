@@ -39,7 +39,7 @@ No value here is a secret. Secrets go only in Vercel, Trigger.dev, GitHub's `pro
 | GitHub | Publishing the Worker and the jobs (E35) | Workflows in the repository; secrets not set | Step 1 |
 | Turnstile | CAPTCHA on sign-in and sign-up | On in Supabase; Vercel has the site key and no `NEXT_PUBLIC_CAPTCHA_MODE` (checked 2026-12-04) | Nothing |
 | Stripe | Payments (card and Pix, hosted Checkout) | Code done (E53); test keys, webhook and live activation are the owner's steps | Test mode before launch; live before charging |
-| Cloudflare for SaaS | Clients' own domains (E25) | Not started | Optional, after launch |
+| Cloudflare for SaaS | Domains clients connected before E59 (E25) | On since 2026-12-02 | Nothing; `docs/hosting.md` says when it can go |
 
 ### Todas as categorias abertas (2026-11-12)
 
@@ -112,7 +112,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 7. **Antes de clientes reais.** Turnstile conferido em 2026-12-04 (nada a fazer); religar a verificação em duas etapas da equipe (`update public.team_settings set require_second_factor = true;`); revisão jurídica.
 8. **Antes de cobrar.** Stripe: chaves de teste e webhook na Vercel, cartão e Pix no painel da Stripe, depois a ativação da conta real, as chaves reais com `STRIPE_LIVE=on`, um pagamento real pequeno com reembolso, nota fiscal com o contador e o prazo de repasse (`docs/owner-steps.md`, "Payments with Stripe", passos (a) a (h)). Até lá, `PAYMENTS_MODE` vazio em produção; `stub` só fora de produção.
 9. **Tirar do ar, excluir e desistir da compra (E42, E43).** A migração `20261113000000_takedown.sql` foi aplicada em produção em 14/11/2026 pelo Claude, a pedido do dono. A `20261114000000_withdrawal.sql` (direito de arrependimento) é aplicada depois do merge do E43, do mesmo jeito. Nenhuma variável nova. Regras, decisões e o que ainda falta para a lei (registros de acesso por 6 meses, identificação de quem vende): `docs/legal-compliance.md`.
-10. **Depois do lançamento, opcional.** Domínio próprio do cliente (E25): migração `site_domains` e Cloudflare for SaaS.
+10. **Domínio dos planos Completo e Premium (E59).** Ligar o registro: `docs/owner-steps.md`, "Managed domains", passo 10. Só depois disso o PR 6 do E59 entra.
 
 ## Como reverter
 
@@ -162,7 +162,7 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `NEXT_PUBLIC_CONTACT_EMAIL` | platform (`apps/platform`) | Vercel, Production | optional | Default from the platform's host. | contato@brotasites.com.br (default) |
 | `NEXT_PUBLIC_PRIVACY_EMAIL` | platform (`apps/platform`) | Vercel, Production | optional | Default from the platform's host. | privacidade@brotasites.com.br (default) |
 | `NEXT_PUBLIC_ABUSE_EMAIL` | platform (`apps/platform`) | Vercel, Production | optional | Default from the platform's host. | abuso@brotasites.com.br (default) |
-| `DOMAINS_MODE` | platform (`apps/platform`) | Vercel, Production | optional | The client's own domain flow says it is coming soon. | empty until E25 is set up, then cloudflare |
+| `DOMAINS_MODE` | platform (`apps/platform`) | Vercel, Production | optional | Domains connected before E59 are not checked nor dropped at the hosting. | cloudflare while a client's connected domain exists (E25; none is connected since E59) |
 | `CLOUDFLARE_SAAS_ZONE_ID` | platform (`apps/platform`) | Vercel, Production | optional | Only with DOMAINS_MODE=cloudflare. | the brotasites.com zone id |
 | `CLOUDFLARE_SAAS_API_TOKEN` | platform (`apps/platform`) | Vercel, Production, Sensitive | optional | Only with DOMAINS_MODE=cloudflare. | secret (never in the repo) |
 | `CUSTOM_DOMAIN_TARGET` | platform (`apps/platform`) | Vercel, Production | optional | Default clientes.<BASE_DOMAIN>. | clientes.brotasites.com (default) |
@@ -248,10 +248,11 @@ Read-only end-to-end check of payments and domains by Claude Code, at the owner'
 - All migrations are applied in production, including the Stripe ones. CI is green on `main`. Supabase security advisors: no errors; 24 service-only tables with RLS and no policies (by design); leaked password protection is off: Supabase offers it only on the Pro plan and above (supabase.com/docs/guides/auth/password-security, checked 2026-12-08), so it waits for the move to Pro; until then the sign-up form already rates common passwords as "Fraca".
 - Owner checks still open: card and Pix on in live mode; payout bank and schedule; two-step verification on the Stripe account; the restricted key can read Balance transactions (the webhook expands `balance_transaction`); Vercel Pro before charging (Hobby is non-commercial); legal review (`legalReviewed: false`); NFS-e with the accountant; the team's two-step verification; `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev for the daily Stripe reconciliation.
 
-**Domains: ready for connecting the client's own domain (E25).**
+**Domains (state of 2026-12-08; since E59 a client no longer connects a domain, BrotaSites registers it).**
 - Found `DOMAINS_REGISTRAR_MODE=sandbox` in production while real payments were on: a paying client would have been offered a registration that stops at "registered" at Cloudflare's test mirror. Set to `off` and redeployed the same day (owner-steps 9b).
 - Cloudflare: zone `brotasites.com` active, proxied `A *` and `A @`, Worker routes on `brotasites.com/*` and `*.brotasites.com/*`, SaaS fallback origin `clientes.brotasites.com` active, no custom hostnames yet. The registrar list holds only `brotasites.com`. Not tested with a real client domain yet.
-- Automated registration (`live`) stays off until the owner's explicit OK (E54 PR 4: ready, not on). Done in E54: the renewal payment flow (PRs 1 and 2), the domain routine every 15 minutes on Trigger.dev under a lock (PR 3), the launch locks (`.com` only, `registerWhen: "afterGuarantee"`, `DOMAINS_MAX_PER_DAY=2`) and the read-only checks (PR 4, `docs/hosting.md`, "Ready for `live`"). Still open: the zone limit per account (to verify), the token's minimal permission (to verify), and the owner's list in `docs/owner-steps.md`, step 10 (payment method, `DOMAIN_REGISTRANT_*`, `DOMAINS_HOSTING=cloudflare`, one real test domain).
+- **2026-12-22: automated registration is on** (`live`), with the owner's explicit OK, set by Claude Code in Vercel with `DOMAINS_HOSTING=cloudflare`, `DOMAINS_MAX_PER_DAY=2` and `DOMAINS_MAX_PRICE_USD=20`. The variable had been `on` since 2026-12-17, a value that means off. No order existed at that moment. Not tested yet: the first real registration (owner-steps 10 (h)); the card, the contact and the agreement (10 (a) and (b)) are for the owner to check.
+- Before that (E54 PR 4) it was ready, not on. Done in E54: the renewal payment flow (PRs 1 and 2), the domain routine every 15 minutes on Trigger.dev under a lock (PR 3), the launch locks (`.com` only, `registerWhen: "afterGuarantee"`, `DOMAINS_MAX_PER_DAY=2`) and the read-only checks (PR 4, `docs/hosting.md`, "Ready for `live`"). Still open: the zone limit per account (to verify), the token's minimal permission (to verify), and the owner's list in `docs/owner-steps.md`, step 10 (payment method, `DOMAIN_REGISTRANT_*`, `DOMAINS_HOSTING=cloudflare`, one real test domain).
 - New variables (E54): `DOMAINS_MAX_PER_DAY=2` (Vercel); `PLATFORM_CRON_URL` and `CRON_SECRET` in Trigger.dev Production (set by the owner). No other variable is needed for the renewal: it uses the Stripe keys of E53.
 
 ## Turnstile on the account pages (E44, 2026-11-17)

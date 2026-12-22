@@ -71,10 +71,8 @@ describe("pricing", () => {
     expect(essencial[0]?.text).toBe("Endereço seunegocio.brotasites.com");
   });
 
-  it("promises only what exists: connecting a domain, and no per-month limit", () => {
-    expect(featuresOf("completo", "x")[0]?.text).toBe(
-      "Use o seu próprio domínio (conexão incluída)",
-    );
+  it("promises only what exists: a domain only while BrotaSites registers it, and no per-month limit", () => {
+    expect(featuresOf("completo", "x")[0]?.text).toBe("Endereço seunegocio.x");
     // E51: once BrotaSites registers domains (computed at runtime), the line says so.
     expect(featuresOf("completo", "x", true)[0]?.text).toBe("Domínio próprio incluído (.com)");
     expect(featuresOf("essencial", "x", true)[0]?.text).toBe("Endereço seunegocio.x");

@@ -39,11 +39,13 @@ describe("terms (E54)", () => {
     expect(text).toContain("registrado em nome do BrotaSites");
     expect(text).toContain(`depois dos ${pricing.guaranteeDays} dias de garantia`);
     expect(text).not.toContain("não vende nem registra");
+    // E59: nobody connects a domain of their own any more.
+    expect(text).not.toMatch(/conectar um domínio/);
   });
 
-  it("with the managed domain off, keeps the client's own domain at their registrar", () => {
+  it("with the managed domain off, promises no domain (E59)", () => {
     const text = priceTexts(false);
-    expect(text).toContain("direto ao registrador");
+    expect(text).toContain("O site fica no endereço seunegocio.");
     expect(text).not.toContain("registrado em nome do BrotaSites");
   });
 

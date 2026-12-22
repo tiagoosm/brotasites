@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { domainRegistrationAutomated } from "./automated";
 import { REGISTRANT_ENV } from "./fixtures/registrant";
@@ -11,6 +12,7 @@ const live = {
   DOMAINS_HOSTING: "cloudflare",
   CLOUDFLARE_ACCOUNT_ID: "acc",
   CLOUDFLARE_REGISTRAR_API_TOKEN: "t",
+  CLOUDFLARE_ZONES_API_TOKEN: "z",
   OPENSRS_USERNAME: "u",
   OPENSRS_API_KEY: "k",
   OPENSRS_HOST: "horizon.opensrs.net",
@@ -24,6 +26,8 @@ describe("domainRegistrationAutomated", () => {
   it("is on live only with the hosting, the registrar of each ending offered and a valid holder", () => {
     expect(domainRegistrationAutomated(live)).toBe(true);
     expect(domainRegistrationAutomated({ ...live, DOMAINS_HOSTING: undefined })).toBe(false);
+    // Without the zones' token the hosting would be the simulated one: a real domain, no site.
+    expect(domainRegistrationAutomated({ ...live, CLOUDFLARE_ZONES_API_TOKEN: "" })).toBe(false);
     // Only .com is offered (2026-12-02): OpenSRS's credentials are not needed.
     expect(domainRegistrationAutomated({ ...live, OPENSRS_API_KEY: undefined })).toBe(true);
     expect(domainRegistrationAutomated({ ...live, CLOUDFLARE_REGISTRAR_API_TOKEN: "" })).toBe(
@@ -62,5 +66,29 @@ describe("domainRegistrationAutomated", () => {
         VERCEL_ENV: "production",
       }),
     ).toBe(false);
+  });
+
+  // Turborepo drops every variable turbo.json does not declare from the build, where the home,
+  // help and terms pages are rendered: they said "off" with everything set (2026-12-22).
+  it("reads only variables that turbo.json lets into the build", () => {
+    const read = new Set<string>();
+    const spy = new Proxy<Record<string, string | undefined>>(live, {
+      get: (target, key) => {
+        read.add(String(key));
+        return target[String(key)];
+      },
+    });
+    expect(domainRegistrationAutomated(spy)).toBe(true);
+    const turbo = JSON.parse(
+      readFileSync(new URL("../../../../../turbo.json", import.meta.url), "utf8"),
+    );
+    const declared: string[] = turbo.tasks.build.env ?? [];
+    const missing = [...read].filter(
+      (name) =>
+        !declared.some((item) =>
+          item.endsWith("*") ? name.startsWith(item.slice(0, -1)) : name === item,
+        ),
+    );
+    expect(missing).toEqual([]);
   });
 });

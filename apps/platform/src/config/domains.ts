@@ -16,8 +16,7 @@ export const domainsConfig = {
    * Owner's decision of 2026-12-02: only `.com`, at the Cloudflare Registrar. `.com.br` would go
    * through OpenSRS ("opensrs", code kept in lib/domains/registrar.ts), whose API only answers
    * whitelisted IPs, which the platform's functions on Vercel do not have; to offer it, add
-   * `".com.br": "opensrs"` here first and solve that (docs/hosting.md). A client with a `.com.br`
-   * of their own still connects it ("Já tenho um domínio", E25).
+   * `".com.br": "opensrs"` here first and solve that (docs/hosting.md).
    */
   registrarByTld: { ".com": "cloudflare" } as Record<string, RegistrarName>,
   /**

@@ -1,13 +1,13 @@
-// Who proves a client's domain and issues its certificate (E25): the hosting, Cloudflare for
+// Who proves a domain a client connected before E59 and keeps its certificate (E25). Nobody
+// connects new ones: this only checks and drops the ones that exist. The hosting is, Cloudflare for
 // SaaS on the BASE_DOMAIN zone. Like the payment stub and the PreviewHost, an interface with:
 // - a simulated provider for development and tests (DOMAINS_MODE=simulated), never in
 //   production: no network, deterministic results;
-// - the real one, written against Cloudflare's official API (custom hostnames) and NOT run in
-//   this step: it needs the owner's account (docs/owner-steps.md, "Client domains").
-// Without DOMAINS_MODE the flow is off and the platform says so.
+// - the real one, against Cloudflare's official API (custom hostnames).
+// Without DOMAINS_MODE nothing is checked nor dropped at the hosting.
 //
 // Cloudflare, as checked in its official documentation on 2026-11-05 (cloudflare-docs repository,
-// cloudflare-for-platforms/cloudflare-for-saas): POST/GET/PATCH/DELETE
+// cloudflare-for-platforms/cloudflare-for-saas): GET/PATCH/DELETE
 // /zones/{zone_id}/custom_hostnames[/{id}]; a hostname serves traffic once `status` is "active"
 // (ownership: the customer's CNAME to our target, or the TXT `ownership_verification` record)
 // and `ssl.status` is "active". A no-change PATCH asks Cloudflare to validate again sooner.
@@ -30,8 +30,6 @@ export type ProviderState =
 
 export interface DomainProvider {
   readonly name: "simulated" | "cloudflare";
-  /** Registers the hostname with the hosting and returns its id and the records to show. */
-  create(host: string): Promise<{ providerId: string } & ProviderState>;
   /** Asks the hosting where the hostname stands (and to try again soon). */
   check(providerId: string, host: string): Promise<ProviderState>;
   /** Drops the hostname from the hosting; a hostname already gone is not an error. */
@@ -57,14 +55,6 @@ export class SimulatedDomainProvider implements DomainProvider {
   private records(host: string): DnsRecord[] {
     // Automatic HTTP validation (E51): the CNAME is the only record the client adds.
     return [cnameRecord(host, this.target)];
-  }
-
-  async create(host: string) {
-    const providerId = `sim-${host}`;
-    if (host.startsWith("recusado")) {
-      return { providerId, state: "failed" as const, reason: "refused" as const, records: [] };
-    }
-    return { providerId, state: "pending" as const, records: this.records(host) };
   }
 
   async check(_providerId: string, host: string): Promise<ProviderState> {
@@ -155,27 +145,6 @@ export class CloudflareDomainProvider implements DomainProvider {
     if (result.status === "active" && result.ssl?.status === "active")
       return { state: "active", records };
     return { state: "pending", records };
-  }
-
-  async create(host: string) {
-    try {
-      const result = await this.call("POST", "", {
-        hostname: host,
-        ssl: { method: "http", type: "dv" },
-      });
-      if (!result) throw new CloudflareError(500, []);
-      return { providerId: result.id, ...this.stateOf(result) };
-    } catch (error) {
-      if (error instanceof CloudflareError && error.codes.includes(1406)) {
-        return {
-          providerId: `refused-${host}`,
-          state: "failed" as const,
-          reason: "conflict" as const,
-          records: [],
-        };
-      }
-      throw error;
-    }
   }
 
   async check(providerId: string): Promise<ProviderState> {
