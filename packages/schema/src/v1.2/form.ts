@@ -426,7 +426,7 @@ export interface FormDraft {
   content?: Partial<z.input<typeof contentAnswersSchema>>;
   contact?: Partial<z.input<typeof contactAnswersSchema>>;
   /** The address, and a domain the client means to connect after publishing (E25, only a note). */
-  site?: { subdomain?: string; customDomain?: string };
+  site?: { subdomain?: string };
   /**
    * Colors the client changes after approving a direction (the identity stays locked). The
    * build keeps them only with AA contrast, pulling them to the nearest passing tone if needed.
@@ -475,7 +475,6 @@ export const formDraftSchema = z
         subdomain: subdomainSchema.optional(),
         // A domain the client means to connect after publishing (E25): only a note, never
         // verified nor served from here; the site's page connects it once the site is paid.
-        customDomain: z.string().trim().max(253).optional(),
       })
       .optional(),
     colorOverrides: z

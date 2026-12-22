@@ -635,7 +635,9 @@ export function registrarMode(
 }
 
 /**
- * The registrar for a domain. Simulated unless DOMAINS_REGISTRAR_MODE is live or sandbox; then,
+ * The registrar for a domain. Simulated unless DOMAINS_REGISTRAR_MODE is live, sandbox or off, and
+ * never on the production deployment: there, anything but live or sandbox is null, so a real order
+ * waits instead of being "registered" by the stand-in. In live and sandbox,
  * null when the registrar's credentials are missing (the order waits and the team is alerted,
  * never a silent fallback to the simulated one). The sandbox has only Cloudflare's mirror: other
  * registrars are null there.
@@ -649,7 +651,10 @@ export function registrarFor(
   const name = domainsConfig.registrarByTld[tld];
   if (!name) return null;
   const mode = registrarMode(env);
-  if (mode === "simulated") return new SimulatedRegistrar(name);
+  if (mode === "simulated") {
+    const off = env.DOMAINS_REGISTRAR_MODE === "off" || env.VERCEL_ENV === "production";
+    return off ? null : new SimulatedRegistrar(name);
+  }
   if (name === "cloudflare") {
     if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_REGISTRAR_API_TOKEN) return null;
     return new CloudflareRegistrar({

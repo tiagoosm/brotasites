@@ -37,7 +37,7 @@
   // One route for every subdomain, so the zone's route limits never grow with clients, and one
   // for the bare domain (it redirects to the platform). wrangler only needs the zone to exist to
   // set them; requests reach them once the proxied DNS records of step 3 exist.
-  // E51: "*/*" catches the clients' own domains ("já tenho um domínio", E25): per
+  // E51: "*/*" catches the domains clients connected before E59 (E25): per
   // cloudflare-for-saas/start/advanced-settings/worker-as-origin (read 2026-12-01), custom hostname
   // traffic enters the SaaS zone and "the `*/*` route pattern matches all traffic entering your
   // zone, including traffic from custom hostnames". Cloudflare accepts this route only while

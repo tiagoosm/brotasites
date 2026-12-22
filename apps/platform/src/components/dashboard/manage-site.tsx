@@ -264,7 +264,7 @@ export function ManageSite({
       <div className="grid gap-3">
         <p className="text-[0.9375rem]">
           Tirar <strong>{address}</strong> do ar? Quem visitar verá a página “Site fora do ar”,
-          também no seu domínio próprio, se tiver. Nada é apagado e você recoloca quando quiser.
+          também no domínio do plano, se tiver. Nada é apagado e você recoloca quando quiser.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button
@@ -291,7 +291,7 @@ export function ManageSite({
             <h3 className="text-[0.9375rem] font-semibold">O que é apagado</h3>
             <ul className="grid list-disc gap-1 pl-5 text-[0.9375rem] text-ink-soft">
               <li>O site, os textos, as fotos e as direções</li>
-              <li>O endereço {address} e a ligação com o seu domínio próprio</li>
+              <li>O endereço {address} e a ligação com o domínio do plano</li>
               <li>O histórico deste site em Meus sites</li>
             </ul>
           </div>
@@ -300,7 +300,6 @@ export function ManageSite({
             <ul className="grid list-disc gap-1 pl-5 text-[0.9375rem] text-ink-soft">
               <li>Os registros de pagamento</li>
               <li>A sua conta e os seus outros sites</li>
-              <li>O seu domínio próprio no registrador: ele é seu</li>
             </ul>
           </div>
         </div>

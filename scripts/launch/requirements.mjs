@@ -314,8 +314,9 @@ export const VARIABLES = [
     target: "vercel",
     need: "optional",
     secret: false,
-    expected: "empty until E25 is set up, then cloudflare",
-    without: "The client's own domain flow says it is coming soon.",
+    expected:
+      "cloudflare while a client's connected domain exists (E25; none is connected since E59)",
+    without: "Domains connected before E59 are no longer checked every day.",
     step: "client-domains",
   },
   {
@@ -794,9 +795,10 @@ export const STEPS = {
     "Ligar o Turnstile antes de aceitar clientes reais e tirar NEXT_PUBLIC_CAPTCHA_MODE=off.",
   payments:
     "Stripe: chaves de teste e webhook na Vercel, cartão e Pix no painel; depois a conta real, as chaves reais e STRIPE_LIVE=on (docs/owner-steps.md, passos (a) a (h)).",
-  "client-domains": "Domínio próprio do cliente (E25): opcional, depois do lançamento.",
+  "client-domains":
+    "Hospedagem dos domínios: os do plano (E51) e os conectados antes do E59 (Cloudflare for SaaS).",
   "managed-domains":
-    "Domínios gerenciados (E51): contas no Cloudflare Registrar e no OpenSRS, dados do titular e, só no fim, DOMAINS_REGISTRAR_MODE=live (docs/owner-steps.md).",
+    "Domínios gerenciados (E51): conta no Cloudflare Registrar, dados do titular e, só no fim, DOMAINS_REGISTRAR_MODE=live (docs/owner-steps.md).",
 };
 
 /** The order of the steps that unlock generation (docs/launch-status.md). */

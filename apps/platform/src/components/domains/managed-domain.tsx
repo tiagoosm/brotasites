@@ -1,18 +1,19 @@
 "use client";
 
 import { Check, LoaderCircle } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
-import { CustomDomain } from "@/components/domains/custom-domain";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { offeredEndingsText } from "@/config/domains";
 import { pricing } from "@/config/pricing";
+import { CONTACT_EMAIL } from "@/content/contact";
 import { formatDate } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 
-// The domain on the page of a published site (E51 part 3). When BrotaSites registers domains
-// (lib/domains/automated.ts), the plans with one get it here: a few names that can be
-// registered now, the chosen one typed again to confirm (it cannot change later), then its
-// progress in plain words until it opens the site. "Já tenho um domínio" leads to connecting
-// the client's own domain (E25). The BrotaSites address keeps working throughout (Murphy).
+// The domain on the page of a published site. BrotaSites registers the one of the plans that
+// include it (E51), and since E59 that is the only way to have one: the client types a name, sees
+// whether it is free (and others that are), types the chosen one again to confirm (it cannot
+// change later), then follows its progress in plain words until it opens the site. The BrotaSites
+// address keeps working throughout (Murphy).
 
 type Step = "confirmed" | "registering" | "preparing" | "active" | "failed";
 
@@ -27,8 +28,14 @@ interface Order {
 interface View {
   automated: boolean;
   included: boolean;
-  ownDomain: boolean;
+  /** A domain connected before E59 and still working: shown, never changed here. */
+  connected: string | null;
   order: Order | null;
+}
+
+interface TypedName {
+  domain: string | null;
+  status: "available" | "taken" | "invalid" | "platform" | "protected";
 }
 
 /** E50: the same words as the server for a plan without a domain. */
@@ -51,144 +58,78 @@ async function call<T>(url: string, body?: unknown): Promise<T> {
   return payload;
 }
 
-/** Picks the domain flow for the site: the managed one, or connecting the client's own. */
 export function DomainSection({
   siteId,
   siteAddress,
-  wish,
 }: {
   siteId: string;
+  /** The BrotaSites address, only while it opens the site. */
   siteAddress: string | null;
-  wish?: string;
 }) {
-  const [view, setView] = useState<View | null | "off">(null);
-  const [own, setOwn] = useState(false);
+  const [view, setView] = useState<View | null | "error">(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    call<View>(`/api/sites/${siteId}/managed-domain`)
-      .then((result) => !cancelled && setView(result))
-      .catch(() => !cancelled && setView("off"));
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    setView(null);
+    setView(await call<View>(`/api/sites/${siteId}/managed-domain`).catch(() => "error" as const));
   }, [siteId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  const ownFlow = (alternative?: React.ReactNode) => (
-    <CustomDomain siteId={siteId} siteAddress={siteAddress} wish={wish} alternative={alternative} />
-  );
-  // Not loaded yet, or the managed flow off: the client's own domain, exactly as before.
-  if (view === null) return <ManagedShell loading />;
-  if (view === "off" || !view.automated || view.ownDomain) return ownFlow();
-  if (own && !view.order) {
-    return ownFlow(
-      <button
-        type="button"
-        className="touch-target justify-self-start text-[0.9375rem] font-semibold text-leaf-deep underline underline-offset-4"
-        onClick={() => setOwn(false)}
-      >
-        Prefiro um domínio novo, incluído no plano
-      </button>,
+  if (view === null) {
+    return (
+      <Shell>
+        <Waiting>Carregando…</Waiting>
+      </Shell>
     );
   }
-  return <ManagedDomain siteId={siteId} initial={view} onOwn={() => setOwn(true)} />;
-}
-
-function ManagedShell({ loading, children }: { loading?: boolean; children?: React.ReactNode }) {
-  return (
-    <section id="dominio" aria-labelledby="dominio-titulo" className="grid scroll-mt-24 gap-5">
-      <div className="grid gap-1.5">
-        <h2 id="dominio-titulo" className="font-display text-[1.75rem] leading-tight">
-          Seu domínio
-        </h2>
-        {!loading && (
-          <p className="text-[0.9375rem] text-ink-soft">
-            Incluído no seu plano: o BrotaSites registra o domínio e deixa tudo pronto. Você não
-            precisa configurar nada.
-          </p>
-        )}
-      </div>
-      {loading ? (
-        <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-soft">
-          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-          Carregando…
+  if (view === "error") {
+    return (
+      <Shell>
+        <p role="alert" className="text-[0.9375rem]">
+          Não foi possível carregar o domínio agora. O site não muda por isso.
         </p>
-      ) : (
-        children
-      )}
-    </section>
-  );
-}
-
-export function ManagedDomain({
-  siteId,
-  initial,
-  onOwn,
-}: {
-  siteId: string;
-  initial: View;
-  onOwn: () => void;
-}) {
-  const base = `/api/sites/${siteId}/managed-domain`;
-  const [view, setView] = useState(initial);
-  const [suggestions, setSuggestions] = useState<string[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [query, setQuery] = useState("");
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const searchId = useId();
-  const confirmId = useId();
-
-  const choosing = view.included && (!view.order || view.order.step === "failed");
-
-  const search = useCallback(
-    async (q?: string) => {
-      setSearching(true);
-      setError(null);
-      try {
-        const result = await call<{ suggestions: { domain: string }[] }>(
-          `${base}/suggestions`,
-          q ? { q } : {},
-        );
-        setSuggestions(result.suggestions.map((item) => item.domain));
-      } catch (caught) {
-        setSuggestions([]);
-        setError(caught instanceof Error ? caught.message : null);
-      }
-      setSearching(false);
-    },
-    [base],
-  );
-
-  useEffect(() => {
-    if (choosing && suggestions === null) void search();
-  }, [choosing, suggestions, search]);
-
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="justify-self-start"
+          onClick={() => void load()}
+        >
+          Tentar de novo
+        </Button>
+      </Shell>
+    );
+  }
+  if (view.connected) {
+    return (
+      <Shell>
+        <p className="rounded-xl border border-input bg-card p-4 text-[0.9375rem]">
+          <span className="font-mono break-all">{view.connected}</span> está ligado a este site.
+          {CONTACT_EMAIL && ` Para tirar ou trocar, escreva para ${CONTACT_EMAIL}.`}
+        </p>
+      </Shell>
+    );
+  }
+  if (view.order && view.order.step !== "failed") {
+    return (
+      <Shell included>
+        <Progress order={view.order} siteAddress={siteAddress} />
+      </Shell>
+    );
+  }
   if (!view.included) {
     return (
-      <ManagedShell>
+      <Shell>
         <p className="rounded-lg border border-border bg-paper p-4 text-[0.9375rem] text-ink-soft">
           {notIncluded}
         </p>
-      </ManagedShell>
+      </Shell>
     );
   }
-
-  if (view.order && view.order.step !== "failed") {
-    return (
-      <ManagedShell>
-        <Progress order={view.order} />
-      </ManagedShell>
-    );
-  }
-
-  const confirmed = chosen !== null && typed.trim().toLowerCase() === chosen;
-
   return (
-    <ManagedShell>
-      {view.order?.step === "failed" && (
+    <Shell included>
+      {view.order && (
         <p
           role="alert"
           className="rounded-lg border border-destructive/40 bg-card p-4 text-[0.9375rem]"
@@ -198,182 +139,296 @@ export function ManagedDomain({
           site continua no endereço do BrotaSites. Escolha outro nome abaixo.
         </p>
       )}
+      {view.automated ? (
+        <ChooseDomain siteId={siteId} onOrder={(order) => setView({ ...view, order })} />
+      ) : (
+        <p className="rounded-lg border border-border bg-paper p-4 text-[0.9375rem] text-ink-soft">
+          O registro de domínios está parado agora. O seu site continua no endereço do BrotaSites, e
+          você escolhe o domínio aqui assim que ele voltar.
+        </p>
+      )}
+    </Shell>
+  );
+}
 
-      {chosen ? (
-        <form
-          noValidate
-          aria-labelledby={`${confirmId}-titulo`}
-          className="grid gap-4 rounded-xl border border-input bg-card p-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!confirmed || busy) return;
-            setBusy(true);
-            setError(null);
-            call<{ order: Order }>(base, {
-              domain: chosen,
-              confirmedName: typed.trim().toLowerCase(),
-              confirm: true,
-            })
-              .then((result) => setView({ ...view, order: result.order }))
-              .catch((caught: unknown) =>
-                setError(
-                  caught instanceof Error ? caught.message : "Não foi possível registrar agora.",
-                ),
-              )
-              .finally(() => setBusy(false));
-          }}
-        >
-          <h3 id={`${confirmId}-titulo`} className="text-[1.0625rem] font-semibold">
-            Confirme o domínio
-          </h3>
-          <p className="font-mono text-[1.25rem] break-all">{chosen}</p>
+function Shell({ included, children }: { included?: boolean; children: React.ReactNode }) {
+  return (
+    <section id="dominio" aria-labelledby="dominio-titulo" className="grid scroll-mt-24 gap-5">
+      <div className="grid gap-1.5">
+        <h2 id="dominio-titulo" className="font-display text-[1.75rem] leading-tight">
+          Seu domínio
+        </h2>
+        {included && (
           <p className="text-[0.9375rem] text-ink-soft">
-            Confira com atenção: depois de registrado, o nome não pode ser trocado.
+            Incluído no seu plano: você escolhe o nome, e o BrotaSites registra e liga ao site.
           </p>
-          <label htmlFor={confirmId} className="text-[0.9375rem] font-semibold">
-            Digite <span className="font-mono">{chosen}</span> para confirmar
-          </label>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Waiting({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-soft">
+      <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+      {children}
+    </p>
+  );
+}
+
+/** What the page answers about the name typed. */
+const typedTexts: Record<TypedName["status"], string> = {
+  available: "está livre.",
+  taken: "já tem dono. Veja os nomes livres abaixo ou tente outro.",
+  invalid: "Use letras, números e hífen, com pelo menos 2 caracteres.",
+  platform: "Escolha um nome sem “brotasites”, que é a nossa marca.",
+  protected:
+    "Esse nome parece de um banco, de um órgão público ou de outra marca, e não pode ser registrado.",
+};
+
+function ChooseDomain({ siteId, onOrder }: { siteId: string; onOrder: (order: Order) => void }) {
+  const base = `/api/sites/${siteId}/managed-domain`;
+  const [found, setFound] = useState<{ typed: TypedName | null; names: string[] } | null>(null);
+  const [searching, setSearching] = useState(true);
+  const [query, setQuery] = useState("");
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Only the latest search may change the screen.
+  const latest = useRef(0);
+  const searchId = useId();
+
+  const search = useCallback(
+    async (q?: string) => {
+      const mine = ++latest.current;
+      setSearching(true);
+      setError(null);
+      try {
+        const result = await call<{ typed: TypedName | null; suggestions: { domain: string }[] }>(
+          `${base}/suggestions`,
+          q ? { q } : {},
+        );
+        if (mine !== latest.current) return;
+        setFound({ typed: result.typed, names: result.suggestions.map((item) => item.domain) });
+      } catch (caught) {
+        if (mine !== latest.current) return;
+        setFound(null);
+        setError(caught instanceof Error ? caught.message : null);
+      }
+      setSearching(false);
+    },
+    [base],
+  );
+  useEffect(() => {
+    void search();
+  }, [search]);
+
+  if (chosen) {
+    return (
+      <ConfirmDomain base={base} domain={chosen} onOrder={onOrder} onBack={() => setChosen(null)} />
+    );
+  }
+
+  const typed = found?.typed ?? null;
+  return (
+    <div className="grid gap-5">
+      <form
+        noValidate
+        className="grid gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (query.trim()) void search(query.trim());
+        }}
+      >
+        <label htmlFor={searchId} className="text-[0.9375rem] font-semibold">
+          Que nome você quer?
+        </label>
+        <p id={`${searchId}-dica`} className="text-[0.875rem] text-ink-soft">
+          Só o nome, sem www. O final é {offeredEndingsText()}.
+        </p>
+        <div className="flex flex-wrap gap-3">
           <input
-            id={confirmId}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
+            id={searchId}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="padariadoze"
             inputMode="url"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            maxLength={253}
-            aria-describedby={error ? `${confirmId}-erro` : undefined}
-            className="h-13 rounded-lg border border-input bg-background px-4 font-mono text-[0.9375rem] outline-none focus:border-leaf focus:ring-4 focus:ring-leaf/15"
+            maxLength={100}
+            aria-describedby={`${searchId}-dica`}
+            className="h-12 min-w-56 flex-1 rounded-lg border border-input bg-card px-4 font-mono text-[0.9375rem] outline-none focus:border-leaf focus:ring-4 focus:ring-leaf/15"
           />
-          {error && (
-            <p
-              id={`${confirmId}-erro`}
-              role="alert"
-              className="text-[0.9375rem] font-semibold text-destructive"
-            >
-              {error}
-            </p>
-          )}
-          <p className="text-[0.875rem] text-ink-soft">
-            O domínio fica registrado em nome do BrotaSites, que cuida da renovação, do endereço e
-            do HTTPS enquanto o plano do site estiver ativo. Se quiser levá-lo para outro lugar, é
-            só pedir.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              type="submit"
-              size="lg"
-              disabled={!confirmed || busy}
-              aria-busy={busy || undefined}
-            >
-              {busy ? "Registrando…" : `Registrar ${chosen}`}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              disabled={busy}
-              onClick={() => {
-                setChosen(null);
-                setTyped("");
-                setError(null);
-              }}
-            >
-              Escolher outro
-            </Button>
-          </div>
-        </form>
+          <Button
+            type="submit"
+            size="lg"
+            className="max-sm:w-full"
+            disabled={searching || !query.trim()}
+          >
+            Ver se está livre
+          </Button>
+        </div>
+      </form>
+
+      {searching ? (
+        <Waiting>Procurando nomes livres…</Waiting>
       ) : (
-        <div className="grid gap-5">
-          <fieldset className="grid gap-3">
-            <legend className="mb-3 text-[0.9375rem] font-semibold">
-              Escolha um nome disponível
-            </legend>
-            {searching || suggestions === null ? (
-              <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-soft">
-                <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                Procurando nomes disponíveis…
+        <>
+          {typed && (
+            <div role="status" className="grid gap-3">
+              <p className="text-[0.9375rem]">
+                {typed.domain && ["available", "taken"].includes(typed.status) && (
+                  <>
+                    <strong className="font-mono break-all">{typed.domain}</strong>{" "}
+                  </>
+                )}
+                {typedTexts[typed.status]}
               </p>
-            ) : suggestions.length === 0 ? (
-              <p role="status" className="text-[0.9375rem] text-ink-soft">
-                Nenhum nome disponível com essas palavras. Tente outras abaixo.
-              </p>
-            ) : (
+              {typed.status === "available" && typed.domain && (
+                <NameButton domain={typed.domain} onChoose={setChosen} />
+              )}
+            </div>
+          )}
+          {found && found.names.length > 0 ? (
+            <fieldset>
+              <legend className="mb-3 text-[0.9375rem] font-semibold">
+                {typed ? "Outros nomes livres" : "Nomes livres para o seu negócio"}
+              </legend>
               <ul className="grid gap-2 sm:grid-cols-2">
-                {suggestions.map((domain) => (
+                {found.names.map((domain) => (
                   <li key={domain}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setChosen(domain);
-                        setTyped("");
-                        setError(null);
-                      }}
-                      className="flex min-h-13 w-full items-center justify-between gap-3 rounded-xl border border-input bg-card px-4 py-3 text-left transition-[border-color,transform] duration-150 ease-out hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.98]"
-                    >
-                      <span className="font-mono text-[0.9375rem] break-all">{domain}</span>
-                      <span className="tag shrink-0 text-leaf-deep">Disponível</span>
-                    </button>
+                    <NameButton domain={domain} onChoose={setChosen} />
                   </li>
                 ))}
               </ul>
-            )}
-          </fieldset>
-
-          <form
-            noValidate
-            className="grid gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (query.trim()) void search(query.trim());
-            }}
-          >
-            <label htmlFor={searchId} className="text-[0.9375rem] font-semibold">
-              Procurar outro nome
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <input
-                id={searchId}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="padariadoze"
-                inputMode="url"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={100}
-                className="h-12 min-w-0 flex-1 rounded-lg border border-input bg-card px-4 font-mono text-[0.9375rem] outline-none focus:border-leaf focus:ring-4 focus:ring-leaf/15"
-              />
+            </fieldset>
+          ) : (
+            found &&
+            typed?.status !== "available" && (
+              <p role="status" className="text-[0.9375rem] text-ink-soft">
+                Não achamos outros nomes livres. Tente um diferente acima.
+              </p>
+            )
+          )}
+          {error && (
+            <div className="grid gap-3">
+              <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
+                {error}
+              </p>
               <Button
-                type="submit"
+                type="button"
                 variant="outline"
                 size="lg"
-                disabled={searching || !query.trim()}
+                className="justify-self-start"
+                onClick={() => void search(query.trim() || undefined)}
               >
-                Procurar
+                Tentar de novo
               </Button>
             </div>
-          </form>
-
-          {error && (
-            <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
-              {error}
-            </p>
           )}
-
-          <p className="text-[0.9375rem] text-ink-soft">
-            Já tem um domínio registrado?{" "}
-            <button
-              type="button"
-              className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
-              onClick={onOwn}
-            >
-              Conectar o meu domínio
-            </button>
-          </p>
-        </div>
+        </>
       )}
-    </ManagedShell>
+    </div>
+  );
+}
+
+function NameButton({ domain, onChoose }: { domain: string; onChoose: (domain: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChoose(domain)}
+      className="flex min-h-13 w-full items-center justify-between gap-3 rounded-xl border border-input bg-card px-4 py-3 text-left transition-[border-color,transform] duration-150 ease-out hover:border-line-strong focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.98]"
+    >
+      <span className="font-mono text-[0.9375rem] break-all">{domain}</span>
+      <span className="shrink-0 text-[0.875rem] font-semibold text-leaf-deep">Escolher</span>
+    </button>
+  );
+}
+
+function ConfirmDomain({
+  base,
+  domain,
+  onOrder,
+  onBack,
+}: {
+  base: string;
+  domain: string;
+  onOrder: (order: Order) => void;
+  onBack: () => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const name = typed.trim().toLowerCase();
+  const confirmed = name === domain;
+  return (
+    <form
+      noValidate
+      aria-labelledby={`${id}-titulo`}
+      className="grid gap-4 rounded-xl border border-input bg-card p-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!confirmed || busy) return;
+        setBusy(true);
+        setError(null);
+        call<{ order: Order }>(base, { domain, confirmedName: name, confirm: true })
+          .then((result) => onOrder(result.order))
+          .catch((caught: unknown) => {
+            setError(
+              caught instanceof Error ? caught.message : "Não foi possível fazer o pedido agora.",
+            );
+            setBusy(false);
+          });
+      }}
+    >
+      <h3 id={`${id}-titulo`} className="text-[1.0625rem] font-semibold">
+        Confirme o domínio
+      </h3>
+      <p className="font-mono text-[1.25rem] break-all">{domain}</p>
+      <p className="text-[0.9375rem] text-ink-soft">
+        Confira com atenção: depois do pedido, o nome não pode ser trocado.
+      </p>
+      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
+        Digite <span className="font-mono">{domain}</span> para confirmar
+      </label>
+      <input
+        id={id}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={253}
+        aria-describedby={error ? `${id}-erro` : undefined}
+        className="h-13 rounded-lg border border-input bg-background px-4 font-mono text-[0.9375rem] outline-none focus:border-leaf focus:ring-4 focus:ring-leaf/15"
+      />
+      {error && (
+        <p
+          id={`${id}-erro`}
+          role="alert"
+          className="text-[0.9375rem] font-semibold text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      <p className="text-[0.875rem] text-ink-soft">
+        O registro começa depois dos {pricing.guaranteeDays} dias de garantia, contados do
+        pagamento. O domínio fica em nome do BrotaSites, que cuida da renovação, do endereço e do
+        HTTPS enquanto a hospedagem estiver paga. Se quiser levá-lo para outro lugar, é só pedir.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" size="lg" disabled={!confirmed || busy} aria-busy={busy || undefined}>
+          {busy ? "Pedindo…" : "Pedir este domínio"}
+        </Button>
+        <Button type="button" variant="ghost" size="lg" disabled={busy} onClick={onBack}>
+          Escolher outro
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -385,11 +440,11 @@ const STEPS: { key: Exclude<Step, "failed">; title: string }[] = [
 ];
 
 /** The order's way to the air, honest about what is slow. */
-function Progress({ order }: { order: Order }) {
+function Progress({ order, siteAddress }: { order: Order; siteAddress: string | null }) {
   const current = STEPS.findIndex((step) => step.key === order.step);
   const text: Record<(typeof STEPS)[number]["key"], string> = {
     confirmed: order.registersFrom
-      ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia.`
+      ? `Recebemos o seu pedido. O registro começa em ${formatDate(order.registersFrom)}, depois dos ${pricing.guaranteeDays} dias de garantia. Até lá o nome não fica reservado: se alguém o registrar antes, você escolhe outro aqui.`
       : "Recebemos o seu pedido. O registro começa em breve.",
     registering: order.slowRegistry
       ? "Domínios .com.br passam pela conferência do registro brasileiro, que pode levar alguns dias."
@@ -453,8 +508,22 @@ function Progress({ order }: { order: Order }) {
         </a>
       ) : (
         <p className="text-[0.9375rem] text-ink-soft">
-          Você não precisa fazer nada. Enquanto isso, o site continua no endereço do BrotaSites, e o
-          andamento aparece aqui.
+          {siteAddress ? (
+            <>
+              Seu site já está no ar em{" "}
+              <a
+                href={`https://${siteAddress}`}
+                target="_blank"
+                rel="noreferrer"
+                className="touch-target font-semibold break-all text-leaf-deep underline underline-offset-4"
+              >
+                {siteAddress}
+                <span className="sr-only"> (abre em outra aba)</span>
+              </a>
+              , o endereço provisório.{" "}
+            </>
+          ) : null}
+          Você não precisa fazer nada: o andamento aparece aqui.
         </p>
       )}
     </div>

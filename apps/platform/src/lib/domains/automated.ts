@@ -13,7 +13,7 @@ import { registrarFor } from "./registrar";
  *   and the team removes them after the test (docs/owner-steps.md);
  * - simulated: DOMAINS_REGISTRAR_MODE=simulated, for development and tests only, never on the
  *   production deployment (VERCEL_ENV=production), so a client never orders a pretend domain.
- * Off, the plans offer connecting the client's own domain (E25), as before. Pages rendered at
+ * Off, no plan, page or term promises a domain (E59). Pages rendered at
  * build time (home, help) read it when built: a redeploy after a change updates them.
  */
 export function domainRegistrationAutomated(

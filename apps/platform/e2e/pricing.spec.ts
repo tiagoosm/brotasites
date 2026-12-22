@@ -28,9 +28,9 @@ test("the home page shows the three plans, Completo highlighted (E50)", async ({
   await expect(section.getByRole("heading", { name: "Completo, mais popular" })).toBeVisible();
   await expect(section.locator('[data-plan="completo"]')).toContainText("Mais popular");
   await expect(section.locator('[data-plan="essencial"]')).toContainText("Sem cópia para baixar");
-  await expect(section.locator('[data-plan="completo"]')).toContainText(
-    "Use o seu próprio domínio (conexão incluída)",
-  );
+  // The registrar is off here (as at launch): no plan promises a domain (E59).
+  await expect(section.locator('[data-plan="completo"]')).toContainText(/Endereço seunegocio\./);
+  await expect(section).not.toContainText("domínio");
   await expect(section.locator('[data-plan="essencial"]')).toContainText(/Endereço seunegocio\./);
   await expect(section.locator('[data-plan="premium"]')).toContainText(
     "Ajustes pelo painel por 12 meses",
@@ -91,12 +91,10 @@ test("help answers about price, changes and leaving agree with the price section
   );
   await expect(
     page.getByRole("region", { name: "Qual vai ser o endereço do meu site?" }),
-  ).toContainText(
-    "Nos planos Completo e Premium, você pode usar o seu próprio domínio (seunegocio.com.br): a conexão está incluída",
-  );
+  ).not.toContainText("domínio");
   await page.goto("/termos#preco");
   const terms = page.getByRole("region", { name: "Preço, renovação e reembolso" });
   await expect(terms).not.toContainText("revisão jurídica");
-  await expect(terms).toContainText("conectar um domínio próprio está incluído e é opcional");
+  await expect(terms).toContainText("O site fica no endereço seunegocio.");
   await expect(terms).not.toContainText(/R\$\s97/);
 });

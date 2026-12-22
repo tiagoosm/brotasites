@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isPlanId, planOf } from "@/config/pricing";
 import type { DomainFailure, DomainStatus } from "@/lib/domains/copy";
-import type { DnsRecord, DomainProvider, ProviderState } from "@/lib/domains/provider";
-import { checkDomain, platformHosts } from "@/lib/domains/validate";
+import type { DnsRecord, DomainProvider } from "@/lib/domains/provider";
 import { deleteHostingKey, putHostingKey, setCanonicalHost } from "./hosting";
 import { republishSite } from "./republish";
 
-// The client's own domain (E25), on the server: the database decides and records every state
+// A domain the client connected themselves (E25), on the server. Nobody connects one since E59:
+// BrotaSites registers the plan's domain (domain-order-client.ts). What is here keeps the ones
+// already connected working, checks them and lets them go. The database decides and records every state
 // (supabase/migrations/20261105000000_site_domains.sql), the hosting proves the domain and
 // issues the certificate (lib/domains/provider.ts), and Workers KV tells the sites Worker which
 // site a host serves. A domain serves the site only once the hosting says it is active.
@@ -56,15 +57,11 @@ export class DomainRefusal extends Error {
 
 /** E50: the Essencial plan keeps the BrotaSites address. */
 export const notIncluded =
-  "O plano deste site usa o endereço do BrotaSites. Conectar um domínio próprio faz parte dos planos Completo e Premium.";
+  "O plano deste site usa o endereço do BrotaSites. Domínio próprio faz parte dos planos Completo e Premium.";
 
 const refusals: Record<string, [number, string]> = {
-  not_paid: [409, "O domínio próprio fica disponível depois que o site for publicado."],
-  domain_exists: [409, "Este site já tem um domínio. Remova o atual para conectar outro."],
-  domain_taken: [409, "Esse domínio já está conectado a outro site."],
   site_not_found: [404, "Não encontramos este site na sua conta."],
-  domain_not_found: [404, "Este site não tem domínio próprio conectado."],
-  bad_transition: [409, "Esse passo não está disponível agora. Atualize a página."],
+  domain_not_found: [404, "Este site não tem um domínio conectado."],
 };
 
 function refusalOf(message: string | undefined): DomainRefusal {
@@ -81,19 +78,6 @@ async function rpc<T>(db: SupabaseClient, name: string, args: Record<string, unk
   return data as T;
 }
 
-/** E50: the plan of the site's paid publication, if any. */
-async function paidPlanOf(db: SupabaseClient, siteId: string) {
-  const { data } = await db
-    .from("payments")
-    .select("plan")
-    .eq("site_id", siteId)
-    .eq("purpose", "publish")
-    .eq("status", "paid")
-    .limit(1);
-  const plan = (data?.[0] as { plan?: unknown } | undefined)?.plan;
-  return isPlanId(plan) ? plan : null;
-}
-
 /** The site's domain in use (not removed), when the site is the person's. */
 export async function currentDomain(
   db: SupabaseClient,
@@ -103,7 +87,7 @@ export async function currentDomain(
   domain: SiteDomain | null;
   subdomain: string | null;
   paid: boolean;
-  /** E50: whether the paid plan includes connecting a domain (Completo and Premium). */
+  /** E50: whether the paid plan includes a domain (Completo and Premium). */
   included: boolean;
 }> {
   const { data: site, error } = await db
@@ -119,7 +103,7 @@ export async function currentDomain(
   );
   const paid = Boolean(paidPayment);
   const included = Boolean(
-    paidPayment && isPlanId(paidPayment.plan) && planOf(paidPayment.plan).ownDomainConnection,
+    paidPayment && isPlanId(paidPayment.plan) && planOf(paidPayment.plan).domainIncluded,
   );
   const { data: row } = await db
     .from("site_domains")
@@ -165,55 +149,6 @@ function fromJson(json: Record<string, unknown>): SiteDomain {
   };
 }
 
-/** The client asks for a domain: checked here, recorded there, registered with the hosting. */
-export async function requestDomain(
-  db: SupabaseClient,
-  provider: DomainProvider,
-  input: { siteId: string; userId: string; raw: string; baseDomain: string },
-): Promise<SiteDomain> {
-  const checked = checkDomain(input.raw, {
-    baseDomain: input.baseDomain,
-    platformHosts: platformHosts(),
-  });
-  if (!checked.ok) throw new DomainRefusal(400, checked.message);
-  // E50: only the plans with a domain connect one (the plan recorded on the paid payment; the
-  // database still refuses an unpaid site).
-  const plan = await paidPlanOf(db, input.siteId);
-  if (plan && !planOf(plan).ownDomainConnection) throw new DomainRefusal(409, notIncluded);
-  const created = await rpc<Record<string, unknown>>(db, "server_domain_request", {
-    p_site_id: input.siteId,
-    p_user_id: input.userId,
-    p_host: checked.host,
-    p_alias: checked.alias,
-  });
-  const domain = fromJson(created);
-  let registered: { providerId: string } & ProviderState;
-  try {
-    registered = await provider.create(domain.host);
-  } catch {
-    // The hosting did not answer: nothing stays half made. The client can try again.
-    await rpc(db, "server_domain_remove", { p_site_id: input.siteId, p_user_id: null });
-    throw refusalOf(undefined);
-  }
-  let saved = fromJson(
-    await rpc<Record<string, unknown>>(db, "server_domain_attach", {
-      p_domain_id: domain.id,
-      p_provider_id: registered.providerId,
-      p_records: registered.records,
-    }),
-  );
-  if (registered.state === "failed") {
-    saved = fromJson(
-      await rpc<Record<string, unknown>>(db, "server_domain_set_status", {
-        p_domain_id: domain.id,
-        p_status: "failed",
-        p_reason: registered.reason,
-      }),
-    );
-  }
-  return saved;
-}
-
 /** Points KV at the site for an active domain, or takes it away. */
 async function syncKv(
   kv: Kv,
@@ -238,7 +173,7 @@ async function syncKv(
   }
 }
 
-/** Asks the hosting where the domain stands and records it (the button and the routine). */
+/** Asks the hosting where the domain stands and records it (the routine). */
 export async function checkDomainNow(
   db: SupabaseClient,
   provider: DomainProvider,
@@ -286,35 +221,6 @@ export async function checkDomainNow(
       p_records: result.records,
     }),
   );
-}
-
-export async function providerIdOf(db: SupabaseClient, domainId: string): Promise<string | null> {
-  const { data } = await db
-    .from("site_domains")
-    .select("provider_id")
-    .eq("id", domainId)
-    .maybeSingle();
-  return (data?.provider_id as string | null) ?? null;
-}
-
-/** The client chooses the main address; the Worker redirects the other one to it. */
-export async function setPrimary(
-  db: SupabaseClient,
-  kv: Kv,
-  input: { siteId: string; userId: string; primary: boolean; subdomain: string | null },
-): Promise<SiteDomain> {
-  const saved = fromJson(
-    await rpc<Record<string, unknown>>(db, "server_domain_set_primary", {
-      p_site_id: input.siteId,
-      p_user_id: input.userId,
-      p_primary: input.primary,
-    }),
-  );
-  if (saved.status === "active" && input.subdomain) {
-    await kv.canonical(input.subdomain, saved.primary ? saved.host : null);
-    await republishSite(db, input.siteId);
-  }
-  return saved;
 }
 
 /** Removes the domain: the record first, then KV and the hosting (never left hanging). */
