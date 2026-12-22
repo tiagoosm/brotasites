@@ -199,9 +199,13 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(named.design.heroText).toBe("name");
     const hero = named.sections.find((section) => section.id === "hero");
     expect(hero?.content).toMatchObject({ title: named.business.name });
-    const { nameHero: _drop, ...old } = chosen.features;
+    // E60: the same for the titles that shrink to keep every word whole.
+    expect(named.design.titles).toBe("fit");
+    const { nameHero: _drop, fitTitles: _titles, ...old } = chosen.features;
     chosen.features = old;
-    expect((await build()).design.heroText).toBe("compact");
+    const older = await build();
+    expect(older.design.heroText).toBe("compact");
+    expect(older.design.titles).toBeUndefined();
   });
 
   it("asks nothing about the logo when the client sent none", async () => {

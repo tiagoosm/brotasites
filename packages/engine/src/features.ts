@@ -36,6 +36,11 @@ export interface DesignFeatures {
    * and a line of the client's facts). Never part of the distance or the fingerprint.
    */
   nameHero?: true;
+  /**
+   * E60: drawn after the fitted titles; the build marks these `design.titles: "fit"`. Never part
+   * of the distance or the fingerprint.
+   */
+  fitTitles?: true;
   /** E57 PR 2: the logo's font match on "Do seu jeito" (applied or not). */
   fontMatch?: FontMatchFeature;
   /** E57 PR 2: whether the logo has letters, on every direction (any confidence). */
@@ -109,6 +114,7 @@ export function fingerprintOf(features: DesignFeatures): string {
     exactBrand: _exact,
     smartLogo: _smart,
     nameHero: _name,
+    fitTitles: _titles,
     fontMatch: _match,
     logoHasText: _text,
     ...rest
