@@ -164,7 +164,7 @@ export function Thumb({
         type="button"
         onClick={onRemove}
         aria-label={removeLabel}
-        className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
+        className="absolute top-1 right-1 inline-flex size-9 after:absolute after:-inset-1 items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
       >
         <X aria-hidden="true" className="size-4" />
       </button>

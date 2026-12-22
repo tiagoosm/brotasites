@@ -1,5 +1,7 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { allSteps, padaria, photoBytes, SITE, withSite } from "./support/supabase";
+import { findSmallTargetsWhileScrolling } from "./support/targets";
 
 // E59 PR 4: the general photos by the place they show in, and one photo per item.
 
@@ -279,4 +281,20 @@ test("two items whose uploads end together keep both photos", async ({ page, con
       (state.draft.content as { services: { photo?: object }[] }).services.map((s) => !!s.photo),
     )
     .toEqual([true, true]);
+});
+
+test("the photo controls pass axe and have 44px touch areas", async ({ page, context }) => {
+  await open(
+    page,
+    context,
+    draftWith([photo(1), photo(2), photo(3, { showsPeople: true })], {
+      content: {
+        services: [{ name: "Troca de sola", photo: photo(10) }],
+        photos: [photo(1), photo(2), photo(3, { showsPeople: true })],
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "Opções da foto: Foto 3" }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect(await findSmallTargetsWhileScrolling(page)).toEqual([]);
 });

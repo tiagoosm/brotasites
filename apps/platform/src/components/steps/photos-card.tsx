@@ -420,7 +420,7 @@ function Tile({
         data-testid={`grip-${photo.assetId}`}
         aria-hidden="true"
         onPointerDown={(event) => event.pointerType !== "mouse" && drag.start(event, photo.assetId)}
-        className="absolute top-1 left-1 inline-flex size-9 cursor-grab touch-none items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
+        className="absolute top-1 left-1 inline-flex size-9 cursor-grab after:absolute after:-inset-1 touch-none items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
       >
         <GripVertical className="size-4" />
       </span>
@@ -429,7 +429,7 @@ function Tile({
         onClick={onRemove}
         onPointerDown={(event) => event.stopPropagation()}
         aria-label="Remover a foto"
-        className="absolute top-1 right-1 inline-flex size-9 items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
+        className="absolute top-1 right-1 inline-flex size-9 items-center after:absolute after:-inset-1 justify-center rounded-full bg-card/90 text-ink shadow-sm"
       >
         <X aria-hidden="true" className="size-4" />
       </button>
@@ -505,7 +505,7 @@ function Options({
   // each one would move the photo.
   const [to, setTo] = useState(place);
   const arrow =
-    "inline-flex size-12 items-center justify-center rounded-lg border border-input bg-card text-ink disabled:opacity-40";
+    "inline-flex size-12 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-ink disabled:opacity-40";
   return (
     <div data-options className="grid gap-4 rounded-lg border border-border bg-paper p-4">
       <TextField
