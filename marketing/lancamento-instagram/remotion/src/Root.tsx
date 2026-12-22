@@ -1,5 +1,6 @@
 import { Composition, Folder } from "remotion";
 import { BrotaReelAcao } from "./BrotaReelAcao";
+import { BrotaReelPorta, DURACAO } from "./porta/BrotaReelPorta";
 import { Passos } from "./scenes/passos/Passos";
 
 export const RemotionRoot: React.FC = () => {
@@ -10,6 +11,23 @@ export const RemotionRoot: React.FC = () => {
         component={BrotaReelAcao}
         durationInFrames={960}
         fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="BrotaReelPorta"
+        component={BrotaReelPorta}
+        durationInFrames={Math.round(DURACAO * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      {/* Same film at 240 fps, silent: scripts/render-porta.mjs averages it into motion blur. */}
+      <Composition
+        id="BrotaReelPorta240"
+        component={BrotaReelPorta}
+        durationInFrames={Math.round(DURACAO * 240)}
+        fps={240}
         width={1080}
         height={1920}
       />

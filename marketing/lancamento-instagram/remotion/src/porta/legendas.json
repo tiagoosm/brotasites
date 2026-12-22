@@ -1,0 +1,837 @@
+[
+  {
+    "w": [
+      {
+        "t": "Quantos",
+        "at": 0.22,
+        "big": false
+      },
+      {
+        "t": "clientes",
+        "at": 0.559,
+        "big": false
+      }
+    ],
+    "end": 0.985
+  },
+  {
+    "w": [
+      {
+        "t": "desistiram",
+        "at": 0.985,
+        "big": true
+      },
+      {
+        "t": "de",
+        "at": 1.509,
+        "big": false
+      },
+      {
+        "t": "você",
+        "at": 1.631,
+        "big": false
+      }
+    ],
+    "end": 1.892
+  },
+  {
+    "w": [
+      {
+        "t": "hoje",
+        "at": 1.892,
+        "big": false
+      },
+      {
+        "t": "sem",
+        "at": 2.116,
+        "big": false
+      },
+      {
+        "t": "nem",
+        "at": 2.29,
+        "big": false
+      },
+      {
+        "t": "você",
+        "at": 2.463,
+        "big": false
+      },
+      {
+        "t": "saber?",
+        "at": 2.724,
+        "big": false
+      }
+    ],
+    "end": 3.55
+  },
+  {
+    "w": [
+      {
+        "t": "Eles",
+        "at": 3.69,
+        "big": false
+      },
+      {
+        "t": "procuraram",
+        "at": 3.89,
+        "big": false
+      }
+    ],
+    "end": 4.357
+  },
+  {
+    "w": [
+      {
+        "t": "seu",
+        "at": 4.357,
+        "big": false
+      },
+      {
+        "t": "negócio,",
+        "at": 4.512,
+        "big": false
+      }
+    ],
+    "end": 4.951
+  },
+  {
+    "w": [
+      {
+        "t": "não",
+        "at": 4.951,
+        "big": false
+      },
+      {
+        "t": "acharam",
+        "at": 5.136,
+        "big": false
+      }
+    ],
+    "end": 5.47
+  },
+  {
+    "w": [
+      {
+        "t": "o",
+        "at": 5.47,
+        "big": false
+      },
+      {
+        "t": "horário",
+        "at": 5.621,
+        "big": true
+      }
+    ],
+    "end": 5.899
+  },
+  {
+    "w": [
+      {
+        "t": "e",
+        "at": 5.899,
+        "big": false
+      },
+      {
+        "t": "nem",
+        "at": 5.965,
+        "big": false
+      },
+      {
+        "t": "o",
+        "at": 6.12,
+        "big": false
+      },
+      {
+        "t": "endereço,",
+        "at": 6.186,
+        "big": true
+      }
+    ],
+    "end": 7.05
+  },
+  {
+    "w": [
+      {
+        "t": "e",
+        "at": 7.05,
+        "big": false
+      },
+      {
+        "t": "foram",
+        "at": 7.114,
+        "big": false
+      },
+      {
+        "t": "para",
+        "at": 7.348,
+        "big": false
+      }
+    ],
+    "end": 7.549
+  },
+  {
+    "w": [
+      {
+        "t": "outro",
+        "at": 7.549,
+        "big": true
+      },
+      {
+        "t": "lugar.",
+        "at": 7.821,
+        "big": true
+      }
+    ],
+    "end": 8.6
+  },
+  {
+    "w": [
+      {
+        "t": "Enquanto",
+        "at": 8.7,
+        "big": false
+      },
+      {
+        "t": "isso,",
+        "at": 9.085,
+        "big": false
+      }
+    ],
+    "end": 9.413
+  },
+  {
+    "w": [
+      {
+        "t": "você",
+        "at": 9.413,
+        "big": false
+      },
+      {
+        "t": "passa",
+        "at": 9.609,
+        "big": false
+      },
+      {
+        "t": "o",
+        "at": 9.866,
+        "big": false
+      }
+    ],
+    "end": 9.934
+  },
+  {
+    "w": [
+      {
+        "t": "dia",
+        "at": 9.934,
+        "big": true
+      },
+      {
+        "t": "inteiro",
+        "at": 10.096,
+        "big": true
+      }
+    ],
+    "end": 10.443
+  },
+  {
+    "w": [
+      {
+        "t": "no",
+        "at": 10.443,
+        "big": false
+      },
+      {
+        "t": "WhatsApp",
+        "at": 10.549,
+        "big": false
+      }
+    ],
+    "end": 10.952
+  },
+  {
+    "w": [
+      {
+        "t": "respondendo",
+        "at": 10.952,
+        "big": false
+      },
+      {
+        "t": "as",
+        "at": 11.53,
+        "big": false
+      }
+    ],
+    "end": 11.595
+  },
+  {
+    "w": [
+      {
+        "t": "mesmas",
+        "at": 11.595,
+        "big": true
+      },
+      {
+        "t": "perguntas.",
+        "at": 11.897,
+        "big": true
+      }
+    ],
+    "end": 13.08
+  },
+  {
+    "w": [
+      {
+        "t": "Que",
+        "at": 13.13,
+        "big": false
+      },
+      {
+        "t": "horas",
+        "at": 13.266,
+        "big": false
+      },
+      {
+        "t": "que",
+        "at": 13.481,
+        "big": false
+      },
+      {
+        "t": "abre?",
+        "at": 13.699,
+        "big": false
+      }
+    ],
+    "end": 13.9
+  },
+  {
+    "w": [
+      {
+        "t": "Aonde",
+        "at": 13.9,
+        "big": false
+      },
+      {
+        "t": "que",
+        "at": 14.139,
+        "big": false
+      },
+      {
+        "t": "fica?",
+        "at": 14.419,
+        "big": false
+      }
+    ],
+    "end": 14.91
+  },
+  {
+    "w": [
+      {
+        "t": "Quanto",
+        "at": 14.91,
+        "big": false
+      },
+      {
+        "t": "custa?",
+        "at": 15.103,
+        "big": false
+      }
+    ],
+    "end": 15.83
+  },
+  {
+    "w": [
+      {
+        "t": "Um",
+        "at": 15.99,
+        "big": false
+      },
+      {
+        "t": "site",
+        "at": 16.132,
+        "big": false
+      }
+    ],
+    "end": 16.417
+  },
+  {
+    "w": [
+      {
+        "t": "responde",
+        "at": 16.417,
+        "big": true
+      },
+      {
+        "t": "tudo",
+        "at": 16.881,
+        "big": true
+      }
+    ],
+    "end": 17.139
+  },
+  {
+    "w": [
+      {
+        "t": "isso",
+        "at": 17.139,
+        "big": false
+      },
+      {
+        "t": "pra",
+        "at": 17.397,
+        "big": false
+      },
+      {
+        "t": "você,",
+        "at": 17.741,
+        "big": false
+      }
+    ],
+    "end": 18.26
+  },
+  {
+    "w": [
+      {
+        "t": "de",
+        "at": 18.26,
+        "big": false
+      },
+      {
+        "t": "dia",
+        "at": 18.637,
+        "big": true
+      }
+    ],
+    "end": 18.92
+  },
+  {
+    "w": [
+      {
+        "t": "e",
+        "at": 18.92,
+        "big": false
+      },
+      {
+        "t": "de",
+        "at": 18.976,
+        "big": false
+      },
+      {
+        "t": "noite.",
+        "at": 19.078,
+        "big": true
+      }
+    ],
+    "end": 19.81
+  },
+  {
+    "w": [
+      {
+        "t": "E",
+        "at": 19.83,
+        "big": false
+      },
+      {
+        "t": "o",
+        "at": 19.905,
+        "big": false
+      },
+      {
+        "t": "cliente",
+        "at": 19.98,
+        "big": false
+      }
+    ],
+    "end": 20.416
+  },
+  {
+    "w": [
+      {
+        "t": "chama",
+        "at": 20.416,
+        "big": false
+      },
+      {
+        "t": "você",
+        "at": 20.657,
+        "big": false
+      }
+    ],
+    "end": 20.928
+  },
+  {
+    "w": [
+      {
+        "t": "no",
+        "at": 20.928,
+        "big": false
+      },
+      {
+        "t": "WhatsApp",
+        "at": 21.054,
+        "big": false
+      }
+    ],
+    "end": 21.573
+  },
+  {
+    "w": [
+      {
+        "t": "com",
+        "at": 21.573,
+        "big": false
+      },
+      {
+        "t": "apenas",
+        "at": 21.679,
+        "big": false
+      }
+    ],
+    "end": 22.017
+  },
+  {
+    "w": [
+      {
+        "t": "um",
+        "at": 22.017,
+        "big": true
+      },
+      {
+        "t": "toque.",
+        "at": 22.216,
+        "big": true
+      }
+    ],
+    "end": 22.97
+  },
+  {
+    "w": [
+      {
+        "t": "Você",
+        "at": 23.11,
+        "big": false
+      },
+      {
+        "t": "não",
+        "at": 23.338,
+        "big": false
+      },
+      {
+        "t": "precisa",
+        "at": 23.523,
+        "big": false
+      }
+    ],
+    "end": 23.854
+  },
+  {
+    "w": [
+      {
+        "t": "entender",
+        "at": 23.854,
+        "big": false
+      },
+      {
+        "t": "nada",
+        "at": 24.229,
+        "big": true
+      }
+    ],
+    "end": 24.488
+  },
+  {
+    "w": [
+      {
+        "t": "de",
+        "at": 24.488,
+        "big": false
+      },
+      {
+        "t": "site.",
+        "at": 24.592,
+        "big": false
+      }
+    ],
+    "end": 25.21
+  },
+  {
+    "w": [
+      {
+        "t": "Responde",
+        "at": 25.21,
+        "big": false
+      }
+    ],
+    "end": 25.624
+  },
+  {
+    "w": [
+      {
+        "t": "5",
+        "at": 25.624,
+        "big": true
+      },
+      {
+        "t": "passos,",
+        "at": 25.855,
+        "big": true
+      }
+    ],
+    "end": 26.16
+  },
+  {
+    "w": [
+      {
+        "t": "escolhe",
+        "at": 26.16,
+        "big": false
+      },
+      {
+        "t": "entre",
+        "at": 26.528,
+        "big": false
+      }
+    ],
+    "end": 26.77
+  },
+  {
+    "w": [
+      {
+        "t": "3",
+        "at": 26.77,
+        "big": true
+      },
+      {
+        "t": "direções.",
+        "at": 26.933,
+        "big": true
+      }
+    ],
+    "end": 27.95
+  },
+  {
+    "w": [
+      {
+        "t": "Você",
+        "at": 28.05,
+        "big": false
+      },
+      {
+        "t": "vê",
+        "at": 28.315,
+        "big": false
+      }
+    ],
+    "end": 28.477
+  },
+  {
+    "w": [
+      {
+        "t": "seu",
+        "at": 28.477,
+        "big": false
+      },
+      {
+        "t": "site",
+        "at": 28.656,
+        "big": true
+      },
+      {
+        "t": "pronto",
+        "at": 29.059,
+        "big": true
+      }
+    ],
+    "end": 29.218
+  },
+  {
+    "w": [
+      {
+        "t": "antes",
+        "at": 29.218,
+        "big": false
+      },
+      {
+        "t": "de",
+        "at": 29.499,
+        "big": false
+      },
+      {
+        "t": "pagar.",
+        "at": 29.627,
+        "big": true
+      }
+    ],
+    "end": 30.057
+  },
+  {
+    "w": [
+      {
+        "t": "Se",
+        "at": 30.057,
+        "big": false
+      },
+      {
+        "t": "gostar,",
+        "at": 30.205,
+        "big": false
+      }
+    ],
+    "end": 31.05
+  },
+  {
+    "w": [
+      {
+        "t": "é",
+        "at": 31.05,
+        "big": false
+      },
+      {
+        "t": "só",
+        "at": 31.259,
+        "big": false
+      },
+      {
+        "t": "publicar.",
+        "at": 31.327,
+        "big": true
+      }
+    ],
+    "end": 32.28
+  },
+  {
+    "w": [
+      {
+        "t": "E",
+        "at": 32.35,
+        "big": false
+      },
+      {
+        "t": "aí,",
+        "at": 32.411,
+        "big": false
+      },
+      {
+        "t": "se",
+        "at": 32.67,
+        "big": false
+      },
+      {
+        "t": "alguém",
+        "at": 32.753,
+        "big": false
+      }
+    ],
+    "end": 33.083
+  },
+  {
+    "w": [
+      {
+        "t": "procurar",
+        "at": 33.083,
+        "big": false
+      },
+      {
+        "t": "o",
+        "at": 33.382,
+        "big": false
+      }
+    ],
+    "end": 33.453
+  },
+  {
+    "w": [
+      {
+        "t": "seu",
+        "at": 33.453,
+        "big": true
+      },
+      {
+        "t": "negócio",
+        "at": 33.587,
+        "big": true
+      }
+    ],
+    "end": 33.964
+  },
+  {
+    "w": [
+      {
+        "t": "e",
+        "at": 33.964,
+        "big": false
+      },
+      {
+        "t": "ele",
+        "at": 33.996,
+        "big": false
+      },
+      {
+        "t": "estiver",
+        "at": 34.14,
+        "big": false
+      }
+    ],
+    "end": 34.46
+  },
+  {
+    "w": [
+      {
+        "t": "fechado,",
+        "at": 34.46,
+        "big": true
+      }
+    ],
+    "end": 35.11
+  },
+  {
+    "w": [
+      {
+        "t": "vai",
+        "at": 35.11,
+        "big": false
+      },
+      {
+        "t": "encontrar",
+        "at": 35.227,
+        "big": false
+      }
+    ],
+    "end": 35.575
+  },
+  {
+    "w": [
+      {
+        "t": "o",
+        "at": 35.575,
+        "big": true
+      },
+      {
+        "t": "quê?",
+        "at": 35.603,
+        "big": true
+      }
+    ],
+    "end": 36.23
+  },
+  {
+    "w": [
+      {
+        "t": "Link",
+        "at": 36.47,
+        "big": false
+      },
+      {
+        "t": "na",
+        "at": 36.716,
+        "big": false
+      },
+      {
+        "t": "bio.",
+        "at": 36.85,
+        "big": false
+      }
+    ],
+    "end": 37.47
+  }
+]
