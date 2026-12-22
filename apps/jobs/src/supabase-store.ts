@@ -9,6 +9,7 @@ import {
 import { maskJobError } from "@brotasites/schema/job-error";
 import {
   type AnySiteConfig,
+  clearBuiltEdits,
   type Family,
   type FormDraft,
   reclassifyLegacyCategory,
@@ -273,6 +274,22 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           await db.from("site_configs").update({ config: patch.config }).eq("site_id", siteId),
           "update config",
         );
+      }
+      if (patch.editsBuilt) {
+        // Read again: the job took minutes, and the answers may have moved since it started.
+        const row = check(
+          await db.from("site_configs").select("draft").eq("site_id", siteId).maybeSingle(),
+          "draft",
+        ) as { draft: FormDraft } | null;
+        if (row?.draft?.edits) {
+          check(
+            await db
+              .from("site_configs")
+              .update({ draft: clearBuiltEdits(row.draft) })
+              .eq("site_id", siteId),
+            "clear edits",
+          );
+        }
       }
     },
     async addEvent(siteId, kind, message) {

@@ -74,6 +74,8 @@ export interface SitePatch {
   previewToken?: string;
   config?: AnySiteConfig;
   publishedAt?: Date;
+  /** E59 PR 5: the client's pending changes are in this build (`clearBuiltEdits` on the draft). */
+  editsBuilt?: boolean;
 }
 
 /** What a deleted site left in hosting (site_purges, E15). */
