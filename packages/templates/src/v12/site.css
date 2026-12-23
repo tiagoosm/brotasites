@@ -493,6 +493,33 @@ svg.ornament {
   outline-offset: 3px;
 }
 
+/* The name in the footer wraps only between words too. Beside its mark while its widest word fits
+   there (the flex basis is that word), else under it, and smaller when the word is wider than the
+   column. --longest-word comes from the .fit-wN class (wordFitClass). */
+.mark-named {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  container-type: inline-size;
+}
+.mark-named .mark-name {
+  flex: 1 1 min-content;
+  min-width: 0;
+  max-width: max-content;
+  overflow-wrap: break-word;
+  font-size: max(
+    0.75rem,
+    min(1em, calc(100cqi / (var(--longest-word) * var(--heading-width, 0.62))))
+  );
+}
+.mark-named .mark-logo {
+  flex: none;
+  max-width: 100%;
+}
+.mark-named .mark-logo-wide {
+  max-width: min(440px, 80vw, 100%);
+}
+
 /* The business name in the header (lib/header-name.ts) wraps only between words. Its longest word
    sets how narrow the home link gets, so the contact button wraps first; --name-room is what the
    menu and that button leave. The name shrinks to fit there, then drops the monogram
@@ -891,7 +918,12 @@ body:has(.whatsapp-float) .footer-rich {
 }
 
 .footer-style-centered .footer-brand {
+  justify-self: stretch;
   justify-items: center;
+}
+
+.footer-style-centered .mark-named {
+  justify-content: center;
 }
 
 .footer-style-centered .footer-links a,

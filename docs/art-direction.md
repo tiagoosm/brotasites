@@ -254,6 +254,8 @@ If the client asked for "Mais claro" or "Mais escuro", all 3 follow it and `cont
 
 Only a word wider than the whole screen at 12 px is broken. Widths are estimated at build time from the heading font (`headingWidthEm`) and a table of letter widths; re-measure the table when a font is added. Checked by `e2e/header-name.spec.ts` at 320, 360 and 390 px in the three directions.
 
+The large name in the footer (`.mark-named`) follows the same rule on every screen: it goes under its mark when its longest word does not fit beside it, and shrinks (never under 12 px) when that word is wider than its column, with the `.fit-wN` class of the titles (E60). The footer's columns are narrow on a computer, so the same file also checks 768, 1024 and 1280 px.
+
 ## Compact hero (E57 PR 3)
 
 New 1.3 sites (`design.heroText: "compact"`, written by `formToSiteConfig13`) get a hero that is image and composition, with little text. Sites without the marker (every 1.2 site and stored 1.3 sites) render the old hero exactly.

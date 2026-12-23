@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import { monogramLetters } from "@brotasites/catalog";
 import { findAsset } from "../lib/assets";
 import type { LogoBrand } from "../lib/theme";
+import { wordFitClass } from "../lib/title-fit";
 
 // How the business signs the header and footer: its logo, its name, or a monogram.
 // E57 PR 2: a 1.3 site with the logo decision sizes the logo by its shape, sets a complex logo on
@@ -26,10 +27,13 @@ const shape = style.startsWith("monogram-") ? style.replace("monogram-", "") : n
 const scale = size === "large" ? 2 : 1;
 const height = brand ? brand.height * scale : size === "large" ? 96 : 44;
 const tile = brand !== undefined && footer && brand.footerTile;
+const named = !logo || brand?.showName === true;
+// The large name (footer) fits its widest word to the column (site.css, ".mark-named").
+const nameClass = ["mark-name", size === "large" && wordFitClass(name)];
 const imageClass = ["mark-logo", brand && `mark-logo-${brand.shape}`];
 ---
 
-<span class:list={["mark", `mark-${size}`]}>
+<span class:list={["mark", `mark-${size}`, size === "large" && named && "mark-named"]}>
   {
     logo ? (
       <>
@@ -40,7 +44,7 @@ const imageClass = ["mark-logo", brand && `mark-logo-${brand.shape}`];
         ) : (
           <Image src={logo} alt={name} height={height} class:list={imageClass} />
         )}
-        {brand?.showName && <span class="mark-name">{name}</span>}
+        {brand?.showName && <span class:list={nameClass}>{name}</span>}
       </>
     ) : (
       <>
@@ -49,7 +53,7 @@ const imageClass = ["mark-logo", brand && `mark-logo-${brand.shape}`];
             {letters}
           </span>
         )}
-        <span class="mark-name">{name}</span>
+        <span class:list={nameClass}>{name}</span>
       </>
     )
   }
