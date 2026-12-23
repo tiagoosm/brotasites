@@ -15,7 +15,7 @@ const out = join(root, "dist-e2e-names");
 const work = join(out, ".work");
 
 const WORDS = "Doce Lar Confeitaria";
-const LONG_WORD = "Superpadariaconfeitariaartesanalbrasileira";
+const LONG_WORD = "Superpadariaconfeitariaartesanalbrasileiradobairrosantarita";
 
 const { directions } = drawDirections(
   {

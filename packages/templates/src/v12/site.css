@@ -167,6 +167,8 @@ svg.ornament {
   line-height: 1.2;
   color: var(--fg-muted);
   margin: 0 0 0.5rem;
+  /* It may hold the business name: a word wider than the column must not widen the page. */
+  overflow-wrap: anywhere;
 }
 
 /* Buttons */
@@ -443,6 +445,13 @@ svg.ornament {
   min-width: 0;
   max-width: 100%;
 }
+/* The general "img" limit (100%) would leave the logo out of the link's minimum width, and the
+   logo would then take its space from the name. */
+.has-name .header-home .mark-logo-square,
+.has-name .header-home .mark-logo-regular {
+  flex: none;
+  max-width: none;
+}
 .has-name .header-home .mark-name {
   overflow-wrap: break-word;
   font-size: max(0.75rem, min(1em, calc((var(--name-room) - var(--mark-side)) / var(--name-word))));
@@ -548,6 +557,7 @@ svg.ornament {
 
 .footer-meta p {
   margin: 0.25rem 0;
+  overflow-wrap: anywhere;
 }
 
 .footer-social {

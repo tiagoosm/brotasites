@@ -39,6 +39,9 @@ const READABLE_PX = 14;
 /** The smallest name (0.75rem in site.css): below it the name takes a row of its own. */
 const SMALLEST_PX = 12;
 
+/** The widest logo of each shape (220, 48 x 1.3 and 44 x 2.5), with its plate and gap. */
+const LOGO_SIDE_PX = { wide: 242, square: 85, regular: 132 } as const;
+
 export interface HeaderName {
   /** Goes into /assets/site.css: the sites' CSP allows no style attribute. */
   css: string;
@@ -56,8 +59,10 @@ export function headerName(
   const nameEm = longestWordEm(config.business.name, headingWidthEm(heading));
   const ctaEm = longestWordEm(config.navigation.ctaLabel, BUTTON_CHAR_EM);
   const wide = hasLogo && logo?.shape === "wide";
-  // The mark and its gap, in px: a wide logo (at most 220), a logo on a plate, a monogram.
-  const side = wide ? 242 : hasLogo ? 70 : identity.markStyle.startsWith("monogram-") ? 50 : 0;
+  const monogram = identity.markStyle.startsWith("monogram-");
+  // The mark and its gap, in px: the logo at its widest (docs/art-direction.md, "Logo") and a
+  // plate, or a monogram.
+  const side = hasLogo && logo ? LOGO_SIDE_PX[logo.shape] : monogram ? 50 : 0;
 
   // The same sum as --name-room in site.css, on a given screen.
   const layoutAt = (screen: number): "row" | "tight" | null => {
