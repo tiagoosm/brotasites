@@ -5,6 +5,7 @@ import Icon from "../../components/Icon.astro";
 import ItemFrame from "../components/ItemFrame.astro";
 import SectionShell from "../components/SectionShell.astro";
 import ServiceOrder from "../components/ServiceOrder.astro";
+import TitleText from "../components/TitleText.astro";
 import { findAsset } from "../lib/assets";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
@@ -25,7 +26,7 @@ const twoColumns = content.items.length > 4;
           {framed && <ItemFrame image={item.image} icon={item.icon} name={item.name} sizes="7rem" />}
           <div class="menu-line">
             {item.icon && !framed && <Icon name={item.icon} class="menu-icon" />}
-            <h3 class="menu-name">{item.name}</h3>
+            <h3 class="menu-name"><TitleText text={item.name} /></h3>
             {item.price && (
               <>
                 <span class="menu-leader" aria-hidden="true" />

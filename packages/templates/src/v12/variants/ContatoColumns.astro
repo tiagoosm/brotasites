@@ -4,6 +4,7 @@
 import Icon from "../../components/Icon.astro";
 import Button from "../components/Button.astro";
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import { hoursRows, hoursSummary } from "../lib/hours";
 import {
   addressLine,
@@ -61,7 +62,7 @@ const summary = hoursSummary(business.openingHours);
       {
         address.hasFixedAddress ? (
           <>
-            <h3 class="col-title">Endereço</h3>
+            <h3 class="col-title"><TitleText text="Endereço" /></h3>
             <address>{addressLine(business)}</address>
             {content.showMapLink && (
               <Button link={{ href: directionsHref(business), external: true }} label="Como chegar" kind="ghost" class="map-link" />
@@ -69,7 +70,7 @@ const summary = hoursSummary(business.openingHours);
           </>
         ) : (
           <>
-            <h3 class="col-title">Onde atendemos</h3>
+            <h3 class="col-title"><TitleText text="Onde atendemos" /></h3>
             <p>{business.serviceArea.join(", ")}</p>
           </>
         )
@@ -78,7 +79,7 @@ const summary = hoursSummary(business.openingHours);
     {
       content.showHours && (
         <div class="hours">
-          <h3 class="col-title">Horário</h3>
+          <h3 class="col-title"><TitleText text="Horário" /></h3>
           <p class="open-status" data-open-status hidden />
           {summary ? (
             <p>{summary}</p>

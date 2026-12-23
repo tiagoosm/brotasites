@@ -53,6 +53,15 @@ describe("finishDirections", () => {
     }
   });
 
+  it("marks every direction fitTitles (E60), with or without a match", () => {
+    const { font } = otherHeading(drawn()[0] as Direction);
+    for (const answer of [null, match(font, 0.95)]) {
+      for (const direction of finishDirections(drawn(), answer)) {
+        expect(direction.features.fitTitles).toBe(true);
+      }
+    }
+  });
+
   it("swaps only the fiel-a-marca pair above the bar", () => {
     const before = drawn();
     const first = before[0] as Direction;
@@ -107,6 +116,7 @@ describe("finishDirections", () => {
       ...direction.features,
       smartLogo: true as const,
       nameHero: true as const,
+      fitTitles: true as const,
       fontMatch: { ...match("archivo", 0.9), applied: true },
     };
     expect(fingerprintOf(marked)).toBe(fingerprintOf(direction.features));

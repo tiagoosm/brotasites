@@ -1,5 +1,6 @@
 ---
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
@@ -17,7 +18,7 @@ const rich = isRich(config);
         <li class:list={["path-step", index % 2 === 1 && "is-right"]}>
           <span class="path-dot" aria-hidden="true" data-piece={rich ? "" : undefined}>{index + 1}</span>
           <div>
-            <h3 class="path-title">{step.title}</h3>
+            <h3 class="path-title"><TitleText text={step.title} /></h3>
             <p class="path-text">{step.text}</p>
           </div>
         </li>

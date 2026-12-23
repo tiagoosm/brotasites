@@ -27,4 +27,11 @@ describe("name hero by direction", () => {
     expect(hero?.content).toMatchObject({ title: example.business.name });
     expect(siteConfig13Schema.safeParse(config).success).toBe(true);
   });
+
+  it("marks the titles to fit only on a direction with the marker (E60)", () => {
+    expect(forDirection(example, features({ nameHero: true })).design.titles).toBeUndefined();
+    const config = forDirection(example, features({ fitTitles: true }));
+    expect(config.design.titles).toBe("fit");
+    expect(siteConfig13Schema.safeParse(config).success).toBe(true);
+  });
 });

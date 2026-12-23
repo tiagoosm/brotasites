@@ -1544,6 +1544,10 @@
         "sections": {
           "type": "string",
           "const": "rich"
+        },
+        "titles": {
+          "type": "string",
+          "const": "fit"
         }
       },
       "required": [

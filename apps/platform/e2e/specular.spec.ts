@@ -37,14 +37,18 @@ test("its text keeps at least 4.5:1 at rest, on hover and with the light under t
 
   // Read from the pixels, since the light is a gradient: with the text hidden for a moment,
   // the lightest point of what is behind it, against the white of the text. The rim, where
-  // there is no text, is left out.
+  // there is no text, is left out. The button fades its text colour (150ms), so that one
+  // transition is off while the text is hidden: otherwise the screenshot catches half-faded
+  // white text and reads it as the light. The background's own transition keeps running.
   const worstRatio = async () => {
     await button.evaluate((element) => {
+      element.style.transitionProperty = "transform, background-color, box-shadow";
       element.style.color = "transparent";
     });
     const png = (await button.screenshot()).toString("base64");
     await button.evaluate((element) => {
       element.style.color = "";
+      element.style.transitionProperty = "";
     });
     return page.evaluate(async (data) => {
       const image = new Image();

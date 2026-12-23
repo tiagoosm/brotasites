@@ -142,6 +142,11 @@ const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1))
 // E57 PR 4: configs built since the rich footer carry `design.footer: "rich"`; E58 PR 4:
 // "unified" draws the same footer in the logo's colors, phone order and one spacing scale.
 const richFooter = config.design.footer === "rich" || config.design.footer === "unified";
+// E60: configs of directions drawn since the fitted titles carry `design.titles: "fit"`.
+const bodyClass =
+  [richSections && "sections-rich", config.design.titles === "fit" && "titles-fit"]
+    .filter(Boolean)
+    .join(" ") || undefined;
 ---
 
 <!doctype html>
@@ -158,7 +163,7 @@ const richFooter = config.design.footer === "rich" || config.design.footer === "
       jsonLd={(image) => localBusinessJsonLd(config, url, image)}
     />
   </head>
-  <body id={richFooter ? "top" : undefined} class={richSections ? "sections-rich" : undefined}>
+  <body id={richFooter ? "top" : undefined} class={bodyClass}>
     <a href="#inicio" class="skip-link">Pular para o conteúdo</a>
     <Nav config={config} plan={plan} current="inicio" markStyle={theme.identity.markStyle} navStyle={navStyleFor(config)} base={base} logo={logo} />
     <main id="inicio">

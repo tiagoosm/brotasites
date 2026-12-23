@@ -2,6 +2,7 @@
 // diferenciais-grid: a grid of line icons with short reasons to choose the business.
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"diferenciais">;
@@ -16,7 +17,7 @@ const { content, tone, previousTone, divider } = Astro.props;
           <span class="badge">
             <Icon name={item.icon} class="badge-icon" />
           </span>
-          <h3 class="item-title">{item.title}</h3>
+          <h3 class="item-title"><TitleText text={item.title} /></h3>
           {item.text && <p class="item-text">{item.text}</p>}
         </li>
       ))
