@@ -2,6 +2,7 @@
 // directions (1.3), with a name of a few words, the
 // same in capitals and one very long word, plus the
 // same name in a 1.2 site and beside a logo without letters.
+// Some take the unified footer, the others the first one.
 // Output: dist-e2e-names/<id>/ (built with BROTASITES_BASE=/<id>/) and names.json.
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -55,21 +56,22 @@ const squareLogo = {
 
 const sites = [
   ...directions.flatMap(({ id, identity }) => [
-    { id: `${id}-words`, fixture: "fixture-v13", name: WORDS, identity },
+    { id: `${id}-words`, fixture: "fixture-v13", name: WORDS, identity, footer: "unified" },
     { id: `${id}-caps`, fixture: "fixture-v13", name: WORDS.toUpperCase(), identity },
-    { id: `${id}-long`, fixture: "fixture-v13", name: LONG_WORD, identity },
+    { id: `${id}-long`, fixture: "fixture-v13", name: LONG_WORD, identity, footer: "unified" },
   ]),
   { id: "v12-words", fixture: "fixture-v12", name: WORDS, identity: directions[0].identity },
   { id: "logo-words", fixture: "fixture-v13", name: WORDS, logo: squareLogo },
 ];
 
 rmSync(out, { recursive: true, force: true });
-for (const { id, fixture, name, identity, logo } of sites) {
+for (const { id, fixture, name, identity, logo, footer } of sites) {
   const fixtureDir = join(root, "e2e", fixture);
   const config = JSON.parse(readFileSync(join(fixtureDir, "site-config.json"), "utf8"));
   config.business.name = name;
   config.navigation.ctaLabel = "Chamar no WhatsApp";
   if (identity) config.design.identity = identity;
+  if (footer) config.design.footer = footer;
   if (logo) config.brand.logo = logo;
   else config.brand.logoAsset = null;
   const siteDir = join(work, id);
