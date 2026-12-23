@@ -2,6 +2,7 @@
 import ItemFrame from "../components/ItemFrame.astro";
 import SectionShell from "../components/SectionShell.astro";
 import ServiceOrder from "../components/ServiceOrder.astro";
+import TitleText from "../components/TitleText.astro";
 import { findAsset } from "../lib/assets";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
@@ -23,7 +24,7 @@ const framed = content.items.some((item) => item.image && findAsset(item.image.a
         <li class:list={["row", framed && "row-framed"]}>
           <span class="row-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{String(index + 1).padStart(2, "0")}</span>
           {framed && <ItemFrame image={item.image} icon={item.icon} name={item.name} sizes="(min-width: 900px) 10rem, 80vw" />}
-          <h3 class="row-name">{item.name}</h3>
+          <h3 class="row-name"><TitleText text={item.name} /></h3>
           {item.description && <p class="row-text">{item.description}</p>}
           {item.price && <p class:list={["row-price", rich && "price-tag"]}>{item.price}</p>}
           <ServiceOrder config={config} name={item.name} />

@@ -94,7 +94,9 @@ export async function measureSections(page: Page, bodyPx: number): Promise<Secti
             (el) => visible(el) && (el.textContent ?? "").trim().length > 0,
           );
           if (title && label) passed.push("identity");
-          if (title && Number.parseFloat(getComputedStyle(title).fontSize) >= bodyPx * ratio) {
+          // E60: a fitted title's text may be drawn smaller than its heading asks for.
+          const drawn = title?.querySelector(".title-fit") ?? title;
+          if (drawn && Number.parseFloat(getComputedStyle(drawn).fontSize) >= bodyPx * ratio) {
             passed.push("hierarchy");
           }
 

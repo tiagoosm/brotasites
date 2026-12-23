@@ -2,6 +2,7 @@
 // servicos-cards: one card per service, with its icon, description and price when given.
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"servicos">;
@@ -14,7 +15,7 @@ const { content, tone, previousTone, divider, theme } = Astro.props;
       content.items.map((item) => (
         <li class="card">
           {item.icon && <Icon name={item.icon} class="card-icon" />}
-          <h3 class="card-title">{item.name}</h3>
+          <h3 class="card-title"><TitleText text={item.name} /></h3>
           {item.description && <p class="card-text">{item.description}</p>}
           {item.price && <p class="card-price">{item.price}</p>}
         </li>

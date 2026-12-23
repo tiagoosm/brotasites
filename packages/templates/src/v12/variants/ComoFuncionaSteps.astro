@@ -2,6 +2,7 @@
 // como-funciona-steps: numbered steps; on large screens the big number stays in view while its
 // step scrolls by (position: sticky, the scroll is never held).
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"como-funciona">;
@@ -15,7 +16,7 @@ const { content, tone, previousTone, divider } = Astro.props;
         <li class="step" data-anim="reveal">
           <span class="step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
           <div>
-            <h3 class="step-title">{step.title}</h3>
+            <h3 class="step-title"><TitleText text={step.title} /></h3>
             <p class="step-text">{step.text}</p>
           </div>
         </li>

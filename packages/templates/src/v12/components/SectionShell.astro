@@ -2,6 +2,7 @@
 // Every section after the hero: its tone from the rhythm, the divider that joins it to the
 // section above, the optional pattern, and the heading with a handwritten label.
 import { type Divider, dividerSvg } from "@brotasites/catalog";
+import TitleText from "./TitleText.astro";
 
 interface Props {
   id: string;
@@ -42,7 +43,7 @@ const showDivider = divider.height > 0 && tone !== previousTone;
   <div class:list={["container", wide && "container-wide"]}>
     <header class="section-head" data-anim="reveal">
       {label && <p class="label">{label}</p>}
-      <Heading id={`${id}-title`} class="section-title">{title}</Heading>
+      <Heading id={`${id}-title`} class="section-title"><TitleText text={title} /></Heading>
     </header>
     <slot />
   </div>

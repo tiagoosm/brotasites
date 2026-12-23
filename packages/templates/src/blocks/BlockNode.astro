@@ -9,6 +9,7 @@ import Icon from "../components/Icon.astro";
 import Button from "../v12/components/Button.astro";
 import ItemFrame from "../v12/components/ItemFrame.astro";
 import Photo from "../v12/components/Photo.astro";
+import TitleText from "../v12/components/TitleText.astro";
 import Words from "../v12/components/Words.astro";
 import { findAsset } from "../v12/lib/assets";
 import { hoursRows, hoursSummary } from "../v12/lib/hours";
@@ -53,7 +54,7 @@ const cta: Cta | undefined =
 {block.type === "titulo" && (
   <div class="b-heading" data-anim="reveal">
     {block.label && <p class="label">{block.label}</p>}
-    <h3 class:list={["b-title", `b-size-${block.size}`]}>{block.text}</h3>
+    <h3 class:list={["b-title", `b-size-${block.size}`]}><TitleText text={block.text} /></h3>
   </div>
 )}
 
@@ -129,7 +130,7 @@ const cta: Cta | undefined =
           ) : (
             <Icon name={item.icon} class="b-card-icon" />
           ))}
-          <h3 class="b-card-title">{item.title}</h3>
+          <h3 class="b-card-title"><TitleText text={item.title} /></h3>
           {item.text && <p class="b-card-text">{item.text}</p>}
           {item.price && <p class:list={["b-card-price", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</p>}
           {(() => {
@@ -148,7 +149,7 @@ const cta: Cta | undefined =
       <li class="b-step" data-anim="reveal">
         <span class="b-step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
         <div>
-          <h3 class="b-step-title">{item.title}</h3>
+          <h3 class="b-step-title"><TitleText text={item.title} /></h3>
           {item.text && <p class="b-step-text">{item.text}</p>}
         </div>
       </li>
@@ -161,7 +162,7 @@ const cta: Cta | undefined =
     {block.items.map((item) => (
       <li class="b-price-row">
         <div class="b-price-head">
-          <h3 class="b-price-name">{item.name}</h3>
+          <h3 class="b-price-name"><TitleText text={item.name} /></h3>
           {item.price && <p class:list={["b-price-value", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</p>}
         </div>
         {item.description && <p class="b-price-text">{item.description}</p>}
@@ -216,7 +217,7 @@ const cta: Cta | undefined =
 
 {block.type === "chamada" && cta && (
   <div class="b-call">
-    {block.title && <h3 class="b-call-title" data-anim="reveal">{block.title}</h3>}
+    {block.title && <h3 class="b-call-title" data-anim="reveal"><TitleText text={block.title} /></h3>}
     {block.text && <p class="b-call-text" data-anim="reveal">{block.text}</p>}
     <Button link={ctaLink(cta, business)} label={block.label} />
   </div>

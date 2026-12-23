@@ -138,6 +138,12 @@ export const design13Schema = designSchema.extend({
    * stored configs without it keep the earlier sections.
    */
   sections: z.literal("rich").optional(),
+  /**
+   * E60: `titles: "fit"` draws a section or card title smaller until its longest word fits the
+   * column, for directions drawn since (`features.fitTitles`); stored configs without it keep
+   * the size they had.
+   */
+  titles: z.literal("fit").optional(),
 });
 
 export const siteConfig13Schema = z

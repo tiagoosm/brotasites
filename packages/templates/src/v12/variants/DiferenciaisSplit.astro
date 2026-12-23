@@ -1,6 +1,7 @@
 ---
 import Icon from "../../components/Icon.astro";
 import SectionShell from "../components/SectionShell.astro";
+import TitleText from "../components/TitleText.astro";
 import { isRich, ordinal } from "../lib/rich";
 import type { VariantProps } from "./types";
 
@@ -19,7 +20,7 @@ const rich = isRich(config);
           {rich && <span class="rich-numeral" data-piece aria-hidden="true">{ordinal(index)}</span>}
           <Icon name="check" class="check-icon" />
           <div>
-            <h3 class="check-title">{item.title}</h3>
+            <h3 class="check-title"><TitleText text={item.title} /></h3>
             {item.text && <p class="check-text">{item.text}</p>}
           </div>
         </li>

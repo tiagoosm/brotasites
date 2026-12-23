@@ -291,6 +291,89 @@ svg.ornament {
 .fit-w20 {
   --longest-word: 20;
 }
+.fit-w21 {
+  --longest-word: 21;
+}
+.fit-w22 {
+  --longest-word: 22;
+}
+.fit-w23 {
+  --longest-word: 23;
+}
+.fit-w24 {
+  --longest-word: 24;
+}
+.fit-w25 {
+  --longest-word: 25;
+}
+.fit-w26 {
+  --longest-word: 26;
+}
+.fit-w27 {
+  --longest-word: 27;
+}
+.fit-w28 {
+  --longest-word: 28;
+}
+.fit-w29 {
+  --longest-word: 29;
+}
+.fit-w30 {
+  --longest-word: 30;
+}
+.fit-w31 {
+  --longest-word: 31;
+}
+.fit-w32 {
+  --longest-word: 32;
+}
+
+/* Section and card titles (E60): only on configs with design.titles "fit" (body.titles-fit). The
+   heading keeps the size its variant asks for (1em here) and measures its own column; the text
+   inside (TitleText.astro) shrinks until its widest word fits whole. --longest-word is that
+   word's width in mean characters of the heading font (wordWidthUnits), an upper bound. */
+.titles-fit :is(.section-title, main h3) {
+  container-type: inline-size;
+}
+.titles-fit .title-fit {
+  display: block;
+  font-size: min(1em, calc(100cqi / (var(--longest-word) * var(--heading-width, 0.62))));
+}
+/* The tracking in em follows the drawn size, not the one asked for. */
+.titles-fit .section-title > .title-fit {
+  letter-spacing: var(--heading-tracking);
+}
+/* The ribbon's text sits under its numeral and icon: across the whole row, since a title that
+   measures its column would leave an auto one empty. */
+.titles-fit.sections-rich .ribbon-list li > div {
+  grid-column: 1 / -1;
+}
+/* A name beside its price is as wide as its text, so it cannot measure itself: the row does. A
+   price that does not fit beside the name's widest word goes under it. */
+.titles-fit :is(.menu-name, .b-price-name) {
+  container-type: normal;
+}
+.titles-fit :is(.menu-line, .b-price-head) {
+  container-type: inline-size;
+}
+.titles-fit .b-price-head {
+  flex-wrap: wrap;
+}
+.titles-fit .b-price-name {
+  flex: 1 1 0;
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+/* On a phone the photo of a menu item leaves its name a narrow column: the board's edges give it
+   room, so a long word stays readable. */
+@media (max-width: 639px) {
+  .titles-fit .menu:has(.menu-framed) {
+    padding-inline: 1.1rem;
+  }
+  .titles-fit .menu .menu-framed {
+    column-gap: 0.75rem;
+  }
+}
 
 /* Mark: logo, name or monogram */
 
