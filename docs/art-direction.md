@@ -243,6 +243,16 @@ If the client asked for "Mais claro" or "Mais escuro", all 3 follow it and `cont
 - **Only new directions:** a direction drawn after E57 PR 2 is marked `features.smartLogo`; its build stores the facts and the decision in `brand.logo` (schema 1.3). Directions drawn before keep their header exactly.
 - The reviewer's check "Logo com contraste ruim no cabeçalho" (`logo-header`, high) re-derives the decision on the final palette and blocks a mismatch; the repair re-derives it.
 
+## The business name in the header
+
+`packages/templates/src/v12/lib/header-name.ts` and `.has-name` in `site.css`, on every 1.2 and 1.3 site whose header shows the name (no logo, or a logo without letters). The name wraps only between words. On phones, when its longest word does not fit beside the menu and the contact button, in this order:
+
+1. the contact button wraps to two lines;
+2. the name shrinks;
+3. under 14 px beside a mark, the monogram is hidden, or the logo (28 px high) goes above the name;
+4. under 12 px, the name takes a row of its own, above the menu and the button.
+
+Only a word wider than the whole screen at 12 px is broken. Widths are estimated at build time from the heading font (`headingWidthEm`) and a table of letter widths; re-measure the table when a font is added. Checked by `e2e/header-name.spec.ts` at 320, 360 and 390 px in the three directions.
 
 ## Compact hero (E57 PR 3)
 

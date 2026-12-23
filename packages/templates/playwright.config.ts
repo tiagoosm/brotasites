@@ -6,6 +6,7 @@ const PORT_V12 = 4323;
 const PORT_MATRIX = 4324;
 const PORT_LAB = 4325;
 const PORT_V13 = 4326;
+const PORT_NAMES = 4327;
 const fixtureConfig = fileURLToPath(new URL("./e2e/fixture/site-config.json", import.meta.url));
 const fixtureV12 = fileURLToPath(new URL("./e2e/fixture-v12/site-config.json", import.meta.url));
 const fixtureV13 = fileURLToPath(new URL("./e2e/fixture-v13/site-config.json", import.meta.url));
@@ -32,7 +33,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: /(v12|v13|variants|blocks)\.spec\.ts/,
+      testIgnore: /(v12|v13|variants|blocks|header-name)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
@@ -101,8 +102,14 @@ export default defineConfig({
       },
     },
     {
+      // Sets its own phone widths (320, 360 and 390 px).
+      name: "header-name",
+      testMatch: /header-name\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT_NAMES}` },
+    },
+    {
       name: "mobile",
-      testIgnore: /(v12|v13|variants|blocks)\.spec\.ts/,
+      testIgnore: /(v12|v13|variants|blocks|header-name)\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 375, height: 812 },
@@ -159,11 +166,19 @@ export default defineConfig({
     },
     {
       // The 1.3 multipage fixture (E56 PR 5a), built after the Blocks Lab.
-      command: `node e2e/ready.mjs wait dist-e2e-lab && pnpm exec astro build --outDir dist-e2e-v13 && node e2e/serve.mjs dist-e2e-v13 ${PORT_V13}`,
+      command: `node e2e/ready.mjs wait dist-e2e-lab && pnpm exec astro build --outDir dist-e2e-v13 && node e2e/ready.mjs mark dist-e2e-v13 && node e2e/serve.mjs dist-e2e-v13 ${PORT_V13}`,
       url: `http://localhost:${PORT_V13}/`,
       env: { BROTASITES_CONFIG: fixtureV13, ASTRO_TELEMETRY_DISABLED: "1", E2E_RUN },
       reuseExistingServer: !process.env.CI,
       timeout: 480_000,
+    },
+    {
+      // The sites of header-name.spec.ts, built after the 1.3 fixture.
+      command: `node e2e/ready.mjs wait dist-e2e-v13 && node e2e/build-names.mjs && node e2e/serve.mjs dist-e2e-names ${PORT_NAMES}`,
+      url: `http://localhost:${PORT_NAMES}/names.json`,
+      env: { ASTRO_TELEMETRY_DISABLED: "1", E2E_RUN },
+      reuseExistingServer: !process.env.CI,
+      timeout: 600_000,
     },
   ],
 });

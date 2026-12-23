@@ -104,6 +104,10 @@
   .site-nav {
     margin-inline: auto 1rem;
   }
+  /* The links share the row with the name. */
+  .has-name.has-menu:not(.nav-faixa) .header-home {
+    max-width: 50%;
+  }
 
   /* "centro": the links in the middle of the bar. */
   .nav-centro .site-nav {
