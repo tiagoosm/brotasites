@@ -7,6 +7,7 @@ import type { Block } from "@brotasites/schema/blocks";
 import type { Cta, SiteConfig } from "@brotasites/schema/v1.2";
 import Icon from "../components/Icon.astro";
 import Button from "../v12/components/Button.astro";
+import ItemFrame from "../v12/components/ItemFrame.astro";
 import Photo from "../v12/components/Photo.astro";
 import TitleText from "../v12/components/TitleText.astro";
 import Words from "../v12/components/Words.astro";
@@ -113,15 +114,18 @@ const cta: Cta | undefined =
 )}
 
 {block.type === "cartoes" && (
-  <ul class:list={["b-cards", `b-cards-${block.look}`, `b-cols-${block.columns}`]} data-anim="stagger">
+  <ul class:list={["b-cards", `b-cards-${block.look}`, `b-cols-${block.columns}`, block.framed && "b-cards-framed"]} data-anim="stagger">
     {block.items.map((item) => {
-      const photo = item.image ? findAsset(item.image.assetId) : undefined;
+      const photo = item.image && !block.framed ? findAsset(item.image.assetId) : undefined;
       return (
         <li class="b-card">
+          {block.framed && (
+            <ItemFrame image={item.image} icon={item.icon} name={item.title} sizes="(min-width: 900px) 30vw, 100vw" />
+          )}
           {photo && item.image && (
             <Photo image={photo} alt={item.image.alt} treatment={treatment} sizes="(min-width: 900px) 30vw, 100vw" class="b-card-photo" />
           )}
-          {item.icon && (block.look === "plain" ? (
+          {item.icon && !block.framed && (block.look === "plain" ? (
             <span class="b-badge"><Icon name={item.icon} class="b-badge-icon" /></span>
           ) : (
             <Icon name={item.icon} class="b-card-icon" />

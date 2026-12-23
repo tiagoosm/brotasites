@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { domainRegistrationAutomated } from "@/lib/domains/automated";
-import { suggestionsFor } from "@/lib/server/domain-order-client";
+import { orderRefusal, suggestionsFor } from "@/lib/server/domain-order-client";
 import { domainContext, json } from "@/lib/server/domain-route";
 import { currentDomain } from "@/lib/server/domains";
 import { guardErrors, readBody, refuse } from "@/lib/server/guard";
 
-// Names the site can have now (E51 part 3): from the business name, the city and what the
-// client typed, each checked with its registrar. Counted in the site's daily tries.
+// The name the client typed, answered, and others the site can have now (E51 part 3), from the
+// business name and the city, each checked with its registrar. Counted in the site's daily tries.
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const body = await readBody(request, z.object({ q: z.string().max(100).optional() }).strict());
@@ -22,9 +22,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   try {
     const { included } = await currentDomain(context.db, id, context.owned.user.id);
-    if (!included) return json({ suggestions: [] });
-    return json({ suggestions: await suggestionsFor(context.db, id, body.data.q) });
-  } catch {
-    return refuse(503, guardErrors.unavailable);
+    if (!included) return json({ typed: null, suggestions: [] });
+    return json(await suggestionsFor(context.db, id, body.data.q));
+  } catch (error) {
+    const refusal = orderRefusal(error);
+    return refuse(refusal?.[0] ?? 503, refusal?.[1] ?? guardErrors.unavailable);
   }
 }

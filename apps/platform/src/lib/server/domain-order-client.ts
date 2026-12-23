@@ -1,19 +1,29 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { domainsConfig, offeredEndingsText } from "@/config/domains";
+import { domainsConfig, offeredEndings, offeredEndingsText } from "@/config/domains";
 import { pricing } from "@/config/pricing";
 import { domainRegistrationAutomated } from "@/lib/domains/automated";
+import { domainProvider } from "@/lib/domains/provider";
 import { registrantFromEnv } from "@/lib/domains/registrant";
 import { registrarFor } from "@/lib/domains/registrar";
-import { availableDomains, domainCandidates } from "@/lib/domains/suggestions";
+import {
+  availableDomains,
+  canBeHad,
+  checkDomains,
+  domainCandidates,
+  type NameProblem,
+  nameProblem,
+  typedLabel,
+} from "@/lib/domains/suggestions";
 import {
   createDomainOrder,
+  moneyLocks,
   type OrderRefusal,
   OrderRefused,
   type OrderState,
   readSiteTerms,
   type SiteTerms,
 } from "./domain-orders";
-import { currentDomain, DomainRefusal, notIncluded } from "./domains";
+import { currentDomain, DomainRefusal, hostingKv, notIncluded, removeDomain } from "./domains";
 
 // The managed domain as the client sees it (E51 part 3): whether it is offered, the names that
 // can be registered now, the confirmation, and the order's progress in plain words. The client
@@ -86,10 +96,35 @@ export interface ManagedDomainView {
   automated: boolean;
   /** The site's plan includes a domain (Completo, Premium). */
   included: boolean;
-  /** The client connected their own domain instead (E25): that flow is shown. */
-  ownDomain: boolean;
+  /** A domain of the client's own, connected before E59 and still working (nobody connects new ones). */
+  connected: string | null;
   order: ClientOrder | null;
 }
+
+interface OrderRow {
+  domain: string;
+  state: OrderState;
+  tld: string;
+  registered_at: string | null;
+  created_at: string;
+}
+
+/** The site's last order; a domain withdrawn or let go is history (E51 part 4). */
+async function latestOrder(db: SupabaseClient, siteId: string): Promise<OrderRow | null> {
+  const { data } = await db
+    .from("domain_orders")
+    .select("domain, state, tld, registered_at, created_at")
+    .eq("site_id", siteId)
+    .not("state", "in", "(cancelled,expired)")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  // Without the domain_orders table (migration not applied): no order, nothing breaks.
+  return (data?.[0] ?? null) as OrderRow | null;
+}
+
+/** Registered and paid, then something failed: the team solves it; no second domain is bought. */
+const setupFailed = (row: OrderRow | null): boolean =>
+  row?.state === "failed" && row.registered_at !== null;
 
 /** Where the site's managed domain stands. Throws DomainRefusal when the site is not theirs. */
 export async function managedDomainView(
@@ -99,29 +134,15 @@ export async function managedDomainView(
   env: Record<string, string | undefined> = process.env,
 ): Promise<ManagedDomainView> {
   const current = await currentDomain(db, siteId, userId);
-  const { data } = await db
-    .from("domain_orders")
-    .select("domain, state, tld, created_at")
-    .eq("site_id", siteId)
-    // A domain withdrawn or let go is history: the client may pick another (E51 part 4).
-    .not("state", "in", "(cancelled,expired)")
-    .order("created_at", { ascending: false })
-    .limit(1);
-  // Without the domain_orders table (migration not applied): no order, nothing breaks.
-  const row = (data?.[0] ?? null) as {
-    domain: string;
-    state: OrderState;
-    tld: string;
-    created_at: string;
-  } | null;
+  const row = await latestOrder(db, siteId);
   return {
     automated: domainRegistrationAutomated(env),
     included: current.included,
-    ownDomain: current.domain !== null,
+    connected: current.domain?.status === "active" ? current.domain.host : null,
     order: row
       ? {
           domain: row.domain,
-          step: clientStep(row.state),
+          step: setupFailed(row) ? "preparing" : clientStep(row.state),
           registersFrom: await registersFrom(db, siteId, row.state),
           slowRegistry:
             row.tld === ".com.br" &&
@@ -132,15 +153,26 @@ export async function managedDomainView(
   };
 }
 
-/** 3 to 6 names the site can have now, from its business name, city and what was typed. */
+export interface TypedName {
+  /** The domain the typed text means; null when there is no name in it. */
+  domain: string | null;
+  status: "available" | "taken" | "unavailable" | "invalid" | NameProblem;
+}
+
+/**
+ * The name the client typed, answered, and up to 6 others the site can have now, from its
+ * business name and city. Throws registrar_unavailable when no registrar answered: "no names"
+ * would be false.
+ */
 export async function suggestionsFor(
   db: SupabaseClient,
   siteId: string,
   typed: string | undefined,
-): Promise<{ domain: string }[]> {
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ typed: TypedName | null; suggestions: { domain: string }[] }> {
   const { data } = await db
     .from("site_configs")
-    .select("name:draft->business->>name, city:draft->business->contact->address->>city")
+    .select("name:draft->business->>name, city:draft->business->>city")
     .eq("site_id", siteId)
     .maybeSingle();
   const site = (data ?? {}) as { name?: string | null; city?: string | null };
@@ -149,15 +181,42 @@ export async function suggestionsFor(
     city: site.city ?? undefined,
     typed,
   });
-  return availableDomains(candidates, (domain) => registrarFor(domain));
+  const answers = await checkDomains(candidates, (domain) => registrarFor(domain, env));
+  if (candidates.length > 0 && answers.size === 0) throw new OrderRefused("registrar_unavailable");
+  const { maxPriceUsd } = moneyLocks(env);
+  const asked = typed?.trim() ? typedName(typed, answers, maxPriceUsd) : null;
+  return {
+    typed: asked,
+    suggestions: availableDomains(
+      candidates.filter((domain) => domain !== asked?.domain),
+      answers,
+      maxPriceUsd,
+    ),
+  };
+}
+
+function typedName(
+  typed: string,
+  answers: Awaited<ReturnType<typeof checkDomains>>,
+  maxPriceUsd: number,
+): TypedName {
+  const label = typedLabel(typed);
+  if (!label) return { domain: null, status: "invalid" };
+  const domain = `${label}${offeredEndings()[0]}`;
+  const problem = nameProblem(label);
+  if (problem) return { domain, status: problem };
+  const answer = answers.get(domain);
+  if (canBeHad(answer, maxPriceUsd)) return { domain, status: "available" };
+  return { domain, status: answer?.reason === "taken" ? "taken" : "unavailable" };
 }
 
 /** The client's words for each refusal (never a registrar's text). */
 export const orderRefusals: Record<OrderRefusal, [number, string]> = {
   bad_request: [400, `Use um nome terminado em ${offeredEndingsText()}, sem www e sem subdomínio.`],
-  unsupported: [
+  unsupported: [400, `Use um nome terminado em ${offeredEndingsText()}, sem www e sem subdomínio.`],
+  protected_name: [
     400,
-    `Use um nome terminado em ${offeredEndingsText()}, sem www e sem subdomínio. Para usar um .com.br que você já tem, conecte o seu domínio.`,
+    "Esse nome é do BrotaSites ou parece de um banco, órgão público ou outra marca. Escolha outro.",
   ],
   not_confirmed: [400, "Confirme o domínio digitando o nome exatamente como aparece."],
   name_mismatch: [
@@ -195,12 +254,25 @@ export async function orderManagedDomain(
   env: Record<string, string | undefined> = process.env,
 ): Promise<ClientOrder> {
   if (!domainRegistrationAutomated(env)) throw new OrderRefused("registrar_unavailable");
-  const { included } = await currentDomain(db, input.siteId, input.userId);
+  const {
+    included,
+    domain: connected,
+    subdomain,
+  } = await currentDomain(db, input.siteId, input.userId);
   if (!included) throw new OrderRefused("plan_without_domain");
+  if (connected?.status === "active" || setupFailed(await latestOrder(db, input.siteId))) {
+    throw new OrderRefused("order_exists");
+  }
   const order = await createDomainOrder(db, input, {
     registrarFor: (domain) => registrarFor(domain, env),
     registrant: () => registrantFromEnv(env),
     env,
+    // A domain connected before E59 that does not work gives its place, once the name is good.
+    beforeCreate: async () => {
+      if (connected) {
+        await removeDomain(db, domainProvider(env), hostingKv, { ...input, subdomain });
+      }
+    },
   });
   return {
     domain: order.domain,

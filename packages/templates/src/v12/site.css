@@ -364,6 +364,16 @@ svg.ornament {
   min-width: min-content;
   overflow-wrap: break-word;
 }
+/* On a phone the photo of a menu item leaves its name a narrow column: the board's edges give it
+   room, so a long word stays readable. */
+@media (max-width: 639px) {
+  .titles-fit .menu:has(.menu-framed) {
+    padding-inline: 1.1rem;
+  }
+  .titles-fit .menu .menu-framed {
+    column-gap: 0.75rem;
+  }
+}
 
 /* Mark: logo, name or monogram */
 

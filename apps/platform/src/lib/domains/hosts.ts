@@ -108,13 +108,6 @@ export const hosts: Hosts = readHosts({
   NEXT_PUBLIC_ABUSE_EMAIL: process.env.NEXT_PUBLIC_ABUSE_EMAIL,
 });
 
-/** The platform's own hosts (address, admin, previews): none can be a client's domain. */
-export function ownHosts(value: Hosts = hosts): string[] {
-  return [value.platformHost, value.adminHost, hostOf(value.previewOrigin)].filter(
-    (host): host is string => Boolean(host),
-  );
-}
-
 /**
  * A link to a page of the team's area: the local path, or the full address on the admin host
  * when there is one ("/admin/sites" or "https://admin.brotasites.com.br/admin/sites").

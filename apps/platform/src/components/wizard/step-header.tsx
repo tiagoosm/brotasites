@@ -36,6 +36,12 @@ export function StepHeader({ step }: { step: FormStepSlug }) {
         {current.question}
       </h1>
       <p className="max-w-[36ch] text-[1.0625rem] text-ink-soft">{current.description}</p>
+      {/* E59: the badge's rule, said once. Step 3 has only switches: nothing there is mandatory. */}
+      {step !== "secoes" && (
+        <p className="text-sm text-ink-soft">
+          Só o que não está marcado como opcional é obrigatório.
+        </p>
+      )}
     </header>
   );
 }

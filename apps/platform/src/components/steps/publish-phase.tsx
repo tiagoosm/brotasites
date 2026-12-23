@@ -17,6 +17,7 @@ import {
   reserveSubdomain,
   tidySubdomain,
 } from "@/lib/publication";
+import { pendingLabel } from "@/lib/site-edits";
 import { infoFor } from "@/lib/site-status";
 import { SITES_DOMAIN } from "@/lib/site-url";
 import { approveSite, previewUrl, SiteActionError } from "@/lib/sites";
@@ -44,6 +45,8 @@ export function PublishPhase() {
   const [saving, setSaving] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // E59 PR 5: what was built does not have these changes yet; approving would publish without them.
+  const pending = draft.edits?.pending?.length ?? 0;
   const preview = site ? previewUrl(site) : null;
 
   // Start from the business name, the way most clients would write it.
@@ -72,7 +75,7 @@ export function PublishPhase() {
   }
 
   async function approve() {
-    if (!saved || status !== "awaiting_approval") return;
+    if (!saved || status !== "awaiting_approval" || pending > 0) return;
     setApproving(true);
     setError(null);
     try {
@@ -91,7 +94,11 @@ export function PublishPhase() {
   }
 
   const action =
-    status === "awaiting_approval" ? (
+    pending > 0 ? (
+      <Button asChild size="lg" className="ml-auto flex-1 sm:flex-none">
+        <Link href={`/meus-sites/${siteId}#ajustes`}>Atualizar meu site</Link>
+      </Button>
+    ) : status === "awaiting_approval" ? (
       <Button
         aria-busy={approving || undefined}
         type="submit"
@@ -169,19 +176,6 @@ export function PublishPhase() {
             ))}
         </SectionCard>
 
-        <SectionCard
-          name="Domínio próprio (opcional)"
-          note="Incluído no preço. Você conecta depois que o site for publicado, na página do site. O registro do domínio é por sua conta."
-        >
-          <WishField
-            value={draft.site?.customDomain ?? ""}
-            disabled={addressLocked}
-            onChange={(customDomain) =>
-              updateDraft((d) => ({ ...d, site: { ...d.site, customDomain } }))
-            }
-          />
-        </SectionCard>
-
         <SectionCard name="Site pronto">
           <p className="text-[0.9375rem]">
             <strong>{infoFor(status).label}.</strong> {infoFor(status).text}
@@ -198,7 +192,12 @@ export function PublishPhase() {
               <span className="sr-only">(abre em outra aba)</span>
             </a>
           )}
-          {status === "awaiting_approval" && (
+          {pending > 0 && (
+            <p className="text-[0.9375rem]">
+              <strong>{pendingLabel(pending)}.</strong> Atualize o site antes de publicar.
+            </p>
+          )}
+          {status === "awaiting_approval" && pending === 0 && (
             <p className="text-sm text-ink-soft">
               Quer mudar algo? Ajuste as respostas e peça uma nova versão na{" "}
               <Link
@@ -380,36 +379,4 @@ function AvailabilityNote({
         </p>
       );
   }
-}
-
-/** The domain the client means to connect later: a note in the draft, nothing more. */
-function WishField({
-  value,
-  disabled,
-  onChange,
-}: {
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="grid gap-2.5">
-      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
-        Seu domínio, se tiver
-      </label>
-      <input
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value.trim().toLowerCase())}
-        placeholder="seunegocio.com.br"
-        maxLength={253}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        className="h-13 rounded-lg border border-input bg-card px-4 font-mono text-[0.9375rem] outline-none focus:border-leaf focus:ring-4 focus:ring-leaf/15"
-      />
-    </div>
-  );
 }

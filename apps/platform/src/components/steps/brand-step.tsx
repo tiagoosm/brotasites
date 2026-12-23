@@ -16,10 +16,10 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { PickFiles, Thumb, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
 import { SectionCard } from "./fields";
-import { ChoiceGroup, LockedNote, StepForm } from "./step-form";
+import { ChoiceGroup, StepForm } from "./step-form";
 
-// Step 2: logo, brand colors and up to 2 feelings. They shape the 3 directions; once one is
-// approved the identity locks and only the logo can change here.
+// Step 2: logo, brand colors and up to 2 feelings. They shape the 3 directions. Once one is
+// approved the site page takes over, with the logo and the approved palette only.
 
 const feelingText: Record<Feeling, string> = {
   acolhedor: "Acolhedor: próximo, caseiro, de confiança",
@@ -30,12 +30,10 @@ const feelingText: Record<Feeling, string> = {
 };
 
 export function BrandStep() {
-  const { draft, updateDraft, identityLocked } = useForm12();
+  const { draft, updateDraft } = useForm12();
   const brand = draft.brand ?? {};
   const colors = brand.brandColors ?? [];
   const chosen = brand.feelings ?? [];
-  const logo = useUploader("logo");
-  const [urls, remember] = useAssetUrls([brand.logoAsset]);
   const set = (patch: Partial<NonNullable<typeof draft.brand>>) =>
     updateDraft((d) => ({ ...d, brand: { ...d.brand, ...patch } }));
 
@@ -51,48 +49,10 @@ export function BrandStep() {
         return parsed.success ? null : (parsed.error.issues[0]?.message ?? "Confira as respostas.");
       }}
     >
-      {identityLocked && (
-        <LockedNote>
-          Visual já aprovado. Você ainda pode trocar o logo e ajustar as cores.
-        </LockedNote>
-      )}
-      {identityLocked && <ApprovedColors />}
-      <SectionCard
-        name="Logo"
-        note="Opcional. Sem logo, a gente cria um monograma com o nome do negócio."
-      >
-        <div className="flex flex-wrap items-center gap-4">
-          {brand.logoAsset && (
-            <Thumb
-              url={urls[brand.logoAsset]}
-              alt="Logo enviado"
-              removeLabel="Remover o logo"
-              onRemove={() => {
-                logo.discard(brand.logoAsset);
-                set({ logoAsset: null });
-              }}
-            />
-          )}
-          <PickFiles
-            label={brand.logoAsset ? "Trocar o logo" : "Enviar o logo"}
-            disabled={logo.busy > 0}
-            onFiles={(files) =>
-              logo.upload(files.slice(0, 1), (assetId, url) => {
-                logo.discard(brand.logoAsset);
-                remember(assetId, url);
-                set({ logoAsset: assetId });
-              })
-            }
-          />
-        </div>
-        <UploadStatus busy={logo.busy} error={logo.error} />
-      </SectionCard>
+      <LogoCard />
 
-      <SectionCard
-        name="Cores da marca"
-        note="Opcional, até 3. A paleta sai delas, sempre legível."
-      >
-        <fieldset disabled={identityLocked} className="flex flex-wrap items-center gap-3">
+      <SectionCard name="Cores da marca" optional note="Até 3. A paleta sai delas, sempre legível.">
+        <fieldset className="flex flex-wrap items-center gap-3">
           <legend className="sr-only">Cores da marca</legend>
           {colors.map((color, index) => (
             <label
@@ -137,6 +97,7 @@ export function BrandStep() {
 
       <ChoiceGroup
         legend="Que sensação o site deve passar?"
+        optional
         hint="Até 2. Sem escolha, usamos o mais comum no seu ramo."
       >
         <div className="grid gap-2">
@@ -149,14 +110,14 @@ export function BrandStep() {
                 className={cn(
                   chipClass({ checked }),
                   "h-auto min-h-12 cursor-pointer justify-start rounded-lg py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-leaf",
-                  (full || identityLocked) && "cursor-not-allowed opacity-60",
+                  full && "cursor-not-allowed opacity-60",
                 )}
               >
                 <input
                   type="checkbox"
                   className="sr-only"
                   checked={checked}
-                  disabled={full || identityLocked}
+                  disabled={full}
                   onChange={() =>
                     set({
                       feelings: checked
@@ -178,13 +139,55 @@ export function BrandStep() {
   );
 }
 
+export function LogoCard() {
+  const { draft, updateDraft } = useForm12();
+  const logoAsset = draft.brand?.logoAsset;
+  const logo = useUploader("logo");
+  const [urls, remember] = useAssetUrls([logoAsset]);
+  const set = (next: string | null) =>
+    updateDraft((d) => ({ ...d, brand: { ...d.brand, logoAsset: next } }));
+  return (
+    <SectionCard
+      name="Logo"
+      optional
+      note="Sem logo, a gente cria um monograma com o nome do negócio."
+    >
+      <div className="flex flex-wrap items-center gap-4">
+        {logoAsset && (
+          <Thumb
+            url={urls[logoAsset]}
+            alt="Logo enviado"
+            removeLabel="Remover o logo"
+            onRemove={() => {
+              logo.discard(logoAsset);
+              set(null);
+            }}
+          />
+        )}
+        <PickFiles
+          label={logoAsset ? "Trocar o logo" : "Enviar o logo"}
+          disabled={logo.busy > 0}
+          onFiles={(files) =>
+            logo.upload(files.slice(0, 1), (assetId, url) => {
+              logo.discard(logoAsset);
+              remember(assetId, url);
+              set(assetId);
+            })
+          }
+        />
+      </div>
+      <UploadStatus busy={logo.busy} error={logo.error} />
+    </SectionCard>
+  );
+}
+
 const adjustable: { role: "primary" | "accent"; label: string }[] = [
   { role: "primary", label: "Cor principal (botões)" },
   { role: "accent", label: "Cor de destaque" },
 ];
 
 /** After approval: the approved palette's two brand colors, which the client may change. */
-function ApprovedColors() {
+export function ApprovedColors() {
   const { site, draft, updateDraft } = useForm12();
   const [palette, setPalette] = useState<Palette | null>(null);
   const directionId = site?.approved_direction;
@@ -202,7 +205,7 @@ function ApprovedColors() {
   const changed = Object.keys(overrides).length > 0;
 
   return (
-    <SectionCard name="Cores do site" note="Entram na próxima versão, pedida na página do site.">
+    <SectionCard name="Cores do site">
       <div className="flex flex-wrap gap-6">
         {adjustable.map(({ role, label }) => (
           <label

@@ -44,7 +44,8 @@ for (const viewport of [
     await expect(status).toContainText("Finalizando o seu site");
     await expect(status).toContainText("Estamos finalizando o seu site");
     await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Pedir ajustes" })).toHaveCount(0);
+    await expect(page.getByText("Nossa equipe está finalizando o site.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Mudar$/ })).toHaveCount(0);
     await expect(page.getByText("Precisa de atenção")).toHaveCount(0);
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);

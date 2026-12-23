@@ -48,7 +48,7 @@ for (const variant of variants) {
 }
 const sets = Math.max(...[...bySection.values()].map((ids) => ids.length));
 
-async function build({ fit = true, set = 0, pages = false } = {}) {
+async function build({ fit = true, set = 0, pages = false, photos = false } = {}) {
   const work = await mkdtemp(join(tmpdir(), "brotasites-title-fit-"));
   dirs.push(work);
   const site = join(work, "site");
@@ -74,17 +74,22 @@ async function build({ fit = true, set = 0, pages = false } = {}) {
   menu?.content.items?.forEach((item: { name: string }, at: number) => {
     item.name = cardTitles[at % cardTitles.length] as string;
   });
+  const photo = config.sections.find((section: { id: string }) => section.id === "galeria").content
+    .images[0];
   let index = 0;
   for (const section of config.sections) {
     if (section.id === "hero") continue;
     section.enabled = true;
     section.content.title = sectionTitles[index++ % sectionTitles.length];
     const items = section.content.items ?? section.content.steps ?? [];
-    items.forEach((item: { name?: string; title?: string }, at: number) => {
+    items.forEach((item: { name?: string; title?: string; image?: unknown }, at: number) => {
       const title = cardTitles[at % cardTitles.length];
       // A testimonial's name is a person, not a card title.
-      if (section.id === "servicos") item.name = title;
-      else if (item.title) item.title = title;
+      if (section.id === "servicos") {
+        item.name = title;
+        // E59: a photo beside the name leaves it a narrower column.
+        if (photos && at % 2 === 0) item.image = photo;
+      } else if (item.title) item.title = title;
     });
   }
   await writeFile(configPath, JSON.stringify(config));
@@ -155,27 +160,34 @@ async function titlesOf(dist: string, path: string, width: number): Promise<Titl
 
 describe("titles in the widest heading font (E60)", () => {
   const combos = [
-    ...Array.from({ length: sets }, (_, set) => ({ set, pages: false })),
-    { set: 0, pages: true },
+    ...Array.from({ length: sets }, (_, set) => ({ set, pages: false, photos: false })),
+    ...Array.from({ length: sets }, (_, set) => ({ set, pages: false, photos: true })),
+    { set: 0, pages: true, photos: false },
   ];
-  it.each(combos)("never breaks a word: variant set $set, pages $pages", async (options) => {
-    const { dist, paths } = await build(options);
-    for (const path of paths) {
-      for (const width of [360, 1280]) {
-        const titles = await titlesOf(dist, path, width);
-        expect(titles.length).toBeGreaterThan(0);
-        expect(
-          titles.filter((title) => title.broken.length > 0),
-          `${path} at ${width}px`,
-        ).toEqual([]);
-        // Smaller, never unreadable: 11 px is a 16-letter word in a third of the row.
-        expect(
-          titles.filter((title) => title.size < 11),
-          `${path} at ${width}px`,
-        ).toEqual([]);
+  it.each(combos)(
+    "never breaks a word: variant set $set, pages $pages, photos $photos",
+    async (options) => {
+      const { dist, paths } = await build(options);
+      if (options.photos) {
+        expect(await readFile(join(dist, "index.html"), "utf8")).toContain("item-frame");
       }
-    }
-  });
+      for (const path of paths) {
+        for (const width of [360, 1280]) {
+          const titles = await titlesOf(dist, path, width);
+          expect(titles.length).toBeGreaterThan(0);
+          expect(
+            titles.filter((title) => title.broken.length > 0),
+            `${path} at ${width}px`,
+          ).toEqual([]);
+          // Smaller, never unreadable: 11 px is a 16-letter word in a third of the row.
+          expect(
+            titles.filter((title) => title.size < 11),
+            `${path} at ${width}px`,
+          ).toEqual([]);
+        }
+      }
+    },
+  );
 
   it("leaves a stored config without the marker at the size it had", async () => {
     const { dist, paths } = await build({ fit: false });

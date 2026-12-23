@@ -21,7 +21,7 @@ Since E28 every address is read in one place, `apps/platform/src/lib/domains/hos
 
 ## 3. Images (pipeline)
 
-Accept JPG, PNG and WebP, validated by content, not by extension. SVG uploaded by the client is refused. Every image is re-encoded on the server: EXIF removed (GPS included), disguised files neutralized, format standardized. Responsive sizes (about 480, 800, 1280 and 1920 px) in a modern format with a fallback. Limits: 10 MB per file, 12 images in the gallery. Warn when a photo is small or blurry. Originals stay in a private bucket; only derivatives go to public hosting. Alt text suggested by the AI and editable by the client. A photo with a minor's face requires the authorization confirmation.
+Accept JPG, PNG and WebP, validated by content, not by extension. SVG uploaded by the client is refused. Every image is re-encoded on the server: EXIF removed (GPS included), disguised files neutralized, format standardized. Responsive sizes (about 480, 800, 1280 and 1920 px) in a modern format with a fallback. Limits: 10 MB per file, 12 general photos and 24 on items (E59; the build ignores item photos past the cap). Warn when a photo is small or blurry. Originals stay in a private bucket; only derivatives go to public hosting. Alt text suggested by the AI and editable by the client. A photo with a minor's face requires the authorization confirmation.
 
 ## 4. AI
 
@@ -77,15 +77,14 @@ Publish only after a confirmed webhook, with idempotency; never trust the browse
 
 Ownership verification of custom domains (Cloudflare for SaaS). Subdomains only with `a-z`, `0-9` and hyphen, no `xn--`, with a list of reserved names and of names that imitate banks, government bodies and brands. Quarantine before a cancelled subdomain can be reused.
 
-Client domains (E25, `apps/platform/src/lib/domains/validate.ts`, `supabase/migrations/20261105000000_site_domains.sql`):
+Domains BrotaSites registers (E51, E59; `lib/domains/suggestions.ts`, `lib/server/domain-orders.ts`):
 
-- **Format, on the server:** a full host in lowercase (common ways of writing it are tidied: spaces around, case, `https://`, a trailing slash or dot); refused with scheme paths, a port, spaces, `@`, a wildcard, an IP, non-ASCII or punycode (`xn--`) labels, more than 253 characters or a label over 63. It must have a public suffix (the Public Suffix List, ICANN section, kept in the repository).
-- **Refused names:** `BASE_DOMAIN` and its subdomains, the platform's own hosts (its address, the previews', `brotasites.com`, `vercel.app`, `workers.dev`, `pages.dev`), test and reserved names (`localhost`, `.test`, `.example`, `.invalid`, `.local`, `example.com`...), the suffixes only government, justice, the armed forces and banks register in Brazil (`gov.br`, `jus.br`, `leg.br`, `mil.br`, `mp.br`, `def.br`, `b.br`), and names with the imitation words of `reserved.ts` (whole words, and the longer brands inside a name).
-- **One domain per site, one site per domain:** unique indexes on the hosts in use and one per site, in the database; only a paid site can connect one; only its owner reads it (RLS) and only the server's functions write.
-- **Ownership before serving:** a domain is written to KV only once the hosting says both the hostname and its certificate are active. Typing a domain never activates it.
-- **Limits:** asking, checking and removing count per IP (60 an hour), per account (40 a day) and per site (30 a day), in the database limiter. Too many tries only wait.
-- **No hanging domains:** removing, a failure after activation, or deleting the site take the domain out of KV and the hosting (`domain_purges` for deleted sites). The BrotaSites address never depends on the own domain.
-- **Messages:** pt-BR, with what to do; never the hosting's own text, an internal code or another person's data. No personal data in URLs.
+- **The name, on the server:** one label of `a-z`, `0-9` and hyphen, no `xn--`, plus an ending we offer; never a subdomain. Refused: anything with "brotasites", and the imitation words of `reserved.ts` (whole words between hyphens, and the longer brands inside a name). The search says so and the order refuses it again: BrotaSites is the holder of these domains.
+- **Confirmation:** the client types the exact name; the server compares both.
+- **Limits:** searching and ordering count per IP (60 an hour), per account (40 a day) and per site (30 a day). Money locks: `docs/hosting.md`.
+- **Messages:** pt-BR, with what to do; never the registrar's own text, an internal code or the holder's data.
+- **Domains connected before E59 (E25):** a domain enters KV only once the hosting says the hostname and its certificate are active; a removal or a deleted site take it out of KV and the hosting (`domain_purges`). One site per domain and one domain per site, by unique indexes; read by the owner (RLS), written only by the server's functions.
+- **Platform and sites apart:** `lib/domains/hosts.ts` uses the Public Suffix List to refuse a production setup where both share a registrable domain.
 
 ## 8. Accounts and supply chain
 
@@ -118,6 +117,7 @@ Collect the minimum: name, email, password (Supabase stores only a hash), option
   - It warns about small (under 1200 px, shown smaller by the variants) and blurry photos. Refusals and warnings are in pt-BR.
   - Tested with real and hostile files: SVG with `onload`, HTML renamed to `.jpg`, a JPEG header over other content, a polyglot with a script after the image data, EXIF with GPS, a 48-megapixel bomb.
   - It is wired into the upload flow in E10. Today the form still shrinks photos in the browser and stores them in the public `site-images` bucket used by the 1.1 product. Moving originals to a private bucket is part of E10.
+- **People and minors in item photos (E59):** the same confirmations as the general photos; a team member's photo always needs `peopleConsent`. Checked in the form before sending, and again on the server when the config is built (`hasConsent`): a photo of either kind without a consent it needs stays out of the site.
 - **Minors:** an image may say `showsMinor`; then `minorConsent: true` is required (schema 1.2).
 - **Text:** `cleanText()` (schema 1.2) removes control characters and bidirectional overrides from every string of a 1.2 config when it is read. All text is escaped by Astro at build time, and the JSON-LD block escapes `<`. `packages/templates/test/xss.test.ts` builds a site with script, event-handler, title-breaking and template-injection payloads in every text field and checks that none of them becomes markup.
 - **Links:** every link of a 1.2 site goes through `isSafeHref()`, which allows only https, `tel:` with digits, `mailto:` and in-page anchors. Anything else (`javascript:`, `data:`, `http:`) becomes `#`.

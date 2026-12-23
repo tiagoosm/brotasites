@@ -126,6 +126,31 @@ describe("page recipes", () => {
     expect(JSON.stringify(team)).not.toContain("assetId");
   });
 
+  it("frames the team, courses and catalog cards when one has a photo (E59)", () => {
+    const course = { name: "Pães", schedule: "Sábados" };
+    const courses = (items: object[]) =>
+      pageRecipe(
+        { id: "cursos-turmas", enabled: true, content: { title: "Cursos", items } } as Page,
+        config,
+        everyAsset,
+      )?.composition.blocks.find((block) => block.type === "cartoes");
+    expect(courses([{ ...course, image }, course])).toMatchObject({
+      framed: true,
+      items: [{ image }, { title: "Pães" }],
+    });
+    expect(courses([course])).not.toHaveProperty("framed");
+    const team = (assets: typeof everyAsset) =>
+      pageRecipe(samples[7] as Page, config, assets)?.composition.blocks.find(
+        (block) => block.type === "cartoes",
+      );
+    expect(team(everyAsset)).toMatchObject({ framed: true });
+    expect(team(noAsset)).not.toHaveProperty("framed");
+    // The portfolio keeps the look it had.
+    expect(JSON.stringify(pageRecipe(samples[6] as Page, config, everyAsset))).not.toContain(
+      "framed",
+    );
+  });
+
   it("returns null for a disabled page", () => {
     expect(pageRecipe({ ...(samples[7] as Page), enabled: false }, config, everyAsset)).toBeNull();
   });

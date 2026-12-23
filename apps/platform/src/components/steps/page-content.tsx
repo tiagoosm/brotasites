@@ -4,10 +4,13 @@ import {
   type CatalogPageId,
   catalogPageIds,
   type FormDraft,
+  offerMissing,
   pagesOf,
   sectionsOf,
 } from "@brotasites/schema/v1.2";
+import { discardAsset } from "./asset-upload";
 import { ItemList, SectionCard, TextField } from "./fields";
+import { ItemPhoto } from "./item-photo";
 
 // Step 4 (E56 PR 5b): what each page that is on needs. Facts stay as the client types them:
 // names, prices, schedules, brands, numbers and the history never pass through the AI. Each
@@ -21,6 +24,11 @@ type Brand = { name: string };
 type Value = { text: string };
 type Figure = NonNullable<NonNullable<Content["about"]>["numbers"]>[number];
 
+/** A change to the answers; a function gets the current ones (an upload may end at any time). */
+export type SetContent = (
+  patch: Partial<Content> | ((current: Content) => Partial<Content>),
+) => void;
+
 const catalogCards: Record<CatalogPageId, { name: string; item: string; example: string }> = {
   cardapio: { name: "Cardápio", item: "Item", example: "Ex.: Pão de queijo" },
   produtos: { name: "Produtos", item: "Produto", example: "Ex.: Vaso de cerâmica" },
@@ -32,16 +40,12 @@ const catalogCards: Record<CatalogPageId, { name: string; item: string; example:
 const rows = <T,>(items: T[] | undefined, empty: T) =>
   items && items.length > 0 ? items : [empty];
 
-export function PageContentCards({
-  draft,
-  set,
-}: {
-  draft: FormDraft;
-  set: (patch: Partial<Content>) => void;
-}) {
+export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetContent }) {
   const content = draft.content ?? {};
   const pages = new Set<string>(pagesOf(draft));
-  const about = content.about ?? {};
+  // A block with items may stay blank while something else says what the business offers.
+  const spare = (patch: Partial<Content>) =>
+    !offerMissing({ ...draft, content: { ...content, ...patch } });
 
   return (
     <>
@@ -53,6 +57,7 @@ export function PageContentCards({
             <SectionCard
               key={id}
               name={card.name}
+              optional={spare({ catalog: { ...content.catalog, [id]: [] } })}
               note="Até 48. Aparece com pelo menos 1; com 7 ou mais, ganha página própria."
             >
               <ItemList<CatalogItem>
@@ -61,7 +66,10 @@ export function PageContentCards({
                 itemName={card.item}
                 addLabel={`Adicionar ${card.item.toLowerCase()}`}
                 newItem={() => ({ name: "" })}
-                onChange={(items) => set({ catalog: { ...content.catalog, [id]: items } })}
+                onChange={(items) =>
+                  set((current) => ({ catalog: { ...current.catalog, [id]: items } }))
+                }
+                onRemove={(item) => discardAsset(item.photo?.assetId)}
                 renderItem={(item, update, index) => (
                   <>
                     <TextField
@@ -72,25 +80,32 @@ export function PageContentCards({
                       onChange={(name) => update({ name })}
                     />
                     <TextField
-                      label="Descrição (opcional)"
+                      label="Descrição"
+                      optional
                       value={item.description}
                       maxLength={200}
                       onChange={(description) => update({ description })}
                     />
                     <TextField
-                      label="Preço (opcional)"
+                      label="Preço"
+                      optional
                       value={item.price}
                       maxLength={30}
                       placeholder="Ex.: R$ 12,90"
                       onChange={(price) => update({ price })}
                     />
                     <TextField
-                      label="Grupo (opcional)"
+                      label="Grupo"
+                      optional
                       value={item.category}
                       maxLength={40}
                       hint="Itens do mesmo grupo aparecem juntos. Ex.: Salgados."
                       onChange={(category) => update({ category })}
                     />
+                    {/* Preços is a table: no photos there. */}
+                    {id !== "precos" && (
+                      <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
+                    )}
                   </>
                 )}
               />
@@ -99,7 +114,11 @@ export function PageContentCards({
         })}
 
       {pages.has("cursos-turmas") && (
-        <SectionCard name="Cursos e turmas" note="Até 24. Aparece com pelo menos 1.">
+        <SectionCard
+          name="Cursos e turmas"
+          optional={spare({ courses: [] })}
+          note="Até 24. Aparece com pelo menos 1."
+        >
           <ItemList<Course>
             items={rows(content.courses, { name: "" })}
             max={24}
@@ -107,6 +126,7 @@ export function PageContentCards({
             addLabel="Adicionar curso ou turma"
             newItem={() => ({ name: "" })}
             onChange={(courses) => set({ courses })}
+            onRemove={(item) => discardAsset(item.photo?.assetId)}
             renderItem={(item, update, index) => (
               <>
                 <TextField
@@ -117,24 +137,28 @@ export function PageContentCards({
                   onChange={(name) => update({ name })}
                 />
                 <TextField
-                  label="Dias e horários (opcional)"
+                  label="Dias e horários"
+                  optional
                   value={item.schedule}
                   maxLength={60}
                   placeholder="Ex.: terças e quintas, 19h"
                   onChange={(schedule) => update({ schedule })}
                 />
                 <TextField
-                  label="Descrição (opcional)"
+                  label="Descrição"
+                  optional
                   value={item.description}
                   maxLength={130}
                   onChange={(description) => update({ description })}
                 />
                 <TextField
-                  label="Preço (opcional)"
+                  label="Preço"
+                  optional
                   value={item.price}
                   maxLength={30}
                   onChange={(price) => update({ price })}
                 />
+                <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
               </>
             )}
           />
@@ -142,7 +166,7 @@ export function PageContentCards({
       )}
 
       {pages.has("equipe") && (
-        <SectionCard name="Equipe" note="Até 16 pessoas. Aparece com pelo menos 1.">
+        <SectionCard name="Equipe" optional note="Até 16 pessoas. Aparece com pelo menos 1.">
           <ItemList<Member>
             items={rows(content.team, { name: "" })}
             max={16}
@@ -150,6 +174,7 @@ export function PageContentCards({
             addLabel="Adicionar pessoa"
             newItem={() => ({ name: "" })}
             onChange={(team) => set({ team })}
+            onRemove={(item) => discardAsset(item.photo?.assetId)}
             renderItem={(item, update) => (
               <>
                 <TextField
@@ -159,18 +184,21 @@ export function PageContentCards({
                   onChange={(name) => update({ name })}
                 />
                 <TextField
-                  label="Função (opcional)"
+                  label="Função"
+                  optional
                   value={item.role}
                   maxLength={60}
                   placeholder="Ex.: Cabeleireira"
                   onChange={(role) => update({ role })}
                 />
                 <TextField
-                  label="Uma frase sobre a pessoa (opcional)"
+                  label="Uma frase sobre a pessoa"
+                  optional
                   value={item.bio}
                   maxLength={130}
                   onChange={(bio) => update({ bio })}
                 />
+                <ItemPhoto person photo={item.photo} onChange={(photo) => update({ photo })} />
               </>
             )}
           />
@@ -178,7 +206,7 @@ export function PageContentCards({
       )}
 
       {pages.has("marcas") && (
-        <SectionCard name="Marcas" note="Só o nome, sem logo. Aparece com pelo menos 3.">
+        <SectionCard name="Marcas" optional note="Só o nome, sem logo. Aparece com pelo menos 3.">
           <ItemList<Brand>
             items={rows(
               (content.brands ?? []).map((name) => ({ name })),
@@ -200,83 +228,77 @@ export function PageContentCards({
           />
         </SectionCard>
       )}
-
-      {(pages.has("portfolio") || pages.has("antes-depois")) && (
-        <div className="grid gap-2 rounded-xl border border-input bg-card p-5 sm:p-6">
-          <h2 className="font-display text-[1.375rem] leading-none">Fotos das páginas</h2>
-          <p className="text-sm text-ink-soft">Use fotos reais do seu trabalho.</p>
-          <p className="text-[0.9375rem] text-ink-soft">
-            {pages.has("portfolio") &&
-              "Na lista de fotos abaixo, marque “Portfólio” nas fotos dos seus trabalhos. A página aparece com pelo menos 3. "}
-            {pages.has("antes-depois") &&
-              "Para o antes e depois, marque uma foto como “Antes” e a seguinte como “Depois”. Elas formam pares na ordem em que aparecem."}
-          </p>
-        </div>
-      )}
-
-      {sectionsOf(draft).includes("sobre") && (
-        <SectionCard
-          name="Mais sobre o negócio"
-          note="Opcional. Com uma história longa ou valores e números, Sobre ganha página própria."
-        >
-          <TextField
-            label="A história (opcional)"
-            multiline
-            value={about.history}
-            maxLength={1200}
-            hint="Como começou, quem fundou, o que mudou. Do seu jeito."
-            onChange={(history) => set({ about: { ...about, history } })}
-          />
-          <ItemList<Value>
-            items={rows(
-              (about.values ?? []).map((text) => ({ text })),
-              { text: "" },
-            )}
-            max={6}
-            itemName="Valor"
-            addLabel="Adicionar valor"
-            newItem={() => ({ text: "" })}
-            onChange={(values) => set({ about: { ...about, values: values.map((v) => v.text) } })}
-            renderItem={(item, update, index) => (
-              <TextField
-                label="O que vocês valorizam"
-                value={item.text}
-                maxLength={80}
-                placeholder={index === 0 ? "Ex.: Ingredientes da região" : undefined}
-                onChange={(text) => update({ text })}
-              />
-            )}
-          />
-          <ItemList<Figure>
-            items={rows(about.numbers, { value: "", label: "" })}
-            max={4}
-            itemName="Número"
-            addLabel="Adicionar número"
-            newItem={() => ({ value: "", label: "" })}
-            onChange={(numbers) => set({ about: { ...about, numbers } })}
-            renderItem={(item, update, index) => (
-              <>
-                <TextField
-                  label="Número"
-                  value={item.value}
-                  maxLength={12}
-                  placeholder={index === 0 ? "Ex.: 25 anos" : undefined}
-                  hint="Só números verdadeiros, que você pode comprovar."
-                  onChange={(value) => update({ value })}
-                />
-                <TextField
-                  label="O que ele conta"
-                  value={item.label}
-                  maxLength={40}
-                  placeholder={index === 0 ? "Ex.: no mesmo endereço" : undefined}
-                  onChange={(label) => update({ label })}
-                />
-              </>
-            )}
-          />
-        </SectionCard>
-      )}
     </>
+  );
+}
+
+/** The history, the values and the numbers: what makes Sobre a page of its own. */
+export function AboutCard({ draft, set }: { draft: FormDraft; set: SetContent }) {
+  if (!sectionsOf(draft).includes("sobre")) return null;
+  const about = draft.content?.about ?? {};
+  return (
+    <SectionCard
+      name="Mais sobre o negócio"
+      optional
+      note="Com uma história longa ou valores e números, Sobre ganha página própria."
+    >
+      <TextField
+        label="A história"
+        optional
+        multiline
+        value={about.history}
+        maxLength={1200}
+        hint="Como começou, quem fundou, o que mudou. Do seu jeito."
+        onChange={(history) => set({ about: { ...about, history } })}
+      />
+      <ItemList<Value>
+        items={rows(
+          (about.values ?? []).map((text) => ({ text })),
+          { text: "" },
+        )}
+        max={6}
+        itemName="Valor"
+        addLabel="Adicionar valor"
+        newItem={() => ({ text: "" })}
+        onChange={(values) => set({ about: { ...about, values: values.map((v) => v.text) } })}
+        renderItem={(item, update, index) => (
+          <TextField
+            label="O que vocês valorizam"
+            value={item.text}
+            maxLength={80}
+            placeholder={index === 0 ? "Ex.: Ingredientes da região" : undefined}
+            onChange={(text) => update({ text })}
+          />
+        )}
+      />
+      <ItemList<Figure>
+        items={rows(about.numbers, { value: "", label: "" })}
+        max={4}
+        itemName="Número"
+        addLabel="Adicionar número"
+        newItem={() => ({ value: "", label: "" })}
+        onChange={(numbers) => set({ about: { ...about, numbers } })}
+        renderItem={(item, update, index) => (
+          <>
+            <TextField
+              label="Número"
+              value={item.value}
+              maxLength={12}
+              placeholder={index === 0 ? "Ex.: 25 anos" : undefined}
+              hint="Só números verdadeiros, que você pode comprovar."
+              onChange={(value) => update({ value })}
+            />
+            <TextField
+              label="O que ele conta"
+              value={item.label}
+              maxLength={40}
+              placeholder={index === 0 ? "Ex.: no mesmo endereço" : undefined}
+              onChange={(label) => update({ label })}
+            />
+          </>
+        )}
+      />
+    </SectionCard>
   );
 }
 
@@ -295,14 +317,16 @@ export function cleanPageContent(content: Content, draft: FormDraft) {
         .filter(([id]) => pages.has(id))
         .map(([id, items]) => [
           id,
-          (items ?? []).filter((item) => filled(item.name, item.description, item.price)),
+          (items ?? []).filter(
+            (item) => filled(item.name, item.description, item.price) || item.photo,
+          ),
         ]),
     ),
-    team: (pages.has("equipe") ? (content.team ?? []) : []).filter((item) =>
-      filled(item.name, item.role, item.bio),
+    team: (pages.has("equipe") ? (content.team ?? []) : []).filter(
+      (item) => filled(item.name, item.role, item.bio) || item.photo,
     ),
-    courses: (pages.has("cursos-turmas") ? (content.courses ?? []) : []).filter((item) =>
-      filled(item.name, item.description, item.schedule, item.price),
+    courses: (pages.has("cursos-turmas") ? (content.courses ?? []) : []).filter(
+      (item) => filled(item.name, item.description, item.schedule, item.price) || item.photo,
     ),
     brands: (pages.has("marcas") ? (content.brands ?? []) : []).filter((brand) => filled(brand)),
     about: about && {

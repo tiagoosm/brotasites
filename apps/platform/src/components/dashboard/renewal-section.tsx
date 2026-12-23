@@ -24,6 +24,7 @@ export function RenewalSection({
   siteId,
   siteStatus,
   onRenewed,
+  onCanRenew,
   withdrawalOnly = false,
 }: {
   siteId: string;
@@ -32,6 +33,8 @@ export function RenewalSection({
   withdrawalOnly?: boolean;
   /** Called once a renewal is confirmed, so the page reloads the site's status. */
   onRenewed: () => void;
+  /** Whether there is a renewal to pay now: the page's main action then. */
+  onCanRenew?: (open: boolean) => void;
 }) {
   const params = useSearchParams();
   const volta = params.get("volta");
@@ -139,6 +142,8 @@ export function RenewalSection({
   }
 
   const view = !withdrawalOnly && status ? renewalView(status, siteStatus) : null;
+  const payable = Boolean(view?.action) && payment !== "paid" && payment !== "pending";
+  useEffect(() => onCanRenew?.(payable), [payable, onCanRenew]);
   const back = withdrawalOnly ? null : renewalReturn(volta, payment, gaveUp);
   const giveBack = renewalWithdrawalView(status?.withdrawal);
   if (!view && !back && !giveBack) return null;

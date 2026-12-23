@@ -119,7 +119,12 @@ describe("formToSiteConfig", () => {
 
 describe("form checks", () => {
   it("lists what is missing to generate", () => {
-    expect(missingToGenerate(padaria)).toEqual([]);
+    // E59: the photo of a minor without the guardian's consent.
+    expect(missingToGenerate(padaria)).toEqual([
+      "a autorização das pessoas que aparecem nas fotos (passo 4)",
+    ]);
+    const agreed = { ...padaria, content: { ...padaria.content, photos: [photo(1)] } };
+    expect(missingToGenerate(agreed)).toEqual([]);
     expect(missingToGenerate({ business: { name: "X", description: "curta" } })).toEqual([
       "o tipo de negócio",
       "a cidade e o estado",

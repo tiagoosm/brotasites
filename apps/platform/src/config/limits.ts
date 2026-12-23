@@ -1,3 +1,5 @@
+import { PHOTO_LIMITS } from "@brotasites/schema/v1.2";
+
 // Every cost limit of the platform, in one place (owner's decisions of 2026-11-03, PLAN.md E24).
 // The database enforces them: the server routes send these values with each call, validated
 // there (out of range is refused), and the client's own calls use the last values sent. The AI's
@@ -52,6 +54,11 @@ export const limits = {
    * dashboard warns `noticeDays` before the end (dashboard only: no email, owner's rule).
    */
   renewal: { months: 12, opensDaysBefore: 60, graceDays: 30, noticeDays: [60, 30, 7] },
+  /**
+   * E59: photos per site, general ones and ones on items, defined in the schema so the form and
+   * the validation agree. Cost of 24 item photos: docs/ai-evals/item-photos-cost.md.
+   */
+  photos: PHOTO_LIMITS,
   /**
    * E56: the costs panel warns when the average AI cost per site passes this (USD). The hard
    * ceiling per site is AI_MAX_COST_PER_SITE_USD in the jobs (default 2). E56 PR 8: the target

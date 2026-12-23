@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import type { BrowserContext, Route } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import { isPlanId, type PlanId, planAmountCents, planIds } from "../../src/config/pricing";
 import { buckets, parsePeriod } from "../../src/lib/admin/trends";
-import { checkDomain } from "../../src/lib/domains/validate";
+import { nameProblem, typedLabel } from "../../src/lib/domains/suggestions";
 
 // A fake Supabase for e2e: the platform points at http://localhost:54390 (see
 // playwright.config.ts), the session is a cookie made here and every auth, database and
@@ -115,6 +115,8 @@ export interface FakeState {
   } | null;
   draft: Record<string, unknown>;
   completed: string[];
+  /** The config of the last build (E59 PR 5): the words the site shows. */
+  config?: unknown;
   directions: FakeDirection[];
   events: { id: number; kind: string; message: string; created_at: string }[];
   /** Addresses taken by someone else. */
@@ -235,10 +237,6 @@ export interface FakeState {
   spentUsd?: number;
   /** E56: the average AI cost per site in the costs panel (0.75 when unset). */
   averagePerSiteUsd?: number;
-  /** The site's own domain (E25), as the route handlers return it. */
-  domain?: FakeDomain | null;
-  /** Domains another site already uses (E25). */
-  takenDomains?: string[];
   /** E51: the domain BrotaSites registers (off unless `automated`). */
   managed?: FakeManaged;
   /** E51 part 4: the team's list of domain orders (a copy per test). */
@@ -256,17 +254,14 @@ export interface FakeManaged {
   } | null;
   /** The names offered first (the default: three from "Padaria do Zé"). */
   available?: string[];
+  /** A domain connected before E59, still working. */
+  connected?: string;
+  /** No registrar answers the search. */
+  searchDown?: boolean;
+  /** What a new order says about the day it registers. */
+  registersFrom?: string;
   /** What the client sent when confirming. */
   confirmed?: Record<string, unknown>;
-}
-
-export interface FakeDomain {
-  host: string;
-  aliasHost: string | null;
-  status: "pending" | "verifying" | "active" | "failed";
-  primary: boolean;
-  records: { type: string; name: string; value: string; purpose: string }[];
-  failure: string | null;
 }
 
 export function siteRow(status = "draft", extra: Partial<NonNullable<FakeState["site"]>> = {}) {
@@ -312,6 +307,13 @@ export const allBefore = (slug: string) => {
   if (index === -1) throw new Error(`not a step of the 5-step form: ${slug}`);
   return stepSlugs.slice(0, index);
 };
+
+/** Opens what the site page keeps folded at its end (E59 PR 5). */
+export async function openFold(page: Page, title: string) {
+  const fold = page.locator("details").filter({ has: page.locator("summary", { hasText: title }) });
+  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").click();
+}
+export const MANAGE = "Tirar do ar, desistir ou excluir";
 
 /** The 5 steps, all answered. */
 export const allSteps = [...stepSlugs];
@@ -431,6 +433,7 @@ export async function fakeSupabase(
       }
     }
     if (table === "site_configs") {
+      if (method === "GET") return answer([{ config: state.config ?? null }]);
       if (method === "POST" || method === "PATCH") {
         const body = request.postDataJSON() as {
           draft?: Record<string, unknown>;
@@ -552,8 +555,6 @@ export async function fakeSupabase(
     }
     if (/\/api\/sites\/[^/]+\/managed-domain/.test(url.pathname))
       return answerManaged(route, url, state, json);
-    if (/\/api\/sites\/[^/]+\/domain/.test(url.pathname))
-      return answerDomain(route, url, state, json);
     // E43: the withdrawal, as the route handler answers after server_withdraw.
     if (
       url.pathname.endsWith("/withdraw") &&
@@ -1434,80 +1435,6 @@ function costsFor(state: FakeState) {
   };
 }
 
-const PAID = ["publishing", "live", "grace", "suspended"];
-
-/**
- * The client's own domain (E25), as the route handlers answer with DOMAINS_MODE=simulated: the
- * real check of the domain (lib/domains/validate.ts), then the simulated hosting ("pendente..."
- * never validates, "recusado..." is refused, anything else is active on the first check).
- */
-function answerDomain(route: Route, url: URL, state: FakeState, json: Json) {
-  const request = route.request();
-  const action = url.pathname.split("/domain")[1] ?? "";
-  const paid = Boolean(state.site && PAID.includes(state.site.status));
-  if (!state.site || !url.pathname.includes(`/api/sites/${state.site.id}/`)) {
-    return route.fulfill(json({ error: "Não encontramos este site na sua conta." }, 404));
-  }
-  if (request.method() === "GET") {
-    return route.fulfill(json({ domain: state.domain ?? null, paid, available: true }));
-  }
-  const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
-  if (action === "") {
-    if (!paid) {
-      return route.fulfill(
-        json({ error: "O domínio próprio fica disponível depois que o site for publicado." }, 409),
-      );
-    }
-    const checked = checkDomain(String(body.host ?? ""), {
-      baseDomain: "sites.localhost",
-      platformHosts: ["localhost", "previa.sites.localhost"],
-    });
-    if (!checked.ok) return route.fulfill(json({ error: checked.message }, 400));
-    if ((state.takenDomains ?? []).includes(checked.host)) {
-      return route.fulfill(json({ error: "Esse domínio já está conectado a outro site." }, 409));
-    }
-    state.domain = {
-      host: checked.host,
-      aliasHost: checked.alias,
-      status: "pending",
-      primary: true,
-      failure: null,
-      records: [
-        { type: "CNAME", name: checked.host, value: "clientes.sites.localhost", purpose: "route" },
-        {
-          type: "TXT",
-          name: `_cf-custom-hostname.${checked.host}`,
-          value: "simulado-123",
-          purpose: "ownership",
-        },
-      ],
-    };
-    return route.fulfill(json({ domain: state.domain }, 201));
-  }
-  if (!state.domain) {
-    return route.fulfill(json({ error: "Este site não tem domínio próprio conectado." }, 404));
-  }
-  if (action === "/check") {
-    const host = state.domain.host;
-    state.domain = host.startsWith("pendente")
-      ? { ...state.domain, status: "verifying" }
-      : host.startsWith("recusado")
-        ? { ...state.domain, status: "failed", failure: "refused" }
-        : { ...state.domain, status: "active" };
-    return route.fulfill(json({ domain: state.domain }));
-  }
-  if (action === "/primary") {
-    state.domain = { ...state.domain, primary: body.primary === true };
-    return route.fulfill(json({ domain: state.domain }));
-  }
-  if (action === "/remove") {
-    if (body.confirm !== true) return route.fulfill(json({ error: "Confirme." }, 400));
-    state.domain = null;
-    return route.fulfill(json({ removed: true }));
-  }
-  return route.fulfill(json({ error: "not found" }, 404));
-}
-
 /**
  * The domain BrotaSites registers (E51), as the route handlers answer with the simulated
  * registrar: names offered, the exact-name confirmation, and the order's step.
@@ -1521,23 +1448,35 @@ function answerManaged(route: Route, url: URL, state: FakeState, json: Json) {
       json({
         automated: managed.automated,
         included: managed.included ?? true,
-        ownDomain: Boolean(state.domain),
+        connected: managed.connected ?? null,
         order: managed.order ?? null,
       }),
     );
   }
   const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
   if (action === "/suggestions") {
-    const q = typeof body.q === "string" ? body.q.toLowerCase().replace(/[^a-z0-9-]/g, "") : "";
-    const names = q
-      ? [`${q}.com.br`, `${q}.com`].filter((name) => !name.startsWith("ocupado"))
-      : (managed.available ?? [
-          "padariadoze.com.br",
-          "padariadoze.com",
-          "padariaze.com.br",
-          "padaria-do-ze.com.br",
-        ]);
-    return route.fulfill(json({ suggestions: names.map((domain) => ({ domain })) }));
+    if (managed.searchDown) {
+      return route.fulfill(
+        json({ error: "Não foi possível verificar o domínio agora. Tente de novo em breve." }, 503),
+      );
+    }
+    const label = typeof body.q === "string" ? typedLabel(body.q) : null;
+    const typed =
+      typeof body.q === "string"
+        ? {
+            domain: label && `${label}.com`,
+            status: !label
+              ? "invalid"
+              : (nameProblem(label) ?? (label.startsWith("ocupado") ? "taken" : "available")),
+          }
+        : null;
+    const names = managed.available ?? ["padariadoze.com", "padariaze.com", "padaria-do-ze.com"];
+    return route.fulfill(
+      json({
+        typed,
+        suggestions: names.filter((name) => name !== typed?.domain).map((domain) => ({ domain })),
+      }),
+    );
   }
   if (action === "") {
     managed.confirmed = body;
@@ -1553,7 +1492,7 @@ function answerManaged(route: Route, url: URL, state: FakeState, json: Json) {
       domain: String(body.domain),
       step: "confirmed",
       slowRegistry: false,
-      registersFrom: null,
+      registersFrom: managed.registersFrom ?? null,
     };
     state.managed = managed;
     return route.fulfill(json({ order: managed.order }, 201));

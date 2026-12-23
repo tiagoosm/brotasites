@@ -109,7 +109,8 @@ export function HoursEditor({
       )}
 
       <TextField
-        label="Observação (opcional)"
+        label="Observação"
+        optional
         value={value.note}
         maxLength={120}
         placeholder="Ex.: Feriados, consulte pelo WhatsApp."

@@ -53,8 +53,8 @@ export const limits = {
   sites: { ip: { max: 120, windowSeconds: 3600 }, email: { max: 60, windowSeconds: 3600 } },
   // The team panel's actions and account openings (E24); the second key is the member.
   admin: { ip: { max: 600, windowSeconds: 3600 }, email: { max: 300, windowSeconds: 3600 } },
-  // Connecting and checking a client's own domain (E25): per IP an hour, per account a day; the
-  // site's own daily limit is in lib/server/domains.ts. Too many tries only wait, never block.
+  // Searching and ordering the site's domain (E25, E51): per IP an hour, per account a day; the
+  // site's own daily limit is in lib/server/domain-route.ts. Too many tries only wait, never block.
   domains: { ip: { max: 60, windowSeconds: 3600 }, email: { max: 40, windowSeconds: 86_400 } },
   // Opening Stripe's Checkout and the Pix code again (E53 PR 4); the second key is the account.
   // The payment screen's automatic reads go to the database, never here.

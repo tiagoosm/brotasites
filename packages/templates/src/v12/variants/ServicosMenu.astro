@@ -2,15 +2,19 @@
 // servicos-menu (food): a menu board. Each item has its name, a dotted leader and the price
 // the client gave (no price, no leader), with the description underneath.
 import Icon from "../../components/Icon.astro";
+import ItemFrame from "../components/ItemFrame.astro";
 import SectionShell from "../components/SectionShell.astro";
 import ServiceOrder from "../components/ServiceOrder.astro";
 import TitleText from "../components/TitleText.astro";
+import { findAsset } from "../lib/assets";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
 type Props = VariantProps<"servicos">;
 const { content, tone, previousTone, divider, config } = Astro.props;
 const rich = isRich(config);
+// E59: with a photo on one item, every item gets the frame.
+const framed = content.items.some((item) => item.image && findAsset(item.image.assetId));
 const twoColumns = content.items.length > 4;
 ---
 
@@ -18,9 +22,10 @@ const twoColumns = content.items.length > 4;
   <ul class:list={["menu", twoColumns && "menu-two"]} data-anim="stagger">
     {
       content.items.map((item) => (
-        <li class="menu-item">
+        <li class:list={["menu-item", framed && "menu-framed"]}>
+          {framed && <ItemFrame image={item.image} icon={item.icon} name={item.name} sizes="7rem" />}
           <div class="menu-line">
-            {item.icon && <Icon name={item.icon} class="menu-icon" />}
+            {item.icon && !framed && <Icon name={item.icon} class="menu-icon" />}
             <h3 class="menu-name"><TitleText text={item.name} /></h3>
             {item.price && (
               <>
@@ -56,6 +61,27 @@ const twoColumns = content.items.length > 4;
       grid-template-columns: 1fr 1fr;
       max-width: none;
     }
+  }
+  .menu-framed {
+    display: grid;
+    grid-template-columns: clamp(5rem, 22vw, 7rem) minmax(0, 1fr);
+    column-gap: 1rem;
+    align-content: start;
+  }
+  .menu-framed > :not(:global(.item-frame)) {
+    grid-column: 2;
+  }
+  .menu-framed > :global(.item-frame) {
+    grid-row: 1 / span 4;
+    align-self: start;
+  }
+  /* Beside a photo a long name takes the line and its price goes under it. */
+  .menu-framed .menu-line {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .menu-framed .menu-leader {
+    display: none;
   }
   .menu-line {
     display: flex;

@@ -1,7 +1,9 @@
 ---
+import ItemFrame from "../components/ItemFrame.astro";
 import SectionShell from "../components/SectionShell.astro";
 import ServiceOrder from "../components/ServiceOrder.astro";
 import TitleText from "../components/TitleText.astro";
+import { findAsset } from "../lib/assets";
 import { isRich } from "../lib/rich";
 import type { VariantProps } from "./types";
 
@@ -11,14 +13,17 @@ import type { VariantProps } from "./types";
 type Props = VariantProps<"servicos">;
 const { content, tone, previousTone, divider, config } = Astro.props;
 const rich = isRich(config);
+// E59: with a photo on one item, every row gets the frame.
+const framed = content.items.some((item) => item.image && findAsset(item.image.assetId));
 ---
 
 <SectionShell id="servicos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Serviços">
   <ol class="rows" data-anim="stagger">
     {
       content.items.map((item, index) => (
-        <li class="row">
+        <li class:list={["row", framed && "row-framed"]}>
           <span class="row-number" aria-hidden="true" data-piece={rich ? "" : undefined}>{String(index + 1).padStart(2, "0")}</span>
+          {framed && <ItemFrame image={item.image} icon={item.icon} name={item.name} sizes="(min-width: 900px) 10rem, 80vw" />}
           <h3 class="row-name"><TitleText text={item.name} /></h3>
           {item.description && <p class="row-text">{item.description}</p>}
           {item.price && <p class:list={["row-price", rich && "price-tag"]}>{item.price}</p>}
@@ -47,6 +52,54 @@ const rich = isRich(config);
     .row {
       grid-template-columns: 5rem 1.2fr 2fr auto;
       align-items: baseline;
+    }
+  }
+  .row-framed .row-number {
+    grid-row: span 5;
+  }
+  .row-framed :global(.item-frame) {
+    margin-bottom: 0.5rem;
+  }
+  .row-framed > .row-price,
+  .row-framed > :global(.service-order) {
+    justify-self: start;
+  }
+  .row-framed > .row-price {
+    margin-block: 0.35rem;
+  }
+  @media (max-width: 899px) {
+    .row-framed :global(.item-frame) {
+      max-width: 22rem;
+    }
+    .row-framed :global(.item-blank) {
+      display: none;
+    }
+  }
+  @media (min-width: 900px) {
+    .row-framed {
+      grid-template-columns: 5rem 10rem 1.2fr 2fr minmax(8.5rem, auto);
+      align-items: center;
+    }
+    .row-framed .row-number {
+      grid-row: span 2;
+    }
+    .row-framed :global(.item-frame) {
+      grid-row: span 2;
+      margin-bottom: 0;
+    }
+    /* Fixed columns: an item without a description keeps its price in line with the others. */
+    .row-framed > .row-name {
+      grid-column: 3;
+    }
+    .row-framed > .row-text {
+      grid-column: 4;
+    }
+    .row-framed > .row-price {
+      grid-column: 5;
+    }
+    .row-framed > :global(.service-order) {
+      grid-area: 2 / 3;
+      align-self: start;
     }
   }
   .row-number {

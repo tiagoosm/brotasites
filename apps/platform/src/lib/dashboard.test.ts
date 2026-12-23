@@ -46,6 +46,7 @@ describe("what publishing includes", () => {
       hostingUntil: "29/10/2027",
       hostingEnded: false,
       adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 10,
+      adjustmentsUntil: "28/11/2026",
     });
   });
 
@@ -77,6 +78,7 @@ describe("what publishing includes", () => {
       hostingUntil: "20/12/2027",
       hostingEnded: false,
       adjustmentDaysLeft: adjustmentsDaysOf(pricing.defaultPlan) - 15,
+      adjustmentsUntil: "19/01/2027",
     });
     expect(addMonths([2028, 2, 29], 12)).toEqual([2029, 2, 28]);
     expect(addMonths([2026, 1, 31], 1)).toEqual([2026, 2, 28]);
@@ -246,10 +248,10 @@ describe("public pages per session", () => {
 describe("domain notices (E25)", () => {
   it("say what happened with the own domain and lead to it on the site's page", () => {
     expect(noticeText("domain_active", "Padaria do Zé")).toBe(
-      "O domínio próprio de Padaria do Zé está ativo.",
+      "O domínio de Padaria do Zé está no ar.",
     );
     expect(noticeText("domain_failed", "Padaria do Zé")).toBe(
-      "Não conseguimos verificar o domínio próprio de Padaria do Zé.",
+      "O domínio de Padaria do Zé não pôde ser ligado. Escolha outro nome na página do site.",
     );
     expect(noticeHref({ kind: "domain_failed", siteId: "s1" })).toBe("/meus-sites/s1#dominio");
     expect(noticeHref({ kind: "site_published", siteId: "s1" })).toBe("/meus-sites/s1");

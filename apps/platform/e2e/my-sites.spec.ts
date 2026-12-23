@@ -302,12 +302,13 @@ test("the plan chosen on the home page is the one preselected at the payment (E5
 });
 
 test("asking for changes rebuilds with the approved identity", async ({ page, context }) => {
-  const state = await withSite(context, finished);
+  const state = await withSite(context, {
+    ...finished,
+    draft: { ...padaria, edits: { pending: ["contato"] } },
+  });
   await page.goto(dashboard);
-  await expect(
-    page.getByRole("link", { name: "Textos, itens das páginas e fotos" }),
-  ).toHaveAttribute("href", `/criar/${SITE}/conteudo`);
-  await page.getByRole("button", { name: "Montar o site de novo com as mudanças" }).click();
+  await expect(page.getByText("1 mudança não publicada")).toBeVisible();
+  await page.getByRole("button", { name: "Atualizar meu site" }).click();
   await expect(page.getByRole("status").first()).toContainText("Montando seu site");
   expect(state.rpc.at(-1)?.name).toBe("request_rebuild");
 });
@@ -335,15 +336,10 @@ test("a build that failed on our side: a generic message and one way to try agai
   });
   await page.goto(dashboard);
   await expect(page.getByRole("status").first()).toContainText("Precisa de atenção");
-  await expect(
-    page.getByRole("heading", { name: "Não conseguimos terminar o seu site" }),
-  ).toBeVisible();
   // Never the technical detail: that is for the team only.
   await expect(page.getByText(/__name|ReferenceError|stack|JobError/)).toHaveCount(0);
-  // One button for it (the rebuild button of "Pedir ajustes" stays out of the way).
-  await expect(
-    page.getByRole("button", { name: "Montar o site de novo com as mudanças" }),
-  ).toHaveCount(0);
+  // One button for it.
+  await expect(page.getByRole("button", { name: "Atualizar meu site" })).toHaveCount(0);
   await page.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(page.getByRole("status").first()).toContainText("Montando seu site");
   expect(state.rpc.at(-1)?.name).toBe("request_rebuild");
@@ -362,28 +358,38 @@ test("directions that failed on our side: the page opens and leads back to the a
   });
   await page.goto(dashboard);
   await expect(page.getByRole("status").first()).toContainText("Precisa de atenção");
-  await expect(
-    page.getByRole("link", { name: "Revisar as respostas e tentar de novo" }),
-  ).toHaveAttribute("href", `/criar/${SITE}/contato`);
-});
-
-test("a finished site made from few answers invites the client to tell more (E41)", async ({
-  page,
-  context,
-}) => {
-  await withSite(context, {
-    ...finished,
-    draft: { ...padaria, business: { ...padaria.business, description: "Padaria.", story: {} } },
-  });
-  await page.goto(dashboard);
-  await expect(page.getByText(/Seu site ficaria ainda melhor com mais detalhes/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pedir ajustes" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Revisar as respostas" })).toHaveAttribute(
     "href",
-    "#ajustes",
+    `/criar/${SITE}/contato`,
   );
 });
 
-test("a finished site says what would earn it a page (E56)", async ({ page, context }) => {
+test("a finished site says once what would make it better, and leads there (E41)", async ({
+  page,
+  context,
+}) => {
+  const few = { ...padaria.business, description: "Padaria.", story: {} };
+  const told = { ...padaria.business, story: { bestseller: "Pão de queijo e bolo de fubá" } };
+  const photos = [{ assetId: "a0000000-0000-4000-8000-000000000001", alt: "Balcão da padaria" }];
+  const note = page.getByText(/O site fica melhor com/);
+
+  const state = await withSite(context, { ...finished, draft: { ...padaria, business: few } });
+  await page.goto(dashboard);
+  await expect(note).toHaveText("O site fica melhor com mais detalhes do negócio e fotos suas.");
+  await page.getByRole("button", { name: "fotos suas" }).click();
+  await expect(page.getByRole("heading", { name: "Fotos", level: 3 })).toBeVisible();
+
+  state.draft = { ...padaria, business: told };
+  await page.reload();
+  await expect(note).toHaveText("O site fica melhor com fotos suas.");
+
+  state.draft = { ...padaria, business: told, content: { ...padaria.content, photos } };
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Fotos/ })).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
+test("the pages' panel says what would earn the site a page (E56)", async ({ page, context }) => {
   await withSite(context, {
     ...finished,
     draft: {
@@ -392,56 +398,11 @@ test("a finished site says what would earn it a page (E56)", async ({ page, cont
       content: { ...padaria.content, catalog: { cardapio: [{ name: "Pão de queijo" }] } },
     },
   });
-  await page.goto(dashboard);
+  await page.goto(`${dashboard}#editar-paginas`);
   await expect(page.getByText("Para ganhar páginas")).toBeVisible();
   await expect(
     page.getByText("Adicione mais 6 itens para ganhar a página Cardápio."),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Páginas", exact: true })).toHaveAttribute(
-    "href",
-    `/criar/${SITE}/secoes`,
-  );
-});
-
-test("a finished site with no photo suggests real ones, once (E41)", async ({ page, context }) => {
-  await withSite(context, {
-    ...finished,
-    draft: {
-      ...padaria,
-      business: { ...padaria.business, story: { bestseller: "Pão de queijo e bolo de fubá" } },
-    },
-  });
-  await page.goto(dashboard);
-  await expect(page.getByText(/com fotos reais do seu espaço/)).toBeVisible();
-  await expect(page.getByText(/Envie fotos em/)).toBeVisible();
-  await expect(page.getByText(/mais detalhes sobre o seu negócio/)).toHaveCount(0);
-});
-
-test("few answers and no photo: one note, one link (E41)", async ({ page, context }) => {
-  await withSite(context, {
-    ...finished,
-    draft: { ...padaria, business: { ...padaria.business, description: "Padaria." } },
-  });
-  await page.goto(dashboard);
-  await expect(page.getByText(/Conte mais e envie fotos em/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pedir ajustes" })).toHaveCount(1);
-});
-
-test("a finished site from full answers shows no such note", async ({ page, context }) => {
-  await withSite(context, {
-    ...finished,
-    draft: {
-      ...padaria,
-      business: { ...padaria.business, story: { bestseller: "Pão de queijo e bolo de fubá" } },
-      content: {
-        ...padaria.content,
-        photos: [{ assetId: "a0000000-0000-4000-8000-000000000001", alt: "Balcão da padaria" }],
-      },
-    },
-  });
-  await page.goto(dashboard);
-  await expect(page.getByRole("heading", { name: "Site pronto" })).toBeVisible();
-  await expect(page.getByText(/Seu site ficaria/)).toHaveCount(0);
 });
 
 test("the address: suggestion, availability and keeping it before approving", async ({
@@ -486,7 +447,7 @@ test("a published site can be downloaded as a .zip, once it is the client's (E50
     site: { ...finished.site, status: "live" },
     payments: paid(10),
   });
-  await page.goto(dashboard);
+  await page.goto(`${dashboard}#plano`);
   await expect(page.getByText("O site é seu.")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar o site (.zip)" }).click();
@@ -502,7 +463,7 @@ test("during the 7 guarantee days the copy is off, with the day it opens (E50)",
     site: { ...finished.site, status: "live" },
     payments: paid(2),
   });
-  await page.goto(dashboard);
+  await page.goto(`${dashboard}#plano`);
   await expect(page.getByText(/^O site passa a ser seu em \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Baixar o site (.zip)" })).toBeDisabled();
   await expect(
@@ -519,7 +480,7 @@ test("the Essencial plan has no copy, and says so without asking for anything (E
     site: { ...finished.site, status: "live" },
     payments: paid(10, "essencial"),
   });
-  await page.goto(dashboard);
+  await page.goto(`${dashboard}#plano`);
   await expect(
     page.getByText("O plano Essencial não inclui a cópia do site para baixar."),
   ).toBeVisible();
@@ -533,8 +494,9 @@ test("old addresses of steps 6 and 7 lead to the site's pages", async ({ page, c
   await page.goto(`/criar/${SITE}/endereco`);
   await expect(page).toHaveURL(new RegExp(`${dashboard}/publicar$`));
   await expect(page.getByRole("button", { name: "Aprovar e publicar" })).toBeVisible();
+  // E59 PR 5: with a look chosen, the site's page is the one place to change it.
   await page.goto(`/criar/${SITE}/etapa/marca`);
-  await expect(page).toHaveURL(new RegExp(`/criar/${SITE}/marca$`));
+  await expect(page).toHaveURL(new RegExp(`${dashboard}$`));
 });
 
 test("before a direction is chosen, Publicar says what comes first", async ({ page, context }) => {
@@ -550,6 +512,6 @@ test("before a direction is chosen, Publicar says what comes first", async ({ pa
 test("the site page leads to Publicar when the site is ready", async ({ page, context }) => {
   await withSite(context, { ...finished, site: { ...finished.site, subdomain: null } });
   await page.goto(dashboard);
-  await page.getByRole("link", { name: "Publicar: endereço e aprovação" }).click();
+  await page.getByRole("link", { name: "Publicar", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${dashboard}/publicar$`));
 });

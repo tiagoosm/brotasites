@@ -1,0 +1,56 @@
+---
+// E59: the picture of one item (a product, a service, a person), always a 4:3 rectangle in its
+// real colors. An item without a photo, in a list where others have one, shows its icon or its
+// initial in the same frame, so the names and prices stay in line.
+import type { IconName } from "@brotasites/schema";
+import Icon from "../../components/Icon.astro";
+import { findAsset } from "../lib/assets";
+import Photo from "./Photo.astro";
+
+interface Props {
+  image?: { assetId: string; alt: string };
+  icon?: IconName;
+  name: string;
+  sizes: string;
+}
+
+const { image, icon, name, sizes } = Astro.props;
+const file = image ? findAsset(image.assetId) : undefined;
+---
+
+{file && image ? (
+  <Photo image={file} alt={image.alt} treatment="item" sizes={sizes} class="item-frame" />
+) : (
+  <div class="item-frame item-blank" aria-hidden="true">
+    {icon ? <Icon name={icon} class="item-blank-icon" /> : <span>{[...name][0]?.toUpperCase()}</span>}
+  </div>
+)}
+
+<style is:global>
+  .item-frame {
+    margin: 0;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+  }
+  .item-frame.photo :is(picture, img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+  }
+  .item-blank {
+    display: grid;
+    place-items: center;
+    background: color-mix(in oklab, var(--fg) 8%, transparent);
+    color: var(--fg);
+    font-family: var(--font-heading);
+    font-size: var(--step-3);
+    line-height: 1;
+  }
+  .item-blank-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+</style>

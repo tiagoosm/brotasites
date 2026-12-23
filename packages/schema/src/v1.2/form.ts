@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { bestCategoryFor } from "./category-search.js";
 import { type OpeningHours, openingHoursSchema } from "./hours.js";
+import { type PageChoices, pageChoicesFor } from "./page-matrix.js";
+import { PHOTO_LIMITS, type PhotoPlaces, placePhotos } from "./photo-places.js";
 import {
   assetIdSchema,
   cleanText,
@@ -104,12 +106,20 @@ export const photoAnswerSchema = z.object({
   alt: text(160),
   // E56: "portfolio", "antes" and "depois" feed those pages (before and after pair in order).
   use: z.enum(["hero", "sobre", "galeria", "portfolio", "antes", "depois"]).optional(),
+  // E59: which before and after go together, once the client arranged the photos.
+  pair: z
+    .int()
+    .min(0)
+    .max(PHOTO_LIMITS.general - 1)
+    .optional(),
   showsPeople: z.boolean().optional(),
   peopleConsent: z.boolean().optional(),
   showsMinor: z.boolean().optional(),
   minorConsent: z.boolean().optional(),
 });
 export type PhotoAnswer = z.infer<typeof photoAnswerSchema>;
+/** E59: the photo of one product, service, course or person. */
+const itemPhotoSchema = photoAnswerSchema.omit({ use: true, pair: true });
 
 /**
  * E56: the page kinds the form can turn on (schema 1.3 own pages; the about page's extras ride
@@ -146,6 +156,8 @@ export const catalogAnswerSchema = z.object({
   description: text(200).optional(),
   price: text(30).optional(),
   category: text(40).optional(),
+  // E59: never shown in Preços, a table.
+  photo: itemPhotoSchema.optional(),
 });
 
 export const businessAnswersSchema = z.object({
@@ -199,6 +211,7 @@ export const contentAnswersSchema = z
             .max(50, "Use até 50 caracteres."),
           description: text(200).optional(),
           price: text(30).optional(),
+          photo: itemPhotoSchema.optional(),
         }),
       )
       .max(9, "Use até 9 serviços."),
@@ -248,7 +261,11 @@ export const contentAnswersSchema = z
         }),
       )
       .max(6, "Use até 6 depoimentos."),
-    photos: z.array(photoAnswerSchema).max(12, "Use até 12 fotos."),
+    photos: z
+      .array(photoAnswerSchema)
+      .max(PHOTO_LIMITS.general, `Use até ${PHOTO_LIMITS.general} fotos.`),
+    /** E59: the client saw where each photo shows; the site then follows it to the letter. */
+    photosPlaced: z.literal(true).optional(),
     // E56: what the pages need. Optional so drafts from before pages still pass.
     catalog: z
       .partialRecord(
@@ -262,6 +279,7 @@ export const contentAnswersSchema = z
           name: named(60, "Escreva o nome da pessoa."),
           role: text(60).optional(),
           bio: text(130).optional(),
+          photo: itemPhotoSchema.optional(),
         }),
       )
       .max(16, "Use até 16 pessoas.")
@@ -273,6 +291,7 @@ export const contentAnswersSchema = z
           description: text(130).optional(),
           schedule: text(60).optional(),
           price: text(30).optional(),
+          photo: itemPhotoSchema.optional(),
         }),
       )
       .max(24, "Use até 24 cursos ou turmas.")
@@ -296,22 +315,47 @@ export const contentAnswersSchema = z
       .optional(),
   })
   .superRefine((content, ctx) => {
-    content.photos.forEach((photo, index) => {
-      if (photo.showsPeople && !photo.peopleConsent) {
+    const check = (photo: PhotoAnswer | undefined, path: (string | number)[], person = false) => {
+      if (photo && (photo.showsPeople || person) && !photo.peopleConsent) {
         ctx.addIssue({
           code: "custom",
-          path: ["photos", index, "peopleConsent"],
-          message: "Confirme que as pessoas da foto autorizaram o uso.",
+          path: [...path, "peopleConsent"],
+          message: person
+            ? "Confirme que cada pessoa da equipe autorizou o uso da foto."
+            : "Confirme que as pessoas da foto autorizaram o uso.",
         });
       }
-      if (photo.showsMinor && !photo.minorConsent) {
+      if (photo?.showsMinor && !photo.minorConsent) {
         ctx.addIssue({
           code: "custom",
-          path: ["photos", index, "minorConsent"],
+          path: [...path, "minorConsent"],
           message: "Confirme que os responsáveis autorizaram o uso da foto.",
         });
       }
+    };
+    content.photos.forEach((photo, index) => {
+      check(photo, ["photos", index]);
     });
+    const lists: [string, { photo?: PhotoAnswer }[]][] = [
+      ["services", content.services],
+      ["courses", content.courses ?? []],
+      ["team", content.team ?? []],
+    ];
+    for (const [name, items] of lists)
+      items.forEach((item, index) => {
+        check(item.photo, [name, index, "photo"], name === "team");
+      });
+    for (const [id, items] of Object.entries(content.catalog ?? {}))
+      items?.forEach((item, index) => {
+        check(item.photo, ["catalog", id, index, "photo"]);
+      });
+    if (itemPhotos(content).length > PHOTO_LIMITS.items) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["photos"],
+        message: `Use até ${PHOTO_LIMITS.items} fotos nos itens.`,
+      });
+    }
   });
 
 export const contactAnswersSchema = z
@@ -381,13 +425,39 @@ export interface FormDraft {
   pages?: FormPageId[];
   content?: Partial<z.input<typeof contentAnswersSchema>>;
   contact?: Partial<z.input<typeof contactAnswersSchema>>;
-  /** The address, and a domain the client means to connect after publishing (E25, only a note). */
-  site?: { subdomain?: string; customDomain?: string };
+  /** The address on BASE_DOMAIN. */
+  site?: { subdomain?: string };
   /**
    * Colors the client changes after approving a direction (the identity stays locked). The
    * build keeps them only with AA contrast, pulling them to the nearest passing tone if needed.
    */
   colorOverrides?: Partial<Record<"primary" | "accent", string>>;
+  /** E59 PR 5: changes made on the finished site (v1.3/edits.ts). */
+  edits?: ClientEdits;
+}
+
+/** What the client may change on a finished site, one panel each (E59 PR 5). */
+export const editAreas = [
+  "textos",
+  "fotos",
+  "contato",
+  "horarios",
+  "itens",
+  "cores",
+  "paginas",
+] as const;
+export type EditArea = (typeof editAreas)[number];
+export const editedLists = ["servicos", "diferenciais", "faq"] as const;
+
+export interface ClientEdits {
+  /** Saved and not in a built version yet; the build clears it. */
+  pending?: EditArea[];
+  /** The client told more about the business: the next build writes the text again. */
+  rewrite?: boolean;
+  /** The client's own words over the site's text, by config path. */
+  texts?: Record<string, string>;
+  /** Sections whose items were edited on the finished site: never rewritten. */
+  lists?: (typeof editedLists)[number][];
 }
 
 /** Loose check of a stored draft: shape only, so an old or partial draft still opens. */
@@ -403,13 +473,18 @@ export const formDraftSchema = z
     site: z
       .object({
         subdomain: subdomainSchema.optional(),
-        // A domain the client means to connect after publishing (E25): only a note, never
-        // verified nor served from here; the site's page connects it once the site is paid.
-        customDomain: z.string().trim().max(253).optional(),
       })
       .optional(),
     colorOverrides: z
       .object({ primary: hexColorSchema.optional(), accent: hexColorSchema.optional() })
+      .optional(),
+    edits: z
+      .object({
+        pending: z.array(z.enum(editAreas)).optional(),
+        rewrite: z.boolean().optional(),
+        texts: z.record(z.string(), z.string().max(800)).optional(),
+        lists: z.array(z.enum(editedLists)).optional(),
+      })
       .optional(),
   })
   .loose();
@@ -596,14 +671,136 @@ export function sectionsOf(draft: FormDraft): SectionId[] {
   ];
 }
 
-/** E56: the own pages the client left on, or the family's recommended ones. */
-export function pagesOf(draft: FormDraft): FormPageId[] {
+/**
+ * E59: whether the draft holds something for a page, blank rows included: a card must not vanish
+ * while its only item is typed again.
+ */
+export function pageHasContent(draft: FormDraft, id: FormPageId): boolean {
+  const content = draft.content ?? {};
+  const photo = (...uses: string[]) =>
+    (content.photos ?? []).some((item) => uses.includes(item?.use ?? ""));
+  switch (id) {
+    case "equipe":
+      return Boolean(content.team?.length);
+    case "cursos-turmas":
+      return Boolean(content.courses?.length);
+    case "marcas":
+      return Boolean(content.brands?.length);
+    case "portfolio":
+      return photo("portfolio");
+    case "antes-depois":
+      return photo("antes", "depois");
+    case "areas-atendidas":
+      return Boolean(draft.contact?.serviceArea?.length);
+    default:
+      return Boolean(content.catalog?.[id]?.length);
+  }
+}
+
+/** E59: the pages step 3 shows: the category's, and any other that already has content. */
+export function pageChoicesOf(draft: FormDraft): PageChoices {
+  const { recommended, more } = pageChoicesFor(draft.business?.category);
   const family = familyOf(draft.business?.category);
-  const allowed = (id: string): id is FormPageId =>
-    (formPageIds as readonly string[]).includes(id) &&
-    (id !== "antes-depois" || (family !== undefined && beforeAfterFormFamilies.includes(family)));
-  if (draft.pages) return [...new Set(draft.pages)].filter(allowed);
-  return family ? familyInfo[family].recommendedPages.filter(allowed) : [];
+  const kept = formPageIds.filter(
+    (id) =>
+      ![...recommended, ...more].includes(id) &&
+      // Never outside its families, content or not (schema 1.3).
+      (id !== "antes-depois" || (family && beforeAfterFormFamilies.includes(family))) &&
+      pageHasContent(draft, id),
+  );
+  return { recommended, more: [...more, ...kept] };
+}
+
+const isFormPage = (id: string): id is FormPageId =>
+  (formPageIds as readonly string[]).includes(id);
+
+/**
+ * E56: the own pages the client left on, or the family's recommended ones. E59: only pages the
+ * category is offered, or that have content; the draft itself keeps everything. A draft without
+ * its own list is from before E59 (`withCategory` writes one), so its defaults never change.
+ */
+export function pagesOf(draft: FormDraft): FormPageId[] {
+  const { recommended, more } = pageChoicesOf(draft);
+  const shown = new Set<string>([...recommended, ...more]);
+  const family = familyOf(draft.business?.category);
+  const stored = draft.pages ?? (family ? familyInfo[family].recommendedPages : []);
+  return [...new Set(stored)].filter((id): id is FormPageId => isFormPage(id) && shown.has(id));
+}
+
+/** The sections a category starts with: the family's, and the pages it recommends. */
+function startSections(categoryId: string | undefined): SectionId[] {
+  const family = familyOf(categoryId);
+  if (!family) return [];
+  const { recommended } = pageChoicesFor(categoryId);
+  return [
+    ...new Set<SectionId>([
+      ...familyInfo[family].defaultSections.filter((id) => id !== "hero" && id !== "servicos"),
+      ...pageSections.filter((id) => (recommended as string[]).includes(id)),
+      "cta-final",
+      "contato",
+    ]),
+  ];
+}
+
+/**
+ * E59: the draft with another category, and the pages it starts with. What the client turned on
+ * stays on, what they turned off stays off, and a page with content is never left out.
+ */
+export function withCategory(
+  draft: FormDraft,
+  category: string | undefined,
+  categoryLabel?: string,
+): FormDraft {
+  const old = draft.business?.category;
+  const next = { ...draft, business: { ...draft.business, category, categoryLabel } };
+  if (!category || category === old) return next;
+  const content = draft.content ?? {};
+  const named = (items: ({ name?: string } | null)[] | undefined) =>
+    (items ?? []).some((item) => item?.name?.trim());
+  const sectionHasContent = (id: SectionId) =>
+    (id === "servicos" && named(content.services)) ||
+    (id === "faq" && Boolean(content.faq?.some((item) => item?.question?.trim()))) ||
+    (id === "depoimentos" && named(content.testimonials));
+  const carry = <T>(start: T[], before: T[], on: T[], has: (id: T) => boolean): T[] => [
+    ...new Set([
+      ...start.filter((id) => !before.includes(id) || on.includes(id)),
+      ...on.filter((id) => !before.includes(id) || has(id)),
+    ]),
+  ];
+  const starts = (id: string | undefined) =>
+    id ? pageChoicesFor(id).recommended.filter(isFormPage) : [];
+  // Without a list of its own nothing was turned on or off: what is on is the start itself.
+  const pages = draft.pages ?? pagesOf(draft);
+  const sections = old || draft.sections ? sectionsOf(draft) : [];
+  return {
+    ...next,
+    pages: carry(starts(category), draft.pages ? starts(old) : pages, pages, (id) =>
+      pageHasContent(draft, id),
+    ),
+    sections: carry(
+      startSections(category),
+      draft.sections ? startSections(old) : sections,
+      sections,
+      sectionHasContent,
+    ),
+  };
+}
+
+/** Nothing yet says what the business offers: no named item and a short description. */
+export function offerMissing(draft: FormDraft): boolean {
+  const services = draft.content?.services ?? [];
+  // E56: items on a page the client left on count as what the business offers.
+  const pages = new Set(pagesOf(draft));
+  const pageItems = [
+    ...catalogPageIds
+      .filter((id) => pages.has(id))
+      .flatMap((id) => draft.content?.catalog?.[id] ?? []),
+    ...(pages.has("cursos-turmas") ? (draft.content?.courses ?? []) : []),
+  ];
+  return (
+    ![...services, ...pageItems].some((item) => item?.name?.trim()) &&
+    (draft.business?.description?.trim().length ?? 0) < 60
+  );
 }
 
 /** What is still missing before the answers can be sent (docs/form-flow.md, minimum). */
@@ -618,64 +815,104 @@ export function missingToGenerate(draft: FormDraft): string[] {
   if (!business.city?.trim() || !business.state) missing.push("a cidade e o estado");
   if (!contact.whatsapp && !contact.phone && !contact.email)
     missing.push("um contato (WhatsApp, telefone ou e-mail)");
-  const services = (draft.content?.services ?? []).filter((item) => item?.name?.trim());
-  // E56: items on a page the client left on count as what the business offers.
-  const pages = new Set(pagesOf(draft));
-  const pageItems = [
-    ...catalogPageIds
-      .filter((id) => pages.has(id))
-      .flatMap((id) => draft.content?.catalog?.[id] ?? []),
-    ...(pages.has("cursos-turmas") ? (draft.content?.courses ?? []) : []),
-  ].filter((item) => item?.name?.trim());
-  if (
-    services.length === 0 &&
-    pageItems.length === 0 &&
-    (business.description?.trim().length ?? 0) < 60
-  ) {
+  if (offerMissing(draft)) {
     missing.push("um serviço ou uma descrição com pelo menos 60 caracteres");
+  }
+  if (consentMissing(draft)) {
+    missing.push("a autorização das pessoas que aparecem nas fotos (passo 4)");
   }
   const blocked = blockedTopic(business.name, business.description, business.categoryLabel);
   if (blocked) missing.push(`um tipo de negócio que a gente atende (${blocked} não é aceito)`);
   return missing;
 }
 
-/** The photo uses that belong to a page, and that page. */
-const pagePhotoUses: Record<string, FormPageId> = {
-  portfolio: "portfolio",
-  antes: "antes-depois",
-  depois: "antes-depois",
-};
+/** Everyone in the photo agreed, and a guardian for a minor. The team's photos always show someone. */
+export const hasConsent = (photo: Partial<PhotoAnswer>, person = false): boolean =>
+  (!(photo.showsPeople || person) || photo.peopleConsent === true) &&
+  (!photo.showsMinor || photo.minorConsent === true);
 
-/** The photos a build can use: uploaded, still there, and with a guardian's consent if needed. */
+/** The photos on the client's screen (a page that is off hides its items) without a consent. */
+function consentMissing(draft: FormDraft): boolean {
+  const { content } = draft;
+  const pages = new Set<string>(pagesOf(draft));
+  const catalog = Object.entries(content?.catalog ?? {})
+    .filter(([id]) => id !== "precos" && pages.has(id))
+    .flatMap(([, items]) => items ?? []);
+  const items = [
+    ...(sectionsOf(draft).includes("servicos") ? (content?.services ?? []) : []),
+    ...catalog,
+    ...(pages.has("cursos-turmas") ? (content?.courses ?? []) : []),
+  ];
+  const team = pages.has("equipe") ? (content?.team ?? []) : [];
+  return (
+    (content?.photos ?? []).some((photo) => photo && !hasConsent(photo)) ||
+    items.some((item) => item?.photo && !hasConsent(item.photo)) ||
+    team.some((item) => item?.photo && !hasConsent(item.photo, true))
+  );
+}
+
+/** The photos a build can use: uploaded, still there, and with the consents they need. */
 export function usablePhotos(draft: FormDraft, options: ToConfigOptions = {}): PhotoAnswer[] {
   return (draft.content?.photos ?? []).filter(
     (photo) =>
       Boolean(photo.assetId) &&
       (!options.availableAssets || options.availableAssets.has(photo.assetId)) &&
-      (!photo.showsMinor || photo.minorConsent),
+      hasConsent(photo),
   );
 }
 
-/**
- * E56: a photo tagged for a page that is on belongs to that page; with the page off it is an
- * ordinary photo again.
- */
-function reservedPhoto(draft: FormDraft) {
-  const onPages = new Set(pagesOf(draft));
-  return (photo: PhotoAnswer) => {
-    const page = pagePhotoUses[photo.use ?? ""];
-    return page !== undefined && onPages.has(page);
-  };
+/** E59: where each photo of the draft shows; `photos` narrows it to the ones a build can use. */
+export function photoPlacesOf(
+  draft: FormDraft,
+  photos: readonly PhotoAnswer[] = (draft.content?.photos ?? []).filter(Boolean),
+): PhotoPlaces {
+  return placePhotos(photos, pagesOf(draft), draft.content?.photosPlaced === true);
 }
 
-/** The photo the hero shows: the one tagged "hero", else the first one no page reserves. */
+/** The photo the hero shows. */
 export function heroPhotoAnswer(
   draft: FormDraft,
   options: ToConfigOptions = {},
 ): PhotoAnswer | undefined {
-  const photos = usablePhotos(draft, options);
-  const reserved = reservedPhoto(draft);
-  return photos.find((photo) => photo.use === "hero") ?? photos.find((photo) => !reserved(photo));
+  return photoPlacesOf(draft, usablePhotos(draft, options)).hero;
+}
+
+/** Every photo on an item of the draft, pages that are off included. */
+export function itemPhotos(content: FormDraft["content"]): PhotoAnswer[] {
+  const lists = [
+    content?.services,
+    content?.team,
+    content?.courses,
+    ...Object.values(content?.catalog ?? {}),
+  ];
+  return lists.flatMap((items) =>
+    (items ?? []).flatMap((item) => (item?.photo ? [item.photo] : [])),
+  );
+}
+
+/** An item's photo for the config, when its file is there and everyone it needs agreed. */
+export function itemImage(
+  item: { name?: string; photo?: PhotoAnswer },
+  options: ToConfigOptions = {},
+  person = false,
+) {
+  const { photo } = item;
+  if (!photo?.assetId || (options.availableAssets && !options.availableAssets.has(photo.assetId)))
+    return undefined;
+  if (!hasConsent(photo, person)) return undefined;
+  return configImage(photo, item.name);
+}
+
+/** The `image` key only when there is one: a config without item photos stays as it was. */
+export const withImage = <T>(image: T | undefined) => (image ? { image } : {});
+
+/** A photo as the config holds it, described by its item or business when the client did not. */
+export function configImage(photo: PhotoAnswer, fallback = "") {
+  return {
+    assetId: photo.assetId,
+    alt: cleanText(photo.alt || fallback),
+    ...(photo.showsMinor ? { showsMinor: true, minorConsent: true as const } : {}),
+  };
 }
 
 const ctaLabels: Record<Cta["action"], string> = {
@@ -714,23 +951,11 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
   const has = (assetId: string | null | undefined): assetId is string =>
     Boolean(assetId) &&
     (!options.availableAssets || options.availableAssets.has(assetId as string));
-  const photos = usablePhotos(draft, options);
+  const places = photoPlacesOf(draft, usablePhotos(draft, options));
   const image = (photo: PhotoAnswer | undefined) =>
-    photo
-      ? {
-          assetId: photo.assetId,
-          alt: cleanText(photo.alt || business.name || ""),
-          ...(photo.showsMinor ? { showsMinor: true, minorConsent: true as const } : {}),
-        }
-      : null;
-  const reserved = reservedPhoto(draft);
-  const heroPhoto = heroPhotoAnswer(draft, options);
-  const aboutPhoto = photos.find((photo) => photo.use === "sobre" && photo !== heroPhoto);
-  // E56: photos tagged for the portfolio or before-and-after pages stay out of the gallery.
-  const gallery = photos
-    .filter((photo) => photo !== heroPhoto && photo !== aboutPhoto)
-    .filter((photo) => !reserved(photo))
-    .slice(0, 12);
+    photo ? configImage(photo, business.name) : null;
+  // E56: photos of the portfolio or before-and-after pages stay out of the gallery.
+  const gallery = places.galeria.slice(0, PHOTO_LIMITS.general);
 
   const action: Cta["action"] = contact.whatsapp ? "whatsapp" : contact.phone ? "phone" : "email";
   const cta: Cta = { label: ctaLabels[action], action };
@@ -775,7 +1000,7 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
         subtitle: business.description?.trim()
           ? sentence(business.description).slice(0, 200)
           : undefined,
-        image: image(heroPhoto),
+        image: image(places.hero),
         cta,
       },
     },
@@ -789,7 +1014,7 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
   push("sobre", aboutText.length > 0, {
     title: "Quem somos",
     text: aboutText,
-    image: image(aboutPhoto),
+    image: image(places.sobre),
   });
   push("servicos", services.length > 0, {
     title: "Serviços",
@@ -798,6 +1023,7 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
       description: item.description?.trim() || undefined,
       price: item.price?.trim() || undefined,
       icon: icons[index % icons.length],
+      ...withImage(itemImage(item, options)),
     })),
   });
   push("diferenciais", highlights.length >= 3, {

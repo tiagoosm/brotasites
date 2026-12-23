@@ -36,8 +36,8 @@ export interface Plan {
   adjustments: { days?: number; months?: number; perMonth?: number };
   /** How the team answers (a service commitment of the owner). */
   support: string;
-  /** Connecting the client's own domain is included (E25). */
-  ownDomainConnection: boolean;
+  /** A domain registered by BrotaSites is included (E51; the only way to have one since E59). */
+  domainIncluded: boolean;
   /** A copy of the site to download (.zip), after the guarantee days (E50 4/4). */
   downloadIncluded: boolean;
   /** Optional yearly renewal after the included hosting, in BRL. */
@@ -57,7 +57,7 @@ export const pricing = {
       hostingMonths: 12,
       adjustments: { days: 7 },
       support: "Central de ajuda",
-      ownDomainConnection: false,
+      domainIncluded: false,
       downloadIncluded: false,
       renewalPerYear: 79,
       popular: false,
@@ -71,7 +71,7 @@ export const pricing = {
       hostingMonths: 12,
       adjustments: { days: 30 },
       support: "Central de ajuda e e-mail",
-      ownDomainConnection: true,
+      domainIncluded: true,
       downloadIncluded: true,
       renewalPerYear: 149,
       popular: true,
@@ -85,7 +85,7 @@ export const pricing = {
       hostingMonths: 12,
       adjustments: { months: 12, perMonth: 2 },
       support: "Resposta prioritária",
-      ownDomainConnection: true,
+      domainIncluded: true,
       downloadIncluded: true,
       renewalPerYear: 249,
       popular: false,
@@ -213,21 +213,14 @@ export interface PlanFeature {
 /**
  * The address line of a plan; `sitesDomain` comes from the environment (lib/site-url).
  * `domainAutomated`: whether BrotaSites registers the domain itself now (E51; computed at
- * runtime by lib/domains/automated.ts). Until then, the plans with a domain offer connecting the
- * domain the client already has (E25).
+ * runtime by lib/domains/automated.ts). While it does not, no plan promises a domain (E59).
  */
 function addressLine(id: PlanId, sitesDomain: string, domainAutomated: boolean): PlanFeature {
-  const plan = planOf(id);
-  if (!plan.ownDomainConnection) {
-    return { key: "address", text: `Endereço seunegocio.${sitesDomain}`, included: true };
-  }
-  return {
-    key: "address",
-    text: domainAutomated
+  const text =
+    domainAutomated && planOf(id).domainIncluded
       ? `Domínio próprio incluído (${offeredEndingsText()})`
-      : "Use o seu próprio domínio (conexão incluída)",
-    included: true,
-  };
+      : `Endereço seunegocio.${sitesDomain}`;
+  return { key: "address", text, included: true };
 }
 
 /** Everything a plan includes, as the cards, the checkout and the comparison table list it. */

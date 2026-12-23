@@ -1,6 +1,7 @@
 "use client";
 
-import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import type { FormDraft } from "@brotasites/schema/v1.2";
+import { Camera, ImagePlus, LoaderCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm12 } from "@/lib/form-store";
 import { PhotoError } from "@/lib/photos";
@@ -27,7 +28,36 @@ export function useAssetUrls(assetIds: (string | null | undefined)[]) {
   ] as const;
 }
 
-export function useUploader(kind: "image" | "logo") {
+let sending = 0;
+/** E59: a photo is still on its way, so the step waits instead of leaving it behind. */
+export const uploadsPending = () => sending > 0;
+
+let held: Set<string> | null = null;
+/**
+ * E59 PR 5: while a panel of the site page is open, files wait: the person may still cancel.
+ * Ends by deleting what `kept`, the answers that stay, do not use.
+ */
+export function holdAssets(kept: () => FormDraft): () => void {
+  const mine = new Set<string>();
+  held = mine;
+  return () => {
+    if (held === mine) held = null;
+    const used = JSON.stringify(kept());
+    for (const id of mine) if (!used.includes(id)) discardAsset(id);
+  };
+}
+
+/** Deletes a file the answers no longer use. */
+export function discardAsset(assetId: string | null | undefined) {
+  if (held && assetId) {
+    held.add(assetId);
+    return;
+  }
+  const supabase = getBrowserSupabase();
+  if (supabase && assetId) void removeAsset(supabase, assetId).catch(() => {});
+}
+
+export function useUploader(kind: "image" | "logo", maxSide?: number) {
   const { siteId, account } = useForm12();
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +66,8 @@ export function useUploader(kind: "image" | "logo") {
     if (!supabase) return;
     setError(null);
     setBusy(files.length);
+    sending += files.length;
+    const panel = held;
     for (const file of files) {
       try {
         const uploaded = await uploadAsset(
@@ -43,8 +75,12 @@ export function useUploader(kind: "image" | "logo") {
           { userId: account.userId, siteId },
           file,
           kind,
+          maxSide,
         );
-        onDone(uploaded.assetId, uploaded.previewUrl);
+        panel?.add(uploaded.assetId);
+        // The panel closed during the upload: nobody is waiting for this file.
+        if (panel && panel !== held) discardAsset(uploaded.assetId);
+        else onDone(uploaded.assetId, uploaded.previewUrl);
       } catch (caught) {
         setError(
           caught instanceof PhotoError
@@ -53,36 +89,45 @@ export function useUploader(kind: "image" | "logo") {
         );
       }
       setBusy((n) => n - 1);
+      sending--;
     }
   }
-  function discard(assetId: string | null | undefined) {
-    const supabase = getBrowserSupabase();
-    if (supabase && assetId) void removeAsset(supabase, assetId).catch(() => {});
-  }
-  return { busy, error, upload, discard };
+  return { busy, error, upload, discard: discardAsset };
 }
+
+/** What phones and computers can send; the browser turns it into WebP. */
+const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
 export function PickFiles({
   label,
   multiple = false,
   disabled,
+  camera = false,
+  className,
   onFiles,
 }: {
   label: string;
   multiple?: boolean;
   disabled?: boolean;
+  /** Opens the camera; shown only on touch screens (some phones' pickers have no camera). */
+  camera?: boolean;
+  className?: string;
   onFiles: (files: File[]) => void;
 }) {
+  const Icon = camera ? Camera : ImagePlus;
   return (
     <label
       className={cn(
-        "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong px-4 text-[0.9375rem] font-semibold text-leaf-deep transition-colors duration-150 hover:border-leaf hover:bg-leaf-wash/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-leaf",
+        "inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong px-4 text-[0.9375rem] font-semibold text-leaf-deep transition-colors duration-150 hover:border-leaf hover:bg-leaf-wash/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-leaf",
         disabled && "cursor-not-allowed opacity-50",
+        camera && "hidden pointer-coarse:inline-flex",
+        className,
       )}
     >
       <input
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+        accept={ACCEPT}
+        capture={camera ? "environment" : undefined}
         multiple={multiple}
         disabled={disabled}
         className="sr-only"
@@ -92,7 +137,7 @@ export function PickFiles({
           if (files.length > 0) onFiles(files);
         }}
       />
-      <ImagePlus aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       {label}
     </label>
   );
@@ -117,14 +162,22 @@ export function Thumb({
   alt,
   onRemove,
   removeLabel,
+  wide = false,
 }: {
   url?: string;
   alt: string;
   onRemove: () => void;
   removeLabel: string;
+  /** 4:3, as the site frames an item's photo (E59). */
+  wide?: boolean;
 }) {
   return (
-    <div className="relative size-24 overflow-hidden rounded-lg border border-border bg-table">
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-lg border border-border bg-table",
+        wide ? "aspect-[4/3] w-32" : "size-24",
+      )}
+    >
       {url ? (
         // biome-ignore lint/performance/noImgElement: a signed address of the person's own file
         <img src={url} alt={alt} className="size-full object-cover" />
@@ -135,7 +188,7 @@ export function Thumb({
         type="button"
         onClick={onRemove}
         aria-label={removeLabel}
-        className="absolute top-1 right-1 inline-flex size-8 items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
+        className="absolute top-1 right-1 inline-flex size-9 after:absolute after:-inset-1 items-center justify-center rounded-full bg-card/90 text-ink shadow-sm"
       >
         <X aria-hidden="true" className="size-4" />
       </button>

@@ -27,19 +27,21 @@ The ids are the page's address (`/cardapio/`) and stay in pt-BR.
 |---|---|---|
 | `inicio` | the sections | always the home page |
 | `sobre` | `sections.sobre` + `pages.sobre` (extras) | extras: `history` (up to 1200), `values` (up to 6, 80 each), `numbers` (up to 4, `{value ≤12, label ≤40}`), all from the client |
-| `servicos`, `galeria`, `depoimentos`, `faq` | the 1.2 sections | |
+| `servicos`, `galeria`, `depoimentos`, `faq` | the 1.2 sections | a service may have an `image` (E59) |
 | `contato` | `sections.contato` | always an anchor on the home page, never its own page |
 | `produtos`, `cardapio`, `precos`, `pacotes`, `promocoes` | `pages` (catalog) | `title` (≤60), `intro` (≤300), `items` (≤48): `name` (≤60), `description` (≤200), `price` (≤30, form only), `category` (≤40), `image` |
 | `portfolio` | `pages` | `items` (≤24, image required), at least 3 when enabled |
 | `equipe` | `pages` | `members` (≤16): `name` (≤60), `role` (≤60), `bio` (≤130, so role and bio fit one card), `image` |
-| `cursos-turmas` | `pages` | `items` (≤24): `name` (≤60), `schedule` (≤60), `description` (≤130), `price` |
+| `cursos-turmas` | `pages` | `items` (≤24): `name` (≤60), `schedule` (≤60), `description` (≤130), `price`, `image` (E59) |
 | `antes-depois` | `pages` | `items` (≤12): `before`, `after` (both photos), `caption`. Only in the home-services, automotive and events-creative families; never in beauty or health |
 | `areas-atendidas` | `business.serviceArea` | `pages` holds only its title and intro |
 | `marcas` | `pages` | names only (≤30, 40 each), at least 3; a brand's logo is never drawn |
 
+Item photos (E59 PR 4): every `image` above is optional and comes only from the form (`itemImage`), never from the AI; its `alt` is the item's name. `precos` never gets one. A site without item photos builds as before.
+
 Maximums always apply; minimums only on an enabled page. The AI never writes a price, a number or a testimonial (AI rules, `CLAUDE.md`).
 
-Each family lists its recommended pages in `familyInfo[family].recommendedPages` (`packages/schema/src/v1.2/taxonomy.ts`), contact included in all.
+Each family lists its recommended pages in `familyInfo[family].recommendedPages` (`packages/schema/src/v1.2/taxonomy.ts`), contact included in all. E59: what the form offers each category is in `packages/schema/src/v1.2/page-matrix.ts`.
 
 ## The hybrid rule
 
@@ -74,6 +76,15 @@ Order: the home page, then the sections in the client's order, then the own page
 ## From the form (E56 PR 5b)
 
 `formToSiteConfig13` (`packages/schema/src/v1.3/form13.ts`) builds every new site as 1.3: the 1.2 builder makes the sections, then one page entry per page the client left on (`pagesOf`), switched off while under its minimum so the strict schema never refuses the config, plus the about extras when given. `pageTips` reads the same config and `pageRules` to tell the client what would earn a page. The jobs, the AI copy step and the reviewer read both versions (`AnySiteConfig`, `safeParseAnySiteConfig`); a stored 1.2 config keeps rendering as 1.2 until the site is rebuilt. The engine still chooses no navbar style.
+
+## Client edits (E59 PR 5)
+
+`draft.edits` (`packages/schema/src/v1.2/form.ts`, applied by `v1.3/edits.ts`) holds what the client changed on the site's page:
+
+- `texts`: the client's own words by config path. Only the paths `textFields(config)` lists are read, with that field's length limit; anything else is ignored. They become `ai.userEditedFields`.
+- `lists`: the lists (`servicos`, `diferenciais`, `faq`) whose words are now the client's.
+- `pending`: the areas saved and not in a built version yet ("3 mudanças não publicadas"). The job clears them when the version that includes them is ready; an answer saved while it was being built stays pending.
+- `rewrite`: the client told more about the business, so the next build asks the AI for new texts.
 
 ## Name hero (E58 PR 2)
 
