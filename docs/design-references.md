@@ -102,7 +102,30 @@ Proposals, not decisions. None is built. Priority weighs how much each makes the
 
 ### Owner's choice
 
-To be recorded.
+Recorded on 2026-12-24: **all twelve candidates**, with one condition. In the owner's words: "Todos, porém não quero que seja exato, quero que tenha várias opções para a IA escolher, mantendo o catálogo rico de variedades".
+
+So a candidate is not one fixed design. Each enters as a **family of options** in the closed catalog, and the art director picks among them, within the engine's rules (AA, distances, identity lock). A candidate is done only when it brings at least three options that look different, or, for 1, 7 and 12, enough choice for each trade.
+
+The options below are our proposal for that, to be calibrated with the owner when each is built:
+
+| # | Options for the art director to choose from |
+|---|---|
+| 1 | Several personality trios for each group of categories, not one; every hero layout that fits the family |
+| 2 | Five subjects (request, place, person, facts, work), each led by more than one section variant |
+| 3 | Two to six doors; equal grid, one large door, or stacked bands; one color, a tone for each door, or outline only; with icon, numeral or type alone |
+| 4 | One, two or three favorites; price first or name first; beside, above or among the compact rows; one or two columns |
+| 5 | Card, ruled table, strip or one giant fact; two to five facts; light, dark or brand ground |
+| 6 | Three or more color moods for each personality, light and dark; none tied to a trade |
+| 7 | Messages by category and by action; phone contact as a bar with two actions, a bar with one, or the round button |
+| 8 | Brand, surface or neutral ground; real color or gray for places; even border or full crop |
+| 9 | Square and pill, painted sign, thin outline, and mixes with the five shape sets of today |
+| 10 | Timeline, three columns, checklist or cards; by hour, by moment or by step |
+| 11 | Mosaic, uneven row, one large and small ones, or list with photo; caption below, beside or on a solid strip |
+| 12 | Week grid, day cards or list by period; one main meeting in large type |
+
+**Variety has rules too.** Options live in `packages/catalog`, are never invented at run time, and each passes the four photo states and the variant tests. Building them is a next step, with its own plan and pull requests.
+
+Suggested order: 1 and 6 (small, every family gains); 2, 3 and 4; 5, 8 and 9; 7, 10 and 11; 12 last, since it changes the form.
 
 ### Also found, outside the catalog
 
