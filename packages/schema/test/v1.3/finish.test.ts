@@ -80,7 +80,7 @@ describe("fine finish (E63)", () => {
       const about = sectionOf(config, "sobre");
       if (hero?.id !== "hero" || about?.id !== "sobre") throw new Error("missing sections");
       about.enabled = true;
-      about.content.image = undefined;
+      about.content.image = null;
       about.content.text = "Corte feminino.";
       hero.content.subtitle = "corte feminino";
       return { config, about };
