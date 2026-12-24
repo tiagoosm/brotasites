@@ -74,6 +74,9 @@ const HeroComponent = componentFor("hero", design.identity?.heroVariant);
     <meta property="og:description" content={seo.description || business.description} />
     <meta property="og:url" content={`${url}/`} />
     {ogImage && <meta property="og:image" content={ogImage} />}
+    {theme.preloadFonts.map((file) => (
+      <link rel="preload" href={`${base}fonts/${file}`} as="font" type="font/woff2" crossorigin />
+    ))}
     <link rel="stylesheet" href={`${base}assets/site.css`} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
   </head>

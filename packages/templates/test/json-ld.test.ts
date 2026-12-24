@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { categoryInfo, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import { businessType, categoryTypes, localBusinessJsonLd } from "../src/v12/lib/json-ld";
+import { resolveTheme } from "../src/v12/lib/theme";
 import { subPageTitle } from "../src/v13/lib";
+import { asV12 } from "../src/v13/nav";
 
 const v13Config = () =>
   siteConfig13Schema.parse(
@@ -137,5 +139,15 @@ describe("the title of an inner page (E63)", () => {
       "São José do Rio Preto",
     );
     expect(long).toBe("Áreas atendidas | Clínica Integrada de Fisioterapia");
+  });
+});
+
+describe("font preload (E63)", () => {
+  it("names the title and text fonts once each, and leaves the accent font for later", () => {
+    const { preloadFonts } = resolveTheme(asV12(v13Config()));
+    expect(preloadFonts).toEqual([
+      "fraunces/fraunces-latin-wght-normal.woff2",
+      "manrope/manrope-latin-wght-normal.woff2",
+    ]);
   });
 });

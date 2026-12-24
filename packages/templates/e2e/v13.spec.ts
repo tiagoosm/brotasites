@@ -1,5 +1,6 @@
+import { gzipSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Response, test } from "@playwright/test";
 
 // The 1.3 multipage fixture (E56 PR 5a): the Padaria with a menu page, an about page and the
 // rest as anchors. Projects "v13-desktop" (1280px) and "v13-320", under the sites' CSP.
@@ -143,4 +144,53 @@ test("opens the phone menu with the keyboard and closes it with Escape", async (
 test("keeps the contact button in the header", async ({ page }) => {
   await page.goto("/sobre/");
   await expect(page.locator(".site-header .header-cta")).toBeVisible();
+});
+
+/** The speed budget (E63), in KB as the Worker sends them (text compressed). */
+const budget = { text: 45, font: 170, image: 260 };
+
+test("keeps every page inside the speed budget, with nothing jumping", async ({ page }) => {
+  for (const path of await sitemapPaths(page)) {
+    const spent = { text: 0, font: 0, image: 0 };
+    const reads: Promise<void>[] = [];
+    const count = (response: Response) => {
+      reads.push(
+        response.body().then((body) => {
+          const kind = response.request().resourceType();
+          if (kind === "font" || kind === "image") spent[kind] += body.length / 1024;
+          else spent.text += gzipSync(body).length / 1024;
+        }),
+      );
+    };
+    page.on("response", count);
+    await page.goto(path, { waitUntil: "networkidle" });
+    page.off("response", count);
+    await Promise.all(reads);
+    const shift = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let total = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries())
+              total += (entry as unknown as { value: number }).value;
+          }).observe({ type: "layout-shift", buffered: true });
+          setTimeout(() => resolve(total), 100);
+        }),
+    );
+    for (const kind of ["text", "font", "image"] as const) {
+      expect(spent[kind], `${path} ${kind}`).toBeLessThan(budget[kind]);
+    }
+    expect(spent.text, `${path} was measured`).toBeGreaterThan(5);
+    expect(shift, `${path} layout shift`).toBeLessThan(0.1);
+  }
+});
+
+test("tells search engines the trade, the phone and the hours (E63)", async ({ page }) => {
+  await page.goto("/");
+  const data = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",
+  );
+  expect(data["@type"]).toBe("Bakery");
+  expect(data.telephone).toMatch(/^\+55\d{10,11}$/);
+  expect(data.openingHoursSpecification.length).toBeGreaterThan(0);
 });

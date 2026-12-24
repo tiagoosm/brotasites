@@ -150,6 +150,11 @@ Until the variant factory (E6) ships real heroes and sections, the engine is tes
   - fonts with their licenses.
 
   Lighthouse on the fixture: mobile 98 performance and 100 accessibility and SEO; desktop 100 in every category.
+- **Search and speed (E63), 1.2 and 1.3 sites:**
+  - Structured data has one source, `v12/lib/json-ld.ts`: the schema.org type of the trade (`categoryTypes`, then the family's; a plain `LocalBusiness` in doubt, and only the family's type when the client named the trade), the week as filled in (closing before opening means the next day), the phone or else the WhatsApp number, and the city even without a fixed address. Never a rating, a review or a price range.
+  - An inner page's title is "Page | Business, City", without the city past 65 characters.
+  - The title and text fonts are preloaded, so lines do not jump when they arrive.
+  - Budget per page, checked in `e2e/v13.spec.ts` (so in CI): 45 KB of compressed text (HTML, CSS, JS), 170 KB of fonts, 260 KB of images on the fixture, layout shift under 0.1. Lighthouse itself is measured by hand: it would be a new dependency.
 
 ## The variant factory (E6)
 

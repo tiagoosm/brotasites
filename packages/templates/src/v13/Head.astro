@@ -14,10 +14,12 @@ interface Props {
   url: string;
   base: string;
   themeColor: string;
+  preloadFonts: string[];
   jsonLd: (image?: string) => unknown;
 }
 
-const { config, title, description, canonical, url, base, themeColor, jsonLd } = Astro.props;
+const { config, title, description, canonical, url, base, themeColor, preloadFonts, jsonLd } =
+  Astro.props;
 const hero = config.sections.find((section) => section.id === "hero");
 const heroImage = hero?.id === "hero" ? findAsset(hero.content.image?.assetId) : undefined;
 const ogImage = heroImage
@@ -40,5 +42,8 @@ const data = jsonLd(ogImage);
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 {ogImage && <meta property="og:image" content={ogImage} />}
+{preloadFonts.map((file) => (
+  <link rel="preload" href={`${base}fonts/${file}`} as="font" type="font/woff2" crossorigin />
+))}
 <link rel="stylesheet" href={`${base}assets/site.css`} />
 <script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />

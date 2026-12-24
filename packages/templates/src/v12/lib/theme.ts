@@ -1,6 +1,7 @@
 import {
   createRandom,
   dividers,
+  fontOf,
   fontPairOf,
   gradientBackground,
   headingHighlights,
@@ -34,6 +35,8 @@ export interface Theme {
   highlights: ("italic" | "color" | "underline")[];
   /** E57 PR 3: the heading font's mean character width in em (headingWidthEm). */
   headingWidth: number;
+  /** The title and text fonts, asked for early (E63) so the lines do not jump when they arrive. */
+  preloadFonts: string[];
   css: string;
 }
 
@@ -241,6 +244,10 @@ export function resolveTheme(
     rhythm,
     highlights: headingHighlights(fontPair),
     headingWidth,
+    preloadFonts: [...new Set([fontPair.heading, fontPair.body])].flatMap((id) => {
+      const upright = fontOf(id).files.find((file) => file.style === "normal");
+      return upright ? [`${id}/${upright.file}`] : [];
+    }),
     css,
   };
 }
