@@ -48,6 +48,7 @@ describe("what production needs (E34)", () => {
       "BROTASITES_STRICT_GENERATION",
       "BROTASITES_CONFIG",
       "BROTASITES_BASE",
+      "BROTASITES_VITE_CACHE",
       "BROTASITES_LAB",
       "LOCAL_PREVIEWS_DIR",
       "LOCAL_PREVIEWS_PORT",
