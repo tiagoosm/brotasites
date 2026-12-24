@@ -1,5 +1,4 @@
 import type { Page, PageId, PlannedPage, SiteConfig13 } from "@brotasites/schema/v1.3";
-import { facebookHref, instagramHref } from "../v12/lib/links";
 
 // Head data of a 1.3 page (E56 PR 5a): structured data only from facts the client gave.
 
@@ -19,37 +18,14 @@ export function navStyleFor(config: SiteConfig13) {
   }
 }
 
-export function localBusinessJsonLd(config: SiteConfig13, url: string, image?: string) {
-  const { business } = config;
-  const sameAs = [
-    business.social.instagram && instagramHref(business.social.instagram),
-    business.social.facebook && facebookHref(business.social.facebook),
-  ].filter(Boolean);
-  return {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: business.name,
-    description: business.description || undefined,
-    url: `${url}/`,
-    image,
-    telephone: business.contact.phone ? `+55${business.contact.phone.slice(-11)}` : undefined,
-    email: business.contact.email,
-    foundingDate: business.foundedYear ? String(business.foundedYear) : undefined,
-    address: business.address.hasFixedAddress
-      ? {
-          "@type": "PostalAddress",
-          streetAddress: [business.address.street, business.address.number]
-            .filter(Boolean)
-            .join(", "),
-          addressLocality: business.address.city,
-          addressRegion: business.address.state,
-          postalCode: business.address.zip,
-          addressCountry: "BR",
-        }
-      : undefined,
-    areaServed: business.address.hasFixedAddress ? undefined : business.serviceArea,
-    sameAs: sameAs.length ? sameAs : undefined,
-  };
+/**
+ * An inner page's title in search results: the page's plain name, then who and where. The page's
+ * own heading may be playful ("O que sai do forno"); a search is not.
+ */
+export function subPageTitle(label: string, name: string, city: string): string {
+  const short = `${label} | ${name}`;
+  const full = `${short}, ${city}`;
+  return full.length <= 65 && !name.includes(city) ? full : short;
 }
 
 /** A subpage: where it sits in the site and, for a catalog, the names of its items. */

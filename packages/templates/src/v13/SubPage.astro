@@ -18,7 +18,7 @@ import { weekSchedule } from "../v12/lib/hours";
 import { ordersItems } from "../v12/lib/rich";
 import { detailColor, dividerFor, logoBrand, resolveTheme, tonesFor } from "../v12/lib/theme";
 import Head from "./Head.astro";
-import { navStyleFor, ownPage, shortText, subPageJsonLd } from "./lib";
+import { navStyleFor, ownPage, shortText, subPageJsonLd, subPageTitle } from "./lib";
 import Nav from "./Nav.astro";
 import { asV12, siteMapItems } from "./nav";
 import "../v12/site.css";
@@ -106,12 +106,13 @@ const bodyClass =
   <head>
     <Head
       config={config}
-      title={`${main.frame.title} · ${business.name}`}
+      title={subPageTitle(planned.label, business.name, business.address.city)}
       description={description}
       canonical={`${url}/${planned.id}/`}
       url={url}
       base={base}
       themeColor={theme.palette.background}
+      preloadFonts={theme.preloadFonts}
       jsonLd={() => subPageJsonLd(config, url, planned, own)}
     />
   </head>
