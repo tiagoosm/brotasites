@@ -192,6 +192,15 @@ const groups: Record<Family, readonly Group[]> = {
       ],
     },
     {
+      // For children.
+      categories: "moda-infantil brinquedos loja-bebe",
+      trios: [
+        ["acolhedor", "ousado", "moderno"],
+        ["ousado", "acolhedor", "moderno"],
+        ["moderno", "acolhedor", "ousado"],
+      ],
+    },
+    {
       // Supplies and equipment.
       categories:
         "material-construcao ferragens tintas eletrica-hidraulica eletronicos celulares loja-agro-jardim loja-pesca embalagens suplementos loja-esportes loja-revestimentos",
@@ -214,7 +223,7 @@ const groups: Record<Family, readonly Group[]> = {
     {
       // Sport; the first four were the only category profiles before E62.
       categories:
-        "artes-marciais escolinha-esportes natacao academia muay-thai jiu-jitsu boxe mma crossfit escolinha-futebol escola-tenis escola-surf escola-equitacao ginastica hidroginastica patinacao tiro-com-arco volei-praia corrida-grupo aula-direcao-moto",
+        "artes-marciais escolinha-esportes natacao academia muay-thai jiu-jitsu boxe mma crossfit escolinha-futebol escola-tenis escola-surf escola-equitacao ginastica patinacao tiro-com-arco volei-praia corrida-grupo aula-direcao-moto",
       trios: [
         ["robusto", "ousado", "moderno"],
         ["ousado", "robusto", "moderno"],
@@ -236,7 +245,7 @@ const groups: Record<Family, readonly Group[]> = {
     },
     {
       // Calm and close attention.
-      categories: "yoga meditacao educacao-especial escola-libras alfabetizacao",
+      categories: "yoga meditacao hidroginastica educacao-especial escola-libras alfabetizacao",
       trios: [
         ["acolhedor", "elegante", "moderno"],
         ["moderno", "acolhedor", "elegante"],
@@ -285,9 +294,19 @@ const groups: Record<Family, readonly Group[]> = {
       ],
     },
     {
-      // Places and weddings.
+      // Weddings and ceremonies.
       categories:
-        "espaco-eventos pousada-chale chacara-aluguel camping hotel-fazenda turismo-local passeio-barco guia-pesca mini-wedding decoracao-cerimonial casamento-religioso flores-eventos convites aluguel-trajes",
+        "mini-wedding decoracao-cerimonial casamento-religioso flores-eventos convites aluguel-trajes",
+      trios: [
+        ["elegante", "acolhedor", "moderno"],
+        ["acolhedor", "elegante", "ousado"],
+        ["elegante", "moderno", "acolhedor"],
+      ],
+    },
+    {
+      // Places to stay and to celebrate.
+      categories:
+        "espaco-eventos pousada-chale chacara-aluguel camping hotel-fazenda turismo-local passeio-barco guia-pesca",
       trios: [
         ["elegante", "acolhedor", "ousado"],
         ["acolhedor", "elegante", "moderno"],

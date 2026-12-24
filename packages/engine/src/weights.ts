@@ -1,4 +1,4 @@
-import { hashString, type Variant } from "@brotasites/catalog";
+import { hashString, ornamentSets, type Variant } from "@brotasites/catalog";
 import type { Identity, SectionId } from "@brotasites/schema/v1.2";
 
 // The admin's catalog decisions (docs/catalog-promotion.md, E11): a composition or a variant is
@@ -138,10 +138,26 @@ export function activeVariants(
   });
 }
 
+/**
+ * The team's decision on a composition. E62: new directions draw no ornament, so a decision made
+ * on the same composition with ornaments (its key holds the set) still counts; retired wins.
+ */
+export function compositionState(
+  choices: CompositionChoices,
+  weights: CatalogWeights,
+): CatalogWeights["compositions"][string] | undefined {
+  const sets =
+    choices.ornamentSet === "none" ? ornamentSets.map((set) => set.id) : [choices.ornamentSet];
+  const states = sets.map(
+    (ornamentSet) => weights.compositions[compositionKey({ ...choices, ornamentSet })],
+  );
+  return states.find((state) => state === "retired") ?? states.find((state) => state);
+}
+
 export function isRetired(identity: Identity, weights: CatalogWeights): boolean {
-  return weights.compositions[compositionKey(choicesOfIdentity(identity))] === "retired";
+  return compositionState(choicesOfIdentity(identity), weights) === "retired";
 }
 
 export function isRecommended(identity: Identity, weights: CatalogWeights): boolean {
-  return weights.compositions[compositionKey(choicesOfIdentity(identity))] === "recommended";
+  return compositionState(choicesOfIdentity(identity), weights) === "recommended";
 }

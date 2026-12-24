@@ -48,7 +48,7 @@ import {
   VISIBLE_AXES_REQUIRED,
   visibleDifferences,
 } from "./redo.js";
-import { activeVariants, type CatalogWeights, compositionKey, NO_WEIGHTS } from "./weights.js";
+import { activeVariants, type CatalogWeights, compositionState, NO_WEIGHTS } from "./weights.js";
 
 // The engine's check of a composition proposed by someone else (the AI art director, E8). The
 // proposal names catalog ids only; the engine still owns everything that must hold: every id
@@ -187,7 +187,7 @@ export function composeDirections(
   const active = activeVariants(variants, weights);
   const reasons = choices.flatMap((choice) => [
     ...checkChoice(choice, input, active),
-    ...(weights.compositions[compositionKey(choice)] === "retired"
+    ...(compositionState(choice, weights) === "retired"
       ? [`${choice.id}: this composition was retired`]
       : []),
   ]);
