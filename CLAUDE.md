@@ -125,7 +125,7 @@ brotasites/
 - `default-motion.md`: the single motion choreography of generated sites.
 - `blocks.md`: the block primitives, their limits, the renderer and the recipes (E56).
 - `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer, visual critic, and the team panel on AI quality and cost (E56).
-- `ai-evals/`: the evaluator's reports, the visual baselines (contact sheets, with a logo sheet since E57), the taste regression's baseline, variety reports, the cost per site (E56) and the before and after of E57 (`e57-comparison-2026-12-13.md`), of E58 (`e58-comparison-2026-12-17.md`) and of E62 (`e62-comparison-2026-12-24.md`).
+- `ai-evals/`: the evaluator's reports, the visual baselines (contact sheets, with a logo sheet since E57), the taste regression's baseline, variety reports, the cost per site (E56) and the before and after of E57 (`e57-comparison-2026-12-13.md`), of E58 (`e58-comparison-2026-12-17.md`), of E62 (`e62-comparison-2026-12-24.md`) and of E63 (`e63-comparison-2026-12-24.md`).
 - `security.md`, `abuse-and-content.md`: security requirements and abuse policy.
 - `hosting.md`: Worker, R2, KV, publishing, custom domains.
 - `catalog-promotion.md`: how the catalog grows; restricted code layer (off).
