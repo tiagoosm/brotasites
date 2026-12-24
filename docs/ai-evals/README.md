@@ -23,6 +23,8 @@ The report is saved to `ai_eval_runs` and copied here as `YYYY-MM-DD-models.md`.
 
 CI ("Taste regression") compares it with `taste-baseline.json` and fails when the mean over the shared businesses drops more than 2 points, one business drops more than 8, a variety count falls under 95% of the baseline, or the measured checks find more grave problems, or a section variant newly scores under 4 on the finish rubric (E57 PR 5; the report lists the lowest and mean finish per variant, keyed by the variant id or `layout:<section>-<arrangement>` on the home, `teaser:<id>` for a short section that links to its own page, and `page:<id>` for a section of an own page). A business new to the set is noted, not failed. An intended change (a new prompt, catalog or curve) updates the baseline in the same pull request with `--update`, so the change shows in the diff. Without a committed baseline the run fails at once (comparing a run with itself would always pass); only `--update` writes one.
 
+Baseline of 2026-12-24 (E62 PR 1), on purpose: hero layouts went from 8 to 6 because `hero-bento` and `hero-collage` were retired with the loose shapes (owner's choice). The mean stayed at 100; compositions went from 105 to 108, font pairs from 18 to 20 and palettes from 78 to 89.
+
 Limits: the simulated critic measures proxies (sizes, spacing, images, the text rules), not taste itself; the real critic runs in production and its scores are stored with each report. The measurements are taken from computed styles and box sizes, so they do not depend on the machine's fonts, except section heights, which can move a few pixels.
 
 ## End of E56 (2026-12-11)
