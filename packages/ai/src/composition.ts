@@ -1,4 +1,6 @@
 import {
+  climateIds,
+  climates,
   compatibleFontPairs,
   grammar,
   harmonies,
@@ -103,6 +105,8 @@ export function compositionSchema(input: EngineInput, variants: readonly Variant
     dividerStyle: tokens((p) => grammar[p].dividers),
     rhythm: tokens((p) => grammar[p].rhythms),
     markStyle: tokens((p) => grammar[p].marks),
+    // E62 PR 2: the page behind the colors; read only when the client chose none.
+    climate: enumOf(climateIds),
     harmony: z.enum(harmonies),
     tuning: z.strictObject({
       ...tuningFields,
@@ -161,6 +165,7 @@ export function choicesOf(composition: Composition): DirectionChoice[] {
       dividerStyle: item.dividerStyle,
       rhythm: item.rhythm,
       markStyle: item.markStyle,
+      climate: item.climate,
       harmony: item.harmony,
       tuning: tuningOf(item.tuning),
       ...layoutsOf(item.layouts),
@@ -204,13 +209,14 @@ export function compositionOf(
 ): Record<string, unknown> {
   return Object.fromEntries(
     choices.map((choice) => {
-      const { id, markStyle, harmony, tuning, ornamentPiece: _piece, ...rest } = choice;
+      const { id, markStyle, climate, harmony, tuning, ornamentPiece: _piece, ...rest } = choice;
       const { sectionOrder = [], ...values } = tuning ?? neutralTuning;
       return [
         id,
         {
           ...rest,
           markStyle: markStyle ?? "monogram-circle",
+          climate: climate ?? climates[choice.personality][0]?.id,
           harmony: harmony ?? "analoga",
           tuning: { ...values, sectionOrder },
           motif: motifFor[id] ?? NO_MOTIF,
@@ -252,6 +258,7 @@ export function catalogMenu(input: EngineInput, variants: readonly Variant[]) {
           dividers: rules.dividers,
           rhythms: rules.rhythms,
           markStyles: input.hasLogo ? [["logo", 1]] : rules.marks,
+          climates: climates[personality].map(({ id, mode, look }) => [id, mode, look]),
           harmonies: harmonyWeights[personality],
           tuning: tuningRanges[personality],
           variants: Object.fromEntries(sections.map((section) => [section, variantList(section)])),

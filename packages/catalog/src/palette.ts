@@ -1,11 +1,14 @@
 import { contrastRatio } from "@brotasites/schema";
 import type { Palette } from "@brotasites/schema/v1.2";
 import { type BrandRule, brandPalette } from "./brand-treatments.js";
+import type { Climate } from "./climates.js";
 import { cvdIssues } from "./cvd.js";
-
 import { ensureContrast, hexToOklch, type Oklch, oklchToHex } from "./oklch.js";
+import { type PaletteMode, personalityPalettes, type Tone } from "./palette-recipes.js";
 import type { Personality } from "./personality.js";
 import type { Random } from "./random.js";
+
+export * from "./palette-recipes.js";
 
 // Palette generation in OKLCH: a recipe per personality sets the lightness and chroma of each
 // role; the hue comes from the client's brand color or from the seed. Contrast is then
@@ -13,8 +16,6 @@ import type { Random } from "./random.js";
 // - text on background and on surface: 7:1 when reachable, never under 4.5:1;
 // - muted text on background and surface, and onPrimary on primary: 4.5:1;
 // - primary and accent against the background: 3:1 (buttons and ornaments, WCAG 1.4.11).
-
-export type PaletteMode = "light" | "dark";
 
 /**
  * E56 PR 6a: how the accent's hue relates to the primary's. Recipes whose accent has a fixed hue
@@ -67,139 +68,6 @@ export const harmonyWeights: Record<Personality, readonly (readonly [Harmony, nu
   ],
 };
 
-export type Tone = { l: number; c: number; hueShift?: number; fixedHue?: number };
-
-export interface PaletteRecipe {
-  background: Tone;
-  surface: Tone;
-  text: Tone;
-  textMuted: Tone;
-  primary: Tone;
-  accent: Tone;
-}
-
-export interface PersonalityPalettes {
-  modes: readonly PaletteMode[];
-  /** Hue ranges (degrees) used when the client gave no brand color. */
-  hues: readonly [number, number][];
-  /** Hue of the neutrals (background, text) when they are not tinted by the brand. */
-  neutralHue: number;
-  light: PaletteRecipe;
-  dark?: PaletteRecipe;
-}
-
-export const personalityPalettes: Record<Personality, PersonalityPalettes> = {
-  acolhedor: {
-    modes: ["light"],
-    hues: [
-      [20, 75],
-      [120, 160],
-    ],
-    neutralHue: 80,
-    light: {
-      background: { l: 0.975, c: 0.025, fixedHue: 85 },
-      surface: { l: 0.935, c: 0.04, fixedHue: 80 },
-      text: { l: 0.26, c: 0.03 },
-      textMuted: { l: 0.45, c: 0.03 },
-      primary: { l: 0.52, c: 0.14 },
-      accent: { l: 0.62, c: 0.12, hueShift: 35 },
-    },
-  },
-  elegante: {
-    modes: ["light", "dark"],
-    hues: [
-      [60, 95],
-      [200, 280],
-      [330, 360],
-    ],
-    neutralHue: 70,
-    light: {
-      background: { l: 0.965, c: 0.008, fixedHue: 70 },
-      surface: { l: 0.925, c: 0.01, fixedHue: 70 },
-      text: { l: 0.2, c: 0.01 },
-      textMuted: { l: 0.44, c: 0.01 },
-      primary: { l: 0.34, c: 0.06 },
-      accent: { l: 0.66, c: 0.08, fixedHue: 80 },
-    },
-    dark: {
-      background: { l: 0.17, c: 0.008 },
-      surface: { l: 0.22, c: 0.01 },
-      text: { l: 0.95, c: 0.01, fixedHue: 80 },
-      textMuted: { l: 0.76, c: 0.01, fixedHue: 80 },
-      primary: { l: 0.8, c: 0.08, fixedHue: 82 },
-      accent: { l: 0.62, c: 0.07 },
-    },
-  },
-  moderno: {
-    modes: ["light", "dark"],
-    hues: [
-      [230, 300],
-      [140, 180],
-      [10, 40],
-    ],
-    neutralHue: 260,
-    light: {
-      background: { l: 0.985, c: 0.004, fixedHue: 260 },
-      surface: { l: 0.95, c: 0.012 },
-      text: { l: 0.18, c: 0.02 },
-      textMuted: { l: 0.45, c: 0.02 },
-      primary: { l: 0.55, c: 0.2 },
-      accent: { l: 0.82, c: 0.15, hueShift: 150 },
-    },
-    dark: {
-      background: { l: 0.16, c: 0.02 },
-      surface: { l: 0.22, c: 0.03 },
-      text: { l: 0.97, c: 0.005 },
-      textMuted: { l: 0.76, c: 0.02 },
-      primary: { l: 0.72, c: 0.17 },
-      accent: { l: 0.86, c: 0.14, hueShift: 150 },
-    },
-  },
-  robusto: {
-    modes: ["dark", "light"],
-    // Warm accents only (red-orange to amber): lower hues turn pink at this lightness.
-    hues: [[28, 75]],
-    neutralHue: 60,
-    light: {
-      background: { l: 0.96, c: 0.015, fixedHue: 75 },
-      surface: { l: 0.91, c: 0.02, fixedHue: 70 },
-      text: { l: 0.16, c: 0.01, fixedHue: 60 },
-      textMuted: { l: 0.4, c: 0.015, fixedHue: 60 },
-      primary: { l: 0.46, c: 0.15 },
-      accent: { l: 0.28, c: 0.04, fixedHue: 60 },
-    },
-    dark: {
-      background: { l: 0.16, c: 0.008, fixedHue: 60 },
-      surface: { l: 0.21, c: 0.012, fixedHue: 60 },
-      text: { l: 0.95, c: 0.012, fixedHue: 80 },
-      textMuted: { l: 0.77, c: 0.015, fixedHue: 75 },
-      primary: { l: 0.72, c: 0.16 },
-      accent: { l: 0.86, c: 0.09, hueShift: 15 },
-    },
-  },
-  ousado: {
-    modes: ["light", "dark"],
-    hues: [[0, 360]],
-    neutralHue: 0,
-    light: {
-      background: { l: 0.92, c: 0.07, hueShift: 180 },
-      surface: { l: 0.975, c: 0.03, hueShift: 180 },
-      text: { l: 0.2, c: 0.05 },
-      textMuted: { l: 0.38, c: 0.05 },
-      primary: { l: 0.56, c: 0.22 },
-      accent: { l: 0.8, c: 0.17, hueShift: 120 },
-    },
-    dark: {
-      background: { l: 0.3, c: 0.12 },
-      surface: { l: 0.36, c: 0.13 },
-      text: { l: 0.98, c: 0.02 },
-      textMuted: { l: 0.86, c: 0.04 },
-      primary: { l: 0.86, c: 0.17, hueShift: 120 },
-      accent: { l: 0.7, c: 0.2, hueShift: -60 },
-    },
-  },
-};
-
 export interface PaletteOptions {
   personality: Personality;
   random: Random;
@@ -217,6 +85,8 @@ export interface PaletteOptions {
    * (`brand-treatments.ts`). Without it the palette only takes a hue from them.
    */
   brandRule?: BrandRule;
+  /** E62 PR 2: the page to build when the client chose no color; it brings its own mode. */
+  climate?: Climate;
   /** E57 PR 1: the client asked for this mode ("Mais claro", "Mais escuro"): never flipped. */
   keepMode?: boolean;
   /** E59 PR 2: the palettes of the round so far; the "contrast" rule stands apart from them. */
@@ -257,7 +127,8 @@ export function generatePalette(options: PaletteOptions): Palette {
   const { personality, random } = options;
   const config = personalityPalettes[personality];
   const mode = options.mode && config.modes.includes(options.mode) ? options.mode : config.modes[0];
-  const recipe = (mode === "dark" ? config.dark : config.light) ?? config.light;
+  const recipe =
+    options.climate?.recipe ?? (mode === "dark" ? config.dark : config.light) ?? config.light;
   const brand = options.brandColors?.[0];
   if (brand && options.brandRule) {
     // "contrast" inverts whatever the personality: it brings its own light and dark bases.
@@ -271,10 +142,11 @@ export function generatePalette(options: PaletteOptions): Palette {
     // A gray brand color has no hue worth following: use the personality's neutral hue.
     hue = color.c < 0.02 ? config.neutralHue : color.h;
   } else {
-    const [from, to] = random.pick(config.hues);
+    const [from, to] = random.pick(options.climate?.hues ?? config.hues);
     hue = random.range(from, to);
   }
-  hue = wrap(hue + (options.hueShift ?? 0));
+  // A climate's own hues were chosen for its page: only a hue taken from a logo or photo turns.
+  hue = wrap(hue + (options.climate && !brand ? 0 : (options.hueShift ?? 0)));
 
   const palette: Palette = {
     background: tone(recipe.background, hue),
