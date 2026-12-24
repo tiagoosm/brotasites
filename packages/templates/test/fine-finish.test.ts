@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { galleryTiles, sectionLabel, teaserNames } from "../src/v12/lib/fine";
+import { galleryTiles, phoneLabel, sectionLabel, teaserIntro } from "../src/v12/lib/fine";
 import { whatsappHref } from "../src/v12/lib/links";
 
 describe("gallery tiles (E63)", () => {
@@ -42,23 +42,42 @@ describe("section tags (E63)", () => {
   });
 });
 
-describe("what a teaser names (E63)", () => {
+describe("the header button on a phone (E63)", () => {
+  const label = (ctaLabel: string, contact: object) =>
+    phoneLabel({ navigation: { ctaLabel }, business: { contact } } as unknown as Parameters<
+      typeof phoneLabel
+    >[0]);
+
+  it("keeps a short label and names the same contact as the link for a long one", () => {
+    const all = { whatsapp: "5535999990000", phone: "3535550000", email: "a@b.com" };
+    expect(label("Peça já", all)).toBe("Peça já");
+    expect(label("Chamar no WhatsApp", all)).toBe("WhatsApp");
+    expect(label("Fale com a gente", { phone: "3535550000" })).toBe("Ligar");
+    expect(label("Fale com a gente", { email: "a@b.com" })).toBe("E-mail");
+    expect(label("Fale com a gente", {})).toBe("Contato");
+  });
+});
+
+describe("what a teaser says (E63)", () => {
   const items = ["Freios", "Suspensão", "Óleo", "Embreagem", "Injeção"].map((name) => ({ name }));
 
   it("lists the first names and says how many more", () => {
-    expect(teaserNames({ items })).toEqual({
-      names: ["Freios", "Suspensão", "Óleo", "Embreagem"],
-      more: 1,
-    });
-    expect(teaserNames({ items: items.slice(0, 2) })).toEqual({
-      names: ["Freios", "Suspensão"],
-      more: 0,
-    });
+    expect(teaserIntro("servicos", { items })).toBe("Freios, Suspensão, Óleo, Embreagem e mais 1");
+    expect(teaserIntro("servicos", { items: items.slice(0, 2) })).toBe("Freios, Suspensão");
   });
 
-  it("names nothing when the content has no names", () => {
-    expect(teaserNames({ images: [{ assetId: "a", alt: "" }] })).toBeNull();
-    expect(teaserNames({ items: [] })).toBeNull();
+  it("starts the client's own text or questions", () => {
+    expect(teaserIntro("sobre", { text: "Desde 1998 na cidade." })).toBe("Desde 1998 na cidade.");
+    const questions = ["Aceita cartão?", "Abre no sábado?", "Tem vaga?"].map((question) => ({
+      question,
+    }));
+    expect(teaserIntro("faq", { items: questions })).toBe("Aceita cartão? Abre no sábado?");
+  });
+
+  it("says nothing for photos, or instead of a customer's testimonial", () => {
+    expect(teaserIntro("galeria", { images: [{ assetId: "a", alt: "" }] })).toBeNull();
+    expect(teaserIntro("depoimentos", { items: [{ name: "Ana", text: "Bom" }] })).toBeNull();
+    expect(teaserIntro("servicos", { items: [] })).toBeNull();
   });
 });
 

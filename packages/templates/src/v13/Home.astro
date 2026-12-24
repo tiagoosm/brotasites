@@ -15,7 +15,7 @@ import Footer from "../v12/components/Footer.astro";
 import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
-import { isFine, teaserNames } from "../v12/lib/fine";
+import { isFine, teaserIntro } from "../v12/lib/fine";
 import { weekSchedule } from "../v12/lib/hours";
 import { ordersItems, richLabel } from "../v12/lib/rich";
 import {
@@ -61,7 +61,7 @@ type Item =
       title: string;
       text: string;
       href: string;
-      names: ReturnType<typeof teaserNames>;
+      intro: string | null;
     };
 
 const fine = isFine(config);
@@ -75,7 +75,7 @@ const teaser = (
   title,
   text: teaserText[id],
   href: pageHref(id, base),
-  names: fine ? teaserNames(content) : null,
+  intro: fine ? teaserIntro(id, content) : null,
 });
 
 // The new kinds, as anchors or teasers, go before the closing call and the contact.
@@ -197,7 +197,7 @@ const bodyClass =
           const tone = toneAt(index);
           const previousTone = previousAt(index);
           if (item.kind === "teaser") {
-            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} names={item.names} tone={tone} previousTone={previousTone} divider={divider} rich={richSections ? { label: "Veja também", set: theme.identity.ornamentSet, piece: theme.identity.ornamentPiece, seed: config.design.seed, index } : undefined} />;
+            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} intro={item.intro} tone={tone} previousTone={previousTone} divider={divider} rich={richSections ? { label: "Veja também", set: theme.identity.ornamentSet, piece: theme.identity.ornamentPiece, seed: config.design.seed, index } : undefined} />;
           }
           if (item.kind === "recipe") {
             return <BlockSection recipe={richRecipe(item.recipe)} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;

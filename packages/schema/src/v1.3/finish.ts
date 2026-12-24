@@ -15,38 +15,42 @@ const plain = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** The start of a word -> its icon, by family; first match wins. */
+/**
+ * The start of a word -> its icon, by family; first match wins. A trailing space matches the whole
+ * word only ("som" is not "sombrinha").
+ */
 const iconWords: Partial<Record<Family, [string, IconName][]>> = {
   food: [
     ["pao|paes|baguete|sonho|croissant", "bread"],
     ["bolo|torta|doce|brigadeiro|cupcake|sobremesa", "cake"],
-    ["cafe|cappuccino|cha ", "coffee"],
+    ["cafe|cappuccino|cha |chas ", "coffee"],
   ],
   beauty: [
     ["corte|cabelo|barba|escova|tranca|penteado", "scissors"],
     ["hidrata|limpeza|massagem|lavagem|banho", "droplets"],
   ],
   health: [
-    ["consulta|avalia|exame|check", "stethoscope"],
+    ["consulta |consultas |avalia|exame|check", "stethoscope"],
     ["pilates|treino|exerc|fortalec|academia", "dumbbell"],
   ],
   automotive: [
+    ["carro|automovel|veiculo", "car"],
     ["oleo|lavagem|arrefec|higieniz", "droplets"],
     ["eletric|bateria|injecao|farol", "zap"],
     ["funilaria|martelinho|lanternagem", "hammer"],
     ["pintura|polimento", "paint-roller"],
   ],
   "home-services": [
-    ["eletric|tomada|chuveiro|ilumina|luz|disjuntor|quadro", "zap"],
+    ["eletric|tomada|chuveiro|ilumina|luz |disjuntor|quadro de luz|quadro de distrib", "zap"],
     ["encan|hidraul|vazamento|desentup|limpeza|caixa d", "droplets"],
     ["pintura|pintor", "paint-roller"],
     ["jardi|grama|poda|paisag", "leaf"],
     ["reforma|obra|marcen|movei|montagem", "hammer"],
   ],
   retail: [
-    ["roupa|vestid|camis|calca|moda", "shirt"],
+    ["roupa|vestid|camis|calca |calcas |moda |blusa", "shirt"],
     ["presente|cesta|kit", "gift"],
-    ["flor|buque|planta|arranjo|vaso", "leaf"],
+    ["flor|buque|planta |plantas |arranjo|vaso ", "leaf"],
   ],
   education: [
     ["ingles|espanhol|frances|idioma|convers", "languages"],
@@ -59,16 +63,18 @@ const iconWords: Partial<Record<Family, [string, IconName][]>> = {
     ["contrato|abertura|document|declara|certid", "file-text"],
   ],
   "events-creative": [
+    ["festa|aniversario|casamento|debutante", "party-popper"],
     ["foto|ensaio|filmagem|video", "camera"],
-    ["musica|som|dj|banda", "music"],
+    ["musica|som |dj |djs |banda", "music"],
     ["buffet|jantar|almoco|coquetel|churras", "utensils"],
     ["lembranc|convite|presente", "gift"],
   ],
   "pet-agro-institutions": [
     ["tosa|corte", "scissors"],
     ["banho|higien", "droplets"],
-    ["consulta|vacina|veterin", "stethoscope"],
-    ["muda|racao|semente|adubo|planta", "leaf"],
+    ["consulta |consultas |vacina|veterin", "stethoscope"],
+    ["cao |caes |gato|pet |filhote|passeio", "paw-print"],
+    ["muda |mudas |racao|semente|adubo|planta |plantas ", "leaf"],
   ],
 };
 
@@ -77,13 +83,13 @@ const familyIcons: Record<Family, readonly [IconName, ...IconName[]]> = {
   food: ["utensils"],
   beauty: ["sparkles", "heart"],
   health: ["heart-pulse", "heart"],
-  automotive: ["wrench", "car"],
+  automotive: ["wrench"],
   "home-services": ["house", "wrench"],
-  retail: ["shopping-bag", "gift"],
-  education: ["graduation-cap", "book-open"],
-  professionals: ["briefcase", "file-text"],
-  "events-creative": ["party-popper", "sparkles"],
-  "pet-agro-institutions": ["paw-print", "heart"],
+  retail: ["shopping-bag"],
+  education: ["graduation-cap", "star"],
+  professionals: ["briefcase"],
+  "events-creative": ["sparkles", "heart"],
+  "pet-agro-institutions": ["heart", "star"],
 };
 
 export function iconForItem(family: Family, name: string, index: number): IconName {
@@ -104,10 +110,22 @@ function iconForReason(title: string, index: number): IconName {
   return (["star", "check", "heart"] as const)[index % 3] ?? "star";
 }
 
+/**
+ * An about with no photo that only says the hero's line again: the page plan leaves it out. Read
+ * at every build, after the copy and the client's edits, so nothing the client wrote is lost.
+ */
+export function repeatsHero(config: SiteConfig13): boolean {
+  if (config.design.finish !== "fine") return false;
+  const hero = config.sections.find((section) => section.id === "hero");
+  const about = config.sections.find((section) => section.id === "sobre");
+  if (hero?.id !== "hero" || about?.id !== "sobre" || about.content.image) return false;
+  if (config.ai.userEditedFields.includes("sections.sobre.content.text")) return false;
+  const line = plain(hero.content.subtitle ?? "");
+  return line !== "" && plain(about.content.text) === line;
+}
+
 export function withFineFinish<T extends SiteConfig13 | SiteConfig13Input>(config: T): T {
   const { family } = config.business;
-  const hero = config.sections.find((section) => section.id === "hero");
-  const line = hero?.id === "hero" ? plain(hero.content.subtitle ?? "") : "";
   const sections = config.sections.map((section) => {
     if (section.id === "servicos") {
       const items = section.content.items.map((item, index) => ({
@@ -122,10 +140,6 @@ export function withFineFinish<T extends SiteConfig13 | SiteConfig13Input>(confi
         icon: iconForReason(item.title, index),
       }));
       return { ...section, content: { ...section.content, items } };
-    }
-    // An about that only says the hero's line again says nothing.
-    if (section.id === "sobre" && line && !section.content.image) {
-      return plain(section.content.text) === line ? { ...section, enabled: false } : section;
     }
     return section;
   });

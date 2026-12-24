@@ -30,7 +30,7 @@ const BUTTON_CHAR_EM = 0.5;
 export function longestWordEm(text: string, meanEm: number): number {
   const widths = text
     .trim()
-    .split(/\s+/)
+    .split(/[^\S\u00a0]+/)
     .map((word) => [...word].reduce((sum, char) => sum + charWeight(char), 0));
   return Math.round(Math.max(1, ...widths) * meanEm * SLACK * 100) / 100;
 }
@@ -59,7 +59,8 @@ export function headerName(
   const heading = fontPairOf(overrides.fontPair ?? identity.fontPair)?.heading ?? "";
   const nameEm = longestWordEm(config.business.name, headingWidthEm(heading));
   const ctaEm = longestWordEm(
-    isFine(config) ? phoneLabel(config) : config.navigation.ctaLabel,
+    // E63: that button never breaks, so its words count together.
+    isFine(config) ? phoneLabel(config).replace(/\s+/g, "\u00a0") : config.navigation.ctaLabel,
     BUTTON_CHAR_EM,
   );
   const wide = hasLogo && logo?.shape === "wide";

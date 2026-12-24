@@ -1,4 +1,5 @@
 import type { SiteConfig } from "@brotasites/schema/v1.2";
+import { shortText } from "../../v13/lib.js";
 
 // E63 (docs/schema-1.3.md, "Fine finish"): the pieces of `design.finish: "fine"` that CSS alone
 // cannot do. Variants receive the config typed as 1.2, so the field is read loosely here.
@@ -64,14 +65,25 @@ export function sectionLabel(
 }
 
 const TEASER_NAMES = 4;
+const TEASER_CHARS = 160;
 
-/** The first names of a page's items, for the short section that links to it. */
-export function teaserNames(content: object): { names: string[]; more: number } | null {
-  const items = (content as { items?: unknown }).items;
-  if (!Array.isArray(items)) return null;
-  const names = items
-    .map((item: { name?: unknown }) => item?.name)
-    .filter((name): name is string => typeof name === "string" && name.trim() !== "");
-  if (names.length === 0) return null;
-  return { names: names.slice(0, TEASER_NAMES), more: Math.max(0, names.length - TEASER_NAMES) };
+/**
+ * What the short section that links to a page says of it: the first names of its items, the
+ * first questions, or the start of its text; nothing for photos and testimonials, whose names
+ * are the customers'.
+ */
+export function teaserIntro(id: string, content: object): string | null {
+  if (id === "depoimentos") return null;
+  const { items, text } = content as { items?: unknown; text?: unknown };
+  if (Array.isArray(items)) {
+    const pick = (key: "name" | "question") =>
+      items
+        .map((item: Record<string, unknown> | null) => item?.[key])
+        .filter((value): value is string => typeof value === "string" && value.trim() !== "");
+    const names = pick("name");
+    if (names.length === 0) return pick("question").slice(0, 2).join(" ") || null;
+    const more = names.length - TEASER_NAMES;
+    return `${names.slice(0, TEASER_NAMES).join(", ")}${more > 0 ? ` e mais ${more}` : ""}`;
+  }
+  return typeof text === "string" ? shortText(text, TEASER_CHARS) || null : null;
 }

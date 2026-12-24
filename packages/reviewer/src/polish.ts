@@ -22,7 +22,7 @@ export const POLISH_CHECKS = [
   "button-align",
   /** A button more than twice as wide as its content. */
   "wide-button",
-  /** A button with square corners (under 8 px). */
+  /** A button with square corners (under 12 px). */
   "square-button",
   /** The large footer name runs past the screen. */
   "cut-name",
@@ -134,7 +134,7 @@ export async function measurePolish(page: Page, family: string): Promise<PolishI
         }
       }
       for (const button of document.querySelectorAll(".btn, .service-order, .contact-button")) {
-        if (visible(button) && Number.parseFloat(getComputedStyle(button).borderRadius) < 8)
+        if (visible(button) && Number.parseFloat(getComputedStyle(button).borderRadius) < 12)
           add("square-button", button.closest("section")?.id || "page");
       }
       const name = document.querySelector(".footer-giant");

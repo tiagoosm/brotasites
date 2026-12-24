@@ -85,6 +85,7 @@ Sources: developers.cloudflare.com (`/pages/platform/limits/`, `/workers/platfor
 - The AI returns JSON validated against a closed catalog. It never produces URLs and never produces JavaScript.
 - Inside that catalog the art director is free (owner's rule, 2026-12-24): what we suggest (starting points, recommended compositions) is never an order, and no change may narrow its choices without the owner's OK.
 - New directions draw no loose geometric shapes (owner's rule, E62).
+- New directions have no square button (owner's rule, E63): at least 12 px of corner, whatever the shape; cards and photos keep the shape the AI chose.
 - The AI never receives secrets or tools. Client text always goes in as delimited data.
 - AI cost per site: target US$ 0.70 to 0.90, alert at a monthly average of US$ 1.20, ceiling `AI_MAX_COST_PER_SITE_USD` (US$ 2) past which the engine works alone (`config/limits.ts`, `docs/ai-evals/`).
 - If the output fails validation: retry once; then use the engine alone; if that also fails, set the site to "needs attention" and alert the admin.

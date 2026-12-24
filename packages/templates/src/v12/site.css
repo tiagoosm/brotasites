@@ -1433,7 +1433,7 @@ body:has(.whatsapp-float) .footer-rich {
   }
 }
 
-.teaser-names {
+.teaser-intro {
   margin: 0 0 1.5rem;
   font-size: var(--step-1);
   max-width: 48ch;

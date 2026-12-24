@@ -1,4 +1,5 @@
 import type { Section } from "../v1.2/sections.js";
+import { repeatsHero } from "./finish.js";
 import type { OwnPageId, Page, PageId } from "./pages.js";
 import type { SiteConfig13 } from "./site-config.js";
 
@@ -110,6 +111,8 @@ function aboutMode(config: SiteConfig13): PageMode | undefined {
   const history = more?.history ?? "";
   if (!text.trim() && !history.trim()) return "hidden";
   const listed = (more?.values.length ?? 0) + (more?.numbers.length ?? 0);
+  // E63: the hero already says it, and the page has nothing else.
+  if (!history.trim() && listed === 0 && repeatsHero(config)) return "hidden";
   return history.length >= aboutRules.historyChars || listed >= aboutRules.valuesAndNumbers
     ? "page"
     : "anchor";
