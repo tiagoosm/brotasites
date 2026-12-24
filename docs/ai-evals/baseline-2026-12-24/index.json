@@ -1,0 +1,272 @@
+[
+  {
+    "slug": "padaria-do-ze",
+    "name": "Padaria do Zé",
+    "family": "food",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:ousado",
+        "contraste:elegante"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:moderno",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "studio-bella",
+    "name": "Studio Bella",
+    "family": "beauty",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "movimento-fisioterapia",
+    "name": "Movimento Fisioterapia",
+    "family": "health",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:moderno",
+        "contraste:robusto"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:moderno",
+        "contraste:robusto"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:moderno",
+        "contraste:robusto"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:moderno",
+        "contraste:robusto"
+      ]
+    }
+  },
+  {
+    "slug": "chales-vale-verde",
+    "name": "Chalés Vale Verde",
+    "family": "events-creative",
+    "states": {
+      "good": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:robusto"
+      ],
+      "weak": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:robusto"
+      ],
+      "none": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:robusto"
+      ],
+      "long": [
+        "fiel-a-marca:acolhedor",
+        "evolucao:elegante",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "oficina-do-tonho",
+    "name": "Oficina do Tonho",
+    "family": "automotive",
+    "states": {
+      "good": [
+        "fiel-a-marca:robusto",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:robusto",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:robusto",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:robusto",
+        "evolucao:ousado",
+        "contraste:moderno"
+      ]
+    }
+  },
+  {
+    "slug": "luz-certa-eletrica",
+    "name": "Luz Certa Elétrica",
+    "family": "home-services",
+    "states": {
+      "good": [
+        "fiel-a-marca:moderno",
+        "evolucao:robusto",
+        "contraste:acolhedor"
+      ],
+      "weak": [
+        "fiel-a-marca:moderno",
+        "evolucao:robusto",
+        "contraste:acolhedor"
+      ],
+      "none": [
+        "fiel-a-marca:moderno",
+        "evolucao:robusto",
+        "contraste:acolhedor"
+      ],
+      "long": [
+        "fiel-a-marca:moderno",
+        "evolucao:robusto",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "flor-de-maio",
+    "name": "Flor de Maio",
+    "family": "retail",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ]
+    }
+  },
+  {
+    "slug": "ponte-idiomas",
+    "name": "Ponte Idiomas",
+    "family": "education",
+    "states": {
+      "good": [
+        "fiel-a-marca:moderno",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ],
+      "weak": [
+        "fiel-a-marca:moderno",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ],
+      "none": [
+        "fiel-a-marca:moderno",
+        "evolucao:acolhedor",
+        "contraste:ousado"
+      ],
+      "long": [
+        "fiel-a-marca:moderno",
+        "evolucao:acolhedor",
+        "contraste:elegante"
+      ]
+    }
+  },
+  {
+    "slug": "ribeiro-contabilidade",
+    "name": "Ribeiro Contabilidade",
+    "family": "professionals",
+    "states": {
+      "good": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "weak": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "none": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ],
+      "long": [
+        "fiel-a-marca:elegante",
+        "evolucao:moderno",
+        "contraste:acolhedor"
+      ]
+    }
+  },
+  {
+    "slug": "banho-bigode",
+    "name": "Banho & Bigode",
+    "family": "pet-agro-institutions",
+    "states": {
+      "good": [
+        "fiel-a-marca:ousado",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "weak": [
+        "fiel-a-marca:ousado",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "none": [
+        "fiel-a-marca:ousado",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ],
+      "long": [
+        "fiel-a-marca:ousado",
+        "evolucao:acolhedor",
+        "contraste:moderno"
+      ]
+    }
+  }
+]

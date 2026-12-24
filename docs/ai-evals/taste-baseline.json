@@ -1,6 +1,6 @@
 {
   "versions": {
-    "artDirector": "art-director-2026-12-24.1",
+    "artDirector": "art-director-2026-12-24.2",
     "criticFirst": "critic-first-2026-12-13.1",
     "criticFinal": "critic-final-2026-12-13.1",
     "simulatedCritic": "simulated-critic-2026-12-13.1",
@@ -112,9 +112,9 @@
       "scores": [
         100,
         100,
-        100
+        97
       ],
-      "mean": 100
+      "mean": 99
     },
     {
       "slug": "unhas-da-je",
@@ -129,10 +129,10 @@
       "slug": "olhar-design-de-sobrancelhas",
       "scores": [
         100,
-        97,
+        100,
         100
       ],
-      "mean": 99
+      "mean": 100
     },
     {
       "slug": "make-by-lia",
@@ -282,10 +282,10 @@
       "slug": "movimento-fisioterapia",
       "scores": [
         100,
-        100,
+        94,
         100
       ],
-      "mean": 100
+      "mean": 98
     },
     {
       "slug": "oficina-do-tonho",
@@ -319,7 +319,7 @@
       "scores": [
         100,
         100,
-        100
+        99
       ],
       "mean": 100
     },
@@ -327,7 +327,7 @@
       "slug": "ribeiro-contabilidade",
       "scores": [
         100,
-        99,
+        100,
         100
       ],
       "mean": 100
@@ -351,10 +351,10 @@
   },
   "variety": {
     "structures": 111,
-    "compositions": 108,
+    "compositions": 106,
     "heroes": 6,
     "fontPairs": 20,
-    "palettes": 89,
+    "palettes": 91,
     "arrangements": 23
   },
   "highFindings": 0,
@@ -382,10 +382,6 @@
     "cta-final-stamp": {
       "min": 5,
       "mean": 5
-    },
-    "faq-accordion": {
-      "min": 4,
-      "mean": 4
     },
     "faq-columns": {
       "min": 4,
