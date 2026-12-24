@@ -56,13 +56,15 @@ Counted by the reviewer's polish check, which front 1 created. "Before" is that 
 | Palettes | 91 | 96 |
 | Block arrangements | 23 | 28 |
 
-Front 1 added two businesses, which alone explains structures, compositions and palettes; arrangements were 25 with the 39 businesses, before front 5.
+One direction of Ribeiro Contabilidade fell from 100 to 97. Front 1 added two businesses, which alone explains structures, compositions and palettes; arrangements were 25 with the 39 businesses, before front 5.
 
 ## Variety evaluator (30 businesses, 3 rounds, 270 directions)
 
 Same fonts (20), openings (5), palettes (227) and compositions (213) on both sides. With the simulated art director, distinct section arrangements went from 30 to 39 and page structures from 230 to 231.
 
-## Texts (real model, the same ten businesses)
+## Texts (real model, ten businesses, one per family, the same before and after)
+
+Opening and search texts are left out of the counts.
 
 | Measure | Before | After |
 | --- | --- | --- |
@@ -73,9 +75,10 @@ Same fonts (20), openings (5), palettes (227) and compositions (213) on both sid
 | "WhatsApp" outside the buttons | 15 | 2 |
 | Copy, cost per business | US$ 0.084 | US$ 0.120 |
 
-Writing one site's texts costs about 4 cents more, probably because the playbooks are longer. The target per site (US$ 0.70 to 0.90) did not change. The full texts are in `e63-texts-2026-12-24.md`.
+Writing one site's texts costs about 4 cents more, probably because the playbooks are longer. The target per site (US$ 0.70 to 0.90) did not change. The about, services and final call texts are in `e63-texts-2026-12-24.md`.
 
 ## Still open
 
+- **Examples copied:** three of the ten final call titles repeat a playbook example word for word. `common@6` forbids it; not measured yet (`e63-texts-2026-12-24.md`).
 - **Doors and boards with the real art director:** never seen yet. The text sample draws directions but keeps only the texts, so this shows in the next real round of directions.
 - "Outro caminho" may still draw a pink page for an electrician: it is the direction left free on purpose.

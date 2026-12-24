@@ -25,7 +25,7 @@ describe("playbooks", () => {
     expect([...playbookFamilies].sort()).toEqual(Object.keys(familyInfo).sort());
     for (const family of playbookFamilies) {
       const playbook = playbookFor(family);
-      expect(playbook.version).toMatch(new RegExp(`^${family}@\\d+\\+common@5$`));
+      expect(playbook.version).toMatch(new RegExp(`^${family}@\\d+\\+common@6$`));
       expect(playbook.version.length, "the schema's limit").toBeLessThanOrEqual(40);
       expect(playbook.banned).toEqual(
         expect.arrayContaining(["excelência", "descubra", "venha conhecer"]),
