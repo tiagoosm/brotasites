@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { fontPairs, ornamentSets, variants } from "@brotasites/catalog";
-import { type Criteria, FINISH_MIN } from "@brotasites/reviewer";
+import { type Criteria, FINISH_MIN, POLISH_CHECKS, type PolishCheck } from "@brotasites/reviewer";
 
 // E56 PR 7, the taste regression (docs/ai-evals/README.md). Every evaluation business and niche
 // goes through the directions job in simulated mode; each direction is built, measured in the
@@ -14,6 +14,8 @@ export const MAX_BUSINESS_DROP = 8;
 /** Each variety count must keep this share of the baseline. */
 export const MIN_VARIETY_SHARE = 0.95;
 
+export type PolishCounts = Partial<Record<PolishCheck, number>>;
+
 export interface TasteReport {
   versions: {
     artDirector: string;
@@ -24,8 +26,17 @@ export interface TasteReport {
   };
   /** Mean of every direction's score. */
   mean: number;
-  /** `problems`: the grave measured problems of the business's directions, as check@where. */
-  businesses: { slug: string; scores: number[]; mean: number; problems?: string[] }[];
+  /**
+   * `problems`: the grave measured problems of the business's directions, as check@where.
+   * `polish` (E63): how many of its directions have each small defect (reviewer/polish.ts).
+   */
+  businesses: {
+    slug: string;
+    scores: number[];
+    mean: number;
+    problems?: string[];
+    polish?: PolishCounts;
+  }[];
   /** Mean of each criterion over every direction. */
   criteria: Criteria;
   /** Distinct counts (structures, heroes, font pairs, ...). */
@@ -36,6 +47,8 @@ export interface TasteReport {
   finish?: Record<string, { min: number; mean: number }>;
   /** The keys of `finish` whose lowest score is under FINISH_MIN. */
   finishBelow?: string[];
+  /** E63: the sum of every business's `polish`. It only goes down. */
+  polish?: PolishCounts;
 }
 
 export interface TasteComparison {
@@ -89,6 +102,26 @@ export function aggregateFinish(entries: { key: string; score: number }[]): {
   return { finish, finishBelow };
 }
 
+/** The directions that have each defect, whatever the page or width. */
+export function aggregatePolish(directions: readonly PolishCheck[][]): PolishCounts {
+  const polish: PolishCounts = {};
+  for (const check of POLISH_CHECKS) {
+    const count = directions.filter((checks) => checks.includes(check)).length;
+    if (count > 0) polish[check] = count;
+  }
+  return polish;
+}
+
+/** The businesses' counts added up. */
+export function sumPolish(businesses: readonly { polish?: PolishCounts }[]): PolishCounts {
+  const total: PolishCounts = {};
+  for (const check of POLISH_CHECKS) {
+    const count = businesses.reduce((sum, item) => sum + (item.polish?.[check] ?? 0), 0);
+    if (count > 0) total[check] = count;
+  }
+  return total;
+}
+
 export function compareTaste(baseline: TasteReport, current: TasteReport): TasteComparison {
   const failures: string[] = [];
   const notes: string[] = [];
@@ -127,6 +160,18 @@ export function compareTaste(baseline: TasteReport, current: TasteReport): Taste
   for (const key of current.finishBelow ?? []) {
     if (!knownBelow.has(key)) failures.push(`Acabamento abaixo de ${FINISH_MIN}: ${key}.`);
   }
+  // A baseline from before E63 has no counts: nothing to compare with.
+  if (baseline.polish) {
+    const slugs = new Set(shared.map((item) => item.slug));
+    const polishBefore = sumPolish(baseline.businesses.filter((item) => slugs.has(item.slug)));
+    const polishNow = sumPolish(shared);
+    for (const check of POLISH_CHECKS) {
+      const old = polishBefore[check] ?? 0;
+      const now = polishNow[check] ?? 0;
+      if (now > old) failures.push(`Detalhe (${check}) subiu de ${old} para ${now} direções.`);
+      if (now < old) notes.push(`Detalhe (${check}): ${old} → ${now} direções.`);
+    }
+  }
   for (const [key, value] of Object.entries(current.versions)) {
     const old = baseline.versions[key as keyof TasteReport["versions"]];
     if (old !== value) notes.push(`Versão ${key}: ${old} → ${value}.`);
@@ -157,6 +202,14 @@ export function tasteMarkdown(report: TasteReport, comparison: TasteComparison):
           ...Object.entries(report.finish).map(
             ([key, value]) => `| ${key} | ${value.min} | ${value.mean} |`,
           ),
+          "",
+        ]
+      : []),
+    ...(report.polish && Object.keys(report.polish).length > 0
+      ? [
+          "| Small defect | Directions |",
+          "|---|---|",
+          ...Object.entries(report.polish).map(([key, value]) => `| ${key} | ${value} |`),
           "",
         ]
       : []),

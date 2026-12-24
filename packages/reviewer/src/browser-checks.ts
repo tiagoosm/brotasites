@@ -5,6 +5,7 @@ import { type Browser, chromium, type Page } from "@playwright/test";
 import type { Finding } from "./findings.js";
 import { measureSections, type SectionFinish } from "./finish.js";
 import { sitePages } from "./html-checks.js";
+import { measurePolish, type PolishIssue } from "./polish.js";
 import { serveDir } from "./serve.js";
 
 // Checks in a real browser (docs/ai-and-reviewer.md, Reviewer 1): content past the screen edge at
@@ -28,6 +29,8 @@ export interface BrowserCheckOptions {
   executablePath?: string;
   /** An open browser to reuse across sites. */
   browser?: Browser;
+  /** E63: also measure the polish checks for this family (the taste regression only). */
+  polish?: { family: string };
 }
 
 export interface Screenshot {
@@ -60,6 +63,8 @@ export interface PageMetrics {
   sections?: SectionFinish[];
   /** E57 PR 3: on a compact hero, the text block's height over the hero's (0 to 1). */
   heroTextRatio?: number;
+  /** E63: small defects that never hold a site (polish.ts), only when asked for. */
+  polish?: PolishIssue[];
 }
 
 export interface BrowserResult {
@@ -620,6 +625,7 @@ export async function checkInBrowser(
           // A low-severity rubric: a failure here never stops the mandatory checks.
           sections: await measureSections(page, measured.bodyPx).catch(() => undefined),
           ...(hero.ratio !== undefined ? { heroTextRatio: hero.ratio } : {}),
+          ...(options.polish ? { polish: await measurePolish(page, options.polish.family) } : {}),
         });
         // E56 PR 7: every page is photographed for the critic, not only the home.
         if ((options.screenshotWidths ?? [360, 1280]).includes(width)) {

@@ -1,6 +1,6 @@
 // pnpm --filter @brotasites/ai eval            simulated model, no API call
 // AI_MODE=live AI_MODEL_ID=... ANTHROPIC_API_KEY=... pnpm --filter @brotasites/ai eval
-// Prints the metrics of the 30 businesses; --json prints the whole report.
+// Prints the metrics of every business; --json prints the whole report.
 import { modelFromEnv } from "../index.js";
 import { evaluate } from "./evaluate.js";
 

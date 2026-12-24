@@ -1,5 +1,5 @@
 import { type Env, liveClient, type ModelClient } from "@brotasites/ai";
-import { facts } from "@brotasites/ai/evals";
+import { evalBusinesses } from "@brotasites/ai/evals";
 import {
   DEFAULT_EVAL_CAP_USD,
   evaluateModels,
@@ -40,9 +40,9 @@ export function evalPayload(payload: AiEvalPayload): Required<AiEvalPayload> {
   if (models.length === 0 || models.length > 4 || !models.every((id) => MODEL_ID.test(id))) {
     throw new Error("models must list 1 to 4 model ids");
   }
-  const businesses = payload.businesses ?? facts.length;
-  if (!Number.isInteger(businesses) || businesses < 1 || businesses > facts.length) {
-    throw new Error(`businesses must be between 1 and ${facts.length}`);
+  const businesses = payload.businesses ?? evalBusinesses.length;
+  if (!Number.isInteger(businesses) || businesses < 1 || businesses > evalBusinesses.length) {
+    throw new Error(`businesses must be between 1 and ${evalBusinesses.length}`);
   }
   const capUsd = payload.capUsd ?? DEFAULT_EVAL_CAP_USD;
   if (!(capUsd > 0)) throw new Error("capUsd must be positive");

@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { ART_DIRECTOR_PROMPT_VERSION, aiProviderFromEnv } from "@brotasites/ai";
-import { type Facts, facts, niches, slug } from "@brotasites/ai/evals";
+import { edgeCases, type Facts, facts, niches, slug } from "@brotasites/ai/evals";
 import { varietyReport } from "@brotasites/ai/evals/variety";
 import {
   type BrowserResult,
@@ -15,6 +15,7 @@ import {
   type Criteria,
   checkInBrowser,
   criticCriteria,
+  type PolishCheck,
   SIMULATED_CRITIC_VERSION,
   SimulatedCritic,
   sitePages,
@@ -30,9 +31,11 @@ import { JOB_KINDS, runJob } from "../pipeline.js";
 import { CHROMIUM_ARGS } from "../screenshots.js";
 import {
   aggregateFinish,
+  aggregatePolish,
   catalogFingerprint,
   compareTaste,
   finishKey,
+  sumPolish,
   type TasteReport,
   tasteMarkdown,
 } from "./regression.js";
@@ -127,6 +130,7 @@ async function scoreBusiness(item: Facts) {
         browser,
         widths: [360, 1280],
         screenshotWidths: [],
+        polish: { family: item.family },
       });
       const pages = await Promise.all(
         sitePages(distDir).map(async (page) => ({
@@ -139,7 +143,9 @@ async function scoreBusiness(item: Facts) {
     },
   };
   const siteId = siteIdOf(item.name);
-  const draft = draftOf(item, await photosFor(store, siteId));
+  // Only an edge case asks for no photo: the others keep the photos their baseline was made with.
+  const noPhotos = edgeCases.includes(item) && item.photos === "none";
+  const draft = draftOf(item, noPhotos ? [] : await photosFor(store, siteId));
   store.sites.set(siteId, {
     id: siteId,
     ownerId: "taste",
@@ -160,6 +166,7 @@ async function scoreBusiness(item: Facts) {
   const scored: { score: number; criteria: Criteria }[] = [];
   const finish: { key: string; score: number }[] = [];
   const problems: string[] = [];
+  const polish: PolishCheck[][] = [];
   for (const [index, direction] of directions.entries()) {
     const shot = measured[index];
     if (!shot) throw new Error(`${item.name}: direction ${direction.direction} was not measured`);
@@ -168,6 +175,9 @@ async function scoreBusiness(item: Facts) {
         problems.push(`${direction.direction}: ${finding.check}@${finding.where}`);
       }
     }
+    polish.push(
+      shot.result.metrics.flatMap((page) => (page.polish ?? []).map((issue) => issue.check)),
+    );
     const parsed = safeParseAnySiteConfig(
       formToSiteConfig13(draft, { identity: direction.identity, round: 0 }),
     );
@@ -187,7 +197,7 @@ async function scoreBusiness(item: Facts) {
       finish.push({ key: finishKey(direction.identity, entry), score: entry.score });
     }
   }
-  return { directions, scored, problems, finish };
+  return { directions, scored, problems, finish, polish };
 }
 
 const only = new Set(values.only ?? []);
@@ -197,10 +207,10 @@ const sites: Parameters<typeof varietyReport>[0][number][] = [];
 const finishEntries: { key: string; score: number }[] = [];
 let highFindings = 0;
 try {
-  for (const item of [...facts, ...niches]) {
+  for (const item of [...facts, ...niches, ...edgeCases]) {
     const itemSlug = slug(item.name);
     if (only.size > 0 && !only.has(itemSlug)) continue;
-    const { directions, scored, problems, finish } = await scoreBusiness(item);
+    const { directions, scored, problems, finish, polish } = await scoreBusiness(item);
     finishEntries.push(...finish);
     const scores = scored.map((entry) => entry.score);
     businesses.push({
@@ -208,6 +218,7 @@ try {
       scores,
       mean: Math.round(scores.reduce((sum, value) => sum + value, 0) / Math.max(scores.length, 1)),
       ...(problems.length > 0 ? { problems } : {}),
+      polish: aggregatePolish(polish),
     });
     allCriteria.push(...scored.map((entry) => entry.criteria));
     sites.push({
@@ -256,6 +267,7 @@ const report: TasteReport = {
   },
   highFindings,
   ...aggregateFinish(finishEntries),
+  polish: sumPolish(businesses),
 };
 
 const out = resolve(values.out ?? "taste-report");

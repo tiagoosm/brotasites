@@ -802,6 +802,59 @@ export const niches: Facts[] = [
   },
 ];
 
+/**
+ * E63: every evaluation business, the first ten one per family, so a short run (the real-model
+ * evaluator charges per business) covers the ten families.
+ */
+export const evalBusinesses: Facts[] = (() => {
+  const firsts = [...new Set(facts.map((item) => item.family))].flatMap(
+    (family) => facts.find((item) => item.family === family) ?? [],
+  );
+  return [...firsts, ...niches, ...facts.filter((item) => !firsts.includes(item))];
+})();
+
+/**
+ * E63: the two contents that break a layout, for the taste regression only: enough services to
+ * earn their own page, and almost no text. Every fact is invented.
+ */
+export const edgeCases: Facts[] = [
+  {
+    family: "automotive",
+    category: "oficina-mecanica",
+    name: "Oficina Três Irmãos",
+    city: "Itajubá",
+    state: "MG",
+    street: "Rua João Pessoa",
+    number: "71",
+    description: "Oficina de bairro para carros de passeio.",
+    services: [
+      ["Troca de óleo", "Com filtro."],
+      ["Freios"],
+      ["Suspensão"],
+      ["Alinhamento e balanceamento"],
+      ["Embreagem"],
+      ["Bateria", "Teste e troca na hora."],
+      ["Correia dentada"],
+      ["Revisão para viagem"],
+    ],
+    whatsapp: "5535933330008",
+    hours: [[["mon", "tue", "wed", "thu", "fri"], "08:00", "18:00"]],
+  },
+  {
+    family: "beauty",
+    category: "salao-beleza",
+    name: "Corte da Lu",
+    city: "Lavras",
+    state: "MG",
+    serviceArea: ["Centro"],
+    description: "Corte feminino.",
+    services: [["Corte feminino"]],
+    photos: "none",
+    whatsapp: "5535933330009",
+    hours: "appointment",
+  },
+];
+
 const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export function slug(text: string): string {

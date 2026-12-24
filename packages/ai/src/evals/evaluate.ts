@@ -15,9 +15,9 @@ import {
   type ModelClient,
   sourceTexts,
 } from "../index.js";
-import { configOf, engineInputOf, facts } from "./businesses.js";
+import { configOf, engineInputOf, evalBusinesses } from "./businesses.js";
 
-// The evaluation of the 30 businesses (docs/ai-and-reviewer.md, Evaluations). Metrics: JSON
+// The evaluation of every business (evalBusinesses) (docs/ai-and-reviewer.md, Evaluations). Metrics: JSON
 // validity of the model's answers, invented facts and banned phrases in them (caught and
 // thrown away; the final sites must have none), diversity across the 3 directions and the
 // distance between sites of the same family, and (E41) the distance between a redo and the
@@ -79,7 +79,7 @@ export async function evaluate(model: ModelClient): Promise<EvalReport> {
   const approved: { family: string; features: Parameters<typeof designDistance>[0] }[] = [];
   let costUsd = 0;
 
-  for (const [index, item] of facts.entries()) {
+  for (const [index, item] of evalBusinesses.entries()) {
     const siteId = `eval-${index}`;
     const input = engineInputOf(item);
     const directions = await director.generateDirections({ siteId, input });

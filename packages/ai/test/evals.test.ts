@@ -1,8 +1,16 @@
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { variants } from "@brotasites/catalog";
 import { siteConfigSchema } from "@brotasites/schema/v1.2";
+import { pageRules } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
-import { configOf, engineInputOf, facts, niches } from "../src/evals/businesses.js";
+import {
+  configOf,
+  edgeCases,
+  engineInputOf,
+  evalBusinesses,
+  facts,
+  niches,
+} from "../src/evals/businesses.js";
 import { evaluate } from "../src/evals/evaluate.js";
 import { compositionSchema, copySchema, SimulatedModelClient } from "../src/index.js";
 
@@ -41,8 +49,28 @@ describe("evaluation set", () => {
     }
   });
 
+  it("evaluates every family, the first ten businesses one per family (E63)", () => {
+    expect(evalBusinesses).toHaveLength(facts.length + niches.length);
+    expect(new Set(evalBusinesses.map((item) => item.name)).size).toBe(evalBusinesses.length);
+    expect(new Set(evalBusinesses.slice(0, 10).map((item) => item.family)).size).toBe(10);
+  });
+
+  it("has valid edge cases: many services and almost no text (E63)", () => {
+    for (const item of edgeCases) {
+      const parsed = siteConfigSchema.safeParse(configOf(item));
+      expect(parsed.success, `${item.name}: ${parsed.error?.message}`).toBe(true);
+    }
+  });
+
+  it("has one case past the services page threshold and one thin case (E63)", () => {
+    const [many, thin] = edgeCases;
+    expect(many?.services.length).toBeGreaterThanOrEqual(pageRules.servicos.pageAt);
+    expect(thin?.photos).toBe("none");
+    expect(thin?.services).toHaveLength(1);
+  });
+
   it("builds a structured-output schema for every business", () => {
-    for (const item of facts) {
+    for (const item of evalBusinesses) {
       expect(() => zodOutputFormat(compositionSchema(engineInputOf(item), variants))).not.toThrow();
       expect(() =>
         zodOutputFormat(copySchema(siteConfigSchema.parse(configOf(item)))),
@@ -59,8 +87,8 @@ describe("evaluation set", () => {
     expect(summary.answersWithBannedPhrases).toBe(0);
     expect(summary.genericHeroes).toBe(0);
     expect(summary.finalFactIssues).toBe(0);
-    expect(summary.aiCopy).toBe(30);
-    expect(summary.aiDirections).toBeGreaterThanOrEqual(27);
+    expect(summary.aiCopy).toBe(evalBusinesses.length);
+    expect(summary.aiDirections).toBeGreaterThanOrEqual(evalBusinesses.length - 3);
     expect(summary.minDirectionDistance).toBeGreaterThanOrEqual(0.45);
     // E41: the editor is off in simulated mode; with the live model it is measured here.
     expect(summary.editorInventedFacts).toBe(0);

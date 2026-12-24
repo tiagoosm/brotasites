@@ -1,10 +1,11 @@
 import { MemoryRegistry } from "@brotasites/engine";
 import { siteConfigSchema } from "@brotasites/schema/v1.2";
+import { copyFields, copyFromConfig } from "../copy.js";
 import { AiDirector, type AiEvent } from "../director.js";
 import { defaultLimits, MemoryUsageStore, SpendingGuard } from "../limits.js";
 import { type ModelClient, ModelError, type ModelRequest, type ModelResponse } from "../model.js";
 import { costOf } from "../prices.js";
-import { configOf, engineInputOf, facts } from "./businesses.js";
+import { configOf, engineInputOf, evalBusinesses } from "./businesses.js";
 
 // E56: the real-model evaluator. The same businesses go through each model on the text tasks
 // (directions, copy, copy repaired with notes), with a hard spending cap: a run never spends
@@ -105,6 +106,17 @@ export interface ModelRow {
   costUsd: number;
 }
 
+/** E63: what a model wrote for one (fictional) business, to compare runs by reading them. */
+export interface CopySample {
+  business: string;
+  family: string;
+  model: string;
+  /** "engine" when every answer was refused and the client's own words stayed. */
+  source: "ai" | "engine";
+  /** Config paths and their text. */
+  fields: Record<string, string>;
+}
+
 export interface ModelEvalReport {
   stopped: boolean;
   /** Where the run stopped, when it did (business name). */
@@ -117,6 +129,8 @@ export interface ModelEvalReport {
   /** Whole businesses measured on every model. */
   businesses: number;
   rows: ModelRow[];
+  /** The copy of each measured business, per model. */
+  samples: CopySample[];
   recommendation: Partial<Record<EvalTask, string>>;
 }
 
@@ -173,13 +187,13 @@ function tallyPhase(events: AiEvent[], tally: Tally) {
   }
 }
 
-/** One business on one model: the tallies per task, or null when the cap cut it short. */
+/** One business on one model: the tallies per task, and the copy, or null when the cap cut it short. */
 async function runUnit(
   model: ModelClient,
   budget: EvalBudget,
   index: number,
-): Promise<Record<EvalTask, Tally> | null> {
-  const item = facts[index];
+): Promise<{ tallies: Record<EvalTask, Tally>; sample: CopySample } | null> {
+  const item = evalBusinesses[index];
   if (!item) return null;
   const events: AiEvent[] = [];
   const store = new MemoryUsageStore();
@@ -214,32 +228,46 @@ async function runUnit(
     director.generateDirections({ siteId, input: engineInputOf(item) }),
   );
   const config = siteConfigSchema.parse(configOf(item));
-  await phase("copy", () => director.writeCopy(config, caller));
+  let written: Awaited<ReturnType<typeof director.writeCopy>> | undefined;
+  await phase("copy", async () => {
+    written = await director.writeCopy(config, caller);
+  });
   await phase("repair", () => director.writeCopy(config, caller, { notes: [REPAIR_NOTE] }));
 
   // A call was refused to stay within the cap (the director fell back to the engine): this
   // business is not a measurement.
-  if (budget.refused) return null;
-  return tallies;
+  if (budget.refused || !written) return null;
+  return {
+    tallies,
+    sample: {
+      business: item.name,
+      family: item.family,
+      model: model.modelId,
+      source: written.source,
+      fields: copyFields(copyFromConfig(written.config)),
+    },
+  };
 }
 
 /** Runs the businesses through every model, business by business, within the cap. */
 export async function evaluateModels(options: EvaluateModelsOptions): Promise<ModelEvalReport> {
   const capUsd = options.capUsd ?? DEFAULT_EVAL_CAP_USD;
   const reserveUsd = options.reserveUsd ?? DEFAULT_EVAL_RESERVE_USD;
-  const count = Math.min(options.businesses ?? facts.length, facts.length);
+  const count = Math.min(options.businesses ?? evalBusinesses.length, evalBusinesses.length);
   const budget: EvalBudget = { capUsd, spentUsd: 0 };
   const totals = new Map<string, Record<EvalTask, Tally>>();
+  const samples: CopySample[] = [];
   let businesses = 0;
   let stoppedAt: string | undefined;
 
   for (let index = 0; index < count; index++) {
-    const name = facts[index]?.name ?? `#${index}`;
+    const name = evalBusinesses[index]?.name ?? `#${index}`;
     if (budget.spentUsd >= capUsd - reserveUsd) {
       stoppedAt = name;
       break;
     }
     const units: [string, Record<EvalTask, Tally>][] = [];
+    const unitSamples: CopySample[] = [];
     let cut = false;
     for (const model of options.models) {
       const unit = await runUnit(model, budget, index);
@@ -247,7 +275,8 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
         cut = true;
         break;
       }
-      units.push([model.modelId, unit]);
+      units.push([model.modelId, unit.tallies]);
+      unitSamples.push(unit.sample);
     }
     if (cut) {
       stoppedAt = name;
@@ -265,6 +294,7 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
       }
       totals.set(model, total);
     }
+    samples.push(...unitSamples);
     businesses++;
   }
 
@@ -295,6 +325,7 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
     measuredUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
     businesses,
     rows,
+    samples,
     recommendation: recommend(rows),
   };
 }
@@ -368,5 +399,18 @@ export function reportMarkdown(report: ModelEvalReport, date: Date = new Date())
     ),
     "",
   );
+  if (report.samples.length > 0) {
+    lines.push("## Texts", "");
+    for (const sample of report.samples) {
+      lines.push(
+        `### ${sample.business} (${sample.family}), ${sample.model}${sample.source === "ai" ? "" : ", engine only"}`,
+        "",
+        ...Object.entries(sample.fields)
+          .filter(([, text]) => text.trim())
+          .map(([path, text]) => `- \`${path}\`: ${text}`),
+        "",
+      );
+    }
+  }
   return lines.join("\n");
 }
