@@ -15,6 +15,7 @@ import Footer from "../v12/components/Footer.astro";
 import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
+import { isFine, teaserIntro } from "../v12/lib/fine";
 import { weekSchedule } from "../v12/lib/hours";
 import { ordersItems, richLabel } from "../v12/lib/rich";
 import {
@@ -54,21 +55,34 @@ const hasAsset = (id: string) => Boolean(findAsset(id));
 type Item =
   | { kind: "section"; section: Section }
   | { kind: "recipe"; recipe: Recipe }
-  | { kind: "teaser"; id: PageId; title: string; text: string; href: string };
+  | {
+      kind: "teaser";
+      id: PageId;
+      title: string;
+      text: string;
+      href: string;
+      intro: string | null;
+    };
 
-const teaser = (id: Exclude<PageId, "inicio" | "contato">, title: string): Item => ({
+const fine = isFine(config);
+const teaser = (
+  id: Exclude<PageId, "inicio" | "contato">,
+  title: string,
+  content: object,
+): Item => ({
   kind: "teaser",
   id,
   title,
   text: teaserText[id],
   href: pageHref(id, base),
+  intro: fine ? teaserIntro(id, content) : null,
 });
 
 // The new kinds, as anchors or teasers, go before the closing call and the contact.
 const ownItems: Item[] = config.pages.flatMap((page): Item[] => {
   if (page.id === "sobre" && config.sections.some((item) => item.id === "sobre")) return [];
   const mode = modeOf(page.id);
-  if (mode === "page") return [teaser(page.id, pageTitle(page, config))];
+  if (mode === "page") return [teaser(page.id, pageTitle(page, config), page.content)];
   if (mode !== "anchor") return [];
   const recipe = pageRecipe(page, config, { hasAsset });
   return recipe ? [{ kind: "recipe", recipe }] : [];
@@ -92,7 +106,13 @@ for (const section of orderedSections(
   const mode = modeOf(section.id as PageId);
   if (mode === "hidden") continue;
   if (mode === "page" && section.id !== "cta-final" && section.id !== "contato") {
-    items.push(teaser(section.id as Exclude<PageId, "inicio" | "contato">, section.content.title));
+    items.push(
+      teaser(
+        section.id as Exclude<PageId, "inicio" | "contato">,
+        section.content.title,
+        section.content,
+      ),
+    );
     continue;
   }
   const extras = section.id === "sobre" ? ownPage(config, "sobre") : undefined;
@@ -144,7 +164,11 @@ const previousAt = (index: number) => (index === 0 ? "base" : toneAt(index - 1))
 const richFooter = config.design.footer === "rich" || config.design.footer === "unified";
 // E60: configs of directions drawn since the fitted titles carry `design.titles: "fit"`.
 const bodyClass =
-  [richSections && "sections-rich", config.design.titles === "fit" && "titles-fit"]
+  [
+    richSections && "sections-rich",
+    config.design.titles === "fit" && "titles-fit",
+    fine && "finish-fine",
+  ]
     .filter(Boolean)
     .join(" ") || undefined;
 ---
@@ -173,7 +197,7 @@ const bodyClass =
           const tone = toneAt(index);
           const previousTone = previousAt(index);
           if (item.kind === "teaser") {
-            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} tone={tone} previousTone={previousTone} divider={divider} rich={richSections ? { label: "Veja também", set: theme.identity.ornamentSet, piece: theme.identity.ornamentPiece, seed: config.design.seed, index } : undefined} />;
+            return <Teaser id={item.id} title={item.title} text={item.text} href={item.href} intro={item.intro} tone={tone} previousTone={previousTone} divider={divider} rich={richSections ? { label: "Veja também", set: theme.identity.ornamentSet, piece: theme.identity.ornamentPiece, seed: config.design.seed, index } : undefined} />;
           }
           if (item.kind === "recipe") {
             return <BlockSection recipe={richRecipe(item.recipe)} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;

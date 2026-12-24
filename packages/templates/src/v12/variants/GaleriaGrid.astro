@@ -2,24 +2,26 @@
 import Photo from "../components/Photo.astro";
 import SectionShell from "../components/SectionShell.astro";
 import { findAsset } from "../lib/assets";
+import { galleryTiles, isFine } from "../lib/fine";
 import type { VariantProps } from "./types";
 
 // galeria-grid: an even grid of square photos with their descriptions as captions.
 
 type Props = VariantProps<"galeria">;
-const { content, tone, previousTone, divider } = Astro.props;
+const { content, tone, previousTone, divider, config } = Astro.props;
 const photos = content.images.flatMap((image) => {
   const file = findAsset(image.assetId);
   return file ? [{ file, alt: image.alt }] : [];
 });
+const tiles = isFine(config) ? galleryTiles(photos.length, "grid") : null;
 ---
 
 {
   photos.length > 0 && (
     <SectionShell id="galeria" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Fotos" wide>
-      <ul class="grid-photos" data-anim="stagger">
-        {photos.map((photo) => (
-          <li>
+      <ul class:list={["grid-photos", tiles && "photo-rows"]} data-anim="stagger">
+        {photos.map((photo, index) => (
+          <li class={tiles ? `tile-${tiles[index]}` : undefined}>
             <Photo image={photo.file} alt={photo.alt} treatment="none" sizes="(min-width: 900px) 25vw, 50vw" />
           </li>
         ))}

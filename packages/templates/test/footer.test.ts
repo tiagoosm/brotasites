@@ -4,6 +4,7 @@ import type { SiteConfig } from "@brotasites/schema/v1.2";
 import { siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import { footerPlan, footerStyle } from "../src/v12/lib/footer";
+import { whatsappHref } from "../src/v12/lib/links";
 import { asV12 } from "../src/v13/nav";
 
 const example = asV12(
@@ -69,7 +70,7 @@ describe("footerPlan", () => {
       ["phone", "(35) 3555-0000"],
       ["mail", "contato@padariadoze.com.br"],
     ]);
-    expect(plan.contact[0]).toMatchObject({ href: "https://wa.me/5535999990000", external: true });
+    expect(plan.contact[0]).toMatchObject({ href: whatsappHref("5535999990000"), external: true });
     expect(plan.address?.line).toContain("Santa Rita do Sapucaí - MG");
     expect(plan.address?.href).toMatch(/^https:\/\/www\.google\.com\/maps\/search\//);
     expect(plan.hours?.rows.length).toBeGreaterThan(0);
@@ -123,7 +124,7 @@ describe("footerPlan", () => {
   it("adds the call band only when the page has no closing call", () => {
     expect(footerPlan(example, { siteMap: pages, closingCall: true }).band).toBeNull();
     expect(footerPlan(example, { siteMap: pages, closingCall: false }).band).toEqual({
-      href: "https://wa.me/5535999990000",
+      href: whatsappHref("5535999990000"),
       external: true,
     });
   });

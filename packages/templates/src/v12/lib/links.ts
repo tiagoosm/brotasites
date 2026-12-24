@@ -15,7 +15,14 @@ export function safe(href: string): string {
   return isSafeHref(href) ? href : "#";
 }
 
-export const whatsappHref = (number: string) => safe(`https://wa.me/${number}`);
+/**
+ * WhatsApp with a first line already written (E63), so the visitor only presses send and the
+ * owner knows where they came from. No fact in it.
+ */
+export const whatsappHref = (number: string) =>
+  safe(
+    `https://wa.me/${number}?text=${encodeURIComponent("Olá! Vi o site de vocês e quero saber mais.")}`,
+  );
 
 /** "Pedir este item" (E56 PR 5): WhatsApp with the item's name, or null without WhatsApp. */
 export function orderLink(business: Business, itemName: string): string | null {

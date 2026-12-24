@@ -1548,6 +1548,10 @@
         "titles": {
           "type": "string",
           "const": "fit"
+        },
+        "finish": {
+          "type": "string",
+          "const": "fine"
         }
       },
       "required": [
@@ -1800,7 +1804,36 @@
                             "pin",
                             "clock",
                             "instagram",
-                            "facebook"
+                            "facebook",
+                            "utensils",
+                            "scissors",
+                            "sparkles",
+                            "droplets",
+                            "heart-pulse",
+                            "stethoscope",
+                            "wrench",
+                            "car",
+                            "zap",
+                            "hammer",
+                            "paint-roller",
+                            "house",
+                            "shopping-bag",
+                            "shirt",
+                            "gift",
+                            "briefcase",
+                            "scale",
+                            "calculator",
+                            "file-text",
+                            "graduation-cap",
+                            "book-open",
+                            "languages",
+                            "paw-print",
+                            "leaf",
+                            "camera",
+                            "music",
+                            "party-popper",
+                            "dumbbell",
+                            "heart"
                           ]
                         },
                         "image": {
@@ -1955,7 +1988,36 @@
                             "pin",
                             "clock",
                             "instagram",
-                            "facebook"
+                            "facebook",
+                            "utensils",
+                            "scissors",
+                            "sparkles",
+                            "droplets",
+                            "heart-pulse",
+                            "stethoscope",
+                            "wrench",
+                            "car",
+                            "zap",
+                            "hammer",
+                            "paint-roller",
+                            "house",
+                            "shopping-bag",
+                            "shirt",
+                            "gift",
+                            "briefcase",
+                            "scale",
+                            "calculator",
+                            "file-text",
+                            "graduation-cap",
+                            "book-open",
+                            "languages",
+                            "paw-print",
+                            "leaf",
+                            "camera",
+                            "music",
+                            "party-popper",
+                            "dumbbell",
+                            "heart"
                           ]
                         }
                       },

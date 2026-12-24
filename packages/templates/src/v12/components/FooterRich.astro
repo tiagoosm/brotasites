@@ -10,6 +10,7 @@ import Icon from "../../components/Icon.astro";
 import { type FooterLink, footerPlan, footerStyle } from "../lib/footer";
 import { safe } from "../lib/links";
 import type { LogoBrand } from "../lib/theme";
+import { wordFitClass } from "../lib/title-fit";
 import FooterPages from "./FooterPages.astro";
 import Mark from "./Mark.astro";
 
@@ -151,5 +152,5 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
       <a href="#top" class="footer-top">Voltar ao topo</a>
     </div>
   </div>
-  {style === "giant" && <p class="footer-giant" aria-hidden="true">{business.name}</p>}
+  {style === "giant" && <p class:list={["footer-giant", wordFitClass(business.name)]} aria-hidden="true">{business.name}</p>}
 </footer>

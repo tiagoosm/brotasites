@@ -5,7 +5,7 @@ import { type FontMatch, featuresOf, fingerprintOf } from "./features.js";
 // E57 PR 2 (docs/art-direction.md, "Logo"): every direction drawn from now on is marked
 // `smartLogo` (the build stores brand.logo only for these, so older sites never change), and
 // since E58 PR 2 `nameHero` (the build gives these the name hero), since E60 `fitTitles` (their
-// titles shrink to keep every word whole). Above the bar, the logo's font match sets the headings of "Do seu jeito" only, with a pair of its own
+// titles shrink to keep every word whole) and since E63 `fineFinish`. Above the bar, the logo's font match sets the headings of "Do seu jeito" only, with a pair of its own
 // personality; the other directions keep exploring.
 
 export const FONT_MATCH_BAR = 0.7;
@@ -25,6 +25,7 @@ export function finishDirections(
         smartLogo: true,
         nameHero: true,
         fitTitles: true,
+        fineFinish: true,
         ...hasText,
       },
     };
@@ -52,6 +53,7 @@ export function finishDirections(
         smartLogo: true,
         nameHero: true,
         fitTitles: true,
+        fineFinish: true,
         ...hasText,
         fontMatch: { ...match, applied: true },
       },

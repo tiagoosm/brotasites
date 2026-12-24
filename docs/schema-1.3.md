@@ -16,6 +16,7 @@ Every 1.2 field, with:
 - `design.footer` (optional, E57 PR 4): `"rich"` marks a config built since the rich footer; `formToSiteConfig13` writes it on every config. With it the templates draw `FooterRich.astro` (four styles, contact, hours, the call band); a stored config without it keeps the old footer.
 - `design.sections` (optional, E57 PR 5): `"rich"` marks a config built since the rich sections; `formToSiteConfig13` writes it on every config. With it the templates alternate tones, label each section and add the pieces in `docs/art-direction.md`, "Rich sections"; a stored config without it keeps the earlier sections.
 - `design.titles` (optional, E60): `"fit"` draws a section or card title smaller until its longest word fits its column. The build writes it only for directions drawn since (`features.fitTitles`, `forDirection` in `apps/jobs/src/name-hero.ts`); a stored config without it keeps the size it had. See `docs/art-direction.md`, "Fitted titles".
+- `design.finish` (optional, E63): `"fine"` draws the details put right since (`docs/art-direction.md`, "Fine finish"). The build writes it only for directions drawn since (`features.fineFinish`); stored configs without it are drawn as they were.
 
 The identity is 1.2's, including the optional `identity.tuning` of E56 PR 6a; in 1.3 its `sectionOrder` orders the home page's sections. All 1.2 rules still apply (`siteConfigRules`). `parseAnySiteConfig(input)` reads either version and says which.
 

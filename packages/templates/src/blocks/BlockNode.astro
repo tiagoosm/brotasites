@@ -12,6 +12,7 @@ import Photo from "../v12/components/Photo.astro";
 import TitleText from "../v12/components/TitleText.astro";
 import Words from "../v12/components/Words.astro";
 import { findAsset } from "../v12/lib/assets";
+import { galleryTiles, isFine } from "../v12/lib/fine";
 import { hoursRows, hoursSummary } from "../v12/lib/hours";
 import { ctaLink, orderLink } from "../v12/lib/links";
 import { isRich } from "../v12/lib/rich";
@@ -45,6 +46,8 @@ const summary = hours ? hoursSummary(hours) : null;
 const rows = hours ? hoursRows(hours) : [];
 const image = block.type === "imagem" ? findAsset(block.assetId) : undefined;
 const gallery = block.type === "galeria" ? photosOf(block.images) : [];
+const tiles =
+  block.type === "galeria" && isFine(config) ? galleryTiles(gallery.length, block.layout) : null;
 const cta: Cta | undefined =
   block.type === "chamada"
     ? { label: block.label, action: block.action, section: block.section }
@@ -206,9 +209,9 @@ const cta: Cta | undefined =
 )}
 
 {block.type === "galeria" && gallery.length > 0 && (
-  <ul class:list={["b-gallery", `b-gallery-${block.layout}`]} data-anim="stagger">
+  <ul class:list={["b-gallery", `b-gallery-${block.layout}`, tiles && "photo-rows"]} data-anim="stagger">
     {gallery.map((photo, index) => (
-      <li class:list={["b-tile", block.layout === "mosaic" && index === 0 && gallery.length > 2 && "b-tile-big"]}>
+      <li class:list={["b-tile", tiles && `tile-${tiles[index]}`, !tiles && block.layout === "mosaic" && index === 0 && gallery.length > 2 && "b-tile-big"]}>
         <Photo image={photo.file} alt={photo.alt} treatment="none" sizes="(min-width: 900px) 33vw, 100vw" />
       </li>
     ))}

@@ -13,6 +13,7 @@ import Footer from "../v12/components/Footer.astro";
 import FooterRich from "../v12/components/FooterRich.astro";
 import WhatsAppFloat from "../v12/components/WhatsAppFloat.astro";
 import { findAsset } from "../v12/lib/assets";
+import { isFine } from "../v12/lib/fine";
 import { weekSchedule } from "../v12/lib/hours";
 import { ordersItems } from "../v12/lib/rich";
 import { detailColor, dividerFor, logoBrand, resolveTheme, tonesFor } from "../v12/lib/theme";
@@ -91,7 +92,11 @@ const description = shortText(
 const richFooter = config.design.footer === "rich" || config.design.footer === "unified";
 // E60: configs of directions drawn since the fitted titles carry `design.titles: "fit"`.
 const bodyClass =
-  [richSections && "sections-rich", config.design.titles === "fit" && "titles-fit"]
+  [
+    richSections && "sections-rich",
+    config.design.titles === "fit" && "titles-fit",
+    isFine(config) && "finish-fine",
+  ]
     .filter(Boolean)
     .join(" ") || undefined;
 ---

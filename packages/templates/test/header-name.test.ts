@@ -44,4 +44,22 @@ describe("header name", () => {
     expect(classesFor(long)).toContain("name-row");
     expect(classesFor(long, "fraunces-manrope", "wordmark")).toContain("name-row");
   });
+
+  it("counts every word of a button that never breaks (E63)", () => {
+    const wordOf = (label: string, finish?: "fine") => {
+      const config: SiteConfig13 = structuredClone(example);
+      config.navigation.ctaLabel = label;
+      config.design.finish = finish;
+      config.business.name = "Zé";
+      return Number(
+        /--cta-word:([\d.]+)/.exec(headerName(config, { hasLogo: false })?.css ?? "")?.[1],
+      );
+    };
+    expect(wordOf("Fale aqui", "fine")).toBeGreaterThan(
+      wordOf("Fale", "fine") + wordOf("aqui", "fine") - 0.1,
+    );
+    expect(wordOf("Fale aqui")).toBe(Math.max(wordOf("Fale"), wordOf("aqui")));
+    // A long label gives way to one word on the phone.
+    expect(wordOf("Chamar no WhatsApp", "fine")).toBe(wordOf("WhatsApp"));
+  });
 });

@@ -103,7 +103,7 @@ export function tuningVariables(
     "--radius-image",
   ]) {
     const value = base[name];
-    // Only a single length is scaled: pills (999px) stay round, a unitless 0 stays 0 (calc(0 * k)
+    // Only a single length is scaled: pills (999px) stay round, a unitless 0 is left alone (calc(0 * k)
     // is a number, not a length, and would drop every declaration using it).
     if (value !== undefined && value !== "999px" && /^\d*\.?\d+(px|rem|em)$/.test(value)) {
       scaled[name] = `calc(${value} * ${fixed(tuning.radius)})`;

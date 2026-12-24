@@ -324,3 +324,25 @@ A wide heading font (Syne, Unbounded) broke words inside section and card titles
 ## End of E57 (2026-12-13)
 
 Before and after, with the same tools as the E56 baselines: `docs/ai-evals/e57-comparison-2026-12-13.md`. Contact sheets in `docs/ai-evals/baseline-2026-12-13/` (`critique.md` compares them with `baseline-2026-12-11/`), with a logo sheet (`logos.jpg`, `logos.json`: one business per synthetic logo case of PR 2, `pnpm --filter @brotasites/jobs contact-sheet --logos`). In short: the simulated critic's mean went from 98 to 100, the grave problems from 3 to 0, and distinct palettes fell from 111 to 79 by design (the client's colors stay exact).
+
+## Fine finish (E63)
+
+Small defects a visitor reads as careless, measured on 117 directions by the polish checks (`docs/ai-and-reviewer.md`, "Polish checks") and put right for directions drawn since (`features.fineFinish`, `design.finish: "fine"`, body class `finish-fine`). Older directions are drawn as they were.
+
+| Before | Since |
+| --- | --- |
+| Icons by position (bread and cake at a garage) | The icon of the item's own words, else one that suits any item of the family (`iconForItem`, `packages/schema/src/v1.3/finish.ts`) |
+| The tag repeats the title, or says "Cardápio" at a salon | `sectionLabel` (`v12/lib/fine.ts`): another tag, or none |
+| The asymmetry moved the title and left the content behind | One left edge for every section, wide ones included; the asymmetry is the empty space on the right |
+| The poster call: title on the left, button in the middle | Both centered |
+| Photo grids with holes | Full rows for any count (`galleryTiles`): rows of 3 and 2 ("grade") or wide and narrow pairs ("mosaico") |
+| The header's button in two lines | One line; on a phone, one word for the same contact ("WhatsApp", "Ligar") |
+| Square buttons on the "sharp" shape | At least 12 px of corner on every button (owner's rule); cards and photos keep the shape |
+| "Pedir" or a price stretched across the row, or one against the other | Each on its own line, as wide as its words |
+| The button touches the top of the window when the menu has its own row | Air above and below it |
+| The large footer name cut by the screen | Wraps between words and shrinks to its widest one |
+| A section that only links to its page | It names the first four items and says how many more, or starts the client's text (`teaserIntro`) |
+| An about that repeats the hero's line | Left out of the page plan (`repeatsHero`) when it has no photo, nothing of its own and no edit by the client |
+| h1 to h3 on a subpage | A heading for screen readers between them |
+
+Not behind the marker, so it reaches every 1.2 and 1.3 site on its next build: WhatsApp links open with a first line written ("Olá! Vi o site de vocês e quero saber mais."). It changes no look and states no fact.

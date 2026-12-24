@@ -1256,7 +1256,7 @@ body:has(.whatsapp-float) .footer-rich {
 
 /* Gallery grid: a wide first tile gives the mosaic rhythm. */
 @media (min-width: 640px) {
-  .sections-rich .grid-photos > li:first-child {
+  .sections-rich .grid-photos:not(.photo-rows) > li:first-child {
     grid-column: span 2;
     grid-row: span 2;
   }
@@ -1298,4 +1298,159 @@ body:has(.whatsapp-float) .footer-rich {
 .gradient-bg > * {
   position: relative;
   z-index: 2;
+}
+
+/* E63, the fine finish (`design.finish: "fine"`, docs/schema-1.3.md): only directions drawn
+   since carry the class, so a site approved before is drawn as it was. */
+
+/* One left edge for every section, title and content: the identity's asymmetry is the empty space
+   on the right. */
+@media (min-width: 900px) {
+  .finish-fine .section-head {
+    padding-inline-start: 0;
+  }
+  .finish-fine .section:not(.cta-poster) > .container {
+    padding-inline-end: calc(clamp(1rem, 4vw, 2.5rem) + var(--asymmetry, 0) * 8%);
+  }
+}
+
+@media (min-width: 900px) {
+  /* A wide section starts where the others do and uses its extra width on the right only. */
+  .finish-fine .section > .container-wide {
+    padding-inline-start: calc(
+      clamp(1rem, 4vw, 2.5rem) +
+      max(0px, (100% - 72rem) / 2) -
+      max(0px, (100% - 84rem) / 2)
+    );
+  }
+}
+
+/* The order button on its own line, never against the price. */
+.finish-fine .b-card .b-order {
+  display: flex;
+  width: fit-content;
+  margin-top: 0.85rem;
+}
+.finish-fine .stamp-year strong {
+  line-height: 1.25;
+}
+/* "desde" clear of the tall numerals under it. */
+.finish-fine .manifesto-year-label {
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+/* A price is as wide as its number, even as a grid item. */
+.finish-fine .price-tag {
+  width: fit-content;
+}
+/* The menu on a second row: air above and below the button. */
+@media (min-width: 900px) {
+  .finish-fine .nav-faixa .header-row {
+    padding-top: 0.6rem;
+    row-gap: 0.6rem;
+  }
+}
+
+/* The poster call: title and button on the same axis. */
+.finish-fine .cta-poster {
+  text-align: center;
+}
+.finish-fine .cta-poster .section-head {
+  margin-inline: auto;
+}
+.finish-fine .cta-poster .section-title {
+  font-size: var(--step-display);
+}
+
+/* No square button (owner's rule, E63): at least a soft corner, whatever the identity's shape;
+   cards and photos keep the shape's own. */
+.finish-fine :is(a.btn, a.service-order, a.contact-button) {
+  border-radius: max(var(--radius-button), 12px);
+}
+
+/* The header's button in one line. */
+.finish-fine .header-cta {
+  flex: none;
+  white-space: nowrap;
+}
+@media (min-width: 1100px) {
+  .finish-fine .nav-list {
+    flex-wrap: nowrap;
+  }
+}
+.label-short {
+  display: none;
+}
+@media (max-width: 639px) {
+  .label-long {
+    display: none;
+  }
+  .label-short {
+    display: inline;
+  }
+}
+
+.finish-fine .service-order {
+  justify-self: start;
+  align-self: start;
+}
+
+/* The large footer name wraps between words and shrinks until its widest one fits. */
+.finish-fine .footer-giant {
+  white-space: normal;
+  text-wrap: balance;
+  font-size: min(
+    clamp(3rem, 13vw, 11rem),
+    calc(
+      (100vw - 2 * clamp(1rem, 4vw, 2.5rem)) /
+      (var(--longest-word) * var(--heading-width, 0.62))
+    )
+  );
+}
+
+/* Photos in full rows, whatever the count (lib/fine.ts, galleryTiles). */
+.finish-fine ul.photo-rows {
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 11rem;
+  gap: 0.75rem;
+}
+.photo-rows > :first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+.photo-rows > li > *,
+.photo-rows picture,
+.photo-rows img {
+  width: 100%;
+  height: 100%;
+}
+.finish-fine .photo-rows img {
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+@media (min-width: 640px) {
+  .finish-fine ul.photo-rows {
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-rows: clamp(13rem, 24vw, 20rem);
+  }
+  .photo-rows > .tile-2,
+  .photo-rows > .tile-2:first-child:nth-last-child(odd) {
+    grid-column: span 2;
+  }
+  .photo-rows > .tile-3,
+  .photo-rows > .tile-3:first-child:nth-last-child(odd) {
+    grid-column: span 3;
+  }
+  .photo-rows > .tile-4,
+  .photo-rows > .tile-4:first-child:nth-last-child(odd) {
+    grid-column: span 4;
+  }
+  .photo-rows > .tile-6 {
+    grid-column: 1 / -1;
+  }
+}
+
+.teaser-intro {
+  margin: 0 0 1.5rem;
+  font-size: var(--step-1);
+  max-width: 48ch;
 }

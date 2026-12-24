@@ -14,6 +14,8 @@ interface Props {
   tone: SectionTone;
   previousTone: SectionTone;
   divider: Divider;
+  /** E63: what is behind the link (teaserIntro, v12/lib/fine.ts). */
+  intro?: string | null;
   /** E57 PR 5: on rich sections, a short tag and the identity's ornament beside the link. */
   rich?: {
     label: string;
@@ -24,10 +26,11 @@ interface Props {
   };
 }
 
-const { id, title, text, href, tone, previousTone, divider, rich } = Astro.props;
+const { id, title, text, href, tone, previousTone, divider, rich, intro } = Astro.props;
 ---
 
 <SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider} label={rich?.label} class={rich ? "teaser-section" : undefined}>
+  {intro && <p class="teaser-intro" data-anim="reveal">{intro}</p>}
   <p class="teaser" data-anim="reveal">
     <a href={href} class="btn btn-ghost teaser-link"><span>{text}</span></a>
   </p>
