@@ -34,10 +34,10 @@ Answer with the client's facts, and only those: whether you handle their case, w
 
 ## Good examples
 
-- Service description: "Abertura do CNPJ, com os documentos explicados antes." (only if the client said so)
+- Service description: "Cálculo do que entra, do que sai e do que sobra no mês, em uma folha." (only if the client said so)
 - Service description: "Planta, cortes e lista de materiais para a obra." (only if the client listed them)
 - Service description (law): "Atuação em inventário e partilha de bens."
-- About: "A Ribeiro atende MEI, pequenas empresas e profissionais liberais em Três Corações desde 2009."
+- About: "A Lúcia projeta casas pequenas em Paraty. Ela visita o terreno antes de desenhar e acompanha a obra até a entrega da chave."
 - FAQ answer: "Sim, o atendimento pode ser por e-mail e WhatsApp, do começo ao fim."
 - Final call: "Conte o que você precisa e em que cidade está"
 - Final call (law): "Entre em contato com o escritório"

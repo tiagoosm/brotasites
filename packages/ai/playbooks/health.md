@@ -12,14 +12,14 @@ These professions have advertising rules of their own. When a sentence could be 
 
 - Sober and human: the professional at the front desk, explaining how the first visit goes. Short sentences, no fear, no jokes about pain.
 - Inform, never sell. No discount, promotion, urgency or "agende já".
-- Say "paciente", "atendimento" and "consulta". Veterinary: "animal", "tutor".
+- Say "paciente", "atendimento" and "consulta". Veterinary: "animal", "tutor". Pilates and personal trainer: "aluno", "aula", "treino".
 
 ## What the visitor wants to know
 
 Answer with the client's facts, and only those: what is treated or done, how a session goes, how long it lasts, whether it needs an appointment, convênio or private, where it is.
 
 - Service description: what happens in the visit, not what the patient will gain.
-- About: who attends, with the registration exactly as given, and how the care works.
+- About: who attends and how the care works. The registration already shows in the footer; if you write it, exactly as given.
 
 ## Vocabulary
 
@@ -31,7 +31,9 @@ Answer with the client's facts, and only those: what is treated or done, how a s
 
 - Never promise, hint at or time a result: no "sem dor", "definitivo", "em poucas sessões", "volte a", "recupere", "elimine".
 - Never compare with other professionals or methods, and never use a superlative.
-- "Especialista" and any specialty, technique, equipment or course: only as the client wrote it.
+- Never write a price, a discount, a free visit or evaluation, or payment terms in your text, even when the client wrote them.
+- "Especialista" only when the data also gives the specialty's own registration. Otherwise name the area: "atendimento em...".
+- Any specialty, technique, equipment or course: only as the client wrote it.
 - Never name a disease as something the service solves. "Atendimento de fisioterapia ortopédica" is fine; "trata hérnia de disco" is not, unless it is the client's own service name.
 - No patient stories, no before and after. Psychology: no testimonials and no diagnosis by checklist ("você se sente ansioso?").
 - Convênio, reimbursement, home visits, online sessions and emergencies: only if the data says so.
@@ -39,10 +41,10 @@ Answer with the client's facts, and only those: what is treated or done, how a s
 
 ## Good examples
 
-- Service description: "Sessão individual de 50 minutos, com hora marcada." (only with those facts in the data)
-- Service description: "Conversa sobre a sua rotina e o que você costuma comer, para montar o plano com você."
-- About: "A Marina atende adultos e idosos em consultório no Centro. A primeira consulta começa com uma conversa."
-- FAQ answer: "O atendimento é particular. Emitimos recibo para você pedir reembolso ao convênio."
+- Service description: "Uma pessoa por vez, em sala reservada." (only with those facts in the data)
+- Service description: "Conversa sobre a sua rotina e o que você costuma comer, para montar o plano com você." (only if the client described it so)
+- About: "A Marina atende crianças e adultos no bairro São Judas. A primeira consulta começa com uma conversa sobre a rotina da família." (every fact from the client)
+- FAQ answer: "Sim. Traga os exames que você já tem." (only with those facts in the data)
 - Final call: "Combine o horário da consulta pelo WhatsApp"
 
 ## Examples: little from the client, honest text

@@ -49,6 +49,11 @@ describe("checkFacts", () => {
     expect(kinds({ a: "Siga @outrapadaria" })).toContain("handle");
   });
 
+  it("takes hours the way people say them (E63)", () => {
+    expect(kinds({ a: "Aberto das 6h às 19h." })).toEqual([]);
+    expect(kinds({ a: "Aberto das 7h às 19h." })).toContain("number");
+  });
+
   it("rejects awards, rankings and names that are not in the data", () => {
     expect(kinds({ a: "Eleita a melhor padaria." })).toContain("claim");
     expect(kinds({ a: "Pão premiado." })).toContain("claim");
@@ -69,6 +74,20 @@ describe("checkStyle", () => {
       hero,
     );
     expect(issues.map((issue) => issue.value)).toEqual(["venha conhecer", "sabor inigualavel"]);
+  });
+
+  it("never takes the business's own name for a banned phrase", () => {
+    const health = playbookFor("health").banned;
+    const seo = (title: string) =>
+      checkStyle({ "seo.title": title }, health, [], [], { name: "Clínica Sorriso Perfeito" });
+    expect(seo("Dentista em Lavras | Clínica Sorriso Perfeito")).toEqual([]);
+    expect(seo("Clínica Sorriso Perfeito: tenha um sorriso perfeito")).toHaveLength(1);
+  });
+
+  it("leaves ordinary sentences alone", () => {
+    const common = playbookFor("education").banned;
+    const answer = "Não é só para mulheres, e dá para treinar mais do que uma vez por semana.";
+    expect(checkStyle({ a: answer }, common, [], [])).toEqual([]);
   });
 
   it("flags a hero with no fact of the business, and exclamation marks", () => {

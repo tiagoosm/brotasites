@@ -34,11 +34,11 @@ Answer with the client's facts, and only those: what is sold, whether a certain 
 
 ## Good examples
 
-- Product description: "Flores da estação, montadas na hora do pedido." (only if the client said so)
+- Product description: "Do 33 ao 44, em couro ou lona." (only if the client said so)
 - Highlight: "A gente separa a peça para você provar" (only if the client said so)
-- About: "A Flor de Maio fica no Centro de Lavras. Faz buquês e arranjos e vende plantas para dentro de casa."
-- FAQ answer: "Entregamos no mesmo dia em Lavras para pedidos feitos até as 15h."
-- Final call: "Diga a ocasião e quanto quer gastar"
+- About: "A Marisa abriu a sapataria no Centro de Assis para vender o que ela mesma usaria para trabalhar em pé o dia todo."
+- FAQ answer: "Trocamos em até 15 dias, com a etiqueta."
+- Final call: "Conte para quem é e qual é a ocasião"
 
 ## Examples: little from the client, honest text
 

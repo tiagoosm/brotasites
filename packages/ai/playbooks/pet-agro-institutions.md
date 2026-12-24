@@ -37,17 +37,17 @@ Answer with the client's facts, and only those.
 
 ## Good examples
 
-- Service description (pet): "Banho, secagem e escovação para cães de até 10 kg." (only with those facts in the data)
+- Service description (pet): "Escovação e corte de unha entram no banho." (only with those facts in the data)
 - Service description (farm): "Saca de 25 kg, para retirar na loja." (only with those facts in the data)
-- About (pet): "O Banho & Bigode atende cães e gatos em São Geraldo, no Centro e em Faisqueira."
+- About (pet): "A Dora hospeda até 6 cachorros por vez na casa dela, em Atibaia. Eles dormem dentro de casa."
 - About (institution): "A associação reúne moradores do bairro toda primeira segunda-feira do mês, às 19h." (only as given)
 - Final call (pet): "Diga o porte e se ele tem medo de secador"
 - Final call (institution): "Pergunte como participar"
 
 ## Examples: little from the client, honest text
 
-- Client: "Banho e tosa." · City: Pouso Alegre
-  - About: "Banho e tosa em Pouso Alegre."
+- Client: "Passeio com cachorro." · City: Niterói
+  - About: "Passeio com cachorro em Niterói."
   - Not: "ambiente climatizado", "profissionais que amam animais", "produtos hipoalergênicos" (not in the data)
 - Client: "Igreja, cultos aos domingos."
   - About: "Cultos aos domingos." with the address from the form

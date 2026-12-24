@@ -16,7 +16,7 @@ updated: 2026-12-24
 Answer with the client's facts, and only those: whether you do this job, whether you come to their neighborhood, how the price is worked out, what to send first, what happens on the day.
 
 - Service description: the situation it solves or what is included. Concrete objects: disjuntor, sifão, rejunte, controle remoto.
-- Steps: what the visitor does and what you do, in order. Verbs first ("Mande uma foto do quadro de luz").
+- Steps: what the visitor does and what you do, in order. Verbs first ("Mande uma foto do vazamento").
 - Final call: ask for the photo, the model, the measure or the address that makes a quote possible.
 
 ## Vocabulary
@@ -34,12 +34,12 @@ Answer with the client's facts, and only those: whether you do this job, whether
 
 ## Good examples
 
-- Service description: "Para quando o disjuntor cai ou a tomada esquenta."
+- Service description: "Para quando a torneira pinga ou o ralo devolve água."
 - Service description: "Limpeza do filtro e da serpentina, com teste no fim." (only if the client described it)
 - Step: "Mande uma foto do lugar e diga o bairro"
-- About: "A Luz Certa faz instalação e reparo elétrico em Varginha, Três Corações e Elói Mendes, em casa e no comércio."
+- About: "O Jair pinta casa e portão há 12 anos em Lorena e em Canas. Ele mede, passa o preço e protege o piso antes de começar."
 - FAQ answer: "Sim, atendemos aos sábados. Chame durante a semana para combinar a hora."
-- Final call: "Mande uma foto do quadro de luz pelo WhatsApp"
+- Final call: "Mande uma foto da parede e o tamanho do cômodo"
 
 ## Examples: little from the client, honest text
 

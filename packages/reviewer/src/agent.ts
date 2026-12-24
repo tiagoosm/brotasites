@@ -182,7 +182,9 @@ export class SimulatedReviewerAgent implements ReviewerAgent {
       }
     }
 
-    for (const issue of checkStyle(fields, playbookFor(config.business.family).banned, [], [])) {
+    for (const issue of checkStyle(fields, playbookFor(config.business.family).banned, [], [], {
+      name: config.business.name,
+    })) {
       if (issue.kind !== "banned") continue;
       findings.push({
         check: "agent:generic-copy",

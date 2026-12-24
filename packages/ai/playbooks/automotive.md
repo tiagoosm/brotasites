@@ -34,9 +34,9 @@ Answer with the client's facts, and only those: which jobs the shop does, for wh
 ## Good examples
 
 - Service description: "Para quando o pedal afunda ou o carro puxa para um lado."
-- Service description: "Troca do óleo e do filtro, com a mão de obra no preço." (only if the price says so)
-- About: "O Tonho abriu a oficina em 1998. Ele olha o carro, explica o que achou e só mexe depois do seu ok." (every fact from the client)
-- FAQ answer: "Não precisa marcar para a troca de óleo. Para revisão, chame antes e combine o dia."
+- Service description: "Alinhamento e balanceamento das 4 rodas, com o carro pronto no fim do dia." (only if the client said so)
+- About: "O Nivaldo aprendeu com o pai e abriu a oficina no Jardim América. Ele olha o carro, explica o que achou e só mexe depois do seu ok." (every fact from the client)
+- FAQ answer: "Não precisa marcar para calibrar ou remendar. Para o resto, chame antes e combine o dia."
 - Final call: "Diga o modelo, o ano e o que o carro está fazendo"
 
 ## Examples: little from the client, honest text

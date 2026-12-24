@@ -32,10 +32,10 @@ Answer with the client's facts, and only those: what is included, for how many p
 
 ## Good examples
 
-- Service description: "Coxinha, risole e bolinha de queijo, vendidos por cento." (only with those facts in the data)
+- Service description: "Fritos na hora ou congelados, para você fritar em casa." (only with those facts in the data)
 - FAQ answer: "Com 3 dias de antecedência. Para festa grande, chame antes." (only when the client said so)
 - About: "A Vó Nena começou fazendo salgado para os aniversários da família. Hoje a cozinha atende festas em toda Fortaleza, com a mesma receita."
-- Final call: "Diga a data, a cidade e quantos convidados"
+- Final call: "Diga a data, a cidade e o número de convidados"
 
 ## Examples: little from the client, honest text
 

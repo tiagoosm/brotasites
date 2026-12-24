@@ -868,6 +868,7 @@ ${delimit({
         ),
         ...checkStyle(fields, playbook.banned, specifics, heroFields, {
           compactHero: isCompactHero(config),
+          name: config.business.name,
         }).map((issue) =>
           issue.kind === "generic"
             ? "the hero names no concrete fact of this business"

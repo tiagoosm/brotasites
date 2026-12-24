@@ -34,7 +34,7 @@ Answer with the client's facts, and only those: which services there are, who do
 
 - Service description: "Corte na tesoura, com acabamento na navalha." (only if the client described it so)
 - FAQ answer: "Sim, só com hora marcada, de terça a sábado." (only with those facts in the data)
-- About: "O Tonho corta cabelo desde 2009. A barbearia tem três cadeiras, café e um bom papo."
+- About: "O Tonho corta cabelo desde 2009. A barbearia tem 3 cadeiras, café e um bom papo."
 - Final call: "Diga o serviço e o dia que prefere"
 
 ## Examples: little from the client, honest text

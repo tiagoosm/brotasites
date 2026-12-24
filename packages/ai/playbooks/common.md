@@ -14,7 +14,7 @@ Applies to every site, before the family's own playbook.
 - Short sentences. One idea per sentence. Concrete nouns over adjectives.
 - Write as the business itself ("a gente", "nós") or about it in the third person, and keep the same choice across the whole site.
 - No exclamation marks in titles. At most one in the whole site.
-- Titles in sentence case ("Pão quentinho às seis da manhã"), never Title Case.
+- Titles in sentence case ("Pão quentinho às 6h da manhã"), never Title Case.
 
 ## Specificity rules
 
@@ -23,19 +23,21 @@ Applies to every site, before the family's own playbook.
 - Prefer the client's own words. Rewrite only to make them clearer or shorter; keep their expressions when they sound like them.
 - Never add a fact that is not in the data: no numbers, years, prices, awards, certifications, client counts, ratings, names of people, places or brands that the client did not give.
 - Never promise what the data does not say (delivery, parking, card payment, opening on holidays).
+- Write hours as people say them: "das 8h às 18h", "das 8h30 às 12h". Never "08:00".
 - Prices stay exactly as the client wrote them. Never invent, round or estimate a price.
 - No testimonials, reviews or quotes from customers. Those come only from the client, already authorized.
 
 ## What each text is for
 
-One idea per section. Never say the same thing in two of them: the visitor reads the page from top to bottom.
+One idea per section, and a fact appears once: the visitor reads the page from top to bottom. The invitation to WhatsApp belongs to the final call, not to every text.
 
-- **About:** what the business does, for whom and where, then how it works or how it started. Two to four sentences. Do not open with "Somos uma empresa" nor list the services again.
-- **Services title:** the group in the trade's words ("O que a gente conserta"), or the plain name. **Service description:** what is done, or when someone needs it. One sentence that adds something the name does not say. If the data gives nothing to add, answer an empty description.
+- **About:** what the business does, for whom and where, then how it works or how it started. Two to four sentences. The street, the number and the hours have their own place on the page: here the neighborhood or the city is enough. Do not list the services again, and do not open with "Somos uma empresa".
+- **Services title:** the group in this trade's own words ("O que sai do forno", "O que a gente conserta"), or the plain name ("Serviços"). "O que a gente faz" fits anyone.
+- **Service description:** it sits right under the service's name, so never repeat the name nor restate it. Say what is included, for whom, or when someone needs it, in one sentence. If the client described it, rewrite what they wrote. If they gave none and the name says it all, answer an empty one: no "chame para saber mais" to fill the line.
 - **How it works:** what the visitor does first, in verbs, then what the business does.
-- **Highlights:** a fact each, with its consequence only when the client said it. Never a virtue ("qualidade", "agilidade", "confiança").
+- **Highlights:** a fact each, with its consequence only when the client said it. Never a virtue ("qualidade", "agilidade", "confiança"). When the client's own highlight is one, keep their word as the title, leave its text empty and add nothing.
 - **FAQ:** answer in the first words ("Sim", "Não", the day, the place), then the condition. No sales talk in an answer.
-- **Final call:** the title says what to do and what to tell ("Mande a foto e diga o bairro"). The button names the action. No urgency, no pressure.
+- **Final call:** the title says what to do and what to tell ("Mande a foto e diga o bairro"). The subtitle adds what to tell or what happens next, never the opening hours again. No urgency, no pressure.
 - **Search title and description (seo):** trade, city, name, as someone would type it. The description is a true sentence about this business, not a list of words.
 
 Two tests before you answer. Could a competitor in another town put this sentence on their site without changing a word? Then use a fact or cut it. Would the owner say it out loud to a customer? If not, say it the way they would.
@@ -106,8 +108,6 @@ A site can have pages besides the home page (menu, products, team, courses, port
 - do jeito que você merece
 - pensado para você
 - nossa missão é
-- não é só
-- mais do que uma
 - quando o assunto é
 - se você procura
 - se você busca

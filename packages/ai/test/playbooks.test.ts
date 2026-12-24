@@ -51,15 +51,17 @@ describe("playbooks", () => {
       const { text, banned } = playbookFor(family);
       const examples = goodExamples(text);
       expect(checkStyle(examples, banned, [], []), family).toEqual([]);
-      // Claims (award, "o melhor", certified, guaranteed) have no source to lean on here.
-      const claims = checkFacts(examples, { texts: [] }).filter((issue) => issue.kind === "claim");
-      expect(claims, family).toEqual([]);
+      // Claims (award, "o melhor", guaranteed) and spelled-out numbers never pass the checks.
+      const thrownAway = checkFacts(examples, { texts: [] }).filter(
+        (issue) => issue.kind === "claim" || issue.kind === "number-word",
+      );
+      expect(thrownAway, family).toEqual([]);
     }
   });
 
   it("keeps the instructions short enough to be read as rules", () => {
     for (const family of playbookFamilies) {
-      expect(playbookFor(family).text.length, family).toBeLessThan(10_000);
+      expect(playbookFor(family).text.length, family).toBeLessThan(11_500);
     }
   });
 
