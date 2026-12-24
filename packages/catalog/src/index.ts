@@ -5,6 +5,7 @@
 export * from "./backgrounds.js";
 export * from "./brand-treatments.js";
 export * from "./catalog.js";
+export * from "./climates.js";
 export * from "./css.js";
 export * from "./cvd.js";
 export * from "./dividers.js";

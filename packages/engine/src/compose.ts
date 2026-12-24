@@ -1,4 +1,5 @@
 import {
+  type Climate,
   compatibleFontPairs,
   createRandom,
   generatePalette,
@@ -16,6 +17,7 @@ import {
   type Identity,
   type Layouts,
   layoutSchema,
+  type Palette,
   type Piece,
   pieceSchema,
   type SectionId,
@@ -48,6 +50,7 @@ import {
   VISIBLE_AXES_REQUIRED,
   visibleDifferences,
 } from "./redo.js";
+import { roundColorIssues, usableClimates } from "./round-colors.js";
 import { activeVariants, type CatalogWeights, compositionState, NO_WEIGHTS } from "./weights.js";
 
 // The engine's check of a composition proposed by someone else (the AI art director, E8). The
@@ -73,12 +76,17 @@ export interface DirectionChoice {
   markStyle?: string;
   /** E56 PR 6a: drawn from the seed when the composition leaves them out. */
   harmony?: Harmony;
+  /** E62 PR 2: only when the client chose no color; drawn when the composition leaves it out. */
+  climate?: string;
   tuning?: Tuning;
   /** E56 PR 6b: block arrangements per section, only for sections on the page. */
   layouts?: Layouts;
   /** E56 PR 6b: a generated piece drawn in place of the set's first ornament. */
   ornamentPiece?: Piece;
 }
+
+/** How many hues the engine tries for a climate before it refuses the composition. */
+const HUE_ATTEMPTS = 24;
 
 export class CompositionRejected extends EngineError {
   constructor(readonly reasons: string[]) {
@@ -249,6 +257,15 @@ export function composeDirections(
   const seed = seedFor(input);
   const directions: Direction[] = [];
   let firstMode: PaletteMode = "light";
+  const climateOf = (choice: DirectionChoice, subSeed: string): Climate => {
+    const usable = usableClimates(input, choice.id, choice.personality, firstMode);
+    if (!choice.climate) return createRandom(`${subSeed}|climate`).pick(usable);
+    const chosen = usable.find((climate) => climate.id === choice.climate);
+    if (chosen) return chosen;
+    throw new CompositionRejected([
+      `${choice.id}: climate ${choice.climate} does not fit; use one of ${usable.map((c) => c.id).join(", ")}`,
+    ]);
+  };
   for (const id of directionIds) {
     const choice = choices.find((item) => item.id === id) as DirectionChoice;
     const subSeed = `${seed}|${id}|composed`;
@@ -257,28 +274,59 @@ export function composeDirections(
     const options = brandOptions(id, input, drawn, firstMode, forcedMode);
     const style = drawStyle(subSeed, input, choice.personality);
     const harmony = choice.harmony ?? style.harmony;
+    const climate = input.brandColors.length > 0 ? undefined : climateOf(choice, subSeed);
+    // The climate is the art director's; the engine looks for a hue that fits the round.
+    const climatePalette = (from: Climate): Palette => {
+      let first: { palette: Palette; issues: string[] } | undefined;
+      for (let attempt = 0; attempt < HUE_ATTEMPTS; attempt++) {
+        const hue = createRandom(`${subSeed}|hue|${attempt}`);
+        const { hueShift } = optionsFor(id, choice.personality, hue, firstMode, forcedMode);
+        const palette = generatePalette({
+          personality: choice.personality,
+          random: hue,
+          climate: from,
+          mode: from.mode,
+          brandColors: effectiveBrandColors(input),
+          keepBrandColor: options.keepBrandColor,
+          hueShift,
+          harmony,
+        });
+        const issues = roundColorIssues(
+          { palette, fontPair: choice.fontPair },
+          directions.map((other) => other.identity),
+          input.family,
+        );
+        if (issues.length === 0) return palette;
+        first ??= { palette, issues };
+      }
+      throw new CompositionRejected([
+        `${id}: climate ${from.id} gives ${first?.issues.join(", ")}`,
+      ]);
+    };
     const marks = grammar[choice.personality].marks;
     const identity: Omit<Identity, "fingerprint"> = {
       personality: choice.personality,
       heroVariant: choice.heroVariant,
       fontPair: choice.fontPair,
       typeScale: choice.typeScale,
-      palette: generatePalette({
-        personality: choice.personality,
-        random,
-        mode: options.mode,
-        brandColors: effectiveBrandColors(input),
-        keepBrandColor: options.keepBrandColor,
-        hueShift: options.hueShift,
-        ...(options.brandRule
-          ? {
-              brandRule: options.brandRule,
-              apartFrom: directions.map((other) => other.identity.palette),
-            }
-          : {}),
-        ...(options.keepMode ? { keepMode: true } : {}),
-        harmony,
-      }),
+      palette: climate
+        ? climatePalette(climate)
+        : generatePalette({
+            personality: choice.personality,
+            random,
+            mode: options.mode,
+            brandColors: effectiveBrandColors(input),
+            keepBrandColor: options.keepBrandColor,
+            hueShift: options.hueShift,
+            ...(options.brandRule
+              ? {
+                  brandRule: options.brandRule,
+                  apartFrom: directions.map((other) => other.identity.palette),
+                }
+              : {}),
+            ...(options.keepMode ? { keepMode: true } : {}),
+            harmony,
+          }),
       shape: choice.shape,
       ornamentSet: choice.ornamentSet,
       pattern: choice.pattern,
@@ -306,6 +354,7 @@ export function composeDirections(
       identity: { ...identity, fingerprint: fingerprintOf(features) },
       features: markBrand(features, options.brandRule),
       harmony,
+      ...(climate ? { climate: climate.id } : {}),
     });
   }
 
@@ -358,6 +407,7 @@ export function choiceOf(direction: Direction): DirectionChoice {
     markStyle: identity.markStyle === "logo" ? undefined : identity.markStyle,
     ...(identity.tuning ? { tuning: identity.tuning } : {}),
     ...(direction.harmony ? { harmony: direction.harmony } : {}),
+    ...(direction.climate ? { climate: direction.climate } : {}),
     ...(identity.layouts ? { layouts: identity.layouts } : {}),
     ...(identity.ornamentPiece ? { ornamentPiece: identity.ornamentPiece } : {}),
   };

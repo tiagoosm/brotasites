@@ -1,5 +1,6 @@
 import {
   type BrandRule,
+  type Climate,
   compatibleFontPairs,
   createRandom,
   drawTuning,
@@ -43,6 +44,7 @@ import {
   type RedoAvoid,
   redoScore,
 } from "./redo.js";
+import { roundColorIssues, usableClimates } from "./round-colors.js";
 import {
   activeVariants,
   type CatalogWeights,
@@ -77,6 +79,8 @@ export const MIN_DIRECTION_DISTANCE = 0.45;
 /** Minimum distance from any site of the same family in the same city (drafts included). */
 export const MIN_SITE_DISTANCE = 0.3;
 const MAX_ATTEMPTS = 24;
+/** E62 PR 2: without chosen colors the 3 palettes have rules of their own to meet (round-colors.ts). */
+const MAX_CLIMATE_ATTEMPTS = 96;
 
 export interface Direction {
   id: DirectionId;
@@ -86,6 +90,8 @@ export interface Direction {
   features: DesignFeatures;
   /** E56 PR 6a: the color harmony the palette came from (not stored in the identity). */
   harmony?: Harmony;
+  /** E62 PR 2: the climate of the palette, when the client chose no color (not stored either). */
+  climate?: string;
 }
 
 export class EngineError extends Error {}
@@ -239,6 +245,8 @@ export interface DrawOptions {
   /** E56 PR 6a. */
   harmony?: Harmony;
   tuning?: Tuning;
+  /** E62 PR 2: the page to build when the client chose no color. */
+  climate?: Climate;
 }
 
 function drawIdentity(
@@ -289,6 +297,7 @@ function drawIdentity(
       ...(options.brandRule ? { brandRule: options.brandRule, apartFrom } : {}),
       ...(options.keepMode ? { keepMode: true } : {}),
       ...(options.harmony ? { harmony: options.harmony } : {}),
+      ...(options.climate ? { climate: options.climate } : {}),
     }),
     shape: weighted(random, rules.shapes),
     // Never the recommended one's: it may come from before E62, which draws no ornament.
@@ -412,18 +421,33 @@ export function drawDirections(
   const directions: Direction[] = [];
   const warnings: string[] = [];
   let firstMode: PaletteMode = "light";
+  const attempts = input.brandColors.length > 0 ? MAX_ATTEMPTS : MAX_CLIMATE_ATTEMPTS;
 
   directionIds.forEach((id, index) => {
     const personality = personalities[index] as Personality;
     const shown = new Set(directions.map((other) => heroLook(other.identity.heroVariant)));
     let best: { direction: Direction; score: number; toEarlier: number } | undefined;
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
       const subSeed = `${seed}|${id}|${attempt}`;
       const random = createRandom(subSeed);
       const drawn = optionsFor(id, personality, random, firstMode, forcedMode);
-      const options = {
+      // E62 PR 2: without a color of the client's, the page is one of the personality's climates.
+      const climate =
+        input.brandColors.length > 0
+          ? undefined
+          : createRandom(`${subSeed}|climate`).pick(
+              usableClimates(
+                // The photos' mode is a wish: given up when no palette fits the round with it.
+                attempt < attempts / 2 ? input : { feedback: input.feedback },
+                id,
+                personality,
+                firstMode,
+              ),
+            );
+      const options: DrawOptions = {
         ...brandOptions(id, input, drawn, firstMode, forcedMode),
         ...drawStyle(subSeed, input, personality),
+        ...(climate ? { climate, mode: climate.mode } : {}),
       };
       // `contraste` always explores; the others take a recommended composition part of the time.
       const recommended =
@@ -473,6 +497,15 @@ export function drawDirections(
           toEarlier,
           // E59 PR 2: each direction has its own font pair.
           directions.some((other) => other.identity.fontPair === identity.fontPair) ? 0.9 : 1,
+          // E62 PR 2: 3 palettes a visitor tells apart, none of them the same habit twice.
+          climate &&
+            roundColorIssues(
+              identity,
+              directions.map((other) => other.identity),
+              input.family,
+            ).length > 0
+            ? 0.8
+            : 1,
           // `contraste` never lands on a recommended composition by chance either.
           id === "contraste" && isRecommended(identity, weights) ? 0.9 : 1,
         ) - (isRetired(identity, weights) ? 2 : 0);
@@ -483,6 +516,7 @@ export function drawDirections(
         identity,
         features: markBrand(features, options.brandRule),
         harmony: options.harmony,
+        ...(climate ? { climate: climate.id } : {}),
       };
       if (!best || score > best.score) best = { direction, score, toEarlier };
       if (score >= 1) break;

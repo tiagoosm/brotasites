@@ -14,11 +14,14 @@ import {
   type DirectionChoice,
   type DirectionsRequest,
   type DirectionsResponse,
+  directionIds,
   type EngineInput,
   type EngineProvider,
   type FontMatch,
   featuresOf,
+  modeFromReasons,
   NO_WEIGHTS,
+  preferredPaletteMode,
   startingTrios,
   type UniquenessRegistry,
 } from "@brotasites/engine";
@@ -760,13 +763,29 @@ ${JSON.stringify(startingTrios(input))}
 </starting-points>
 `
         : "";
+    // E62 PR 2: the climates the engine will accept, when something narrows them.
+    const asked = modeFromReasons(input.feedback?.reasons ?? []);
+    const photoMode = preferredPaletteMode(input);
+    const mode = asked ?? photoMode;
+    const colorMode =
+      mode && brandColors.length === 0
+        ? `
+<color-mode>
+${JSON.stringify({
+  mode,
+  directions: asked ? directionIds : directionIds.filter((id) => id !== "contraste"),
+  ...(asked ? {} : { contraste: "either mode" }),
+})}
+</color-mode>
+`
+        : "";
     // E56: the catalog is the same for every site of a family and photo state, so it goes in
     // the cached reference block; only this site's data stays in the turn.
     const reference = `<catalog>
 ${JSON.stringify(catalogMenu(input, variants))}
 </catalog>`;
     const prompt = `Propose the 3 art directions for this site (round ${round}), from the catalog in the reference above.
-${advice}${starts}${history}
+${advice}${starts}${history}${colorMode}
 ${delimit({
   name,
   city,

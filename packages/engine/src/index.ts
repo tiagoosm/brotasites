@@ -10,5 +10,6 @@ export * from "./personality.js";
 export * from "./provider.js";
 export * from "./redo.js";
 export * from "./registry.js";
+export * from "./round-colors.js";
 export * from "./starting-points.js";
 export * from "./weights.js";
