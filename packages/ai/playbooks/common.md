@@ -1,6 +1,6 @@
 ---
 family: common
-version: 5
+version: 6
 updated: 2026-12-24
 ---
 
@@ -39,6 +39,8 @@ One idea per section, and a fact appears once: the visitor reads the page from t
 - **FAQ:** answer in the first words ("Sim", "Não", the day, the place), then the condition. No sales talk in an answer.
 - **Final call:** the title says what to do and what to tell ("Mande a foto e diga o bairro"). The subtitle adds what to tell or what happens next, never the opening hours again. No urgency, no pressure.
 - **Search title and description (seo):** trade, city, name, as someone would type it. The description is a true sentence about this business, not a list of words.
+
+The examples, here and in the family's playbook, show the kind of sentence, not the words: other businesses read the same ones, so never answer with one of them. Write the final call from what this client sells and listed.
 
 Two tests before you answer. Could a competitor in another town put this sentence on their site without changing a word? Then use a fact or cut it. Would the owner say it out loud to a customer? If not, say it the way they would.
 
