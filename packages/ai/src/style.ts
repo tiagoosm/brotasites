@@ -15,13 +15,15 @@ export function checkStyle(
   banned: readonly string[],
   specifics: readonly string[],
   heroFields: readonly string[],
-  options: { compactHero?: boolean } = {},
+  options: { compactHero?: boolean; name?: string } = {},
 ): StyleIssue[] {
   const issues: StyleIssue[] = [];
   const bannedKeys = banned.map(normalize);
+  // A business may be called "Clínica Sorriso Perfeito": its name is a fact, not a cliché.
+  const name = normalize(options.name ?? "");
   let exclamations = 0;
   for (const [field, text] of Object.entries(fields)) {
-    const plain = normalize(text);
+    const plain = name ? normalize(text).replaceAll(name, " ") : normalize(text);
     for (const phrase of bannedKeys) {
       if (new RegExp(`(^|[^\\p{L}])${escapeRegExp(phrase)}($|[^\\p{L}])`, "u").test(plain)) {
         issues.push({ kind: "banned", value: phrase, field });

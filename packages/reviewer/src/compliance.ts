@@ -109,7 +109,7 @@ export class ModelComplianceChecker implements ComplianceChecker {
 
   async check({ config, form }: ComplianceInput): Promise<ComplianceResult> {
     const family = config.business.family;
-    const prompt = `Check this site. Business: ${config.business.category} (family ${family}${familyInfo[family].requiresRegistration ? ", registration required" : ""}). Banned phrases: ${JSON.stringify(playbookFor(family).banned)}.
+    const prompt = `Check this site. Business: ${config.business.category} (family ${family}${familyInfo[family].requiresRegistration ? ", registration required" : ""}). Banned phrases: ${JSON.stringify(playbookFor(family).banned)} (the business's own name is a fact and never counts as one).
 
 ${delimit({ siteText: copyFromConfig(config), clientAnswers: copyInputFrom(form) })}`;
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
