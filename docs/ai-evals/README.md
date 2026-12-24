@@ -54,3 +54,7 @@ Limits: the simulated critic measures proxies (sizes, spacing, images, the text 
 
 - `baseline-2026-12-24/`: the contact sheets of 10 businesses, one per family, with the starting points and color climates. The sheet now also draws the 7 niche businesses, so every family can have one.
 - `e62-comparison-2026-12-24.md`: the goals of E62, the taste regression and the variety evaluator before and after, with the reason for each drop, and what the art director is free to choose.
+
+## E63, texts (2026-12-24)
+
+- `e63-texts-before-2026-12-24.md`: the real texts of 10 businesses, one per family, before the new playbooks, with the counts the after sample is compared on.
