@@ -36,6 +36,8 @@ Only through the factory: four mandatory states, automated tests, the reviewer a
 
 ## Generated pieces (E56 PR 6b)
 
+**Off since E62 (2026-12-24):** new directions draw no ornament, so the art director asks for no piece. The bank and its admin page stay for the pieces already drawn.
+
 Ornaments are the one part of the catalog the AI may add to by itself, and only as data. The owner's approval is replaced by automatic gates, and the team keeps the last word through "Aposentar".
 
 - **When.** The art director may ask for a motif per direction, from a closed list (`motifs` in `packages/schema/src/v1.2/svg-path.ts`): estrela, flor, onda, arco, grade, circulo, gota (the catalog's own ornaments cover these), espiral, folha, losango, raio, trama. The order is: the direction's ornament set already has the motif, so nothing is drawn; the bank has an active piece with that motif and personality, so it is reused at no cost; otherwise the `assets` task draws one. At most one new piece per round (`MAX_NEW_PIECES_PER_ROUND`). Two invalid drawings, a retired fingerprint, the bank unreachable or a limit reached: the direction keeps its set's ornaments. A piece never costs the client the directions.

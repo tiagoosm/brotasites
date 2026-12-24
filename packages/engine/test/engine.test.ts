@@ -10,6 +10,7 @@ import {
   MIN_DIRECTION_DISTANCE,
   MIN_SITE_DISTANCE,
   seedFor,
+  startingTrios,
 } from "../src/index.js";
 import { businesses, fixtureVariants } from "./fixtures.js";
 
@@ -196,26 +197,22 @@ describe("the approved site", () => {
 
 describe("category art direction", () => {
   it("uses strong, sport-fit personalities for martial arts", () => {
-    const result = drawDirections(
-      {
-        name: "Nação Muay Thai",
-        city: "São Paulo",
-        category: "artes-marciais",
-        family: "education",
-        feelings: [],
-        brandColors: [],
-        hasLogo: false,
-        photos: "good",
-        round: 0,
-      },
-      catalogVariants,
-    );
-
-    expect(result.directions.map((direction) => direction.identity.personality)).toEqual([
-      "robusto",
-      "ousado",
-      "moderno",
-    ]);
+    const input = {
+      name: "Nação Muay Thai",
+      city: "São Paulo",
+      category: "artes-marciais",
+      family: "education" as const,
+      feelings: [],
+      brandColors: [],
+      hasLogo: false,
+      photos: "good" as const,
+      round: 0,
+    };
+    const drawn = drawDirections(input, catalogVariants).directions;
+    const used = drawn.map((direction) => direction.identity.personality);
+    // E62: one of the group's trios, never a delicate start.
+    expect(startingTrios(input)).toContainEqual(used);
+    expect(used).not.toContain("elegante");
   });
 });
 

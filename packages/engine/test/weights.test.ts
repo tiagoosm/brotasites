@@ -99,6 +99,24 @@ describe("catalog weights", () => {
     expect(1 - fromRecommended / suggestions).toBeGreaterThanOrEqual(MIN_EXPLORATION);
   });
 
+  it("still follow a decision made before E62, when compositions had ornaments", () => {
+    const input = inputs[0] as EngineInput;
+    const first = drawDirections(input, fixtureVariants).directions;
+    const choices = choicesOfIdentity((first[0] as Direction).identity);
+    expect(choices.ornamentSet).toBe("none");
+    const weights: CatalogWeights = {
+      ...NO_WEIGHTS,
+      compositions: { [compositionKey({ ...choices, ornamentSet: "organic" })]: "retired" },
+    };
+    const again = drawDirections(input, fixtureVariants, [], weights).directions;
+    expect(again.map((d) => compositionKey(choicesOfIdentity(d.identity)))).not.toContain(
+      compositionKey(choices),
+    );
+    expect(() =>
+      composeDirections(input, fixtureVariants, first.map(choiceOf), [], weights),
+    ).toThrow(/was retired/);
+  });
+
   it("retire a composition from the draw and from the art director's proposals", () => {
     const input = inputs[0] as EngineInput;
     const first = drawDirections(input, fixtureVariants).directions;

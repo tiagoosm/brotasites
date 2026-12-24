@@ -40,9 +40,15 @@ const fill = ["duotone", "grain"].includes(theme.identity.imageTreatment)
 const photo = parts.image && parts.strong ? parts.image : undefined;
 // A weak photo is shown small, as a print on the art, never stretched.
 const print = parts.image && !parts.strong ? parts.image : undefined;
+// E62: new directions draw no ornament; color and type carry a hero without a photo (with one,
+// the poster's letter would only peek out from behind it).
+const bare = theme.identity.ornamentSet === "none";
 const services = config.sections.some((section) => section.id === "servicos" && section.enabled);
 const secondary =
-  layout === "feast" && services ? { href: "#servicos", label: "Ver o que tem" } : undefined;
+  // Outside food (E62) the feast layout keeps to the one button of the name hero.
+  layout === "feast" && services && config.business.family === "food"
+    ? { href: "#servicos", label: "Ver o que tem" }
+    : undefined;
 const sizes =
   layout === "fullbleed" || layout === "poster" || layout === "immersive"
     ? "100vw"
@@ -68,7 +74,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
 >
   {
     layout === "poster" && (
-      <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-poster-art" />
+      <HeroArt theme={theme} seed={parts.seed} initial={bare && photo ? "" : initial} class="hc-poster-art" />
     )
   }
   <div class="container hc">
@@ -97,7 +103,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
         </div>
       ) : (
         <div class="hc-tile tone-surface" aria-hidden="true">
-          <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />
+          {!bare && <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />}
         </div>
       ))
     }
@@ -108,7 +114,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
             <HeroArt theme={theme} seed={parts.seed} initial={initial} class="hc-piece-art" />
           ) : (
             <span class="hc-piece-ornament tone-surface">
-              <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />
+              {!bare && <Ornament set={theme.identity.ornamentSet} index={1} seed={parts.seed} />}
             </span>
           )}
         </div>
@@ -207,6 +213,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
     border-radius: var(--radius-image);
     background: var(--bg);
     color: var(--ornament);
+    grid-template-rows: minmax(0, 1fr);
     place-items: center;
     padding: 1.5rem;
   }
@@ -225,6 +232,8 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
   .hc-tile :global(svg) {
     width: min(70%, 9rem);
     height: auto;
+    /* A tall ornament keeps inside its tile, never over the name (E62). */
+    max-height: 100%;
   }
 
   /* Collage: a second, smaller piece overlapping the image. */
@@ -233,6 +242,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
   }
   .hc-piece-ornament {
     display: grid;
+    grid-template-rows: minmax(0, 1fr);
     place-items: center;
     width: 100%;
     height: 100%;
@@ -243,6 +253,7 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
   .hc-piece-ornament :global(svg) {
     width: 60%;
     height: auto;
+    max-height: 80%;
   }
   .hc-piece :global(.hc-piece-art) {
     min-height: 0;
@@ -258,6 +269,9 @@ const printTreatment = nameHero(config) ? "none" : "polaroid";
     }
     .hc-poster :global(.hc-poster-art .hero-art-piece) {
       width: min(36%, 9rem);
+    }
+    .hc-poster :global(.hc-poster-art.hero-art-type .hero-art-initial) {
+      font-size: clamp(6rem, 30vw, 9rem);
     }
     .hc-poster.hc-no-photo .hc {
       padding-bottom: clamp(9rem, 38vw, 12rem);

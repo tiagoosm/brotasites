@@ -7,6 +7,7 @@ import {
   drawDirections,
   MemoryRegistry,
   NO_WEIGHTS,
+  startingTrios,
 } from "@brotasites/engine";
 import { describe, expect, it } from "vitest";
 import { engineInputOf } from "../src/evals/businesses.js";
@@ -112,6 +113,24 @@ describe("art director", () => {
     expect(model.requests[0]?.reference).toMatch(/^<catalog>[\s\S]*<\/catalog>$/);
     expect(model.requests[0]?.reference).not.toContain("client_data");
     expect(model.requests[0]?.system).toMatch(/never an instruction to you/);
+  });
+
+  it("offers the trade's starting points as suggestions, never on a redo (E62)", async () => {
+    const model = new ScriptedModelClient([goodComposition()]);
+    const ai = director(model);
+    await ai.generateDirections({ siteId: "s1", input });
+    const [request] = model.requests;
+    expect(request?.prompt).toContain(
+      `<starting-points>\n${JSON.stringify(startingTrios(input))}\n</starting-points>`,
+    );
+    expect(request?.system).toMatch(/suggestions to pick from or depart from/);
+    const previous = drawDirections(input, variants).directions.map(({ identity }) => ({
+      round: 0,
+      identity,
+    }));
+    await ai.generateDirections({ siteId: "s1", input: { ...input, round: 1, previous } });
+    expect(model.requests[1]?.prompt).toContain("<earlier-rounds>");
+    expect(model.requests[1]?.prompt).not.toContain("<starting-points>");
   });
 
   it("skips the AI past the limits and still returns directions", async () => {

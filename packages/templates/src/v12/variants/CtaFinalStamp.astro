@@ -10,8 +10,10 @@ import type { VariantProps } from "./types";
 // the founding year only when the client gave it.
 
 type Props = VariantProps<"cta-final">;
-const { config, content, tone, previousTone, divider } = Astro.props;
+const { config, theme, content, tone, previousTone, divider } = Astro.props;
 const year = config.business.foundedYear;
+// E62: no seal; the year, when there is one, stands as plain type.
+const bare = theme.identity.ornamentSet === "none";
 ---
 
 <SectionShell id="cta-final" label={isRich(config) ? richLabel("cta-final", config.business.name) : undefined} title={content.title} tone={tone} previousTone={previousTone} divider={divider} class="cta-stamp">
@@ -20,10 +22,16 @@ const year = config.business.foundedYear;
       {content.subtitle && <p class="cta-stamp-subtitle" data-anim="reveal">{content.subtitle}</p>}
       <Button link={ctaLink(content.cta, config.business)} label={content.cta.label} />
     </div>
-    <div class="stamp" aria-hidden="true">
-      <Ornament set="seals" seed={config.design.seed} />
-      {year && <span class="stamp-text">desde<strong>{year}</strong></span>}
-    </div>
+    {
+      bare ? (
+        year && <p class="stamp-year">desde <strong>{year}</strong></p>
+      ) : (
+        <div class="stamp" aria-hidden="true">
+          <Ornament set="seals" seed={config.design.seed} />
+          {year && <span class="stamp-text">desde<strong>{year}</strong></span>}
+        </div>
+      )
+    }
   </div>
 </SectionShell>
 
@@ -55,6 +63,15 @@ const year = config.business.foundedYear;
     width: 100%;
     height: auto;
     display: block;
+  }
+  .stamp-year {
+    margin: 0;
+    line-height: 1;
+  }
+  .stamp-year strong {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: var(--step-5, var(--step-4));
   }
   .stamp-text {
     position: absolute;

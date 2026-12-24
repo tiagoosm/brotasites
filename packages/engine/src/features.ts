@@ -83,22 +83,24 @@ export function featuresOf(identity: Omit<Identity, "fingerprint">): DesignFeatu
   };
 }
 
-/** Weight of each categorical feature; with mode and hue they add up to 1. */
+/**
+ * Weight of each categorical feature; with mode and hue they add up to 1. E62: the ornament set
+ * and the pattern no longer count (new directions draw none); what they weighed went to the
+ * personality, the fonts, the hero and the hue.
+ */
 const weights = {
-  personality: 0.12,
-  fontPair: 0.14,
-  heroVariant: 0.14,
+  personality: 0.14,
+  fontPair: 0.17,
+  heroVariant: 0.17,
   typeScale: 0.04,
   shape: 0.06,
-  ornamentSet: 0.06,
-  pattern: 0.05,
   dividerStyle: 0.05,
   imageTreatment: 0.04,
   rhythm: 0.05,
   markStyle: 0.03,
 } as const;
 const MODE_WEIGHT = 0.08;
-const HUE_WEIGHT = 0.14;
+const HUE_WEIGHT = 0.17;
 
 export function designDistance(a: DesignFeatures, b: DesignFeatures): number {
   let distance = 0;
