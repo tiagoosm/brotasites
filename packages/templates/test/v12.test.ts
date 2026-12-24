@@ -73,7 +73,7 @@ describe("links (1.2)", () => {
   const { business } = example;
 
   it("builds only https, tel: and mailto: links from the contact", () => {
-    expect(primaryContact(business).href).toBe("https://wa.me/5535999990000");
+    expect(primaryContact(business).href).toBe(whatsappHref("5535999990000"));
     expect(phoneHref("3535550000")).toBe("tel:+553535550000");
     expect(ctaLink({ label: "Ligar", action: "phone" }, business).href).toBe("tel:+553535550000");
     expect(ctaLink({ label: "E-mail", action: "email" }, business).href).toBe(

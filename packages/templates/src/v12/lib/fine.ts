@@ -1,0 +1,77 @@
+import type { SiteConfig } from "@brotasites/schema/v1.2";
+
+// E63 (docs/schema-1.3.md, "Fine finish"): the pieces of `design.finish: "fine"` that CSS alone
+// cannot do. Variants receive the config typed as 1.2, so the field is read loosely here.
+export function isFine(config: { design: object }): boolean {
+  return (config.design as { finish?: string }).finish === "fine";
+}
+
+/** Up to this many characters a label fits beside the name and the menu on a phone. */
+const SHORT_LABEL = 10;
+
+/** The header button's words on a phone: one word for the same contact, or the label itself. */
+export function phoneLabel(config: Pick<SiteConfig, "business" | "navigation">): string {
+  const { ctaLabel } = config.navigation;
+  if (ctaLabel.length <= SHORT_LABEL) return ctaLabel;
+  const { whatsapp, phone, email } = config.business.contact;
+  if (whatsapp) return "WhatsApp";
+  if (phone) return "Ligar";
+  return email ? "E-mail" : "Contato";
+}
+
+/** A photo's width in a grid of 6 columns. */
+export type TileSpan = 2 | 3 | 4 | 6;
+
+/**
+ * The width of each photo so that every row is full, whatever the count. "grid" uses rows of 3
+ * (and of 2 while the count asks for them), "mosaic" pairs of a wide and a narrow photo.
+ */
+export function galleryTiles(count: number, layout: "grid" | "mosaic"): TileSpan[] {
+  if (count <= 1) return count === 1 ? [6] : [];
+  if (count === 2) return [3, 3];
+  if (layout === "grid") {
+    const wide = count % 3 === 0 ? 0 : count % 3 === 1 ? 4 : 2;
+    return Array.from({ length: count }, (_, index) => (index < wide ? 3 : 2));
+  }
+  const pairs = count % 2 === 0 ? count : count - 3;
+  return Array.from({ length: count }, (_, index) => {
+    if (index >= pairs) return 2;
+    return index % 4 === 0 || index % 4 === 3 ? 4 : 2;
+  });
+}
+
+/** What the tag says when the variant's own one repeats the title. */
+const otherLabels: Record<string, string> = {
+  servicos: "O que fazemos",
+  galeria: "Veja de perto",
+  sobre: "Nossa história",
+  contato: "Fale com a gente",
+};
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The section's tag: never the title again, and "Cardápio" only where food is sold. */
+export function sectionLabel(
+  id: string,
+  title: string,
+  label: string | undefined,
+  family: string,
+): string | undefined {
+  if (!label) return undefined;
+  const wrong = same(label, title) || (same(label, "Cardápio") && family !== "food");
+  if (!wrong) return label;
+  const other = otherLabels[id];
+  return other && !same(other, title) ? other : undefined;
+}
+
+const TEASER_NAMES = 4;
+
+/** The first names of a page's items, for the short section that links to it. */
+export function teaserNames(content: object): { names: string[]; more: number } | null {
+  const items = (content as { items?: unknown }).items;
+  if (!Array.isArray(items)) return null;
+  const names = items
+    .map((item: { name?: unknown }) => item?.name)
+    .filter((name): name is string => typeof name === "string" && name.trim() !== "");
+  if (names.length === 0) return null;
+  return { names: names.slice(0, TEASER_NAMES), more: Math.max(0, names.length - TEASER_NAMES) };
+}

@@ -7,11 +7,13 @@ interface Props {
   label: string;
   kind?: "primary" | "ghost";
   class?: string;
+  /** E63: what the button says on a phone, when the label would break in two lines there. */
+  short?: string;
   /** A fuller name for screen readers; it must start with the visible label. */
   ariaLabel?: string;
 }
 
-const { link, label, kind = "primary", class: className, ariaLabel } = Astro.props;
+const { link, label, kind = "primary", class: className, ariaLabel, short } = Astro.props;
 ---
 
 <a
@@ -22,5 +24,6 @@ const { link, label, kind = "primary", class: className, ariaLabel } = Astro.pro
   rel={link.external ? "noopener noreferrer" : undefined}
 >
   <slot name="icon" />
-  <span>{label}</span>
+  <span class={short && "label-long"}>{label}</span>
+  {short && <span class="label-short">{short}</span>}
 </a>

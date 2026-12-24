@@ -34,4 +34,12 @@ describe("name hero by direction", () => {
     expect(config.design.titles).toBe("fit");
     expect(siteConfig13Schema.safeParse(config).success).toBe(true);
   });
+
+  it("gives the fine finish only to a direction with the marker (E63)", () => {
+    const old = features({ nameHero: true, fitTitles: true });
+    expect(forDirection(example, old).design.finish).toBeUndefined();
+    const config = forDirection(example, features({ fineFinish: true }));
+    expect(config.design.finish).toBe("fine");
+    expect(siteConfig13Schema.safeParse(config).success).toBe(true);
+  });
 });

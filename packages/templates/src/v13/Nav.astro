@@ -6,6 +6,7 @@ import type { NavStyle, PageId, PlannedPage, SiteConfig13 } from "@brotasites/sc
 import Button from "../v12/components/Button.astro";
 import Mark from "../v12/components/Mark.astro";
 import { findAsset } from "../v12/lib/assets";
+import { isFine, phoneLabel } from "../v12/lib/fine";
 import { headerName } from "../v12/lib/header-name";
 import { primaryContact } from "../v12/lib/links";
 import type { LogoBrand } from "../v12/lib/theme";
@@ -26,6 +27,8 @@ const { config, plan, current, markStyle, navStyle, base, logo } = Astro.props;
 const { business, navigation, brand } = config;
 const items = navItems(plan, current, base);
 const hasLogo = markStyle === "logo" && Boolean(findAsset(brand.logoAsset));
+// E63: one line on every screen.
+const phone = isFine(config) ? phoneLabel(config) : navigation.ctaLabel;
 const name = headerName(config, { hasLogo, logo, hasMenu: items.length > 1 });
 ---
 
@@ -60,6 +63,6 @@ const name = headerName(config, { hasLogo, logo, hasMenu: items.length > 1 });
         </details>
       </nav>
     )}
-    <Button link={primaryContact(business)} label={navigation.ctaLabel} class="header-cta" />
+    <Button link={primaryContact(business)} label={navigation.ctaLabel} class="header-cta" short={phone === navigation.ctaLabel ? undefined : phone} />
   </div>
 </header>

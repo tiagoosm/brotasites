@@ -144,6 +144,12 @@ export const design13Schema = designSchema.extend({
    * the size they had.
    */
   titles: z.literal("fit").optional(),
+  /**
+   * E63: `finish: "fine"` draws the details put right since (`features.fineFinish`): icons and
+   * tags of the business's own trade, content aligned with its title, full photo grids, the
+   * header's button in one line. Stored configs without it stay as they were.
+   */
+  finish: z.literal("fine").optional(),
 });
 
 export const siteConfig13Schema = z

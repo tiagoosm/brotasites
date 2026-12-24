@@ -7,6 +7,7 @@ import { compositionSchema } from "@brotasites/schema/blocks";
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import Ornament from "../v12/components/Ornament.astro";
 import SectionShell from "../v12/components/SectionShell.astro";
+import { isFine } from "../v12/lib/fine";
 import type { Theme } from "../v12/lib/theme";
 import BlockNode from "./BlockNode.astro";
 import type { Recipe } from "./recipes";
@@ -33,6 +34,13 @@ if (composition.blocks.length > 0) {
 const band = frame.layout === "cta-band";
 // E62: new directions draw no ornament, so nothing holds a place for one.
 const ornament = frame.ornament && theme.identity.ornamentSet !== "none";
+// E63: on a subpage the title is the h1 and the items are h3: a heading for the list between them.
+const named =
+  heading === "h1" &&
+  isFine(config) &&
+  composition.blocks.some((block) =>
+    ["titulo", "cartoes", "linha-do-tempo", "tabela-precos"].includes(block.type),
+  );
 const sideOrnament = ornament && !band;
 ---
 
@@ -48,6 +56,7 @@ const sideOrnament = ornament && !band;
   class={band ? "b-cta-band" : undefined}
   heading={heading}
 >
+  {named && <h2 class="sr-only">O que você encontra aqui</h2>}
   <div class:list={["b-stack", sideOrnament && "b-with-ornament"]}>
     <div class="b-flow">
       {composition.blocks.map((block) => <BlockNode block={block} config={config} theme={theme} />)}

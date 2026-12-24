@@ -14,6 +14,8 @@ interface Props {
   tone: SectionTone;
   previousTone: SectionTone;
   divider: Divider;
+  /** E63: the first names of the page's items, so the section says what is behind the link. */
+  names?: { names: string[]; more: number } | null;
   /** E57 PR 5: on rich sections, a short tag and the identity's ornament beside the link. */
   rich?: {
     label: string;
@@ -24,10 +26,16 @@ interface Props {
   };
 }
 
-const { id, title, text, href, tone, previousTone, divider, rich } = Astro.props;
+const { id, title, text, href, tone, previousTone, divider, rich, names } = Astro.props;
 ---
 
 <SectionShell id={id} title={title} tone={tone} previousTone={previousTone} divider={divider} label={rich?.label} class={rich ? "teaser-section" : undefined}>
+  {names && (
+    <p class="teaser-names" data-anim="reveal">
+      {names.names.join(", ")}
+      {names.more > 0 && ` e mais ${names.more}`}
+    </p>
+  )}
   <p class="teaser" data-anim="reveal">
     <a href={href} class="btn btn-ghost teaser-link"><span>{text}</span></a>
   </p>

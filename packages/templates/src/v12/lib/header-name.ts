@@ -1,5 +1,6 @@
 import { fontPairOf, headingWidthEm } from "@brotasites/catalog";
 import type { SiteConfig } from "@brotasites/schema/v1.2";
+import { isFine, phoneLabel } from "./fine";
 import type { LogoBrand } from "./theme";
 
 // The business name in the header wraps only between words. On a phone it shares the row with the
@@ -57,7 +58,10 @@ export function headerName(
   if (!identity || (hasLogo && !logo?.showName)) return null;
   const heading = fontPairOf(overrides.fontPair ?? identity.fontPair)?.heading ?? "";
   const nameEm = longestWordEm(config.business.name, headingWidthEm(heading));
-  const ctaEm = longestWordEm(config.navigation.ctaLabel, BUTTON_CHAR_EM);
+  const ctaEm = longestWordEm(
+    isFine(config) ? phoneLabel(config) : config.navigation.ctaLabel,
+    BUTTON_CHAR_EM,
+  );
   const wide = hasLogo && logo?.shape === "wide";
   const monogram = identity.markStyle.startsWith("monogram-");
   // The mark and its gap, in px: the logo at its widest (docs/art-direction.md, "Logo") and a

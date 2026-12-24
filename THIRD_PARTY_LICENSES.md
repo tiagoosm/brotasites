@@ -54,6 +54,28 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Lucide icons
+
+The service icons added in E63 (`packages/schema/src/icons.ts`, the group marked "From Lucide") are copied from `lucide-react` 1.57.0 (https://lucide.dev), checked in the package's `LICENSE` on 2026-12-24. Lucide is under the ISC License; `music` and `shopping-bag` come from the Feather project, under the MIT License, Copyright (c) 2013-present Cole Bemis (https://github.com/feathericons/feather/blob/main/LICENSE).
+
+```
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
 ## Fonts of client sites
 
 Client sites use these font families, hosted with each site as woff2 files (Latin subset). All are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org), which allows using, embedding and redistributing them, including commercially, as long as the fonts are not sold by themselves and the license goes with them. Each family's license text is in `packages/catalog/fonts/<id>/OFL.txt` and must be copied into every site and every static export next to the font files (the generator does this from E5 on).

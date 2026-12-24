@@ -2,6 +2,8 @@
 // Every section after the hero: its tone from the rhythm, the divider that joins it to the
 // section above, the optional pattern, and the heading with a handwritten label.
 import { type Divider, dividerSvg } from "@brotasites/catalog";
+import { loadAnyConfig } from "../../lib/config";
+import { isFine, sectionLabel } from "../lib/fine";
 import TitleText from "./TitleText.astro";
 
 interface Props {
@@ -31,6 +33,9 @@ const {
   heading = "h2",
 } = Astro.props;
 const Heading = heading;
+// One build draws one config; read here so that every variant gets the same rule.
+const { config } = loadAnyConfig();
+const tag = isFine(config) ? sectionLabel(id, title, label, config.business.family) : label;
 const showDivider = divider.height > 0 && tone !== previousTone;
 ---
 
@@ -42,7 +47,7 @@ const showDivider = divider.height > 0 && tone !== previousTone;
   {showDivider && <div class:list={["divider-wrap", `tone-${previousTone}`]} set:html={dividerSvg(divider)} />}
   <div class:list={["container", wide && "container-wide"]}>
     <header class="section-head" data-anim="reveal">
-      {label && <p class="label">{label}</p>}
+      {tag && <p class="label">{tag}</p>}
       <Heading id={`${id}-title`} class="section-title"><TitleText text={title} /></Heading>
     </header>
     <slot />

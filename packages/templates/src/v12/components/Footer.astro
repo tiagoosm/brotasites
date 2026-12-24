@@ -3,6 +3,7 @@ import type { Personality } from "@brotasites/catalog";
 import type { SiteConfig } from "@brotasites/schema/v1.2";
 import { facebookHref, instagramHref } from "../lib/links";
 import type { LogoBrand } from "../lib/theme";
+import { wordFitClass } from "../lib/title-fit";
 import Mark from "./Mark.astro";
 
 interface Props {
@@ -70,5 +71,5 @@ const giantName =
       <p class="footer-copy">© {year} {business.name}</p>
     </div>
   </div>
-  {giantName && <p class="footer-giant" aria-hidden="true">{business.name}</p>}
+  {giantName && <p class:list={["footer-giant", wordFitClass(business.name)]} aria-hidden="true">{business.name}</p>}
 </footer>

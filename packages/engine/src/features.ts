@@ -46,6 +46,11 @@ export interface DesignFeatures {
    * of the distance or the fingerprint.
    */
   fitTitles?: true;
+  /**
+   * E63: drawn after the fine finish; the build marks these `design.finish: "fine"`. Never part
+   * of the distance or the fingerprint.
+   */
+  fineFinish?: true;
   /** E57 PR 2: the logo's font match on "Do seu jeito" (applied or not). */
   fontMatch?: FontMatchFeature;
   /** E57 PR 2: whether the logo has letters, on every direction (any confidence). */
@@ -123,6 +128,7 @@ export function fingerprintOf(features: DesignFeatures): string {
     smartLogo: _smart,
     nameHero: _name,
     fitTitles: _titles,
+    fineFinish: _finish,
     fontMatch: _match,
     logoHasText: _text,
     ...rest
