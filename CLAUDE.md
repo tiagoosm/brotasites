@@ -131,7 +131,7 @@ brotasites/
 - `platform-design.md`, `platform-copy.md`: the platform's own look and copy (not client sites).
 - `legal-compliance.md`: consumer, internet and data law applied (withdrawal, record keeping), sources and gaps.
 - `ux-laws.md`: the 20 UX laws, the rule each sets here, how it is checked, and the review checklist. `ux-audit.md`: the first audit against them (E22).
-- `design-references.md`: third-party style references reviewed (principles only), what was kept and what was discarded.
+- `design-references.md`: references reviewed (principles only), the catalog candidates of E61 and the owner's choice; one file per family in `design-references/`.
 
 ## Open questions (owner's decision)
 
