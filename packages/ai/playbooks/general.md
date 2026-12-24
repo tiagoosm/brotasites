@@ -1,7 +1,7 @@
 ---
 family: general
-version: 2
-updated: 2026-11-13
+version: 3
+updated: 2026-12-24
 ---
 
 # Playbook: families without their own playbook yet

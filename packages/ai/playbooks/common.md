@@ -1,7 +1,7 @@
 ---
 family: common
-version: 4
-updated: 2026-12-12
+version: 5
+updated: 2026-12-24
 ---
 
 # Common rules for every family
@@ -18,13 +18,39 @@ Applies to every site, before the family's own playbook.
 
 ## Specificity rules
 
-- The hero is image first: its text is short. When the data has "compactHero": the title has at most 7 words and 48 characters (a line, no period), and the subtitle is one sentence of at most 100 characters. No lists and no second sentence: the rest of the page says the rest.
-- Every hero must carry at least one fact from the form: the business name, the city or neighborhood, a product or service by name, the year it opened, or the opening hours.
+- The opening is image first and usually shows only the business name and the client's own line. Still answer the hero: when the data has "compactHero", a title of at most 7 words and 48 characters (no period) and one sentence of at most 100 characters, with at least one fact from the form (name, city or neighborhood, a product or service, the year, the hours).
+- Because the opening says so little, the facts have to be in the texts below it. Put the city or neighborhood in the about text or the services title at least once.
 - Prefer the client's own words. Rewrite only to make them clearer or shorter; keep their expressions when they sound like them.
 - Never add a fact that is not in the data: no numbers, years, prices, awards, certifications, client counts, ratings, names of people, places or brands that the client did not give.
 - Never promise what the data does not say (delivery, parking, card payment, opening on holidays).
 - Prices stay exactly as the client wrote them. Never invent, round or estimate a price.
 - No testimonials, reviews or quotes from customers. Those come only from the client, already authorized.
+
+## What each text is for
+
+One idea per section. Never say the same thing in two of them: the visitor reads the page from top to bottom.
+
+- **About:** what the business does, for whom and where, then how it works or how it started. Two to four sentences. Do not open with "Somos uma empresa" nor list the services again.
+- **Services title:** the group in the trade's words ("O que a gente conserta"), or the plain name. **Service description:** what is done, or when someone needs it. One sentence that adds something the name does not say. If the data gives nothing to add, answer an empty description.
+- **How it works:** what the visitor does first, in verbs, then what the business does.
+- **Highlights:** a fact each, with its consequence only when the client said it. Never a virtue ("qualidade", "agilidade", "confiança").
+- **FAQ:** answer in the first words ("Sim", "Não", the day, the place), then the condition. No sales talk in an answer.
+- **Final call:** the title says what to do and what to tell ("Mande a foto e diga o bairro"). The button names the action. No urgency, no pressure.
+- **Search title and description (seo):** trade, city, name, as someone would type it. The description is a true sentence about this business, not a list of words.
+
+Two tests before you answer. Could a competitor in another town put this sentence on their site without changing a word? Then use a fact or cut it. Would the owner say it out loud to a customer? If not, say it the way they would.
+
+## What sounds like a machine
+
+Write none of these, whatever the family:
+
+- A contrast to impress: "não é só X, é Y", "mais do que X, Y".
+- A row of denials: "sem X, sem Y, sem Z".
+- A question you answer yourself: "O segredo? ...", "O resultado? ...".
+- Three adjectives or three abstract nouns in a row ("qualidade, confiança e carinho").
+- Openers that fit anyone: "Se você procura", "Quando o assunto é", "Seja para X ou Y", "No coração de".
+- A closing sentence that sums up or lifts the mood. Stop at the last fact.
+- A dash in the middle of a sentence. Use a period or a comma.
 
 ## Pages
 
@@ -72,3 +98,17 @@ A site can have pages besides the home page (menu, products, team, courses, port
 - e muito mais
 - transformando sonhos
 - a sua melhor escolha
+- cuidamos de cada detalhe
+- cuidado em cada detalhe
+- atenção aos detalhes
+- conte com a gente
+- conte conosco
+- do jeito que você merece
+- pensado para você
+- nossa missão é
+- não é só
+- mais do que uma
+- quando o assunto é
+- se você procura
+- se você busca
+- no coração de

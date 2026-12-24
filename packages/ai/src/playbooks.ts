@@ -40,12 +40,18 @@ function playbooksDir(): URL {
 
 let dir: URL | undefined;
 
-/** Families with their own playbook this round; the others use general.md. */
+/** Families with their own playbook: all of them since E63 (general.md covers a new one). */
 export const playbookFamilies: readonly Family[] = [
   "food",
   "beauty",
+  "health",
+  "automotive",
+  "home-services",
+  "retail",
   "education",
+  "professionals",
   "events-creative",
+  "pet-agro-institutions",
 ];
 
 export function parsePlaybook(source: string): Playbook {

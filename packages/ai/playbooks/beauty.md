@@ -1,7 +1,7 @@
 ---
 family: beauty
-version: 2
-updated: 2026-11-13
+version: 3
+updated: 2026-12-24
 ---
 
 # Playbook: beauty (salão, barbearia, manicure, sobrancelha e cílios, maquiagem, estética, massagem e spa, depilação, tatuagem e piercing)
@@ -11,6 +11,13 @@ updated: 2026-11-13
 - Confident and calm. The client books time with a person they trust: speak like that person.
 - Describe the service and the result in plain words ("corte na tesoura e acabamento na navalha"), never "transformação" or "autoestima" talk.
 - Barbearias and tattoo studios may sound more direct and dry; salons and spas softer. Follow the feelings in the data.
+
+## What the visitor wants to know
+
+Answer with the client's facts, and only those: which services there are, who does them, how long they take and how to look after them later, whether to book, where it is.
+
+- Service description: how it is done, for which hair, nail or skin, or what is included, as the client gave it. Never what the person will feel or become.
+- Final call: what to tell to get a time (serviço, dia, período).
 
 ## Vocabulary
 
@@ -25,21 +32,20 @@ updated: 2026-11-13
 
 ## Good examples
 
-- Hero: "Corte, barba e toalha quente na Rua XV, em Curitiba"
-- Hero subtitle: "Atendimento com hora marcada de terça a sábado."
-- Sobre: "O Tonho corta cabelo desde 2009. A barbearia tem três cadeiras, café e um bom papo."
-- Final call: "Marque seu horário pelo WhatsApp"
+- Service description: "Corte na tesoura, com acabamento na navalha." (only if the client described it so)
+- FAQ answer: "Sim, só com hora marcada, de terça a sábado." (only with those facts in the data)
+- About: "O Tonho corta cabelo desde 2009. A barbearia tem três cadeiras, café e um bom papo."
+- Final call: "Diga o serviço e o dia que prefere"
 
 ## Examples: little from the client, honest text
 
 The client wrote little. Use only what is there; say less, say it plainly. Never add results, techniques, products or certifications the client did not state.
 
 - Client: "Salão de beleza, corte e escova." · City: Pouso Alegre
-  - Hero: "Corte e escova em Pouso Alegre"
-  - Sobre: "Salão de beleza com corte e escova. Agende pelo WhatsApp." (only if WhatsApp is a contact)
+  - About: "Salão de beleza com corte e escova em Pouso Alegre. Agende pelo WhatsApp." (only if WhatsApp is a contact)
   - Not: "profissionais especializados", "produtos de primeira linha", "transformação" (not in the data)
 - Client: "Design de sobrancelha." · Mode: by appointment
-  - Hero: "Design de sobrancelha com hora marcada"
+  - About: "Design de sobrancelha com hora marcada."
   - Not: "olhar marcante", "técnica exclusiva" (not in the data)
 
 ## Banned phrases
