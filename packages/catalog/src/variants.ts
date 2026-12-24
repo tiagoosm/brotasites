@@ -84,6 +84,14 @@ export const IMMERSIVE_FAMILIES: readonly Family[] = [
   "retail",
 ];
 
+/**
+ * E62: the look a hero has at first sight. Since the name hero, arch is split with a thin frame,
+ * so a round never shows the two side by side while another hero fits.
+ */
+export function heroLook(id: string): string {
+  return id === "hero-arch" ? "hero-split" : id;
+}
+
 /** E58 PR 3: kept for the sites that have it, never drawn again. */
 function retire(item: Variant): Variant {
   return { ...item, retired: true };
@@ -100,14 +108,9 @@ export const variants: readonly Variant[] = [
   base("faq-accordion", "faq", "none"),
   base("cta-final-band", "cta-final", "none"),
   base("contato-columns", "contato", "none"),
-  // Variant factory (E6). Heroes per family: food 5, beauty 4, events and creatives 5.
-  variant(
-    "hero-feast",
-    "hero",
-    ["food"],
-    ["acolhedor", "elegante", "robusto", "ousado"],
-    "optional",
-  ),
+  // Variant factory (E6). E62: feast (the picture first, the text on the other side) in every
+  // family: with split and poster, the third look a site without photos always has.
+  variant("hero-feast", "hero", "all", everyPersonality, "optional"),
   variant("hero-poster", "hero", "all", everyPersonality, "none"),
   {
     ...variant("hero-immersive", "hero", IMMERSIVE_FAMILIES, everyPersonality, "required", true),
@@ -116,32 +119,42 @@ export const variants: readonly Variant[] = [
   variant(
     "hero-fullbleed",
     "hero",
-    ["food", "beauty", "events-creative", "automotive", "home-services", "education"],
+    // Every family but professionals: their photo is usually a portrait, which the card covers.
+    [
+      "food",
+      "beauty",
+      "events-creative",
+      "automotive",
+      "home-services",
+      "education",
+      "retail",
+      "health",
+      "pet-agro-institutions",
+    ],
     ["elegante", "moderno", "robusto"],
     "required",
     true,
   ),
   // E58 PR 3: drawn again; since the name hero its photo is a rectangle in an offset frame.
-  variant(
-    "hero-arch",
-    "hero",
-    ["beauty", "events-creative", "health", "professionals"],
-    ["acolhedor", "elegante", "ousado"],
-    "optional",
+  variant("hero-arch", "hero", "all", ["acolhedor", "elegante", "ousado"], "optional"),
+  // E62: no loose shapes. Without ornaments the bento tile and the collage piece are only that.
+  retire(
+    variant(
+      "hero-bento",
+      "hero",
+      ["food", "events-creative", "retail", "education"],
+      ["moderno", "ousado", "acolhedor"],
+      "optional",
+    ),
   ),
-  variant(
-    "hero-bento",
-    "hero",
-    ["food", "events-creative", "retail", "education"],
-    ["moderno", "ousado", "acolhedor"],
-    "optional",
-  ),
-  variant(
-    "hero-collage",
-    "hero",
-    ["events-creative", "food"],
-    ["ousado", "acolhedor", "moderno"],
-    "optional",
+  retire(
+    variant(
+      "hero-collage",
+      "hero",
+      ["events-creative", "food"],
+      ["ousado", "acolhedor", "moderno"],
+      "optional",
+    ),
   ),
   variant("sobre-manifesto", "sobre", "all", ["acolhedor", "elegante", "robusto"], "optional"),
   variant("sobre-card", "sobre", "all", ["moderno", "ousado", "robusto"], "optional"),

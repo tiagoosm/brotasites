@@ -15,6 +15,8 @@ interface Props {
 }
 
 const { theme, seed, initial, tall = false, class: className } = Astro.props;
+// E62: without ornaments the initial, centered, is the art.
+const bare = theme.identity.ornamentSet === "none";
 ---
 
 <div
@@ -23,14 +25,19 @@ const { theme, seed, initial, tall = false, class: className } = Astro.props;
     "tone-brand",
     theme.identity.pattern !== "none" && "has-pattern",
     tall && "hero-art-tall",
+    bare && "hero-art-type",
     className,
   ]}
   aria-hidden="true"
 >
   <span class="hero-art-initial">{initial}</span>
-  <span class="hero-art-piece" data-anim="float">
-    <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} seed={seed} />
-  </span>
+  {
+    !bare && (
+      <span class="hero-art-piece" data-anim="float">
+        <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} seed={seed} />
+      </span>
+    )
+  }
 </div>
 
 <style>
@@ -58,6 +65,11 @@ const { theme, seed, initial, tall = false, class: className } = Astro.props;
     line-height: 0.8;
     color: color-mix(in oklab, var(--fg) 18%, transparent);
     pointer-events: none;
+  }
+  .hero-art-type .hero-art-initial {
+    position: static;
+    line-height: 1;
+    color: color-mix(in oklab, var(--fg) 26%, transparent);
   }
   .hero-art-piece {
     position: relative;

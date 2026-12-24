@@ -211,6 +211,8 @@ export interface OrnamentSet {
 }
 
 export const ornamentSets: readonly OrnamentSet[] = [
+  // E62: no ornament at all, the only set new directions draw.
+  { id: "none", ornaments: [] },
   { id: "seals", ornaments: ["seal", "star-burst", "sparkle"] },
   { id: "organic", ornaments: ["flower", "blob", "circle-ring"] },
   { id: "linear", ornaments: ["arch-outline", "grid-thin", "dotted-thread"] },

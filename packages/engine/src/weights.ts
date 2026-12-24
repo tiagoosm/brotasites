@@ -141,3 +141,7 @@ export function activeVariants(
 export function isRetired(identity: Identity, weights: CatalogWeights): boolean {
   return weights.compositions[compositionKey(choicesOfIdentity(identity))] === "retired";
 }
+
+export function isRecommended(identity: Identity, weights: CatalogWeights): boolean {
+  return weights.compositions[compositionKey(choicesOfIdentity(identity))] === "recommended";
+}

@@ -14,16 +14,17 @@ type Props = VariantProps<"sobre">;
 const { config, theme, content, tone, previousTone, divider, index } = Astro.props;
 const image = findAsset(content.image?.assetId);
 const wide = isStrongPhoto(image);
+const bare = theme.identity.ornamentSet === "none";
 ---
 
 <SectionShell id="sobre" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Quem somos">
-  <div class:list={["sobre-card-wrap", wide && "has-photo"]}>
+  <div class:list={["sobre-card-wrap", wide && "has-photo", bare && !wide && "is-alone"]}>
     {
       image && wide ? (
         <div data-anim="reveal">
           <Photo image={image} alt={content.image?.alt ?? ""} treatment="none" sizes="(min-width: 1200px) 1100px, 100vw" class="sobre-card-photo" />
         </div>
-      ) : (
+      ) : bare ? null : (
         <span class="sobre-card-ornament" data-anim="float" aria-hidden="true">
           <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={index} seed={config.design.seed} />
         </span>
@@ -67,7 +68,7 @@ const wide = isStrongPhoto(image);
       position: relative;
       width: 60%;
     }
-    .sobre-card-wrap:not(.has-photo) {
+    .sobre-card-wrap:not(.has-photo, .is-alone) {
       grid-template-columns: auto 1fr;
       align-items: center;
       gap: 3rem;

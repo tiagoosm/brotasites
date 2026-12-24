@@ -2,8 +2,10 @@ import type { MarkStyle } from "./marks.js";
 import type { Personality } from "./personality.js";
 
 // The design grammar: which tokens suit each personality (docs/art-direction.md). The engine
-// draws from these lists, with the weights, so a "robusto" site never gets a pastel scallop and
-// an "acolhedor" one never gets a hard zigzag. Font pairs list their personalities in fonts.ts.
+// draws from these lists, with the weights, so each personality keeps its own feel. Font pairs list their personalities in fonts.ts.
+// E62 (owner's choice of 2026-12-24): no loose geometric shapes. New directions draw no ornament,
+// no pattern, only straight or slanted section edges and plain monograms; the shapes stay in the
+// catalog for the sites that have them.
 
 type Weighted = readonly [id: string, weight: number][];
 
@@ -27,25 +29,14 @@ export const grammar: Record<Personality, Grammar> = {
     ],
     shapes: [
       ["rounded", 3],
-      ["arch", 2],
       ["pill", 1],
     ],
-    patterns: [
-      ["none", 2],
-      ["dots", 2],
-      ["grain-dots", 1],
-    ],
+    patterns: [["none", 1]],
     dividers: [
-      ["wave-soft", 3],
-      ["scallop", 2],
-      ["arch", 2],
-      ["drip", 1],
+      ["straight", 3],
+      ["slant", 1],
     ],
-    ornamentSets: [
-      ["organic", 3],
-      ["handmade", 2],
-      ["seals", 1],
-    ],
+    ornamentSets: [["none", 1]],
     imageTreatments: [
       ["offset-frame", 3],
       ["color-block", 1],
@@ -56,11 +47,7 @@ export const grammar: Record<Personality, Grammar> = {
       ["calm", 2],
       ["bands", 1],
     ],
-    marks: [
-      ["monogram-circle", 3],
-      ["monogram-arch", 2],
-      ["monogram-seal", 1],
-    ],
+    marks: [["monogram-circle", 1]],
   },
   elegante: {
     scales: [
@@ -70,22 +57,13 @@ export const grammar: Record<Personality, Grammar> = {
     shapes: [
       ["sharp", 3],
       ["soft", 2],
-      ["arch", 1],
     ],
-    patterns: [
-      ["none", 3],
-      ["columns", 2],
-      ["grid-lines", 1],
-    ],
+    patterns: [["none", 1]],
     dividers: [
       ["straight", 4],
       ["slant", 1],
-      ["arch", 1],
     ],
-    ornamentSets: [
-      ["linear", 3],
-      ["geometric", 1],
-    ],
+    ornamentSets: [["none", 1]],
     imageTreatments: [
       ["none", 2],
       ["offset-frame", 2],
@@ -99,7 +77,6 @@ export const grammar: Record<Personality, Grammar> = {
     marks: [
       ["wordmark", 3],
       ["monogram-square", 1],
-      ["monogram-arch", 1],
     ],
   },
   moderno: {
@@ -112,22 +89,12 @@ export const grammar: Record<Personality, Grammar> = {
       ["sharp", 2],
       ["rounded", 1],
     ],
-    patterns: [
-      ["grid-lines", 3],
-      ["columns", 1],
-      ["dots", 1],
-      ["none", 1],
-    ],
+    patterns: [["none", 1]],
     dividers: [
       ["straight", 3],
       ["slant", 2],
-      ["zigzag", 1],
     ],
-    ornamentSets: [
-      ["geometric", 3],
-      ["linear", 2],
-      ["playful", 1],
-    ],
+    ornamentSets: [["none", 1]],
     imageTreatments: [
       ["color-block", 2],
       ["offset-frame", 1],
@@ -153,20 +120,12 @@ export const grammar: Record<Personality, Grammar> = {
       ["sharp", 3],
       ["soft", 2],
     ],
-    patterns: [
-      ["diagonal", 2],
-      ["none", 2],
-      ["grain-dots", 1],
-    ],
+    patterns: [["none", 1]],
     dividers: [
-      ["straight", 3],
-      ["zigzag", 2],
+      ["straight", 2],
       ["slant", 1],
     ],
-    ornamentSets: [
-      ["seals", 3],
-      ["geometric", 1],
-    ],
+    ornamentSets: [["none", 1]],
     imageTreatments: [
       ["duotone", 2],
       ["grain", 2],
@@ -178,9 +137,8 @@ export const grammar: Record<Personality, Grammar> = {
       ["bands", 1],
     ],
     marks: [
-      ["monogram-seal", 3],
+      ["monogram-square", 3],
       ["wordmark", 2],
-      ["monogram-square", 1],
     ],
   },
   ousado: {
@@ -192,22 +150,12 @@ export const grammar: Record<Personality, Grammar> = {
       ["pill", 3],
       ["rounded", 2],
     ],
-    patterns: [
-      ["checker", 2],
-      ["dots", 2],
-      ["diagonal", 1],
-    ],
+    patterns: [["none", 1]],
     dividers: [
-      ["wave-bold", 3],
-      ["zigzag", 2],
-      ["scallop", 2],
-      ["drip", 2],
+      ["slant", 2],
+      ["straight", 1],
     ],
-    ornamentSets: [
-      ["playful", 3],
-      ["seals", 2],
-      ["organic", 1],
-    ],
+    ornamentSets: [["none", 1]],
     imageTreatments: [
       ["color-block", 3],
       ["duotone", 1],
@@ -219,7 +167,6 @@ export const grammar: Record<Personality, Grammar> = {
     ],
     marks: [
       ["monogram-circle", 2],
-      ["monogram-seal", 2],
       ["wordmark", 1],
     ],
   },

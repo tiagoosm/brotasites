@@ -1,6 +1,7 @@
 import { contrastIssues, familyInfo } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import {
+  allowedVariants,
   CompositionRejected,
   choiceOf,
   composeDirections,
@@ -58,8 +59,11 @@ describe("composeDirections", () => {
       CompositionRejected,
     );
     const first = choices[0] as (typeof choices)[number];
-    const same = (["fiel-a-marca", "evolucao", "contraste"] as const).map((id) => ({
+    // Only the hero changes (E62 already refuses a repeated one).
+    const heroes = allowedVariants(fixtureVariants, "hero", input, first.personality);
+    const same = (["fiel-a-marca", "evolucao", "contraste"] as const).map((id, index) => ({
       ...first,
+      heroVariant: heroes[index]?.id as string,
       id,
     }));
     expect(() => composeDirections(input, fixtureVariants, same)).toThrow(/too close/);
@@ -69,7 +73,10 @@ describe("composeDirections", () => {
     const input = inputs[0] as EngineInput;
     const choices = drawDirections(input, fixtureVariants).directions.map(choiceOf);
     const [first, second, third] = choices as [Choice, Choice, Choice];
-    const repeated = [first, { ...first, id: second.id }, third];
+    const hero = allowedVariants(fixtureVariants, "hero", input, first.personality).find(
+      (item) => ![first.heroVariant, third.heroVariant].includes(item.id),
+    );
+    const repeated = [first, { ...first, id: second.id, heroVariant: hero?.id as string }, third];
     expect(() => composeDirections(input, fixtureVariants, repeated)).toThrow(
       /fiel-a-marca and evolucao share the font pair/,
     );

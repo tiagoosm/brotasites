@@ -7,6 +7,7 @@ import {
   grammar,
   type Harmony,
   harmonyWeights,
+  heroLook,
   IMMERSIVE_FAMILIES,
   imageTreatments,
   MIN_PALETTE_DISTANCE,
@@ -46,6 +47,7 @@ import {
   activeVariants,
   type CatalogWeights,
   type CompositionChoices,
+  isRecommended,
   isRetired,
   NO_WEIGHTS,
   RECOMMENDED_SHARE,
@@ -53,8 +55,9 @@ import {
 } from "./weights.js";
 
 // The 3 directions of a round: "fiel-a-marca" keeps the client's brand color and first
-// feeling, "evolucao" uses the second feeling, "contraste" takes the opposite personality and,
-// where it can, the opposite light mode. E59 PR 2: colors the client chose are exact in the
+// feeling, "evolucao" uses the second feeling, "contraste" takes a third personality and, where
+// it can, the opposite light mode; what the feelings leave open comes from the trade's trios
+// (starting-points.ts, E62), and a hero look repeats in a round only when no other fits. E59 PR 2: colors the client chose are exact in the
 // first, evolved in the second, and in the third one of them stands on an inverted page
 // (`brandOptions`). Each direction is redrawn (with a
 // sub-seed, so it stays deterministic) until it is far enough from the other directions and
@@ -173,11 +176,15 @@ function pickVariant(
   personality: Personality,
   weights: CatalogWeights,
   avoid: ReadonlySet<string> = new Set(),
+  /** E62: the looks this round already shows, left out when anything else still fits. */
+  shown: ReadonlySet<string> = new Set(),
 ): string | undefined {
   const all = allowedVariants(variants, section, input, personality);
   // E41 "Layout diferente": leave out what earlier rounds used, when anything else fits.
   const fresh = all.filter((variant) => !avoid.has(variant.id));
-  const allowed = fresh.length > 0 ? fresh : all;
+  const kept = fresh.length > 0 ? fresh : all;
+  const unseen = kept.filter((variant) => !shown.has(heroLook(variant.id)));
+  const allowed = unseen.length > 0 ? unseen : kept;
   if (allowed.length === 0) return undefined;
   // With no recommendation every weight is 1, which draws exactly like random.pick.
   const drawn = drawWeights(allowed, weights);
@@ -206,10 +213,7 @@ function fittingRecommended(
           allowedVariants(variants, section, input, personality).length === 0 ||
           fits(section, choices.sectionVariants[section]),
       ) &&
-      compatibleFontPairs(personality).some((pair) => pair.id === choices.fontPair) &&
-      grammar[personality].ornamentSets.some(
-        ([id, weight]) => id === choices.ornamentSet && weight > 0,
-      ),
+      compatibleFontPairs(personality).some((pair) => pair.id === choices.fontPair),
   );
 }
 
@@ -246,6 +250,7 @@ function drawIdentity(
   base?: CompositionChoices,
   avoid: RedoAvoid = NO_AVOID,
   apartFrom: readonly Palette[] = [],
+  shown: ReadonlySet<string> = new Set(),
 ): Identity {
   const { personality } = options;
   const rules = grammar[personality];
@@ -256,7 +261,7 @@ function drawIdentity(
 
   const heroVariant =
     base?.heroVariant ??
-    pickVariant(random, variants, "hero", input, personality, weights, avoid.heroVariants);
+    pickVariant(random, variants, "hero", input, personality, weights, avoid.heroVariants, shown);
   if (!heroVariant) throw new EngineError(`No hero variant for the family ${input.family}`);
   const sections = input.sections ?? familyInfo[input.family].defaultSections;
   const sectionVariants: Identity["sectionVariants"] = {};
@@ -286,7 +291,8 @@ function drawIdentity(
       ...(options.harmony ? { harmony: options.harmony } : {}),
     }),
     shape: weighted(random, rules.shapes),
-    ornamentSet: base?.ornamentSet ?? weighted(random, rules.ornamentSets),
+    // Never the recommended one's: it may come from before E62, which draws no ornament.
+    ornamentSet: weighted(random, rules.ornamentSets),
     pattern: weighted(random, rules.patterns),
     imageTreatment: weighted(random, allowedTreatments(input, personality)),
     dividerStyle: weighted(random, rules.dividers),
@@ -409,6 +415,7 @@ export function drawDirections(
 
   directionIds.forEach((id, index) => {
     const personality = personalities[index] as Personality;
+    const shown = new Set(directions.map((other) => heroLook(other.identity.heroVariant)));
     let best: { direction: Direction; score: number; toEarlier: number } | undefined;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const subSeed = `${seed}|${id}|${attempt}`;
@@ -420,7 +427,11 @@ export function drawDirections(
       };
       // `contraste` always explores; the others take a recommended composition part of the time.
       const recommended =
-        id === "contraste" ? [] : fittingRecommended(input, variants, personality, weights);
+        id === "contraste"
+          ? []
+          : fittingRecommended(input, variants, personality, weights).filter(
+              (choices) => !shown.has(heroLook(choices.heroVariant)),
+            );
       const base =
         recommended.length > 0 && random.next() < RECOMMENDED_SHARE
           ? random.pick(recommended)
@@ -435,6 +446,7 @@ export function drawDirections(
         avoid.heroVariants.size + avoid.fontPairs.size > 0 ? undefined : base,
         avoid,
         directions.map((other) => other.identity.palette),
+        shown,
       );
       const features = featuresOf(identity);
       const toDirections = Math.min(
@@ -461,6 +473,8 @@ export function drawDirections(
           toEarlier,
           // E59 PR 2: each direction has its own font pair.
           directions.some((other) => other.identity.fontPair === identity.fontPair) ? 0.9 : 1,
+          // `contraste` never lands on a recommended composition by chance either.
+          id === "contraste" && isRecommended(identity, weights) ? 0.9 : 1,
         ) - (isRetired(identity, weights) ? 2 : 0);
       const direction: Direction = {
         id,

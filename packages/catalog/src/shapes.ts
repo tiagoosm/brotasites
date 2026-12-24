@@ -14,6 +14,8 @@ export const shapes: readonly Shape[] = [
   },
   { id: "pill", radius: { sm: "14px", md: "24px", lg: "40px", button: "999px", image: "40px" } },
   {
+    // Cuts photos into an arch: not drawn since E62 (photos stay rectangular, E58), kept for the
+    // sites that have it.
     id: "arch",
     radius: {
       sm: "10px",

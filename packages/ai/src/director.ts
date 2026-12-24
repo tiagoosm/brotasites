@@ -19,6 +19,7 @@ import {
   type FontMatch,
   featuresOf,
   NO_WEIGHTS,
+  startingTrios,
   type UniquenessRegistry,
 } from "@brotasites/engine";
 import type { Motif, Piece } from "@brotasites/schema/v1.2";
@@ -551,6 +552,7 @@ export class AiDirector implements EngineProvider {
    * (a bad drawing twice, a retired fingerprint, the bank unreachable, a limit) leaves the
    * direction with its set's ornaments: a piece is never worth losing the directions.
    */
+  // E62: dormant. The schema offers no motif while new directions draw no ornament.
   private async withPieces(
     choices: DirectionChoice[],
     motifs: Partial<Record<DirectionChoice["id"], Motif>>,
@@ -744,9 +746,18 @@ ${JSON.stringify({ reasons: input.feedback?.reasons ?? [] })}
       recommended.length > 0
         ? `
 <recommended>
-${JSON.stringify(recommended)}
+${JSON.stringify(recommended.map(({ ornamentSet: _set, ...choices }) => choices))}
 </recommended>
 Compositions that clients approved often. The first two directions ("fiel-a-marca", "evolucao") may reuse one when it suits this business; "contraste" always explores something else.
+`
+        : "";
+    // E62: options to start from. A redo rotates away from the round before, so it gets none.
+    const starts =
+      earlier.length === 0
+        ? `
+<starting-points>
+${JSON.stringify(startingTrios(input))}
+</starting-points>
 `
         : "";
     // E56: the catalog is the same for every site of a family and photo state, so it goes in
@@ -755,7 +766,7 @@ Compositions that clients approved often. The first two directions ("fiel-a-marc
 ${JSON.stringify(catalogMenu(input, variants))}
 </catalog>`;
     const prompt = `Propose the 3 art directions for this site (round ${round}), from the catalog in the reference above.
-${advice}${history}
+${advice}${starts}${history}
 ${delimit({
   name,
   city,

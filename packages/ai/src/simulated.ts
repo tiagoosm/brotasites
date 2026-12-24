@@ -10,7 +10,7 @@ import {
   drawDirections,
   type EngineInput,
 } from "@brotasites/engine";
-import { layoutArrangements, type Motif, motifs } from "@brotasites/schema/v1.2";
+import { layoutArrangements, type Motif } from "@brotasites/schema/v1.2";
 import { simulatedPieceAnswer } from "./assets.js";
 import { engineBrief } from "./brief.js";
 import { simulatedClassify } from "./classify.js";
@@ -79,9 +79,8 @@ export class SimulatedModelClient implements ModelClient {
 }
 
 /**
- * E56 PR 6b: the simulated art director also arranges blocks and asks for motifs, seeded by the
- * site, so the variety report measures them: "contraste" lays out one section differently and
- * "evolucao" asks for a motif about half the time.
+ * E56 PR 6b: the simulated art director also arranges blocks, seeded by the site, so the variety
+ * report measures them: "contraste" lays out one section differently.
  */
 function simulatedComposition(input: EngineInput, choices: DirectionChoice[]) {
   const random = createRandom(`${input.name}|${input.city}|${input.round}|simulated-layout`);
@@ -100,6 +99,5 @@ function simulatedComposition(input: EngineInput, choices: DirectionChoice[]) {
       },
     };
   });
-  const motif = random.next() < 0.5 ? random.pick(motifs) : undefined;
-  return compositionOf(arranged, motif ? { evolucao: motif } : {});
+  return compositionOf(arranged);
 }

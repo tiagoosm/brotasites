@@ -31,7 +31,7 @@ const { id, title, text, href, tone, previousTone, divider, rich } = Astro.props
   <p class="teaser" data-anim="reveal">
     <a href={href} class="btn btn-ghost teaser-link"><span>{text}</span></a>
   </p>
-  {rich && (
+  {rich && rich.set !== "none" && (
     <span class="teaser-ornament" data-anim="float">
       <Ornament set={rich.set} piece={rich.piece} index={rich.index} seed={rich.seed} />
     </span>

@@ -12,6 +12,7 @@ import {
 } from "@brotasites/catalog";
 import {
   allowedTreatments,
+  allowedVariants,
   type DirectionChoice,
   type DirectionId,
   directionIds,
@@ -25,7 +26,6 @@ import {
   layoutArrangements,
   layoutSections,
   type Motif,
-  motifs,
   type SectionId,
   type Tuning,
 } from "@brotasites/schema/v1.2";
@@ -113,9 +113,10 @@ export function compositionSchema(input: EngineInput, variants: readonly Variant
           ? z.array(enumOf(movable)).max(movable.length)
           : z.array(z.string()).max(0),
     }),
+    // E62: no motif, since new directions draw no ornament (and pay for no generated piece).
     // E56 PR 6b: a motif the direction's ornaments should show, and block arrangements for the
     // sections the art director wants laid out differently (a section left out keeps its variant).
-    motif: z.enum([...motifs, NO_MOTIF]),
+    motif: z.enum([NO_MOTIF]),
     layouts: z
       .strictObject(
         Object.fromEntries(
@@ -229,17 +230,8 @@ export function catalogMenu(input: EngineInput, variants: readonly Variant[]) {
     personalities.map((personality) => {
       const rules = grammar[personality];
       const variantList = (section: SectionId) => {
-        const exact = variantsFor(
-          variants,
-          section,
-          input.family,
-          personality,
-          photosFor(input, section),
-        );
-        const list =
-          exact.length > 0
-            ? exact
-            : variantsFor(variants, section, input.family, undefined, photosFor(input, section));
+        // The engine's own list: it also leaves the immersive hero out when it cannot be used.
+        const list = allowedVariants(variants, section, input, personality);
         return list.map((variant) => variant.id);
       };
       return [

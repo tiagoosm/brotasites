@@ -11,17 +11,18 @@ import type { VariantProps } from "./types";
 type Props = VariantProps<"sobre">;
 const { config, theme, content, tone, previousTone, divider, index } = Astro.props;
 const image = findAsset(content.image?.assetId);
+const bare = theme.identity.ornamentSet === "none";
 ---
 
 <SectionShell id="sobre" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Nossa história">
-  <div class:list={["sobre-grid", !image && "no-photo"]}>
+  <div class:list={["sobre-grid", !image && "no-photo", !image && bare && "is-alone"]}>
     <Words text={content.text} anim="words-lit" class="sobre-text" />
     {
       image ? (
         <div data-anim="reveal">
           <Photo image={image} alt={content.image?.alt ?? ""} treatment={theme.identity.imageTreatment} sizes="(min-width: 900px) 40vw, 100vw" />
         </div>
-      ) : (
+      ) : bare ? null : (
         <span class="sobre-ornament" data-anim="float">
           <Ornament set={theme.identity.ornamentSet} piece={theme.identity.ornamentPiece} index={index + 1} seed={config.design.seed} />
         </span>
@@ -42,6 +43,9 @@ const image = findAsset(content.image?.assetId);
     }
     .sobre-grid.no-photo {
       grid-template-columns: 1fr auto;
+    }
+    .sobre-grid.is-alone {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   :global(.sobre-text) {

@@ -4,6 +4,7 @@ import {
   generatePalette,
   grammar,
   type Harmony,
+  heroLook,
   inTuningRange,
   type PaletteMode,
   type Personality,
@@ -220,6 +221,24 @@ export function composeDirections(
     ) {
       reasons.push(
         `${choice.id}: the client asked for other fonts; ${choice.fontPair} was used before`,
+      );
+    }
+  }
+  // E62: the 3 directions open in 3 different ways while another hero fits.
+  const looks = new Set(choices.map((choice) => heroLook(choice.heroVariant)));
+  for (const [index, choice] of choices.entries()) {
+    const twin = choices
+      .slice(0, index)
+      .find((other) => heroLook(other.heroVariant) === heroLook(choice.heroVariant));
+    if (!twin) continue;
+    const free = [choice, twin].flatMap((item) =>
+      allowedVariants(active, "hero", input, item.personality)
+        .filter((hero) => !looks.has(heroLook(hero.id)) && !avoid.heroVariants.has(hero.id))
+        .map((hero) => `${hero.id} (${item.id})`),
+    );
+    if (free.length > 0) {
+      reasons.push(
+        `${choice.id} and ${twin.id} open with the same hero look (${choice.heroVariant}); free: ${free.join(", ")}`,
       );
     }
   }
