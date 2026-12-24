@@ -15,7 +15,7 @@ The report is saved to `ai_eval_runs` and copied here as `YYYY-MM-DD-models.md`.
 
 ## Visual baselines
 
-`baseline-YYYY-MM-DD/`: one contact sheet per business (JPEG), with a row per state (good photo, weak photo, no photo, long text) and the three directions side by side, desktop and phone, full page cut at 3000 px. Made in simulated mode (no API call) with `pnpm --filter @brotasites/jobs contact-sheet`. `index.html` shows them all; `critique.md` is the design critique of the baseline. Later PRs compare against these sheets.
+`baseline-YYYY-MM-DD/`: one contact sheet per business (JPEG; the evaluation set and, since E62, the niches), with a row per state (good photo, weak photo, no photo, long text) and the three directions side by side, desktop and phone, full page cut at 3000 px. Made in simulated mode (no API call) with `pnpm --filter @brotasites/jobs contact-sheet`. `index.html` shows them all; `critique.md` is the design critique of the baseline. Later PRs compare against these sheets.
 
 ## Taste regression (E56 PR 7)
 
@@ -23,7 +23,7 @@ The report is saved to `ai_eval_runs` and copied here as `YYYY-MM-DD-models.md`.
 
 CI ("Taste regression") compares it with `taste-baseline.json` and fails when the mean over the shared businesses drops more than 2 points, one business drops more than 8, a variety count falls under 95% of the baseline, or the measured checks find more grave problems, or a section variant newly scores under 4 on the finish rubric (E57 PR 5; the report lists the lowest and mean finish per variant, keyed by the variant id or `layout:<section>-<arrangement>` on the home, `teaser:<id>` for a short section that links to its own page, and `page:<id>` for a section of an own page). A business new to the set is noted, not failed. An intended change (a new prompt, catalog or curve) updates the baseline in the same pull request with `--update`, so the change shows in the diff. Without a committed baseline the run fails at once (comparing a run with itself would always pass); only `--update` writes one.
 
-Baseline of 2026-12-24 (E62 PR 1), on purpose: hero layouts went from 8 to 6 because `hero-bento` and `hero-collage` were retired with the loose shapes (owner's choice). The mean stayed at 100; compositions went from 105 to 108, font pairs from 18 to 20 and palettes from 78 to 89.
+Baseline of 2026-12-24 (E62 PR 1), on purpose: hero layouts went from 8 to 6 because `hero-bento` and `hero-collage` were retired with the loose shapes (owner's choice). The mean stayed at 100; compositions went from 105 to 108, font pairs from 18 to 20 and palettes from 78 to 89. E62 PR 3 updated it again after the color climates: compositions 108 to 106, palettes 89 to 91, mean still 100.
 
 Limits: the simulated critic measures proxies (sizes, spacing, images, the text rules), not taste itself; the real critic runs in production and its scores are stored with each report. The measurements are taken from computed styles and box sizes, so they do not depend on the machine's fonts, except section heights, which can move a few pixels.
 
@@ -47,3 +47,8 @@ Limits: the simulated critic measures proxies (sizes, spacing, images, the text 
 ## E59 PR 2 (2026-12-22)
 
 - `e59-directions-2026-12-22/`: 10 businesses before and after the color rule of each direction (exact, evolved, contrast), side by side.
+
+## End of E62 (2026-12-24)
+
+- `baseline-2026-12-24/`: the contact sheets of 10 businesses, one per family, with the starting points and color climates. The sheet now also draws the 7 niche businesses, so every family can have one.
+- `e62-comparison-2026-12-24.md`: the goals of E62, the taste regression and the variety evaluator before and after, with the reason for each drop, and what the art director is free to choose.

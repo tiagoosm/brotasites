@@ -11,6 +11,7 @@ import {
   startingTrios,
 } from "@brotasites/engine";
 import { describe, expect, it } from "vitest";
+import { movableSections } from "../src/composition.js";
 import { engineInputOf } from "../src/evals/businesses.js";
 import {
   AiDirector,
@@ -163,6 +164,37 @@ describe("art director", () => {
       input: { ...asked, brandColors: ["#8A1F3D"] },
     });
     expect(model.requests.at(-1)?.prompt).not.toMatch(/<color-mode>|<logo-climates>/);
+  });
+
+  // The owner's rule of 2026-12-24: the art director stays free, never tied to what we suggest.
+  it("accepts directions that depart from every suggestion, with their own layouts and order", async () => {
+    const open: EngineInput = { ...input, feelings: [] };
+    const suggested = startingTrios(open).map((trio) => trio.join());
+    const free = Array.from({ length: 200 }, (_, index) =>
+      drawDirections(
+        { ...open, name: `Casa ${index}`, feelings: ["ousado", "robusto"] },
+        variants,
+      ).directions.map(choiceOf),
+    ).find((choices) => !suggested.includes(choices.map((c) => c.personality).join()));
+    if (!free) throw new Error("no trio outside the suggestions");
+    const answer = compositionOf(free) as Record<
+      string,
+      { layouts?: unknown; tuning: { sectionOrder: string[] } }
+    >;
+    const layouts = { servicos: { arrangement: "lista", columns: 1, look: "plain" } };
+    const first = answer["fiel-a-marca"];
+    if (!first) throw new Error("no first direction");
+    first.layouts = layouts;
+    first.tuning.sectionOrder = [...movableSections(open)].reverse();
+    const model = new ScriptedModelClient([JSON.stringify(answer)]);
+    const result = await director(model).generateDirections({ siteId: "free", input: open });
+    expect(result.source).toBe("ai");
+    expect(model.requests).toHaveLength(1);
+    expect(result.directions.map((d) => d.identity.personality)).toEqual(
+      free.map((c) => c.personality),
+    );
+    expect(result.directions[0]?.identity.layouts).toMatchObject(layouts);
+    expect(result.directions[0]?.identity.tuning?.sectionOrder).toEqual(first.tuning.sectionOrder);
   });
 
   it("skips the AI past the limits and still returns directions", async () => {

@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { aiProviderFromEnv } from "@brotasites/ai";
-import { facts, slug } from "@brotasites/ai/evals";
+import { facts, niches, slug } from "@brotasites/ai/evals";
 import { cleanImage } from "@brotasites/generator";
 import { KEEP_NAMES_SHIM, reviewerAgentFromEnv, serveDir } from "@brotasites/reviewer";
 import type { PhotoAnswer } from "@brotasites/schema/v1.2";
@@ -363,7 +363,7 @@ const only = new Set(values.only ?? []);
 const index: { slug: string; name: string; family: string; states: Record<string, string[]> }[] =
   [];
 try {
-  for (const item of facts) {
+  for (const item of [...facts, ...niches]) {
     const itemSlug = slug(item.name);
     if (only.size > 0 && !only.has(itemSlug)) continue;
     const rows: [string, Cell[]][] = [];
