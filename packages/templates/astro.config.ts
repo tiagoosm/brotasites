@@ -96,6 +96,8 @@ export default defineConfig({
     inlineStylesheets: v12 ? "never" : "always",
   },
   vite: {
+    // The generator gives each build its own cache folder (packages/generator, buildStaticSite).
+    cacheDir: process.env.BROTASITES_VITE_CACHE || undefined,
     plugins: v12 ? [] : [tailwindcss()],
     build: {
       // 1.2: no inline scripts or data: URIs (CSP: scripts and images from the site only).

@@ -35,7 +35,8 @@ function astroBin(): string {
  * With an outDir outside its working directory Astro writes its prerender build to
  * `<cwd>/.astro`, so each build runs from its own scratch directory inside the templates
  * package: two builds at the same time never share it, and the prerendered chunks still
- * resolve the templates' dependencies.
+ * resolve the templates' dependencies. Vite's cache lives there too: Vite empties a cache folder
+ * left by another config, which broke a build running beside it (ENOTEMPTY).
  */
 export async function buildStaticSite(
   configPath: string,
@@ -53,6 +54,7 @@ export async function buildStaticSite(
           ...process.env,
           BROTASITES_CONFIG: configPath,
           BROTASITES_BASE: base ?? "",
+          BROTASITES_VITE_CACHE: join(scratch, ".vite"),
           ASTRO_TELEMETRY_DISABLED: "1",
         },
       });
