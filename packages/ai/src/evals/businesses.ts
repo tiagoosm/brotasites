@@ -846,6 +846,7 @@ export const edgeCases: Facts[] = [
     name: "Corte da Lu",
     city: "Lavras",
     state: "MG",
+    serviceArea: ["Centro"],
     description: "Corte feminino.",
     services: [["Corte feminino"]],
     photos: "none",

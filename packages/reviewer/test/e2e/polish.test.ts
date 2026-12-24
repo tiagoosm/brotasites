@@ -76,6 +76,12 @@ describe("polish checks (E63)", () => {
       "repeated-text@page",
     ]);
     expect(await polish(main(say("a"), say("b")))).toEqual([]);
+    // The markup of Words.astro: the text once for screen readers and once split in words.
+    const split =
+      '<p><span class="sr-only">Corte feminino.</span><span aria-hidden="true"><span>Corte</span> <span>feminino.</span></span></p>';
+    expect(checks(await polish(main(say("a"), say("b"), section("c", "c", split))))).toEqual([
+      "repeated-text@page",
+    ]);
   });
 
   it("finds a title off its content's edge, and leaves a centered one", async () => {
@@ -84,6 +90,9 @@ describe("polish checks (E63)", () => {
     expect(checks(await polish(page, { css }))).toEqual(["title-align@sobre"]);
     expect(await polish(page)).toEqual([]);
     expect(await polish(page, { css: `${css}.section-title{text-align:center}` })).toEqual([]);
+    const ribbon = '<div class="ribbon" aria-hidden="true">Oficina</div><p>Texto da oficina</p>';
+    const decorated = main(section("diferenciais", "Diferenciais", ribbon));
+    expect(await polish(decorated, { css: ".ribbon{margin-inline:-32px}" })).toEqual([]);
   });
 
   it("finds a centered closing button under a title that is not centered", async () => {
@@ -117,15 +126,15 @@ describe("polish checks (E63)", () => {
     expect(await polish(page, { css: `${css}80px}` })).toEqual([]);
   });
 
-  it("finds a photo grid with a hole", async () => {
+  it.each(["b-gallery", "mosaic"])("finds a photo grid with a hole (%s)", async (name) => {
     const page = main(
       section(
         "galeria",
         "Fotos",
-        '<ul class="mosaic"><li class="big"></li><li></li><li></li></ul>',
+        `<ul class="${name}"><li class="big"></li><li></li><li></li></ul>`,
       ),
     );
-    const css = ".mosaic{display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:100px}";
+    const css = `.${name}{display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:100px}`;
     expect(checks(await polish(page, { css: `${css}.big{grid-row:span 2}` }))).toEqual([
       "gallery-hole@galeria",
     ]);
@@ -164,7 +173,9 @@ describe("polish checks (E63)", () => {
   });
 
   it("measures nothing unless asked, so the reviewer is the same", async () => {
-    const dir = dirs[0] as string;
+    const dir = await mkdtemp(join(tmpdir(), "brotasites-polish-"));
+    dirs.push(dir);
+    await writeFile(join(dir, "index.html"), "<main><h1>Serviços</h1><h3>Freios</h3></main>");
     const result = await checkInBrowser(dir, { widths: [1280], screenshotWidths: [] });
     expect(result.metrics[0]?.polish).toBeUndefined();
   });

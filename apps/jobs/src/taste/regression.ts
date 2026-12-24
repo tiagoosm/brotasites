@@ -14,6 +14,8 @@ export const MAX_BUSINESS_DROP = 8;
 /** Each variety count must keep this share of the baseline. */
 export const MIN_VARIETY_SHARE = 0.95;
 
+export type PolishCounts = Partial<Record<PolishCheck, number>>;
+
 export interface TasteReport {
   versions: {
     artDirector: string;
@@ -24,8 +26,17 @@ export interface TasteReport {
   };
   /** Mean of every direction's score. */
   mean: number;
-  /** `problems`: the grave measured problems of the business's directions, as check@where. */
-  businesses: { slug: string; scores: number[]; mean: number; problems?: string[] }[];
+  /**
+   * `problems`: the grave measured problems of the business's directions, as check@where.
+   * `polish` (E63): how many of its directions have each small defect (reviewer/polish.ts).
+   */
+  businesses: {
+    slug: string;
+    scores: number[];
+    mean: number;
+    problems?: string[];
+    polish?: PolishCounts;
+  }[];
   /** Mean of each criterion over every direction. */
   criteria: Criteria;
   /** Distinct counts (structures, heroes, font pairs, ...). */
@@ -36,8 +47,8 @@ export interface TasteReport {
   finish?: Record<string, { min: number; mean: number }>;
   /** The keys of `finish` whose lowest score is under FINISH_MIN. */
   finishBelow?: string[];
-  /** E63: how many directions have each small defect (reviewer/polish.ts). Only goes down. */
-  polish?: Partial<Record<PolishCheck, number>>;
+  /** E63: the sum of every business's `polish`. It only goes down. */
+  polish?: PolishCounts;
 }
 
 export interface TasteComparison {
@@ -92,13 +103,23 @@ export function aggregateFinish(entries: { key: string; score: number }[]): {
 }
 
 /** The directions that have each defect, whatever the page or width. */
-export function aggregatePolish(directions: readonly PolishCheck[][]) {
-  const polish: Partial<Record<PolishCheck, number>> = {};
+export function aggregatePolish(directions: readonly PolishCheck[][]): PolishCounts {
+  const polish: PolishCounts = {};
   for (const check of POLISH_CHECKS) {
     const count = directions.filter((checks) => checks.includes(check)).length;
     if (count > 0) polish[check] = count;
   }
   return polish;
+}
+
+/** The businesses' counts added up. */
+export function sumPolish(businesses: readonly { polish?: PolishCounts }[]): PolishCounts {
+  const total: PolishCounts = {};
+  for (const check of POLISH_CHECKS) {
+    const count = businesses.reduce((sum, item) => sum + (item.polish?.[check] ?? 0), 0);
+    if (count > 0) total[check] = count;
+  }
+  return total;
 }
 
 export function compareTaste(baseline: TasteReport, current: TasteReport): TasteComparison {
@@ -141,9 +162,12 @@ export function compareTaste(baseline: TasteReport, current: TasteReport): Taste
   }
   // A baseline from before E63 has no counts: nothing to compare with.
   if (baseline.polish) {
+    const slugs = new Set(shared.map((item) => item.slug));
+    const polishBefore = sumPolish(baseline.businesses.filter((item) => slugs.has(item.slug)));
+    const polishNow = sumPolish(shared);
     for (const check of POLISH_CHECKS) {
-      const old = baseline.polish[check] ?? 0;
-      const now = current.polish?.[check] ?? 0;
+      const old = polishBefore[check] ?? 0;
+      const now = polishNow[check] ?? 0;
       if (now > old) failures.push(`Detalhe (${check}) subiu de ${old} para ${now} direções.`);
       if (now < old) notes.push(`Detalhe (${check}): ${old} → ${now} direções.`);
     }

@@ -82,7 +82,10 @@ export async function measurePolish(page: Page, family: string): Promise<PolishI
           }
         }
         for (const el of section.querySelectorAll("p, li, h3, h4")) {
-          const text = normal(el);
+          const copy = el.cloneNode(true) as Element;
+          // Words.astro writes a short text twice: once for screen readers, once word by word.
+          for (const twin of copy.querySelectorAll("[aria-hidden='true']")) twin.remove();
+          const text = normal(copy);
           if (text.length < 8 || el.closest("a, .label, #contato, [aria-hidden='true']")) continue;
           sentences.set(text, (sentences.get(text) ?? new Set()).add(id));
         }
@@ -95,7 +98,7 @@ export async function measurePolish(page: Page, family: string): Promise<PolishI
         if (!food && label === "cardápio") add("label-family", id);
 
         const body = Array.from(head.parentElement?.children ?? []).filter(
-          (el) => el !== head && visible(el),
+          (el) => el !== head && el.getAttribute("aria-hidden") !== "true" && visible(el),
         );
         if (section.classList.contains("teaser-section")) {
           const says = body.some((el) => {
@@ -132,7 +135,7 @@ export async function measurePolish(page: Page, family: string): Promise<PolishI
       if (name && visible(name) && textBox(name).right > document.documentElement.clientWidth + 1)
         add("cut-name", "footer");
 
-      for (const list of document.querySelectorAll(".mosaic, .grid-photos")) {
+      for (const list of document.querySelectorAll(".b-gallery, .mosaic, .grid-photos")) {
         const area = list.getBoundingClientRect();
         const filled = Array.from(list.children).reduce((sum, el) => {
           const rect = el.getBoundingClientRect();

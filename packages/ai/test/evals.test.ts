@@ -1,6 +1,7 @@
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { variants } from "@brotasites/catalog";
 import { siteConfigSchema } from "@brotasites/schema/v1.2";
+import { pageRules } from "@brotasites/schema/v1.3";
 import { describe, expect, it } from "vitest";
 import {
   configOf,
@@ -59,6 +60,13 @@ describe("evaluation set", () => {
       const parsed = siteConfigSchema.safeParse(configOf(item));
       expect(parsed.success, `${item.name}: ${parsed.error?.message}`).toBe(true);
     }
+  });
+
+  it("has one case past the services page threshold and one thin case (E63)", () => {
+    const [many, thin] = edgeCases;
+    expect(many?.services.length).toBeGreaterThanOrEqual(pageRules.servicos.pageAt);
+    expect(thin?.photos).toBe("none");
+    expect(thin?.services).toHaveLength(1);
   });
 
   it("builds a structured-output schema for every business", () => {

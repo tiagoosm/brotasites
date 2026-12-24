@@ -17,7 +17,7 @@ import {
 } from "../index.js";
 import { configOf, engineInputOf, evalBusinesses } from "./businesses.js";
 
-// The evaluation of the 30 businesses (docs/ai-and-reviewer.md, Evaluations). Metrics: JSON
+// The evaluation of every business (evalBusinesses) (docs/ai-and-reviewer.md, Evaluations). Metrics: JSON
 // validity of the model's answers, invented facts and banned phrases in them (caught and
 // thrown away; the final sites must have none), diversity across the 3 directions and the
 // distance between sites of the same family, and (E41) the distance between a redo and the

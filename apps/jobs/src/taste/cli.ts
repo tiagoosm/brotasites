@@ -35,6 +35,7 @@ import {
   catalogFingerprint,
   compareTaste,
   finishKey,
+  sumPolish,
   type TasteReport,
   tasteMarkdown,
 } from "./regression.js";
@@ -204,7 +205,6 @@ const businesses: TasteReport["businesses"] = [];
 const allCriteria: Criteria[] = [];
 const sites: Parameters<typeof varietyReport>[0][number][] = [];
 const finishEntries: { key: string; score: number }[] = [];
-const polishEntries: PolishCheck[][] = [];
 let highFindings = 0;
 try {
   for (const item of [...facts, ...niches, ...edgeCases]) {
@@ -212,13 +212,13 @@ try {
     if (only.size > 0 && !only.has(itemSlug)) continue;
     const { directions, scored, problems, finish, polish } = await scoreBusiness(item);
     finishEntries.push(...finish);
-    polishEntries.push(...polish);
     const scores = scored.map((entry) => entry.score);
     businesses.push({
       slug: itemSlug,
       scores,
       mean: Math.round(scores.reduce((sum, value) => sum + value, 0) / Math.max(scores.length, 1)),
       ...(problems.length > 0 ? { problems } : {}),
+      polish: aggregatePolish(polish),
     });
     allCriteria.push(...scored.map((entry) => entry.criteria));
     sites.push({
@@ -267,7 +267,7 @@ const report: TasteReport = {
   },
   highFindings,
   ...aggregateFinish(finishEntries),
-  polish: aggregatePolish(polishEntries),
+  polish: sumPolish(businesses),
 };
 
 const out = resolve(values.out ?? "taste-report");
