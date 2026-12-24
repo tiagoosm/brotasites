@@ -57,4 +57,4 @@ Limits: the simulated critic measures proxies (sizes, spacing, images, the text 
 
 ## E63, texts (2026-12-24)
 
-- `e63-texts-before-2026-12-24.md`: the real texts of 10 businesses, one per family, before the new playbooks, with the counts the after sample is compared on.
+- `e63-texts-2026-12-24.md`: the real texts of 10 businesses, one per family, before the new playbooks, with the counts the after sample is compared on.

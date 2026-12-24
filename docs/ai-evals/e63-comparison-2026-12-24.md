@@ -5,7 +5,7 @@ E63 made generated sites look finished and made for their trade: small defects m
 - **Before:** `60a6e7c` (E62), the last commit before E63.
 - **After:** `ba559f9` (front 5).
 
-Everything here ran in simulated mode (no API call), except the texts, which have their own file: `e63-texts-before-2026-12-24.md`.
+Everything here ran in simulated mode (no API call), except the texts, which have their own file: `e63-texts-2026-12-24.md`.
 
 ## Blind test with the owner
 
@@ -62,8 +62,20 @@ Front 1 added two businesses, which alone explains structures, compositions and 
 
 Same fonts (20), openings (5), palettes (227) and compositions (213) on both sides. With the simulated art director, distinct section arrangements went from 30 to 39 and page structures from 230 to 231.
 
+## Texts (real model, the same ten businesses)
+
+| Measure | Before | After |
+| --- | --- | --- |
+| About text with the street and number | 8 of 10 | 0 |
+| Final call that repeats the opening hours | 5 of 10 | 0 |
+| Services titled "O que a gente faz" | 5 of 10 | 0 |
+| Hours written as "08:00" | 24 | 0 |
+| "WhatsApp" outside the buttons | 15 | 2 |
+| Copy, cost per business | US$ 0.084 | US$ 0.120 |
+
+Writing one site's texts costs about 4 cents more, probably because the playbooks are longer. The target per site (US$ 0.70 to 0.90) did not change. The full texts are in `e63-texts-2026-12-24.md`.
+
 ## Still open
 
-- **Texts:** the sample with the real model after the playbooks, and what it costs per site.
 - **Doors and boards with the real art director:** never seen yet. The text sample draws directions but keeps only the texts, so this shows in the next real round of directions.
 - "Outro caminho" may still draw a pink page for an electrician: it is the direction left free on purpose.
