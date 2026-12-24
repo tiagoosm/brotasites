@@ -5,6 +5,7 @@ import {
   compositionKey,
   type Direction,
   drawDirections,
+  type EngineInput,
   MemoryRegistry,
   NO_WEIGHTS,
   startingTrios,
@@ -131,6 +132,37 @@ describe("art director", () => {
     await ai.generateDirections({ siteId: "s1", input: { ...input, round: 1, previous } });
     expect(model.requests[1]?.prompt).toContain("<earlier-rounds>");
     expect(model.requests[1]?.prompt).not.toContain("<starting-points>");
+  });
+
+  it("tells the AI which climates fit, and draws the ones it picks (E62)", async () => {
+    const open: EngineInput = { ...input, brandColors: [] };
+    const choices = drawDirections(open, variants).directions.map(choiceOf);
+    const model = new ScriptedModelClient([JSON.stringify(compositionOf(choices))]);
+    const ai = director(model);
+    const result = await ai.generateDirections({ siteId: "s1", input: open });
+    expect(result.source).toBe("ai");
+    expect(result.directions.map((item) => item.climate)).toEqual(choices.map((c) => c.climate));
+    expect(model.requests[0]?.prompt).not.toMatch(/<color-mode>|<logo-climates>/);
+
+    const asked: EngineInput = {
+      ...open,
+      round: 1,
+      extractedBrandColors: ["#8A1F3D"],
+      feedback: { reasons: ["lighter"] },
+    };
+    await ai.generateDirections({ siteId: "s2", input: asked });
+    const prompt = model.requests.at(-1)?.prompt ?? "";
+    expect(prompt).toMatch(/<color-mode>\n\{"mode":"light"/);
+    const block = prompt.match(/<logo-climates>\n(.*)\n<\/logo-climates>/)?.[1] ?? "{}";
+    const offered = JSON.parse(block) as Record<string, string[]>;
+    expect(offered.robusto).toEqual(["areia", "aco"]);
+
+    // Colors the client chose: the climate plays no part.
+    await ai.generateDirections({
+      siteId: "s3",
+      input: { ...asked, brandColors: ["#8A1F3D"] },
+    });
+    expect(model.requests.at(-1)?.prompt).not.toMatch(/<color-mode>|<logo-climates>/);
   });
 
   it("skips the AI past the limits and still returns directions", async () => {

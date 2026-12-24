@@ -1,6 +1,7 @@
 import {
   variants as catalogVariants,
   type Personality,
+  personalities,
   setHasMotif,
   type Variant,
 } from "@brotasites/catalog";
@@ -24,6 +25,7 @@ import {
   preferredPaletteMode,
   startingTrios,
   type UniquenessRegistry,
+  usableClimates,
 } from "@brotasites/engine";
 import type { Motif, Piece } from "@brotasites/schema/v1.2";
 import {
@@ -767,6 +769,21 @@ ${JSON.stringify(startingTrios(input))}
     const asked = modeFromReasons(input.feedback?.reasons ?? []);
     const photoMode = preferredPaletteMode(input);
     const mode = asked ?? photoMode;
+    const logoClimates =
+      extractedBrandColors?.length && brandColors.length === 0
+        ? `
+<logo-climates>
+${JSON.stringify(
+  Object.fromEntries(
+    personalities.map((personality) => [
+      personality,
+      usableClimates(input, "fiel-a-marca", personality, "light").map((climate) => climate.id),
+    ]),
+  ),
+)}
+</logo-climates>
+`
+        : "";
     const colorMode =
       mode && brandColors.length === 0
         ? `
@@ -785,7 +802,7 @@ ${JSON.stringify({
 ${JSON.stringify(catalogMenu(input, variants))}
 </catalog>`;
     const prompt = `Propose the 3 art directions for this site (round ${round}), from the catalog in the reference above.
-${advice}${starts}${history}${colorMode}
+${advice}${starts}${history}${colorMode}${logoClimates}
 ${delimit({
   name,
   city,

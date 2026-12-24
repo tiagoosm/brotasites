@@ -1,8 +1,10 @@
 import {
   type Climate,
   climatesFor,
+  createRandom,
   fontPairs,
   fonts,
+  generatePalette,
   hexToOklch,
   type PaletteMode,
   type Personality,
@@ -83,13 +85,27 @@ export function roundColorIssues(look: Look, others: readonly Look[], family: Fa
   return issues;
 }
 
+/** The logo's leading color stays as it is on this climate's page (AA may ask to move it). */
+function keepsLogoColor(climate: Climate, personality: Personality, color: string): boolean {
+  const palette = generatePalette({
+    personality,
+    climate,
+    mode: climate.mode,
+    random: createRandom("logo"),
+    brandColors: [color],
+    keepBrandColor: true,
+  });
+  return palette.primary === color.toUpperCase();
+}
+
 /**
  * The climates a direction may use. The client's "Mais claro" or "Mais escuro" sets the mode of
  * all 3. The photos set it for the first two, and leave `contraste` free; without photos to read,
- * `contraste` inverts the first one.
+ * `contraste` inverts the first one. "Do seu jeito" with a logo takes a page where the logo's
+ * color stays exact, when the asked mode has one.
  */
 export function usableClimates(
-  input: Pick<EngineInput, "photoEvidence" | "feedback">,
+  input: Pick<EngineInput, "photoEvidence" | "feedback" | "extractedBrandColors">,
   id: string,
   personality: Personality,
   firstMode: PaletteMode,
@@ -98,5 +114,9 @@ export function usableClimates(
   const photos = preferredPaletteMode(input);
   const opposite: PaletteMode = firstMode === "light" ? "dark" : "light";
   const own = id === "contraste" ? (photos ? undefined : opposite) : photos;
-  return climatesFor(personality, asked ?? own);
+  const usable = climatesFor(personality, asked ?? own);
+  const logo = input.extractedBrandColors?.[0];
+  if (id !== "fiel-a-marca" || !logo) return usable;
+  const exact = usable.filter((climate) => keepsLogoColor(climate, personality, logo));
+  return exact.length > 0 ? exact : usable;
 }

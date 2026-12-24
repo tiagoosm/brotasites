@@ -257,15 +257,8 @@ export function composeDirections(
   const seed = seedFor(input);
   const directions: Direction[] = [];
   let firstMode: PaletteMode = "light";
-  const climateOf = (choice: DirectionChoice, subSeed: string): Climate => {
-    const usable = usableClimates(input, choice.id, choice.personality, firstMode);
-    if (!choice.climate) return createRandom(`${subSeed}|climate`).pick(usable);
-    const chosen = usable.find((climate) => climate.id === choice.climate);
-    if (chosen) return chosen;
-    throw new CompositionRejected([
-      `${choice.id}: climate ${choice.climate} does not fit; use one of ${usable.map((c) => c.id).join(", ")}`,
-    ]);
-  };
+  // E62 PR 2: what is wrong with the climates of all 3 directions, told at once.
+  const colorReasons: string[] = [];
   for (const id of directionIds) {
     const choice = choices.find((item) => item.id === id) as DirectionChoice;
     const subSeed = `${seed}|${id}|composed`;
@@ -274,9 +267,9 @@ export function composeDirections(
     const options = brandOptions(id, input, drawn, firstMode, forcedMode);
     const style = drawStyle(subSeed, input, choice.personality);
     const harmony = choice.harmony ?? style.harmony;
-    const climate = input.brandColors.length > 0 ? undefined : climateOf(choice, subSeed);
-    // The climate is the art director's; the engine looks for a hue that fits the round.
-    const climatePalette = (from: Climate): Palette => {
+    // E62 PR 2: the climate is the art director's; the engine looks for a hue that fits the round.
+    const others = directions.map((other) => other.identity);
+    const paletteOf = (from: Climate) => {
       let first: { palette: Palette; issues: string[] } | undefined;
       for (let attempt = 0; attempt < HUE_ATTEMPTS; attempt++) {
         const hue = createRandom(`${subSeed}|hue|${attempt}`);
@@ -293,40 +286,54 @@ export function composeDirections(
         });
         const issues = roundColorIssues(
           { palette, fontPair: choice.fontPair },
-          directions.map((other) => other.identity),
+          others,
           input.family,
         );
-        if (issues.length === 0) return palette;
+        if (issues.length === 0) return { palette, issues };
         first ??= { palette, issues };
       }
-      throw new CompositionRejected([
-        `${id}: climate ${from.id} gives ${first?.issues.join(", ")}`,
-      ]);
+      return first as { palette: Palette; issues: string[] };
     };
+    let climate: Climate | undefined;
+    let climatePalette: Palette | undefined;
+    if (input.brandColors.length === 0) {
+      const usable = usableClimates(input, id, choice.personality, firstMode);
+      const chosen = usable.find((item) => item.id === choice.climate);
+      climate = chosen ?? createRandom(`${subSeed}|climate`).pick(usable);
+      const built = paletteOf(climate);
+      climatePalette = built.palette;
+      if ((choice.climate && !chosen) || built.issues.length > 0) {
+        const fitting = usable.filter((item) => paletteOf(item).issues.length === 0);
+        const why = built.issues.length > 0 ? `gives ${built.issues.join(", ")}` : "does not fit";
+        colorReasons.push(
+          `${id}: climate ${choice.climate ?? climate.id} ${chosen ? why : "does not fit"}; use one of ${(fitting.length > 0 ? fitting : usable).map((item) => item.id).join(", ")}`,
+        );
+      }
+    }
     const marks = grammar[choice.personality].marks;
     const identity: Omit<Identity, "fingerprint"> = {
       personality: choice.personality,
       heroVariant: choice.heroVariant,
       fontPair: choice.fontPair,
       typeScale: choice.typeScale,
-      palette: climate
-        ? climatePalette(climate)
-        : generatePalette({
-            personality: choice.personality,
-            random,
-            mode: options.mode,
-            brandColors: effectiveBrandColors(input),
-            keepBrandColor: options.keepBrandColor,
-            hueShift: options.hueShift,
-            ...(options.brandRule
-              ? {
-                  brandRule: options.brandRule,
-                  apartFrom: directions.map((other) => other.identity.palette),
-                }
-              : {}),
-            ...(options.keepMode ? { keepMode: true } : {}),
-            harmony,
-          }),
+      palette:
+        climatePalette ??
+        generatePalette({
+          personality: choice.personality,
+          random,
+          mode: options.mode,
+          brandColors: effectiveBrandColors(input),
+          keepBrandColor: options.keepBrandColor,
+          hueShift: options.hueShift,
+          ...(options.brandRule
+            ? {
+                brandRule: options.brandRule,
+                apartFrom: directions.map((other) => other.identity.palette),
+              }
+            : {}),
+          ...(options.keepMode ? { keepMode: true } : {}),
+          harmony,
+        }),
       shape: choice.shape,
       ornamentSet: choice.ornamentSet,
       pattern: choice.pattern,
@@ -358,6 +365,7 @@ export function composeDirections(
     });
   }
 
+  if (colorReasons.length > 0) throw new CompositionRejected(colorReasons);
   const distance: string[] = [];
   directions.forEach((direction, index) => {
     for (const other of directions.slice(index + 1)) {

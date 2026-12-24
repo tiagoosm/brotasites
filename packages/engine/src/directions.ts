@@ -426,19 +426,20 @@ export function drawDirections(
   directionIds.forEach((id, index) => {
     const personality = personalities[index] as Personality;
     const shown = new Set(directions.map((other) => heroLook(other.identity.heroVariant)));
+    let fitted = false;
     let best: { direction: Direction; score: number; toEarlier: number } | undefined;
     for (let attempt = 0; attempt < attempts; attempt++) {
       const subSeed = `${seed}|${id}|${attempt}`;
       const random = createRandom(subSeed);
       const drawn = optionsFor(id, personality, random, firstMode, forcedMode);
       // E62 PR 2: without a color of the client's, the page is one of the personality's climates.
-      const climate =
+      const climate: Climate | undefined =
         input.brandColors.length > 0
           ? undefined
           : createRandom(`${subSeed}|climate`).pick(
               usableClimates(
                 // The photos' mode is a wish: given up when no palette fits the round with it.
-                attempt < attempts / 2 ? input : { feedback: input.feedback },
+                attempt < attempts / 2 || fitted ? input : { ...input, photoEvidence: [] },
                 id,
                 personality,
                 firstMode,
@@ -489,6 +490,14 @@ export function drawDirections(
       // A retired composition never wins over one that is not.
       // E41: also far from, and visibly different from, every direction of earlier rounds.
       const toEarlier = redoScore(features, earlier);
+      const colorsFit: boolean =
+        !climate ||
+        roundColorIssues(
+          identity,
+          directions.map((other) => other.identity),
+          input.family,
+        ).length === 0;
+      fitted ||= colorsFit;
       const score =
         Math.min(
           toDirections / MIN_DIRECTION_DISTANCE,
@@ -498,14 +507,7 @@ export function drawDirections(
           // E59 PR 2: each direction has its own font pair.
           directions.some((other) => other.identity.fontPair === identity.fontPair) ? 0.9 : 1,
           // E62 PR 2: 3 palettes a visitor tells apart, none of them the same habit twice.
-          climate &&
-            roundColorIssues(
-              identity,
-              directions.map((other) => other.identity),
-              input.family,
-            ).length > 0
-            ? 0.8
-            : 1,
+          colorsFit ? 1 : 0.8,
           // `contraste` never lands on a recommended composition by chance either.
           id === "contraste" && isRecommended(identity, weights) ? 0.9 : 1,
         ) - (isRetired(identity, weights) ? 2 : 0);

@@ -5,6 +5,7 @@ import {
   CompositionRejected,
   choiceOf,
   composeDirections,
+  type Direction,
   drawDirections,
   type EngineInput,
   isBlackAndBright,
@@ -124,12 +125,40 @@ describe("the colors of a round without chosen colors (E62)", () => {
     }
   });
 
-  it("keep the logo's color exact on the first direction", () => {
+  it("keep the logo's color exact on the first direction, drawn or composed", () => {
+    for (const logo of ["#8A1F3D", "#1D4ED8", "#0F766E", "#FACC15", "#7DD3FC"]) {
+      for (const category of categories.filter((_, index) => index % 7 === 0)) {
+        const input = inputFor(category, { extractedBrandColors: [logo] });
+        const drawn = drawDirections(input, variants).directions;
+        const where = `${category.id} ${logo}`;
+        expect(drawn[0]?.identity.palette.primary, where).toBe(logo);
+      }
+    }
     const input = inputFor(named("padaria"), { extractedBrandColors: ["#8A1F3D"] });
-    const mode = { light: "bright", saturation: "balanced", orientation: "square", strong: false };
-    const lit = { ...input, photoEvidence: [{ ...mode, dominantColors: [] }] } as EngineInput;
-    expect(drawDirections(lit, variants).directions[0]?.identity.palette.primary).toBe("#8A1F3D");
+    const proposed = drawDirections(input, variants).directions.map(choiceOf);
+    const [first] = proposed;
+    if (!first) throw new Error("no choice");
+    // A dark page would move this deep red.
+    first.climate = climates[first.personality].find((item) => item.mode === "dark")?.id;
+    expect(() => composeDirections(input, variants, proposed)).toThrow(/fiel-a-marca: climate/);
   });
+
+  it("almost always hold in real redos, which also keep away from every earlier round", () => {
+    let rounds = 0;
+    let broken = 0;
+    for (const category of categories) {
+      const previous: { round: number; identity: Direction["identity"] }[] = [];
+      for (let round = 0; round < 3; round++) {
+        const input = inputFor(category, { round, previous: [...previous] });
+        if (round > 0) rounds++;
+        if (round > 0 && wrongs(input).length > 0) broken++;
+        for (const { identity } of drawDirections(input, variants).directions) {
+          previous.push({ round, identity });
+        }
+      }
+    }
+    expect(broken / rounds).toBeLessThan(0.02);
+  }, 60_000);
 
   it("use no climate when the client chose a color", () => {
     const input = inputFor(named("padaria"), { brandColors: ["#8A1F3D"] });
@@ -163,5 +192,17 @@ describe("a climate proposed by the art director", () => {
     first.climate = first.personality === "robusto" ? "jardim" : "mata";
     expect(() => composeDirections(input, variants, proposed)).toThrow(CompositionRejected);
     expect(() => composeDirections(input, variants, proposed)).toThrow(/use one of/);
+  });
+
+  it("is refused with every direction's problem at once and the ids that would pass", () => {
+    const proposed = choices().map((item) => ({ ...item, climate: "inexistente" }));
+    let reasons: string[] = [];
+    try {
+      composeDirections(input, variants, proposed);
+    } catch (error) {
+      reasons = (error as CompositionRejected).reasons;
+    }
+    expect(reasons).toHaveLength(3);
+    for (const reason of reasons) expect(reason).toMatch(/use one of [a-z-]+/);
   });
 });
