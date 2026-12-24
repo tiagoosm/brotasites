@@ -212,7 +212,7 @@ export const climates: Record<Personality, readonly Climate[]> = {
       hues: [
         [45, 105],
         [140, 170],
-        [295, 320],
+        [212, 234],
       ],
       recipe: {
         background: { l: 0.29, c: 0.08, fixedHue: 262 },

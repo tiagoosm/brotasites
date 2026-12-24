@@ -16,6 +16,6 @@
 - [x] 1. Catalog: climates, AA on all of them, color blindness, light and dark in every personality.
 - [x] 2. Engine: round rules, draw, permanent measurement over the 427 categories.
 - [x] 3. Art director: `climate` in the schema, the menu, the prompt (new version) and the simulator.
-- [ ] 4. Contact sheets, docs, taste regression, review, PR.
+- [x] 4. Contact sheets, docs, taste regression, review, PR.
 
 **Review focus:** redo with "Mais claro" and "Mais escuro"; photos that ask for a mode; a logo color without a chosen color; a client color with a `climate` from the AI (ignored); an old recommended composition.

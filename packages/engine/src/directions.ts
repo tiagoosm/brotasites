@@ -80,7 +80,9 @@ export const MIN_DIRECTION_DISTANCE = 0.45;
 export const MIN_SITE_DISTANCE = 0.3;
 const MAX_ATTEMPTS = 24;
 /** E62 PR 2: without chosen colors the 3 palettes have rules of their own to meet (round-colors.ts). */
-const MAX_CLIMATE_ATTEMPTS = 96;
+const MAX_CLIMATE_ATTEMPTS = 48;
+/** How many more times a round whose palettes do not fit together is drawn. */
+const MAX_ROUND_REDRAWS = 4;
 
 export interface Direction {
   id: DirectionId;
@@ -409,8 +411,32 @@ export function drawDirections(
   neighbors: readonly DesignFeatures[] = [],
   weights: CatalogWeights = NO_WEIGHTS,
 ): DirectionsResult {
-  const variants = activeVariants(catalog, weights);
   const seed = seedFor(input);
+  const result = drawRound(input, catalog, neighbors, weights, seed);
+  // E62 PR 2: the first two directions may leave no color for the third. The round is drawn again.
+  for (let redraw = 1; redraw <= MAX_ROUND_REDRAWS && !colorsFitRound(input, result); redraw++) {
+    const again = drawRound(input, catalog, neighbors, weights, `${seed}|round${redraw}`);
+    if (colorsFitRound(input, again)) return { ...again, seed };
+  }
+  return result;
+}
+
+function colorsFitRound(input: EngineInput, { directions }: DirectionsResult): boolean {
+  if (input.brandColors.length > 0) return true;
+  const looks = directions.map((direction) => direction.identity);
+  return looks.every(
+    (look, index) => roundColorIssues(look, looks.slice(0, index), input.family).length === 0,
+  );
+}
+
+function drawRound(
+  input: EngineInput,
+  catalog: readonly Variant[],
+  neighbors: readonly DesignFeatures[],
+  weights: CatalogWeights,
+  seed: string,
+): DirectionsResult {
+  const variants = activeVariants(catalog, weights);
   const personalities = directionPersonalities(input);
   // E41: the earlier rounds of this site, and what the client did not like.
   const previous = input.previous ?? [];
