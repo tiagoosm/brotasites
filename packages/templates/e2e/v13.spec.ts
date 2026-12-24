@@ -153,7 +153,10 @@ test("keeps every page inside the speed budget, with nothing jumping", async ({ 
   for (const path of await sitemapPaths(page)) {
     const spent = { text: 0, font: 0, image: 0 };
     const reads: Promise<void>[] = [];
+    const fonts: string[] = [];
     const count = (response: Response) => {
+      if (response.request().resourceType() === "font")
+        fonts.push(new URL(response.url()).pathname);
       reads.push(
         response.body().then((body) => {
           const kind = response.request().resourceType();
@@ -166,6 +169,7 @@ test("keeps every page inside the speed budget, with nothing jumping", async ({ 
     await page.goto(path, { waitUntil: "networkidle" });
     page.off("response", count);
     await Promise.all(reads);
+    if (path === "/") expect(spent.image).toBeGreaterThan(0);
     const shift = await page.evaluate(
       () =>
         new Promise<number>((resolve) => {
@@ -181,6 +185,14 @@ test("keeps every page inside the speed budget, with nothing jumping", async ({ 
       expect(spent[kind], `${path} ${kind}`).toBeLessThan(budget[kind]);
     }
     expect(spent.text, `${path} was measured`).toBeGreaterThan(5);
+    // The title and text fonts are asked for early, exist, and come down once each.
+    const early = await page
+      .locator('link[rel="preload"][as="font"]')
+      .evaluateAll((links) =>
+        links.map((link) => new URL((link as HTMLLinkElement).href).pathname),
+      );
+    expect(early).toHaveLength(2);
+    for (const font of early) expect(fonts.filter((item) => item === font)).toHaveLength(1);
     expect(shift, `${path} layout shift`).toBeLessThan(0.1);
   }
 });

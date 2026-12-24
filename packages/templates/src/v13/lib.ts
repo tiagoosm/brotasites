@@ -23,8 +23,9 @@ export function navStyleFor(config: SiteConfig13) {
  * own heading may be playful ("O que sai do forno"); a search is not.
  */
 export function subPageTitle(label: string, name: string, city: string): string {
-  const full = `${label} | ${name}, ${city}`;
-  return full.length <= 65 ? full : `${label} | ${name}`;
+  const short = `${label} | ${name}`;
+  const full = `${short}, ${city}`;
+  return full.length <= 65 && !name.includes(city) ? full : short;
 }
 
 /** A subpage: where it sits in the site and, for a catalog, the names of its items. */

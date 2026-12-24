@@ -114,7 +114,20 @@ describe("structured data (E63)", () => {
     expect(businessType("health", "veterinario")).toBe("LocalBusiness");
     expect(businessType("retail", "loja-pesca")).toBe("Store");
     expect(businessType("education", "idiomas")).toBe("LocalBusiness");
-    expect(ld((b) => (b.categoryLabel = "Pão sem glúten"))["@type"]).toBe("FoodEstablishment");
+    // The client named the trade: the catalog's category is only the nearest one.
+    expect(ld((b) => (b.categoryLabel = "Pão sem glúten"))["@type"]).toBe("LocalBusiness");
+  });
+
+  it("claims no trade a business may not have", () => {
+    // Regulated, or outside what schema.org calls an automotive business (repair, sales, parts).
+    expect(businessType("professionals", "contabilidade-mei")).toBe("LocalBusiness");
+    expect(businessType("health", "protese-dentaria")).toBe("LocalBusiness");
+    for (const id of ["autoescola", "vistoria-veicular", "guincho", "rastreamento", "motoboy"]) {
+      expect(businessType("automotive", id)).toBe("LocalBusiness");
+    }
+    expect(businessType("beauty", "massagem-spa")).toBe("HealthAndBeautyBusiness");
+    expect(businessType("beauty", "maquiagem-cursos")).toBe("LocalBusiness");
+    expect(businessType("professionals", "advogado")).toBe("LegalService");
   });
 
   it("maps only categories that exist", () => {
@@ -139,6 +152,12 @@ describe("the title of an inner page (E63)", () => {
       "São José do Rio Preto",
     );
     expect(long).toBe("Áreas atendidas | Clínica Integrada de Fisioterapia");
+  });
+});
+
+describe("the city in a title", () => {
+  it("is not repeated when the business name already has it", () => {
+    expect(subPageTitle("Contato", "Padaria Itajubá", "Itajubá")).toBe("Contato | Padaria Itajubá");
   });
 });
 
