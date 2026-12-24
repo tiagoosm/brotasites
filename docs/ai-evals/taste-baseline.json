@@ -16,10 +16,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "doce-lar-confeitaria",
@@ -29,9 +26,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "marmitas-da-cida",
@@ -41,10 +36,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "cafe-grao-mineiro",
@@ -54,9 +46,7 @@
         98
       ],
       "mean": 99,
-      "polish": {
-        "data-hours": 3
-      }
+      "polish": {}
     },
     {
       "slug": "acai-tropical",
@@ -66,10 +56,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "truck-do-beto",
@@ -79,9 +66,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "lanche-bom",
@@ -91,9 +76,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3
-      }
+      "polish": {}
     },
     {
       "slug": "pizzaria-forno-a-lenha",
@@ -103,10 +86,7 @@
         98
       ],
       "mean": 97,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "restaurante-sabor-da-serra",
@@ -116,9 +96,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3
-      }
+      "polish": {}
     },
     {
       "slug": "hortifruti-boa-safra",
@@ -128,10 +106,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "studio-bella",
@@ -141,10 +116,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "barbearia-do-tonho",
@@ -154,10 +126,7 @@
         97
       ],
       "mean": 99,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "unhas-da-je",
@@ -167,9 +136,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "olhar-design-de-sobrancelhas",
@@ -179,10 +146,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "make-by-lia",
@@ -192,9 +156,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "clinica-pele-leve",
@@ -204,9 +166,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3
-      }
+      "polish": {}
     },
     {
       "slug": "spa-recanto",
@@ -216,10 +176,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "depil-express",
@@ -229,10 +186,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "tinta-preta-tattoo",
@@ -242,10 +196,7 @@
         100
       ],
       "mean": 98,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "navalha-de-ouro",
@@ -255,10 +206,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "buffet-alegria",
@@ -268,9 +216,7 @@
         98
       ],
       "mean": 99,
-      "polish": {
-        "data-hours": 3
-      }
+      "polish": {}
     },
     {
       "slug": "espaco-jardim-das-flores",
@@ -280,9 +226,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "dj-marquinhos",
@@ -292,9 +236,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "atelie-laco-de-fita",
@@ -304,10 +246,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "aluga-festa",
@@ -317,10 +256,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "salgadinhos-da-vo-nena",
@@ -330,10 +266,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "clique-eterno-fotografia",
@@ -343,9 +276,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "atelie-maos-de-barro",
@@ -355,10 +286,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "estampa-viva",
@@ -368,10 +296,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "chales-vale-verde",
@@ -381,9 +306,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "movimento-fisioterapia",
@@ -393,10 +316,7 @@
         100
       ],
       "mean": 98,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "oficina-do-tonho",
@@ -406,9 +326,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3
-      }
+      "polish": {}
     },
     {
       "slug": "luz-certa-eletrica",
@@ -418,9 +336,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "flor-de-maio",
@@ -430,10 +346,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "ponte-idiomas",
@@ -443,9 +356,7 @@
         99
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "ribeiro-contabilidade",
@@ -455,10 +366,7 @@
         100
       ],
       "mean": 99,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "banho-bigode",
@@ -468,10 +376,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "oficina-tres-irmaos",
@@ -481,10 +386,7 @@
         99
       ],
       "mean": 99,
-      "polish": {
-        "data-hours": 3,
-        "data-phone": 3
-      }
+      "polish": {}
     },
     {
       "slug": "corte-da-lu",
@@ -494,9 +396,7 @@
         100
       ],
       "mean": 100,
-      "polish": {
-        "data-phone": 3
-      }
+      "polish": {}
     }
   ],
   "criteria": {
@@ -626,8 +526,5 @@
     }
   },
   "finishBelow": [],
-  "polish": {
-    "data-hours": 84,
-    "data-phone": 99
-  }
+  "polish": {}
 }
