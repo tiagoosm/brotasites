@@ -65,8 +65,8 @@ const iconWords: Partial<Record<Family, [string, IconName][]>> = {
     ["lembranc|convite|presente", "gift"],
   ],
   "pet-agro-institutions": [
-    ["banho|higien", "droplets"],
     ["tosa|corte", "scissors"],
+    ["banho|higien", "droplets"],
     ["consulta|vacina|veterin", "stethoscope"],
     ["muda|racao|semente|adubo|planta", "leaf"],
   ],

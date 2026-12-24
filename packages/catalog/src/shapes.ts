@@ -6,7 +6,7 @@ export interface Shape {
 }
 
 export const shapes: readonly Shape[] = [
-  { id: "sharp", radius: { sm: "0", md: "0", lg: "0", button: "0", image: "0" } },
+  { id: "sharp", radius: { sm: "0px", md: "0px", lg: "0px", button: "0px", image: "0px" } },
   { id: "soft", radius: { sm: "4px", md: "8px", lg: "12px", button: "8px", image: "8px" } },
   {
     id: "rounded",

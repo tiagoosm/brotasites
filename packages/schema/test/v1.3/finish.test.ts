@@ -22,6 +22,7 @@ describe("fine finish (E63)", () => {
     expect(iconForItem("automotive", "Troca de ÓLEO", 0)).toBe("droplets");
     expect(iconForItem("beauty", "Corte feminino", 2)).toBe("scissors");
     expect(iconForItem("food", "Pão de queijo", 1)).toBe("bread");
+    expect(iconForItem("pet-agro-institutions", "Tosa higiênica", 0)).toBe("scissors");
     expect(iconForItem("home-services", "Instalação elétrica", 0)).toBe("zap");
   });
 

@@ -24,7 +24,7 @@ async function polish(
   await writeFile(
     join(dir, "index.html"),
     `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Teste</title>
-<style>${base}${options.css ?? ""}</style>${options.head ?? ""}</head><body>${body}</body></html>`,
+<style>.btn,.service-order{border-radius:12px}${base}${options.css ?? ""}</style>${options.head ?? ""}</head><body>${body}</body></html>`,
   );
   const result = await checkInBrowser(dir, {
     widths: [options.width ?? 1280],
@@ -170,6 +170,13 @@ describe("polish checks (E63)", () => {
     expect(checks(await polish("<main><h1>Serviços</h1><h3>Freios</h3></main>"))).toEqual([
       "heading-skip@page",
     ]);
+  });
+
+  it("finds a button with square corners", async () => {
+    const page = main('<p><a class="btn" href="#x">Chamar no WhatsApp</a></p>');
+    const at = (radius: string) => ({ css: `.btn{display:inline-block;border-radius:${radius}}` });
+    expect(checks(await polish(page, at("0")))).toEqual(["square-button@page"]);
+    expect(await polish(page, at("12px"))).toEqual([]);
   });
 
   it("measures nothing unless asked, so the reviewer is the same", async () => {

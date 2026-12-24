@@ -10,6 +10,7 @@ import {
   formatPhone,
   phoneHref,
   primaryContact,
+  whatsappHref,
 } from "../src/v12/lib/links";
 import { resolveTheme } from "../src/v12/lib/theme";
 
