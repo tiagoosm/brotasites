@@ -15,7 +15,7 @@ import Header from "./components/Header.astro";
 import WhatsAppFloat from "./components/WhatsAppFloat.astro";
 import { findAsset } from "./lib/assets";
 import { weekSchedule } from "./lib/hours";
-import { facebookHref, instagramHref } from "./lib/links";
+import { localBusinessJsonLd } from "./lib/json-ld";
 import { dividerFor, resolveTheme, tonesFor } from "./lib/theme";
 import { baseVariants, componentFor, variantComponents } from "./variants";
 import "./site.css";
@@ -53,37 +53,7 @@ const ogImage = heroImage
   ? new URL((await getImage({ src: heroImage, width: 1200, format: "jpg" })).src, url).href
   : undefined;
 
-const sameAs = [
-  business.social.instagram && instagramHref(business.social.instagram),
-  business.social.facebook && facebookHref(business.social.facebook),
-].filter(Boolean);
-
-// Structured data from facts the client gave, and nothing else.
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: business.name,
-  description: business.description || undefined,
-  url,
-  image: ogImage,
-  telephone: business.contact.phone ? `+55${business.contact.phone.slice(-11)}` : undefined,
-  email: business.contact.email,
-  foundingDate: business.foundedYear ? String(business.foundedYear) : undefined,
-  address: business.address.hasFixedAddress
-    ? {
-        "@type": "PostalAddress",
-        streetAddress: [business.address.street, business.address.number]
-          .filter(Boolean)
-          .join(", "),
-        addressLocality: business.address.city,
-        addressRegion: business.address.state,
-        postalCode: business.address.zip,
-        addressCountry: "BR",
-      }
-    : undefined,
-  areaServed: business.address.hasFixedAddress ? undefined : business.serviceArea,
-  sameAs: sameAs.length ? sameAs : undefined,
-};
+const jsonLd = localBusinessJsonLd(config, url, ogImage);
 const HeroComponent = componentFor("hero", design.identity?.heroVariant);
 ---
 

@@ -45,7 +45,7 @@ test("gives every page its own title, description, canonical and one h1", async 
     expect(() => JSON.parse(ld ?? "")).not.toThrow();
   }
   await page.goto("/cardapio/");
-  await expect(page).toHaveTitle("Cardápio · Padaria do Zé");
+  await expect(page).toHaveTitle("Cardápio | Padaria do Zé, Santa Rita do Sapucaí");
 });
 
 test("runs every page under the CSP with no inline style or script", async ({ page }) => {
