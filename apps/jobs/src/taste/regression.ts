@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { fontPairs, ornamentSets, variants } from "@brotasites/catalog";
-import { type Criteria, FINISH_MIN } from "@brotasites/reviewer";
+import { type Criteria, FINISH_MIN, POLISH_CHECKS, type PolishCheck } from "@brotasites/reviewer";
 
 // E56 PR 7, the taste regression (docs/ai-evals/README.md). Every evaluation business and niche
 // goes through the directions job in simulated mode; each direction is built, measured in the
@@ -36,6 +36,8 @@ export interface TasteReport {
   finish?: Record<string, { min: number; mean: number }>;
   /** The keys of `finish` whose lowest score is under FINISH_MIN. */
   finishBelow?: string[];
+  /** E63: how many directions have each small defect (reviewer/polish.ts). Only goes down. */
+  polish?: Partial<Record<PolishCheck, number>>;
 }
 
 export interface TasteComparison {
@@ -89,6 +91,16 @@ export function aggregateFinish(entries: { key: string; score: number }[]): {
   return { finish, finishBelow };
 }
 
+/** The directions that have each defect, whatever the page or width. */
+export function aggregatePolish(directions: readonly PolishCheck[][]) {
+  const polish: Partial<Record<PolishCheck, number>> = {};
+  for (const check of POLISH_CHECKS) {
+    const count = directions.filter((checks) => checks.includes(check)).length;
+    if (count > 0) polish[check] = count;
+  }
+  return polish;
+}
+
 export function compareTaste(baseline: TasteReport, current: TasteReport): TasteComparison {
   const failures: string[] = [];
   const notes: string[] = [];
@@ -127,6 +139,15 @@ export function compareTaste(baseline: TasteReport, current: TasteReport): Taste
   for (const key of current.finishBelow ?? []) {
     if (!knownBelow.has(key)) failures.push(`Acabamento abaixo de ${FINISH_MIN}: ${key}.`);
   }
+  // A baseline from before E63 has no counts: nothing to compare with.
+  if (baseline.polish) {
+    for (const check of POLISH_CHECKS) {
+      const old = baseline.polish[check] ?? 0;
+      const now = current.polish?.[check] ?? 0;
+      if (now > old) failures.push(`Detalhe (${check}) subiu de ${old} para ${now} direções.`);
+      if (now < old) notes.push(`Detalhe (${check}): ${old} → ${now} direções.`);
+    }
+  }
   for (const [key, value] of Object.entries(current.versions)) {
     const old = baseline.versions[key as keyof TasteReport["versions"]];
     if (old !== value) notes.push(`Versão ${key}: ${old} → ${value}.`);
@@ -157,6 +178,14 @@ export function tasteMarkdown(report: TasteReport, comparison: TasteComparison):
           ...Object.entries(report.finish).map(
             ([key, value]) => `| ${key} | ${value.min} | ${value.mean} |`,
           ),
+          "",
+        ]
+      : []),
+    ...(report.polish && Object.keys(report.polish).length > 0
+      ? [
+          "| Small defect | Directions |",
+          "|---|---|",
+          ...Object.entries(report.polish).map(([key, value]) => `| ${key} | ${value} |`),
           "",
         ]
       : []),

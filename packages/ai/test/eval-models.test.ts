@@ -117,6 +117,17 @@ describe("evaluateModels", { timeout: 120_000 }, () => {
     });
     expect(report.stopped).toBe(false);
     expect(report.businesses).toBe(2);
+    // E63: the texts are kept, one per business and model, to be read side by side.
+    expect(report.samples.map((item) => `${item.business}/${item.model}`)).toEqual([
+      "Padaria do Zé/claude-opus-5-5",
+      "Padaria do Zé/claude-haiku-5-5",
+      "Studio Bella/claude-opus-5-5",
+      "Studio Bella/claude-haiku-5-5",
+    ]);
+    const sample = report.samples[0];
+    expect(sample?.source).toBe("ai");
+    expect(sample?.fields["sections.hero.content.title"]).toBeTruthy();
+    expect(reportMarkdown(report)).toContain("### Padaria do Zé (food), claude-opus-5-5");
     const tasks = report.rows.map((row) => `${row.model}/${row.task}`).sort();
     expect(tasks).toEqual([
       "claude-haiku-5-5/copy",

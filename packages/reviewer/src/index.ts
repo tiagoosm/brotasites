@@ -15,5 +15,6 @@ export * from "./finish.js";
 export * from "./gates.js";
 export * from "./html-checks.js";
 export * from "./policy.js";
+export * from "./polish.js";
 export * from "./review.js";
 export * from "./serve.js";

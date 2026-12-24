@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aggregateFinish,
+  aggregatePolish,
   catalogFingerprint,
   compareTaste,
   finishKey,
@@ -143,5 +144,36 @@ describe("finish rubric in the taste regression (E57 PR 5)", () => {
       finish: { "faq-accordion": { min: 4, mean: 4 }, "servicos-list": { min: 3, mean: 4 } },
       finishBelow: ["servicos-list"],
     });
+  });
+});
+
+describe("polish checks in the taste regression (E63)", () => {
+  const base = { ...report({ a: 80 }), polish: { "cut-name": 2 } };
+
+  it("fails when a defect shows in more directions, and when a new one appears", () => {
+    const more = { ...report({ a: 80 }), polish: { "cut-name": 3 } };
+    expect(compareTaste(base, more).failures).toEqual([
+      "Detalhe (cut-name) subiu de 2 para 3 direções.",
+    ]);
+    const other = { ...report({ a: 80 }), polish: { "cut-name": 2, "icon-family": 1 } };
+    expect(compareTaste(base, other).failures).toEqual([
+      "Detalhe (icon-family) subiu de 0 para 1 direções.",
+    ]);
+  });
+
+  it("notes a defect that went down and accepts a baseline without counts", () => {
+    const fixed = { ...report({ a: 80 }), polish: {} };
+    expect(compareTaste(base, fixed)).toMatchObject({
+      failures: [],
+      notes: ["Detalhe (cut-name): 2 → 0 direções."],
+    });
+    expect(compareTaste(report({ a: 80 }), base).failures).toEqual([]);
+  });
+
+  it("counts a direction once per defect and lists the table", () => {
+    const polish = aggregatePolish([["cut-name", "cut-name"], ["cut-name"], []]);
+    expect(polish).toEqual({ "cut-name": 2 });
+    const current = { ...report({ a: 80 }), polish };
+    expect(tasteMarkdown(current, compareTaste(base, current))).toContain("| cut-name | 2 |");
   });
 });

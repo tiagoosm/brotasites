@@ -1,5 +1,5 @@
 import { type ModelClient, type ModelRequest, SimulatedModelClient } from "@brotasites/ai";
-import { facts } from "@brotasites/ai/evals";
+import { evalBusinesses } from "@brotasites/ai/evals";
 import { describe, expect, it } from "vitest";
 import { type AiEvalRun, evalPayload, runAiEval } from "../src/ai-eval.js";
 
@@ -20,11 +20,11 @@ class Priced implements ModelClient {
 
 describe("evalPayload", () => {
   it("defaults to the three current models, every business and the US$ 15 cap", () => {
-    // The evaluation set (packages/ai/src/evals/businesses.ts) has 30 businesses, not 34.
-    expect(facts).toHaveLength(30);
+    // The 30 businesses and the 7 niches (E63).
+    expect(evalBusinesses).toHaveLength(37);
     expect(evalPayload({})).toEqual({
       models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
-      businesses: 30,
+      businesses: 37,
       capUsd: 15,
     });
   });
