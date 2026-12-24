@@ -46,6 +46,20 @@ export function isTypical(palette: Look["palette"], family: Family): boolean {
   return typicalHues[family].some(([from, to]) => (h >= from && h <= to) || h + 360 <= to);
 }
 
+/** Button hues (degrees) that read as another trade; empty where no color is out of place. */
+const oddHues: Partial<Record<Family, readonly [number, number]>> = {
+  automotive: [285, 370],
+  "home-services": [285, 370],
+};
+
+/** E63: the primary does not read as another trade's. A suggestion for the draw, never a refusal. */
+export function suitsTrade(palette: Look["palette"], family: Family): boolean {
+  const odd = oddHues[family];
+  const { c, h } = hexToOklch(palette.primary);
+  if (!odd || c < 0.05) return true;
+  return !((h >= odd[0] && h <= odd[1]) || h + 360 <= odd[1]);
+}
+
 /** A cream page under a serif title. */
 export function isCreamSerif({ palette, fontPair }: Look): boolean {
   const { l, c, h } = hexToOklch(palette.background);

@@ -138,6 +138,64 @@ function full(pic: (n: number) => { assetId: string; alt: string }): Block[] {
         { name: "Torta salgada", description: "Sob consulta" },
       ],
     },
+    // E63: doors, solid and outlined, and the two boards.
+    {
+      type: "cartoes",
+      columns: 3,
+      look: "card",
+      door: "solid",
+      lead: true,
+      items: [
+        {
+          title: "Encomendas",
+          text: "Bolos e tortas para festas.",
+          icon: "cake",
+          price: "R$ 60,00",
+          order: true,
+        },
+        { title: "Café da manhã", text: "De segunda a sábado." },
+        { title: "Pães" },
+      ],
+    },
+    {
+      type: "cartoes",
+      columns: 1,
+      look: "plain",
+      door: "outline",
+      items: [
+        {
+          title: "Encomendas",
+          text: "Bolos e tortas para festas.",
+          icon: "cake",
+          price: "R$ 60,00",
+          order: true,
+        },
+        { title: "Café da manhã", text: "De segunda a sábado." },
+        { title: "Pães" },
+      ],
+    },
+    {
+      type: "tabela-precos",
+      board: "side",
+      lead: 1,
+      columns: 1,
+      items: [
+        { name: "Pão francês", price: "R$ 1,00", description: "Unidade", order: true },
+        { name: "Bolo de fubá", price: "R$ 35,00" },
+        { name: "Torta salgada", description: "Sob consulta" },
+      ],
+    },
+    {
+      type: "tabela-precos",
+      board: "top",
+      lead: 2,
+      columns: 2,
+      items: [
+        { name: "Pão francês", price: "R$ 1,00" },
+        { name: "Bolo de fubá", price: "R$ 35,00" },
+        { name: "Torta salgada", description: "Sob consulta" },
+      ],
+    },
     {
       type: "faq",
       items: [
@@ -215,6 +273,29 @@ const longest: Block[] = [
   {
     type: "tabela-precos",
     items: Array.from({ length: 9 }, () => ({
+      name: long(50),
+      price: "R$ 1.234.567,89",
+      description: long(200),
+    })),
+  },
+  {
+    type: "cartoes",
+    columns: 1,
+    look: "card",
+    door: "solid",
+    items: Array.from({ length: 6 }, () => ({
+      title: long(60),
+      text: long(200),
+      price: "R$ 1.234.567,89",
+      icon: "bread" as const,
+      order: true as const,
+    })),
+  },
+  {
+    type: "tabela-precos",
+    board: "side",
+    lead: 1,
+    items: Array.from({ length: 4 }, () => ({
       name: long(50),
       price: "R$ 1.234.567,89",
       description: long(200),

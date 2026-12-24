@@ -452,9 +452,10 @@
 
 .b-door-title {
   margin: 0;
+  max-width: 100%;
   color: inherit;
   font-size: var(--step-3);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .b-door-text {
@@ -486,12 +487,8 @@
 }
 
 .b-door-link:focus-visible {
-  outline: none;
-}
-
-.b-door-link:focus-visible::after {
   outline: 3px solid currentColor;
-  outline-offset: -8px;
+  outline-offset: 4px;
 }
 
 @media (hover: hover) {
@@ -601,7 +598,8 @@
 .b-board .b-price-lead .b-price-value {
   font-size: var(--step-5);
   line-height: 1.1;
-  overflow-wrap: break-word;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .b-board .b-price-lead + .b-price-lead {

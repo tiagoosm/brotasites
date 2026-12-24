@@ -89,11 +89,18 @@ bounded knobs (`identity.layouts`, `layoutSchema` in `packages/schema/src/v1.2/s
 | Section | Arrangements |
 | --- | --- |
 | `sobre` | `split`, `split-invertido`, `empilhado` |
-| `servicos` | `cartoes`, `tabela`, `lista` |
+| `servicos` | `cartoes`, `tabela`, `lista`, `portas`, `porta-grande`, `portas-faixas`, `quadro-lado`, `quadro-topo`, `quadro-dupla` |
 | `como-funciona` | `linha-do-tempo`, `cartoes`, `lista` |
 | `diferenciais` | `cartoes`, `lista` |
 | `galeria` | `mosaico`, `grade` |
 | `depoimentos` | `cartoes` |
+
+Doors (`portas`, `porta-grande`, `portas-faixas`, E63) turn 2 to 6 services into large blocks, solid
+(`card`) or outlined (`plain`); each one is a single link to WhatsApp with the service's name,
+"Pedir este item" where the trade takes orders and "Perguntar" elsewhere. Boards (`quadro-lado`,
+`quadro-topo`, `quadro-dupla`, E63) set the first one or two of 3 or more services in very large type and
+the others in compact rows. The order is the client's, and no label says "favorite" or "best seller".
+With item photos, or with too few or too many items, all of them fall back to cards.
 
 `columns` is 1 to 4 (clamped to the number of items) and `look` is `card` or `plain`.
 `layoutRecipe` (`packages/templates/src/blocks/recipes.ts`) builds the tree from the section's

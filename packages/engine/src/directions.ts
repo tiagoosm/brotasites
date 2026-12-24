@@ -44,7 +44,7 @@ import {
   type RedoAvoid,
   redoScore,
 } from "./redo.js";
-import { roundColorIssues, usableClimates } from "./round-colors.js";
+import { roundColorIssues, suitsTrade, usableClimates } from "./round-colors.js";
 import {
   activeVariants,
   type CatalogWeights,
@@ -107,21 +107,35 @@ function weighted(random: Random, list: Weighted): string {
 /** Sections whose place never moves: the hero first, the closing call and contact last. */
 const FIXED_SECTIONS: readonly SectionId[] = ["hero", "cta-final", "contato"];
 
+/** E63: sections that can be what a page is about: the request, the work, the person, the facts. */
+const SUBJECTS: readonly SectionId[] = ["servicos", "galeria", "sobre", "diferenciais"];
+
+/** The section under the hero in a direction already drawn. */
+function leadOf(input: EngineInput, identity: Pick<Identity, "tuning">): SectionId | undefined {
+  return identity.tuning?.sectionOrder?.[0] ?? middleSections(input)[0];
+}
+
+/** The sections that may move; without photos the gallery is not drawn, so it cannot lead. */
+const middleSections = (input: EngineInput): SectionId[] =>
+  (input.sections ?? familyInfo[input.family].defaultSections).filter(
+    (id) => !FIXED_SECTIONS.includes(id) && (id !== "galeria" || input.photos !== "none"),
+  );
+
 /**
  * E56 PR 6a: a direction's harmony and tuning, drawn from their own sub-seed so the catalog
  * picks of a seed stay what they were. Half the time the home's middle sections are shuffled.
+ * E63: the page then opens on a subject the `others` of the round do not lead with, when it has one.
  */
 export function drawStyle(
   seed: string,
   input: EngineInput,
   personality: Personality,
+  others: readonly Pick<Identity, "tuning">[] = [],
 ): { harmony: Harmony; tuning: Tuning } {
   const random = createRandom(`${seed}|style`);
   const harmony = weighted(random, harmonyWeights[personality]) as Harmony;
   const tuning = drawTuning(random, personality);
-  const middle = (input.sections ?? familyInfo[input.family].defaultSections).filter(
-    (section) => !FIXED_SECTIONS.includes(section),
-  );
+  const middle = middleSections(input);
   if (middle.length > 1 && random.next() < 0.5) {
     const order = [...middle];
     for (let i = order.length - 1; i > 0; i--) {
@@ -129,6 +143,14 @@ export function drawStyle(
       [order[i], order[j]] = [order[j] as SectionId, order[i] as SectionId];
     }
     tuning.sectionOrder = order;
+  }
+  const taken = others.map((other) => leadOf(input, other));
+  const free = middle.filter((id) => SUBJECTS.includes(id) && !taken.includes(id));
+  const lead = tuning.sectionOrder?.[0] ?? (middle[0] as SectionId);
+  if (free.length > 0 && !free.includes(lead)) {
+    const first = random.pick(free);
+    const rest = (tuning.sectionOrder ?? middle).filter((id) => id !== first);
+    tuning.sectionOrder = [first, ...rest];
   }
   return { harmony, tuning };
 }
@@ -473,7 +495,12 @@ function drawRound(
             );
       const options: DrawOptions = {
         ...brandOptions(id, input, drawn, firstMode, forcedMode),
-        ...drawStyle(subSeed, input, personality),
+        ...drawStyle(
+          subSeed,
+          input,
+          personality,
+          directions.map((other) => other.identity),
+        ),
         ...(climate ? { climate, mode: climate.mode } : {}),
       };
       // `contraste` always explores; the others take a recommended composition part of the time.
@@ -524,6 +551,13 @@ function drawRound(
           input.family,
         ).length === 0;
       fitted ||= colorsFit;
+      // E63: a wish for the first two, given up like the photos' mode; a logo's color always wins.
+      const suits =
+        !climate ||
+        id === "contraste" ||
+        attempt >= attempts / 2 ||
+        (input.extractedBrandColors?.length ?? 0) > 0 ||
+        suitsTrade(identity.palette, input.family);
       const score =
         Math.min(
           toDirections / MIN_DIRECTION_DISTANCE,
@@ -534,6 +568,7 @@ function drawRound(
           directions.some((other) => other.identity.fontPair === identity.fontPair) ? 0.9 : 1,
           // E62 PR 2: 3 palettes a visitor tells apart, none of them the same habit twice.
           colorsFit ? 1 : 0.8,
+          suits ? 1 : 0.95,
           // `contraste` never lands on a recommended composition by chance either.
           id === "contraste" && isRecommended(identity, weights) ? 0.9 : 1,
         ) - (isRetired(identity, weights) ? 2 : 0);

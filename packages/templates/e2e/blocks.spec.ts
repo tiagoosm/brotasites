@@ -82,7 +82,7 @@ test("passes axe in every state", async ({ page }) => {
 test("keeps the long-text state in the page, with nothing cut", async ({ page }) => {
   await page.goto("/blocos-lab/");
   const state = page.locator('[data-state="texto-longo"]');
-  await expect(state.locator("[data-block]")).toHaveCount(11);
+  await expect(state.locator("[data-block]")).toHaveCount(13);
   const clipped = await state
     .locator("h3, p, li, summary, dd, dt, blockquote")
     .evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).length);
