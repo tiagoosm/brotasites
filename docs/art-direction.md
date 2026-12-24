@@ -338,7 +338,8 @@ Small defects a visitor reads as careless, measured on 117 directions by the pol
 | Photo grids with holes | Full rows for any count (`galleryTiles`): rows of 3 and 2 ("grade") or wide and narrow pairs ("mosaico") |
 | The header's button in two lines | One line; on a phone, one word for the same contact ("WhatsApp", "Ligar") |
 | Square buttons on the "sharp" shape | At least 12 px of corner on every button (owner's rule); cards and photos keep the shape |
-| "Pedir" stretched, or against the price | Its own line, as wide as its words |
+| "Pedir" or a price stretched across the row, or one against the other | Each on its own line, as wide as its words |
+| The button touches the top of the window when the menu has its own row | Air above and below it |
 | The large footer name cut by the screen | Wraps between words and shrinks to its widest one |
 | A section that only links to its page | It names the first four items and says how many more, or starts the client's text (`teaserIntro`) |
 | An about that repeats the hero's line | Left out of the page plan (`repeatsHero`) when it has no photo, nothing of its own and no edit by the client |

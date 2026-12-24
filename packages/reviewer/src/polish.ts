@@ -20,7 +20,7 @@ export const POLISH_CHECKS = [
   "title-align",
   /** The closing button centered under a title that is not. */
   "button-align",
-  /** A button more than twice as wide as its content. */
+  /** A button or a price more than twice as wide as its content. */
   "wide-button",
   /** A button with square corners (under 12 px). */
   "square-button",
@@ -132,6 +132,10 @@ export async function measurePolish(page: Page, family: string): Promise<PolishI
         if (button.getBoundingClientRect().width > textBox(button).width * 2 + 48) {
           add("wide-button", button.closest("section")?.id || "page");
         }
+      }
+      for (const price of document.querySelectorAll(".price-tag")) {
+        if (visible(price) && price.getBoundingClientRect().width > textBox(price).width * 2 + 48)
+          add("wide-button", price.closest("section")?.id || "page");
       }
       for (const button of document.querySelectorAll(".btn, .service-order, .contact-button")) {
         if (visible(button) && Number.parseFloat(getComputedStyle(button).borderRadius) < 12)

@@ -1334,6 +1334,22 @@ body:has(.whatsapp-float) .footer-rich {
 .finish-fine .stamp-year strong {
   line-height: 1.25;
 }
+/* "desde" clear of the tall numerals under it. */
+.finish-fine .manifesto-year-label {
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+/* A price is as wide as its number, even as a grid item. */
+.finish-fine .price-tag {
+  width: fit-content;
+}
+/* The menu on a second row: air above and below the button. */
+@media (min-width: 900px) {
+  .finish-fine .nav-faixa .header-row {
+    padding-top: 0.6rem;
+    row-gap: 0.6rem;
+  }
+}
 
 /* The poster call: title and button on the same axis. */
 .finish-fine .cta-poster {

@@ -119,6 +119,14 @@ describe("polish checks (E63)", () => {
     expect(await polish(page)).toEqual([]);
   });
 
+  it("finds a price stretched across its row, on a phone too", async () => {
+    const page = main(section("servicos", "Serviços", '<p class="price-tag">R$ 55</p>'));
+    const css = ".price-tag{display:block;width:";
+    const stretched = await polish(page, { css: `${css}300px}`, width: 360 });
+    expect(checks(stretched)).toEqual(["wide-button@servicos"]);
+    expect(await polish(page, { css: `${css}max-content}`, width: 360 })).toEqual([]);
+  });
+
   it("finds a footer name cut by the screen", async () => {
     const page = `${main()}<footer><p class="footer-giant">Ponte Idiomas</p></footer>`;
     const css = "footer{overflow:hidden}.footer-giant{white-space:nowrap;font-size:";
