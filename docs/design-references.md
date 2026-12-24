@@ -62,7 +62,7 @@ Why: feelings are optional in the form, only four categories have their own prof
 
 ## Candidates for the catalog (E61)
 
-Proposals, not decisions. **Built so far: 1 and 6** (E62, 2026-12-24; see "Status" below). Priority weighs how much each makes the 3 directions differ, how many families gain and the effort. Effort: S (a few files, no new form field), M (new variant or optional field), L (schema, form, templates and reviewer).
+Proposals, not decisions. **Built so far: 1 and 6** (E62) **and 2, 3 and 4** (E63; see "Status" below). Priority weighs how much each makes the 3 directions differ, how many families gain and the effort. Effort: S (a few files, no new form field), M (new variant or optional field), L (schema, form, templates and reviewer).
 
 | # | Candidate | Families that gain | Effort | Conflict or care | What makes it different from today |
 |---|---|---|---|---|---|
@@ -133,7 +133,10 @@ Suggested order: 1 and 6 (small, every family gains); 2, 3 and 4; 5, 8 and 9; 7,
 |---|---|---|
 | 1 | Done in E62 PR 1: 3 to 5 personality trios for each group of categories, more openings for each family, none repeated in a round | `packages/engine/src/starting-points.ts`, `docs/art-direction.md` |
 | 6 | Done in E62 PR 2: 4 to 6 color climates for each personality, light and dark, and rules between the 3 palettes | `packages/catalog/src/climates.ts`, `packages/engine/src/round-colors.ts` |
-| 2 to 5, 7 to 12 | Not built | |
+| 2 | Done in E63: each direction of a round leads with another of the site's subjects; the two rules live in the engine and in the prompt. Address and hours as a subject wait for 5 | `packages/engine/src/directions.ts` (`drawStyle`) |
+| 3 | Done in E63: `portas`, `porta-grande` and `portas-faixas`, solid or outlined, 2 to 6 services | `packages/templates/src/blocks/recipes.ts`, `docs/blocks.md` |
+| 4 | Done in E63: `quadro-lado`, `quadro-topo` and `quadro-dupla`. The first services lead, in the client's order; a field to pick favorites is left for when the form changes | the same files |
+| 5, 7 to 12 | Not built | |
 
 Numbers before and after: `docs/ai-evals/e62-comparison-2026-12-24.md`. In E62 the owner also asked for no loose geometric shapes: a future candidate must not bring them back.
 

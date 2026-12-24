@@ -210,7 +210,7 @@ const bodyClass =
           // E56 PR 6b: a layout the art director chose replaces the section's variant.
           const layout = design.identity?.layouts?.[section.id as LayoutSection];
           if (layout || isBlockRecipe(variantId)) {
-            const recipe = layout ? layoutRecipe(section, layout, { hasAsset, order: ordersItems(config) }) : recipeFor(section, { hasAsset, order: ordersItems(config) });
+            const recipe = layout ? layoutRecipe(section, layout, { hasAsset, order: ordersItems(config), whatsapp: Boolean(config.business.contact.whatsapp) }) : recipeFor(section, { hasAsset, order: ordersItems(config) });
             return recipe && <BlockSection recipe={richRecipe(recipe)} config={shared} theme={theme} tone={tone} previousTone={previousTone} divider={divider} index={index} />;
           }
           const Component = componentFor(section.id, chosen);

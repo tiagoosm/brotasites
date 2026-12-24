@@ -167,7 +167,18 @@ export type PiecePart = z.infer<typeof piecePartSchema>;
 
 export const layoutArrangements = {
   sobre: ["split", "split-invertido", "empilhado"],
-  servicos: ["cartoes", "tabela", "lista"],
+  servicos: [
+    "cartoes",
+    "tabela",
+    "lista",
+    // E63: large blocks that each open the talk, and a board led by the first services.
+    "portas",
+    "porta-grande",
+    "portas-faixas",
+    "quadro-lado",
+    "quadro-topo",
+    "quadro-dupla",
+  ],
   "como-funciona": ["linha-do-tempo", "cartoes", "lista"],
   diferenciais: ["cartoes", "lista"],
   galeria: ["mosaico", "grade"],

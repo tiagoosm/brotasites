@@ -14,7 +14,7 @@ import Words from "../v12/components/Words.astro";
 import { findAsset } from "../v12/lib/assets";
 import { galleryTiles, isFine } from "../v12/lib/fine";
 import { hoursRows, hoursSummary } from "../v12/lib/hours";
-import { ctaLink, orderLink } from "../v12/lib/links";
+import { askLink, ctaLink, orderLink } from "../v12/lib/links";
 import { isRich } from "../v12/lib/rich";
 import type { Theme } from "../v12/lib/theme";
 
@@ -116,7 +116,28 @@ const cta: Cta | undefined =
   </figure>
 )}
 
-{block.type === "cartoes" && (
+{block.type === "cartoes" && block.door && (
+  <ul class:list={["b-doors", `b-doors-${block.door}`, `b-cols-${block.columns}`, block.lead && "b-doors-lead"]} data-anim="stagger">
+    {block.items.map((item) => {
+      // The whole door is the link, and the visible words say what it does.
+      const label = item.order ? ORDER : "Perguntar";
+      const href = item.order ? orderLink(business, item.title) : askLink(business, item.title);
+      return (
+        <li class="b-door">
+          {item.icon && <Icon name={item.icon} class="b-door-icon" />}
+          <h3 class="b-door-title"><TitleText text={item.title} /></h3>
+          {item.text && <p class="b-door-text">{item.text}</p>}
+          {item.price && <p class="b-door-price">{item.price}</p>}
+          {href && (
+            <a class="b-door-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label}: ${item.title}`}>{label}</a>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+)}
+
+{block.type === "cartoes" && !block.door && (
   <ul class:list={["b-cards", `b-cards-${block.look}`, `b-cols-${block.columns}`, block.framed && "b-cards-framed"]} data-anim="stagger">
     {block.items.map((item) => {
       const photo = item.image && !block.framed ? findAsset(item.image.assetId) : undefined;
@@ -161,9 +182,9 @@ const cta: Cta | undefined =
 )}
 
 {block.type === "tabela-precos" && (
-  <ul class="b-prices" data-anim="stagger">
-    {block.items.map((item) => (
-      <li class="b-price-row">
+  <ul class:list={["b-prices", block.board && `b-board b-board-${block.board} b-board-lead-${block.lead ?? 1} b-board-cols-${block.columns ?? 1}`]} data-anim="stagger">
+    {block.items.map((item, index) => (
+      <li class:list={["b-price-row", block.board && index < (block.lead ?? 1) && "b-price-lead"]}>
         <div class="b-price-head">
           <h3 class="b-price-name"><TitleText text={item.name} /></h3>
           {item.price && <p class:list={["b-price-value", rich && "price-tag"]} data-piece={rich ? "" : undefined}>{item.price}</p>}

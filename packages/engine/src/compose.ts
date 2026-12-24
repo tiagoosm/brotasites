@@ -50,7 +50,7 @@ import {
   VISIBLE_AXES_REQUIRED,
   visibleDifferences,
 } from "./redo.js";
-import { roundColorIssues, usableClimates } from "./round-colors.js";
+import { roundColorIssues, suitsTrade, usableClimates } from "./round-colors.js";
 import { activeVariants, type CatalogWeights, compositionState, NO_WEIGHTS } from "./weights.js";
 
 // The engine's check of a composition proposed by someone else (the AI art director, E8). The
@@ -265,12 +265,19 @@ export function composeDirections(
     const random = createRandom(subSeed);
     const drawn = optionsFor(id, choice.personality, random, firstMode, forcedMode);
     const options = brandOptions(id, input, drawn, firstMode, forcedMode);
-    const style = drawStyle(subSeed, input, choice.personality);
+    const style = drawStyle(
+      subSeed,
+      input,
+      choice.personality,
+      directions.map((other) => other.identity),
+    );
     const harmony = choice.harmony ?? style.harmony;
     // E62 PR 2: the climate is the art director's; the engine looks for a hue that fits the round.
     const others = directions.map((other) => other.identity);
     const paletteOf = (from: Climate) => {
       let first: { palette: Palette; issues: string[] } | undefined;
+      let fits: { palette: Palette; issues: string[] } | undefined;
+      const anyHue = id === "contraste" || (input.extractedBrandColors?.length ?? 0) > 0;
       for (let attempt = 0; attempt < HUE_ATTEMPTS; attempt++) {
         const hue = createRandom(`${subSeed}|hue|${attempt}`);
         const { hueShift } = optionsFor(id, choice.personality, hue, firstMode, forcedMode);
@@ -289,10 +296,14 @@ export function composeDirections(
           others,
           input.family,
         );
-        if (issues.length === 0) return { palette, issues };
+        // E63: the climate is the art director's; among its hues, one that suits the trade first.
+        if (issues.length === 0 && (anyHue || suitsTrade(palette, input.family))) {
+          return { palette, issues };
+        }
+        if (issues.length === 0) fits ??= { palette, issues };
         first ??= { palette, issues };
       }
-      return first as { palette: Palette; issues: string[] };
+      return (fits ?? first) as { palette: Palette; issues: string[] };
     };
     let climate: Climate | undefined;
     let climatePalette: Palette | undefined;

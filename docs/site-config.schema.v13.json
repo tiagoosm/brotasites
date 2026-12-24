@@ -1370,6 +1370,12 @@
                           "cartoes",
                           "tabela",
                           "lista",
+                          "portas",
+                          "porta-grande",
+                          "portas-faixas",
+                          "quadro-lado",
+                          "quadro-topo",
+                          "quadro-dupla",
                           "linha-do-tempo",
                           "mosaico",
                           "grade"

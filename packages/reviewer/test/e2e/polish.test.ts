@@ -185,6 +185,9 @@ describe("polish checks (E63)", () => {
     const at = (radius: string) => ({ css: `.btn{display:inline-block;border-radius:${radius}}` });
     expect(checks(await polish(page, at("0")))).toEqual(["square-button@page"]);
     expect(await polish(page, at("12px"))).toEqual([]);
+    const door = main('<ul><li class="b-door">Freios <a href="#x">Perguntar</a></li></ul>');
+    const css = ".b-door{border-radius:0}";
+    expect(checks(await polish(door, { css }))).toEqual(["square-button@page"]);
   });
 
   it("measures nothing unless asked, so the reviewer is the same", async () => {
