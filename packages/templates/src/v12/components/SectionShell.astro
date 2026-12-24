@@ -34,8 +34,11 @@ const {
 } = Astro.props;
 const Heading = heading;
 // One build draws one config; read here so that every variant gets the same rule.
-const { config } = loadAnyConfig();
-const tag = isFine(config) ? sectionLabel(id, title, label, config.business.family) : label;
+const loaded = loadAnyConfig();
+const tag =
+  loaded.version === "1.3" && isFine(loaded.config)
+    ? sectionLabel(id, title, label, loaded.config.business.family)
+    : label;
 const showDivider = divider.height > 0 && tone !== previousTone;
 ---
 
