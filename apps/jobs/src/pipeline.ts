@@ -129,6 +129,9 @@ function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
     photos: workspace.photoEvidence.length === 0 ? "none" : workspace.strongPhoto ? "good" : "weak",
     ...heroPhotoInput(site, workspace),
     sections: ["hero", ...sectionsOf(site.draft)],
+    drawnSections: formToSiteConfig13(site.draft, { availableAssets: workspace.assets })
+      .sections.filter((section) => section.enabled)
+      .map((section) => section.id),
     round: site.round,
   };
 }

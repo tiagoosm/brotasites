@@ -29,6 +29,8 @@ export interface EngineInput {
   logoNeedsLight?: boolean;
   /** Sections after the hero; the family's defaults when omitted. */
   sections?: readonly SectionId[];
+  /** E63: the ones with content to draw today, so an empty one never leads; all when omitted. */
+  drawnSections?: readonly SectionId[];
   /** 0 for the first directions, +1 on every redo. */
   round: number;
   /** E41: every direction of the earlier rounds of this site (none in round 0). */

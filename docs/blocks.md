@@ -100,7 +100,7 @@ Doors (`portas`, `porta-grande`, `portas-faixas`, E63) turn 2 to 6 services into
 "Pedir este item" where the trade takes orders and "Perguntar" elsewhere. Boards (`quadro-lado`,
 `quadro-topo`, `quadro-dupla`, E63) set the first one or two of 3 or more services in very large type and
 the others in compact rows. The order is the client's, and no label says "favorite" or "best seller".
-With item photos, or with too few or too many items, all of them fall back to cards.
+With item photos, without WhatsApp (doors), or with too few or too many items, all of them fall back to cards.
 
 `columns` is 1 to 4 (clamped to the number of items) and `look` is `card` or `plain`.
 `layoutRecipe` (`packages/templates/src/blocks/recipes.ts`) builds the tree from the section's

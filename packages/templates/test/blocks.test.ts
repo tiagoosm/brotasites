@@ -16,6 +16,7 @@ const example = (() => {
 
 const everyAsset = { hasAsset: () => true };
 const noAsset = { hasAsset: () => false };
+const chats = { ...noAsset, whatsapp: true };
 const section = <Id extends Section["id"]>(id: Id) => {
   const found = example.sections.find((s) => s.id === id);
   if (!found) throw new Error(`no ${id} in the example`);
@@ -183,11 +184,23 @@ describe("layouts chosen by the art director (E56 PR 6b)", () => {
     const door = (
       arrangement: "portas" | "porta-grande" | "portas-faixas",
       look: "card" | "plain",
-    ) => tree(layoutRecipe(three(), { arrangement, columns: 3, look }, noAsset))[0];
-    expect(door("portas", "card")).toMatchObject({ type: "cartoes", columns: 3, door: "solid" });
+    ) => tree(layoutRecipe(three(), { arrangement, columns: 1, look }, chats))[0];
+    // One column is what the bands are: equal doors and a large one keep at least two.
+    expect(door("portas", "card")).toMatchObject({ type: "cartoes", columns: 2, door: "solid" });
     expect(door("portas", "card")).not.toHaveProperty("lead");
-    expect(door("porta-grande", "plain")).toMatchObject({ door: "outline", lead: true });
+    expect(door("porta-grande", "plain")).toMatchObject({
+      columns: 2,
+      door: "outline",
+      lead: true,
+    });
     expect(door("portas-faixas", "card")).toMatchObject({ columns: 1, door: "solid" });
+  });
+
+  it("keeps plain cards without WhatsApp: a door that leads nowhere is not drawn (E63)", () => {
+    const [block] = tree(
+      layoutRecipe(three(), { arrangement: "portas", columns: 3, look: "card" }, noAsset),
+    );
+    expect(block).not.toHaveProperty("door");
   });
 
   it("sets the client's first services in large type on a board, in the client's order (E63)", () => {
@@ -214,7 +227,7 @@ describe("layouts chosen by the art director (E56 PR 6b)", () => {
       [few, "quadro-lado"],
     ] as const;
     for (const [data, arrangement] of cases) {
-      const [block] = tree(layoutRecipe(data, { arrangement, columns: 2, look: "card" }, noAsset));
+      const [block] = tree(layoutRecipe(data, { arrangement, columns: 2, look: "card" }, chats));
       expect(block?.type).toBe("cartoes");
       expect(block).not.toHaveProperty("door");
     }
@@ -223,7 +236,11 @@ describe("layouts chosen by the art director (E56 PR 6b)", () => {
     const photos = three();
     Object.assign(photos.content.items[0] as object, { image });
     const [cards] = tree(
-      layoutRecipe(photos, { arrangement: "porta-grande", columns: 2, look: "card" }, everyAsset),
+      layoutRecipe(
+        photos,
+        { arrangement: "porta-grande", columns: 2, look: "card" },
+        { ...everyAsset, whatsapp: true },
+      ),
     );
     expect(cards).toMatchObject({ framed: true });
   });

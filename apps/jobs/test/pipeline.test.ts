@@ -166,6 +166,19 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(asked.mock.calls[0]?.[0].input.photos).not.toBe("none");
   });
 
+  it("tells the engine which sections have content, so none without it leads the page (E63)", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      if (!draft.content) throw new Error("no content");
+      draft.content.photos = [];
+    });
+    const asked = vi.spyOn(deps.ai, "generateDirections");
+    store.enqueue(siteId, "directions");
+    expect(await runNext(deps, store)).toBe("done");
+    const drawn = asked.mock.calls[0]?.[0].input.drawnSections;
+    expect(drawn).toContain("servicos");
+    expect(drawn).not.toContain("galeria");
+  });
+
   it("keeps item photos out of what the engine sees, and shows them in the site (E59)", async () => {
     const { store, siteId, deps } = setup((draft) => {
       const [first] = draft.content?.photos ?? [];

@@ -54,6 +54,17 @@ describe("the subject under the hero", () => {
   });
 });
 
+describe("a subject without content", () => {
+  it("never leads: the page skips it and two directions would open alike", () => {
+    const drawnSections = ["servicos", "sobre"] as const;
+    for (const { directions } of rounds("salao-beleza", { drawnSections })) {
+      const leads = directions.map(({ identity }) => identity.tuning?.sectionOrder?.[0]);
+      expect(leads).not.toContain("galeria");
+      expect(new Set(leads.map((lead) => lead ?? "servicos")).size).toBe(2);
+    }
+  });
+});
+
 describe("colors that suit the trade", () => {
   it("keeps pink buttons off an electrician's first two directions", () => {
     for (const { directions, warnings } of rounds("eletricista")) {

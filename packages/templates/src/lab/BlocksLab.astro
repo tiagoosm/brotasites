@@ -346,7 +346,7 @@ const week = weekSchedule(config.business.openingHours);
       <h1 class="sr-only">Blocks Lab</h1>
       {
         states.map((state) => (
-          <section id={state.id} aria-labelledby={`${state.id}-title`} class:list={["section", `tone-${state.tone}`]} data-state={state.id}>
+          <section id={state.id} aria-labelledby={`${state.id}-title`} class:list={["section", `tone-${state.tone}`, state.id === "sem-foto" && "titles-fit finish-fine"]} data-state={state.id}>
             <div class="container">
               <header class="section-head">
                 <p class="label">Estado</p>

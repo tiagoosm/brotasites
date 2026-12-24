@@ -59,6 +59,8 @@ export interface RecipeContext {
   hasAsset: (assetId: string) => boolean;
   /** E57 PR 5: services offer "Pedir" per item (`ordersItems`; WhatsApp is checked by the link). */
   order?: boolean;
+  /** E63: the business has WhatsApp, where each door leads. */
+  whatsapp?: boolean;
 }
 
 /** Up to 3 columns, 2 for an even 4, never more than the items. */
@@ -283,8 +285,12 @@ export function layoutRecipe(
         ]);
       }
       const doors = ["portas", "porta-grande", "portas-faixas"].includes(layout.arrangement);
-      if (doors && !photos && items.length >= 2 && items.length <= 6) {
-        const cards = serviceCards(items, { columns: columns(items.length), look: "card" }, ctx);
+      if (doors && ctx.whatsapp && !photos && items.length >= 2 && items.length <= 6) {
+        const cards = serviceCards(
+          items,
+          { columns: Math.max(2, columns(items.length)), look: "card" },
+          ctx,
+        );
         return swap([
           {
             ...(cards as Extract<Block, { type: "cartoes" }>),

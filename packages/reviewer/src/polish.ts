@@ -137,7 +137,9 @@ export async function measurePolish(page: Page, family: string): Promise<PolishI
         if (visible(price) && price.getBoundingClientRect().width > textBox(price).width * 2 + 48)
           add("wide-button", price.closest("section")?.id || "page");
       }
-      for (const button of document.querySelectorAll(".btn, .service-order, .contact-button")) {
+      for (const button of document.querySelectorAll(
+        ".btn, .service-order, .contact-button, .b-door:first-child",
+      )) {
         if (visible(button) && Number.parseFloat(getComputedStyle(button).borderRadius) < 12)
           add("square-button", button.closest("section")?.id || "page");
       }

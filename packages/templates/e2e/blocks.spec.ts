@@ -89,6 +89,42 @@ test("keeps the long-text state in the page, with nothing cut", async ({ page })
   expect(clipped).toBe(0);
 });
 
+// The state without photos carries the marks of new sites (titles-fit, finish-fine).
+test("keeps door and board names readable and door corners soft on a new site", async ({
+  page,
+}) => {
+  await page.goto("/blocos-lab/");
+  const state = page.locator('[data-state="sem-foto"]');
+  await state.evaluate((el) => (el as HTMLElement).style.setProperty("--radius-lg", "0px"));
+  const names = await state
+    .locator(".b-door-title, .b-price-lead .b-price-name")
+    .evaluateAll((items) =>
+      items.map((item) => {
+        const range = document.createRange();
+        range.selectNodeContents(item);
+        const text = item.querySelector(".title-fit") ?? item;
+        const size = Number.parseFloat(getComputedStyle(text).fontSize);
+        const words = (item.textContent ?? "").trim().split(/\s+/).length;
+        const lines = Math.round(range.getBoundingClientRect().height / (size * 1.1));
+        return { name: item.textContent, size, broken: lines > words };
+      }),
+    );
+  expect(names.length).toBeGreaterThan(6);
+  expect(names.filter(({ size, broken }) => size < 18 || broken)).toEqual([]);
+  const square = await state.locator(".b-doors").evaluateAll(
+    (lists) =>
+      lists.filter((list) => {
+        const first = getComputedStyle(list.firstElementChild as Element);
+        const last = getComputedStyle(list.lastElementChild as Element);
+        return (
+          Number.parseFloat(first.borderTopLeftRadius) < 12 ||
+          Number.parseFloat(last.borderBottomRightRadius) < 12
+        );
+      }).length,
+  );
+  expect(square).toBe(0);
+});
+
 test("never scrolls sideways", async ({ page }) => {
   await page.goto("/blocos-lab/");
   const overflow = await page.evaluate(

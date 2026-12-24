@@ -431,7 +431,9 @@
   min-height: 11rem;
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 2px solid var(--button-bg);
-  border-radius: var(--radius-lg);
+  /* A door is a button: never a square one (E63). */
+  --door-radius: max(var(--radius-lg), 12px);
+  border-radius: var(--door-radius);
 }
 
 .b-doors-solid .b-door {
@@ -451,6 +453,8 @@
 }
 
 .b-door-title {
+  /* As wide as the door: with titles-fit the title measures itself. */
+  align-self: stretch;
   margin: 0;
   max-width: 100%;
   color: inherit;
@@ -483,7 +487,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: calc(var(--radius-lg) - 2px);
+  border-radius: calc(var(--door-radius) - 2px);
 }
 
 .b-door-link:focus-visible {
@@ -548,11 +552,11 @@
   }
 
   .b-doors.b-cols-1 > .b-door:first-child {
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--door-radius) var(--door-radius) 0 0;
   }
 
   .b-doors.b-cols-1 > .b-door:last-child {
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    border-radius: 0 0 var(--door-radius) var(--door-radius);
   }
 
   .b-doors.b-cols-1 .b-door-icon {
@@ -598,6 +602,9 @@
 .b-board .b-price-lead .b-price-value {
   font-size: var(--step-5);
   line-height: 1.1;
+}
+
+.b-board .b-price-lead .b-price-value {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -630,6 +637,10 @@
   .b-board-top.b-board-cols-2,
   .b-board-top.b-board-lead-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .b-board-top .b-price-lead {
+    align-self: stretch;
   }
 
   .b-board-top .b-price-lead + .b-price-lead {

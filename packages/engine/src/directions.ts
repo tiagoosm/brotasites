@@ -115,10 +115,13 @@ function leadOf(input: EngineInput, identity: Pick<Identity, "tuning">): Section
   return identity.tuning?.sectionOrder?.[0] ?? middleSections(input)[0];
 }
 
-/** The sections that may move; without photos the gallery is not drawn, so it cannot lead. */
+/** The sections that may move and are drawn: an empty one, or a gallery without photos, is not. */
 const middleSections = (input: EngineInput): SectionId[] =>
   (input.sections ?? familyInfo[input.family].defaultSections).filter(
-    (id) => !FIXED_SECTIONS.includes(id) && (id !== "galeria" || input.photos !== "none"),
+    (id) =>
+      !FIXED_SECTIONS.includes(id) &&
+      (input.drawnSections?.includes(id) ?? true) &&
+      (id !== "galeria" || input.photos !== "none"),
   );
 
 /**
