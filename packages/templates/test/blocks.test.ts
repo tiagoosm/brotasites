@@ -170,6 +170,64 @@ describe("layouts chosen by the art director (E56 PR 6b)", () => {
     );
   });
 
+  const three = () => {
+    const services = section("servicos");
+    const [first] = services.content.items;
+    if (!first) throw new Error("no services in the example");
+    services.content.items = ["Pão", "Bolo", "Café"].map((name) => ({ ...first, name }));
+    for (const item of services.content.items) delete item.image;
+    return services;
+  };
+
+  it("opens services as doors: equal, one large, or bands, solid or outlined (E63)", () => {
+    const door = (
+      arrangement: "portas" | "porta-grande" | "portas-faixas",
+      look: "card" | "plain",
+    ) => tree(layoutRecipe(three(), { arrangement, columns: 3, look }, noAsset))[0];
+    expect(door("portas", "card")).toMatchObject({ type: "cartoes", columns: 3, door: "solid" });
+    expect(door("portas", "card")).not.toHaveProperty("lead");
+    expect(door("porta-grande", "plain")).toMatchObject({ door: "outline", lead: true });
+    expect(door("portas-faixas", "card")).toMatchObject({ columns: 1, door: "solid" });
+  });
+
+  it("sets the client's first services in large type on a board, in the client's order (E63)", () => {
+    const board = (arrangement: "quadro-lado" | "quadro-topo" | "quadro-dupla") =>
+      tree(layoutRecipe(three(), { arrangement, columns: 2, look: "card" }, noAsset))[0];
+    expect(board("quadro-lado")).toMatchObject({ type: "tabela-precos", board: "side", lead: 1 });
+    expect(board("quadro-topo")).toMatchObject({ board: "top", lead: 1, columns: 2 });
+    expect(board("quadro-dupla")).toMatchObject({ board: "top", lead: 2 });
+    const names = (board("quadro-topo") as { items: { name: string }[] }).items.map((i) => i.name);
+    expect(names).toEqual(["Pão", "Bolo", "Café"]);
+  });
+
+  it("keeps plain cards when doors or a board do not suit the items (E63)", () => {
+    const services = three();
+    const many = structuredClone(services);
+    many.content.items = Array.from({ length: 7 }, (_, i) => ({
+      ...(services.content.items[0] as (typeof services.content.items)[number]),
+      name: `Item ${i}`,
+    }));
+    const few = structuredClone(services);
+    few.content.items.length = 2;
+    const cases = [
+      [many, "portas"],
+      [few, "quadro-lado"],
+    ] as const;
+    for (const [data, arrangement] of cases) {
+      const [block] = tree(layoutRecipe(data, { arrangement, columns: 2, look: "card" }, noAsset));
+      expect(block?.type).toBe("cartoes");
+      expect(block).not.toHaveProperty("door");
+    }
+    // Photos the client sent are never dropped for a layout without room for them.
+    const image = { assetId: "1e4b7c2d-8a3f-4c6e-9b1d-5f2a8e7c3d10", alt: "Pão" };
+    const photos = three();
+    Object.assign(photos.content.items[0] as object, { image });
+    const [cards] = tree(
+      layoutRecipe(photos, { arrangement: "porta-grande", columns: 2, look: "card" }, everyAsset),
+    );
+    expect(cards).toMatchObject({ framed: true });
+  });
+
   it("clamps the columns to the number of items", () => {
     const services = section("servicos");
     services.content.items = services.content.items.slice(0, 2);

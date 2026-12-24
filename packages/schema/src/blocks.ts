@@ -76,6 +76,10 @@ const cardsBlock = z.strictObject({
   look: z.enum(["card", "plain"]),
   /** E59: every card opens with a frame of the same shape, its photo or its icon in it. */
   framed: z.literal(true).optional(),
+  /** E63: large blocks in the button's color or outlined, each one a link to WhatsApp. */
+  door: z.enum(["solid", "outline"]).optional(),
+  /** E63: the first door takes the whole row, in larger type. */
+  lead: z.literal(true).optional(),
   items: z
     .array(
       z.strictObject({
@@ -101,6 +105,10 @@ const timelineBlock = z.strictObject({
 });
 const pricesBlock = z.strictObject({
   type: z.literal("tabela-precos"),
+  /** E63: the first `lead` rows in very large type, beside or above the others. */
+  board: z.enum(["side", "top"]).optional(),
+  lead: z.int().min(1).max(2).optional(),
+  columns: z.int().min(1).max(2).optional(),
   items: z
     .array(
       z.strictObject({

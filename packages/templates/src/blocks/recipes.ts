@@ -261,16 +261,36 @@ export function layoutRecipe(
       if (items.length === 0) return base;
       // A table or a list of names has no room for the photos the client sent.
       const photos = "framed" in cardPhotos(items, ctx).frame;
+      const rows = items.map((item) => ({
+        name: item.name,
+        price: item.price || undefined,
+        description: item.description || undefined,
+        ...(ctx.order ? { order: true } : {}),
+      }));
       if (layout.arrangement === "tabela" && !photos) {
+        return swap([{ type: "tabela-precos", items: rows }]);
+      }
+      // E63: the order is the client's; no label says "favorite" or "best seller".
+      if (layout.arrangement.startsWith("quadro-") && !photos && items.length >= 3) {
         return swap([
           {
             type: "tabela-precos",
-            items: items.map((item) => ({
-              name: item.name,
-              price: item.price || undefined,
-              description: item.description || undefined,
-              ...(ctx.order ? { order: true } : {}),
-            })),
+            board: layout.arrangement === "quadro-lado" ? "side" : "top",
+            lead: layout.arrangement === "quadro-dupla" ? 2 : 1,
+            columns: Math.min(2, layout.columns),
+            items: rows,
+          },
+        ]);
+      }
+      const doors = ["portas", "porta-grande", "portas-faixas"].includes(layout.arrangement);
+      if (doors && !photos && items.length >= 2 && items.length <= 6) {
+        const cards = serviceCards(items, { columns: columns(items.length), look: "card" }, ctx);
+        return swap([
+          {
+            ...(cards as Extract<Block, { type: "cartoes" }>),
+            ...(layout.arrangement === "portas-faixas" ? { columns: 1 } : {}),
+            ...(layout.arrangement === "porta-grande" ? { lead: true as const } : {}),
+            door: layout.look === "plain" ? "outline" : "solid",
           },
         ]);
       }

@@ -413,6 +413,240 @@
   color: var(--fg-muted);
 }
 
+/* Doors (E63): each service is one large block and one link. */
+
+.b-doors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.b-door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 11rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 2px solid var(--button-bg);
+  border-radius: var(--radius-lg);
+}
+
+.b-doors-solid .b-door {
+  background: var(--button-bg);
+  color: var(--button-fg);
+}
+
+.b-doors-outline .b-door {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+.b-door-icon {
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.b-door-title {
+  margin: 0;
+  color: inherit;
+  font-size: var(--step-3);
+  overflow-wrap: break-word;
+}
+
+.b-door-text {
+  max-width: 46ch;
+  margin: 0.5rem 0 0;
+}
+
+.b-door-price {
+  margin: 0.75rem 0 0;
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.b-door-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.25em;
+}
+
+.b-door-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius-lg) - 2px);
+}
+
+.b-door-link:focus-visible {
+  outline: none;
+}
+
+.b-door-link:focus-visible::after {
+  outline: 3px solid currentColor;
+  outline-offset: -8px;
+}
+
+@media (hover: hover) {
+  .b-door:hover .b-door-link {
+    text-decoration-thickness: 3px;
+  }
+}
+
+@media (min-width: 640px) {
+  .b-doors.b-cols-2,
+  .b-doors.b-cols-3,
+  .b-doors.b-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* No hole at the end: a last door alone in its row takes the whole row. */
+  .b-doors:not(.b-cols-1, .b-doors-lead) > .b-door:last-child:nth-child(odd),
+  .b-doors-lead:not(.b-cols-1) > .b-door:last-child:nth-child(even),
+  .b-doors-lead > .b-door:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .b-doors-lead > .b-door:first-child {
+    min-height: 16rem;
+  }
+
+  .b-doors-lead > .b-door:first-child .b-door-title {
+    font-size: var(--step-5);
+  }
+}
+
+@media (min-width: 900px) {
+  /* Three in a row when that leaves no hole. */
+  .b-doors.b-cols-3:not(.b-doors-lead):has(> :last-child:nth-child(3n)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .b-doors.b-cols-3:not(.b-doors-lead):has(> :last-child:nth-child(3n)) > .b-door {
+    grid-column: auto;
+  }
+
+  /* Bands: name, text and link on one line, joined like the rows of one sign. */
+  .b-doors.b-cols-1 {
+    gap: 0;
+  }
+
+  .b-doors.b-cols-1 > .b-door {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    min-height: 7rem;
+    border-radius: 0;
+  }
+
+  .b-doors.b-cols-1 > .b-door:not(:first-child) {
+    border-top: 1px solid currentColor;
+  }
+
+  .b-doors.b-cols-1 > .b-door:first-child {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .b-doors.b-cols-1 > .b-door:last-child {
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+
+  .b-doors.b-cols-1 .b-door-icon {
+    flex: none;
+    margin: 0;
+  }
+
+  .b-doors.b-cols-1 .b-door-title {
+    flex: 1 1 34%;
+  }
+
+  .b-doors.b-cols-1 .b-door-text {
+    flex: 1 1 40%;
+    margin: 0;
+  }
+
+  .b-doors.b-cols-1 .b-door-price {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .b-doors.b-cols-1 .b-door-link {
+    margin: 0 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Board (E63): the first services in very large type, the others in compact rows. */
+
+.b-board {
+  max-width: none;
+}
+
+.b-board .b-price-lead {
+  padding: 0 0 clamp(1.25rem, 3vw, 2rem);
+}
+
+.b-board .b-price-lead .b-price-head {
+  flex-wrap: wrap;
+}
+
+.b-board .b-price-lead .b-price-name,
+.b-board .b-price-lead .b-price-value {
+  font-size: var(--step-5);
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.b-board .b-price-lead + .b-price-lead {
+  padding-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+@media (min-width: 900px) {
+  .b-board {
+    display: grid;
+    column-gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  .b-board-side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .b-board-side .b-price-row {
+    grid-column: 2;
+  }
+
+  .b-board-side .b-price-lead {
+    grid-column: 1;
+    grid-row: 1 / span 24;
+    border-bottom: 0;
+  }
+
+  .b-board-top.b-board-cols-2,
+  .b-board-top.b-board-lead-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .b-board-top .b-price-lead + .b-price-lead {
+    padding-top: 0;
+  }
+
+  /* No hole at the end of two columns. */
+  .b-board-top.b-board-cols-2.b-board-lead-1 .b-price-row:last-child:nth-child(even),
+  .b-board-top.b-board-cols-2.b-board-lead-2 .b-price-row:last-child:nth-child(odd),
+  .b-board-top.b-board-lead-1 .b-price-lead,
+  .b-board-top.b-board-lead-2.b-board-cols-1 .b-price-row:not(.b-price-lead) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* FAQ */
 
 .b-faq {
