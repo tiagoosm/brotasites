@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { copyFromConfig, copyInputFrom, copySchema } from "../src/copy.js";
 import { draftCopy } from "../src/draft.js";
 import { AiDirector, ScriptedModelClient, SimulatedModelClient } from "../src/index.js";
+import { playbookFor } from "../src/playbooks.js";
 import { checkStyle } from "../src/style.js";
 import { config } from "./helpers.js";
 
@@ -40,6 +41,37 @@ const director = (model: ScriptedModelClient | SimulatedModelClient) =>
     copyEditor: false,
     models: { brief: new SimulatedModelClient() },
   });
+
+describe("an answer copied from a playbook example", () => {
+  // The first quoted final call of food.md (config() is a bakery).
+  const example = playbookFor("food").examples.find((text) => /^Diga /.test(text)) as string;
+  const written = (title: string) => {
+    const draft = draftCopy(copyInputFrom(compact()));
+    return { ...draft, "cta-final": { ...draft["cta-final"], title } };
+  };
+  const finalTitle = (result: { config: unknown }) =>
+    copyFromConfig(result.config as SiteConfig13)["cta-final"]?.title;
+
+  it("is asked for again", async () => {
+    const model = new ScriptedModelClient([
+      JSON.stringify(written(example)),
+      JSON.stringify(written("Encomende o bolo do seu jeito")),
+    ]);
+    const result = await director(model).writeCopy(compact(), caller);
+    expect(finalTitle(result)).toBe("Encomende o bolo do seu jeito");
+    expect(model.requests[1]?.prompt).toContain("example");
+  });
+
+  it("stays when the second answer still copies: better than no AI text", async () => {
+    const model = new ScriptedModelClient([
+      JSON.stringify(written(example)),
+      JSON.stringify(written(example)),
+    ]);
+    const result = await director(model).writeCopy(compact(), caller);
+    expect(result.source).toBe("ai");
+    expect(finalTitle(result)).toBe(example);
+  });
+});
 
 describe("compact hero copy", () => {
   const answer = (hero: { title: string; subtitle: string }) => ({

@@ -79,6 +79,6 @@ Writing one site's texts costs about 4 cents more, probably because the playbook
 
 ## Still open
 
-- **Examples copied:** three of the ten final call titles repeat a playbook example word for word. `common@6` forbids it; not measured yet (`e63-texts-2026-12-24.md`).
+- **Examples copied:** three of the ten final call titles repeat a playbook example word for word. `common@6` forbids it, which was not enough, so the code now asks again; not measured with the real model yet (`e63-texts-2026-12-24.md`).
 - **Doors and boards with the real art director:** never seen yet. The text sample draws directions but keeps only the texts, so this shows in the next real round of directions.
 - "Outro caminho" may still draw a pink page for an electrician: it is the direction left free on purpose.

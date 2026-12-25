@@ -181,6 +181,12 @@ it("never recommends a model that failed every call", { timeout: 60_000 }, async
   expect(Object.values(report.recommendation)).not.toContain("claude-opsu-5-5");
 });
 
+it("says why the model gave no answer", async () => {
+  const report = await evaluateModels({ models: [new Broken("claude-opus-5-5")], businesses: 1 });
+  expect(Object.keys(report.failures)).toEqual(["Claude request failed (404): model not found"]);
+  expect(reportMarkdown(report, new Date(0))).toContain("model not found");
+});
+
 it("drops a business the cap cut in the middle", { timeout: 60_000 }, async () => {
   const report = await evaluateModels({
     models: [new Priced("claude-opus-5-5", 200_000)],

@@ -15,6 +15,8 @@ export interface Playbook {
   text: string;
   /** Lowercase phrases from the "Banned phrases" section. */
   banned: string[];
+  /** Its quoted texts: examples of the kind of sentence, never answers. */
+  examples: string[];
 }
 
 /**
@@ -71,7 +73,11 @@ export function parsePlaybook(source: string): Playbook {
     .filter((line) => line.startsWith("- "))
     .map((line) => line.slice(2).trim().toLowerCase())
     .filter(Boolean);
-  return { family: meta.family, version: meta.version, text, banned };
+  // Every quoted text of 4 words or more: what an answer must not hand back as its own.
+  const examples = [...text.matchAll(/"([^"\n]+)"/g)]
+    .map((quote) => quote[1] as string)
+    .filter((quote) => quote.split(/\s+/).length >= 4);
+  return { family: meta.family, version: meta.version, text, banned, examples };
 }
 
 const loaded = new Map<string, Playbook>();
@@ -90,6 +96,7 @@ export interface FamilyPlaybook {
   version: string;
   text: string;
   banned: string[];
+  examples: string[];
 }
 
 /** The common rules and the family's playbook (or general.md), as the copy step uses them. */
@@ -100,5 +107,6 @@ export function playbookFor(family: Family): FamilyPlaybook {
     version: `${own.family}@${own.version}+common@${common.version}`,
     text: `${common.text}\n\n${own.text}`,
     banned: [...new Set([...common.banned, ...own.banned])],
+    examples: [...new Set([...common.examples, ...own.examples])],
   };
 }

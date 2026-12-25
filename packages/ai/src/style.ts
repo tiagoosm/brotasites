@@ -60,6 +60,27 @@ export function checkStyle(
   return issues;
 }
 
+/**
+ * Fields that hand back a playbook example, whole or its start (4 words or more). Two businesses
+ * of one trade would get the same sentence. The client's own words are never a copy.
+ */
+export function copiedExamples(
+  fields: Record<string, string>,
+  examples: readonly string[],
+  clientTexts: readonly string[],
+): { field: string; value: string }[] {
+  const plain = (text: string) => normalize(text).replace(/[.!?]+$/, "");
+  const keys = examples.map(plain);
+  const own = new Set(clientTexts.map(plain));
+  return Object.entries(fields)
+    .filter(([, text]) => {
+      const key = plain(text);
+      if (key.split(" ").length < 4 || own.has(key)) return false;
+      return keys.some((example) => example === key || example.startsWith(`${key} `));
+    })
+    .map(([field, value]) => ({ field, value }));
+}
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

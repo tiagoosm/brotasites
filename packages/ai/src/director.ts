@@ -110,7 +110,7 @@ import {
   copySystem,
   retryNote,
 } from "./prompts.js";
-import { checkStyle } from "./style.js";
+import { checkStyle, copiedExamples } from "./style.js";
 
 // The AI provider (docs/ai-and-reviewer.md). It speaks the engine's interface, so the platform
 // calls it the same way, and it never leaves a client without a result:
@@ -860,6 +860,7 @@ ${delimit({
     const review = (
       copy: Copy,
       promptVersion = COPY_PROMPT_VERSION,
+      last = false,
     ): { config?: AnySiteConfig; problems: string[] } => {
       const fields = copyFieldsFor(config, copy);
       const problems = [
@@ -875,6 +876,11 @@ ${delimit({
             : issue.kind === "long-hero"
               ? `the hero passes its limits (${issue.value}): at most 7 words and 48 characters in the title, one sentence of at most 100 characters in the subtitle`
               : `${issue.field}: ${issue.kind} "${issue.value}"`,
+        ),
+        // Not on the last try: a copied sentence is better than no AI text at all.
+        ...(last ? [] : copiedExamples(fields, playbook.examples, sources.texts)).map(
+          (issue) =>
+            `${issue.field}: "${issue.value}" is a playbook example; write it from this client's own services`,
         ),
       ];
       if (problems.length > 0) return { problems };
@@ -1009,7 +1015,7 @@ ${delimit({
         costUsd += answer.costUsd;
         problems = answer.problems;
         if (answer.value) {
-          const result = review(answer.value);
+          const result = review(answer.value, COPY_PROMPT_VERSION, attempt === ATTEMPTS);
           if (result.config) {
             await this.cache.set(key, answer.value);
             return edited(answer.value, result.config, costUsd);
