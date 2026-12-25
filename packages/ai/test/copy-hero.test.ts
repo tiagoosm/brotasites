@@ -10,7 +10,7 @@ import { copyFromConfig, copyInputFrom, copySchema } from "../src/copy.js";
 import { draftCopy } from "../src/draft.js";
 import { AiDirector, ScriptedModelClient, SimulatedModelClient } from "../src/index.js";
 import { playbookFor } from "../src/playbooks.js";
-import { checkStyle } from "../src/style.js";
+import { checkStyle, copiedExamples } from "../src/style.js";
 import { config } from "./helpers.js";
 
 // E57 PR 3: a compact 1.3 site gets hero copy within the limits (7 words, 48 characters; one
@@ -62,6 +62,13 @@ describe("an answer copied from a playbook example", () => {
     expect(model.requests[1]?.prompt).toContain("example");
   });
 
+  it("stays when the second answer is no good", async () => {
+    const model = new ScriptedModelClient([JSON.stringify(written(example)), "not json"]);
+    const result = await director(model).writeCopy(compact(), caller);
+    expect(result.source).toBe("ai");
+    expect(finalTitle(result)).toBe(example);
+  });
+
   it("stays when the second answer still copies: better than no AI text", async () => {
     const model = new ScriptedModelClient([
       JSON.stringify(written(example)),
@@ -70,6 +77,25 @@ describe("an answer copied from a playbook example", () => {
     const result = await director(model).writeCopy(compact(), caller);
     expect(result.source).toBe("ai");
     expect(finalTitle(result)).toBe(example);
+  });
+});
+
+describe("copiedExamples", () => {
+  const examples = ["das 8h às 18h", "Diga o sabor e o dia"];
+  const title = "sections.cta-final.content.title";
+
+  it("finds an example, whole or its start, in a title, a description or the final call", () => {
+    expect(copiedExamples({ [title]: "Diga o sabor e" }, examples, [])).toHaveLength(1);
+    expect(copiedExamples({ [title]: "Diga o sabor e o dia." }, examples, [])).toHaveLength(1);
+    expect(copiedExamples({ [title]: "Diga o tamanho e o dia" }, examples, [])).toEqual([]);
+  });
+
+  it("leaves facts, search texts and the client's own words alone", () => {
+    const faq = "sections.faq.content.items.0.answer";
+    expect(copiedExamples({ [faq]: "Das 8h às 18h." }, examples, [])).toEqual([]);
+    expect(copiedExamples({ "seo.title": "Diga o sabor e o dia" }, examples, [])).toEqual([]);
+    const own = ["Peça já! Diga o sabor e o dia pelo WhatsApp."];
+    expect(copiedExamples({ [title]: "Diga o sabor e o dia" }, examples, own)).toEqual([]);
   });
 });
 

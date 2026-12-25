@@ -87,7 +87,10 @@ export class BudgetedModelClient implements ModelClient {
       return answer;
     } catch (error) {
       this.failures++;
-      const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+      // Without the request id, new on each call, so equal failures count together.
+      const reason = (error instanceof Error ? error.message : String(error))
+        .replace(/,?\s*"request_id":\s*"[^"]*"/, "")
+        .slice(0, 300);
       this.budget.failures ??= {};
       this.budget.failures[reason] = (this.budget.failures[reason] ?? 0) + 1;
       if (error instanceof ModelError && error.billed) {

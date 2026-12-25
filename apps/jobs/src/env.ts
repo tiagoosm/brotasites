@@ -96,7 +96,7 @@ export function depsFromEnv(
       // Only our own words and the provider's error; the problems may quote the client.
       onEvent: (event) => {
         if (event.type !== "rejected") return;
-        const failure = event.problems.find((problem) => problem.startsWith("Claude "));
+        const failure = event.problems.find((problem) => /^Claude\b/.test(problem));
         if (failure)
           console.error("ai: no answer", { task: event.task, siteId: event.siteId, failure });
       },
