@@ -1,7 +1,7 @@
 ---
 family: professionals
-version: 1
-updated: 2026-12-24
+version: 2
+updated: 2026-12-25
 ---
 
 # Playbook: professionals (contador, arquiteto, engenheiro, despachante, corretor de imóveis e de seguros, advogado, consultor e coach, tradutor, agência de viagens, personal organizer, cuidador, fotógrafo)
@@ -39,7 +39,7 @@ Answer with the client's facts, and only those: whether you handle their case, w
 - Service description (law): "Atuação em inventário e partilha de bens."
 - About: "A Lúcia projeta casas pequenas em Paraty. Ela visita o terreno antes de desenhar e acompanha a obra até a entrega da chave."
 - FAQ answer: "Sim, o atendimento pode ser por e-mail e WhatsApp, do começo ao fim."
-- Final call: "Conte o que você precisa e em que cidade está"
+- Final call: "Diga o tamanho do terreno e em que cidade ele fica" (an architect)
 - Final call (law): "Entre em contato com o escritório"
 
 ## Examples: little from the client, honest text
