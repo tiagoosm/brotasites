@@ -1,7 +1,7 @@
 ---
 family: beauty
-version: 3
-updated: 2026-12-24
+version: 4
+updated: 2026-12-25
 ---
 
 # Playbook: beauty (salão, barbearia, manicure, sobrancelha e cílios, maquiagem, estética, massagem e spa, depilação, tatuagem e piercing)
@@ -35,7 +35,7 @@ Answer with the client's facts, and only those: which services there are, who do
 - Service description: "Corte na tesoura, com acabamento na navalha." (only if the client described it so)
 - FAQ answer: "Sim, só com hora marcada, de terça a sábado." (only with those facts in the data)
 - About: "O Tonho corta cabelo desde 2009. A barbearia tem 3 cadeiras, café e um bom papo."
-- Final call: "Diga o serviço e o dia que prefere"
+- Final call: "Mande uma foto do cabelo e diga se é corte ou luzes" (a hair salon that offers both)
 
 ## Examples: little from the client, honest text
 

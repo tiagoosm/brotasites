@@ -1,7 +1,7 @@
 ---
 family: automotive
-version: 1
-updated: 2026-12-24
+version: 2
+updated: 2026-12-25
 ---
 
 # Playbook: automotive (oficina, funilaria, auto elétrica, lava-jato, borracharia, som e insulfilme, moto, bicicletaria, autopeças, autoescola, guincho)
@@ -37,7 +37,7 @@ Answer with the client's facts, and only those: which jobs the shop does, for wh
 - Service description: "Alinhamento e balanceamento das 4 rodas, com o carro pronto no fim do dia." (only if the client said so)
 - About: "O Nivaldo aprendeu com o pai e abriu a oficina no Jardim América. Ele olha o carro, explica o que achou e só mexe depois do seu ok." (every fact from the client)
 - FAQ answer: "Não precisa marcar para calibrar ou remendar. Para o resto, chame antes e combine o dia."
-- Final call: "Diga o modelo, o ano e o que o carro está fazendo"
+- Final call: "Diga o modelo do carro e a medida do pneu" (a shop that aligns and balances)
 
 ## Examples: little from the client, honest text
 
