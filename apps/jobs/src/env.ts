@@ -92,6 +92,14 @@ export function depsFromEnv(
       usage: store.usage,
       cache: store.cache,
       assets: store.pieceBank,
+      // An answerless AI (no credit, wrong key) leaves the engine alone: say why in the run's log.
+      // Only our own words and the provider's error; the problems may quote the client.
+      onEvent: (event) => {
+        if (event.type !== "rejected") return;
+        const failure = event.problems.find((problem) => /^Claude\b/.test(problem));
+        if (failure)
+          console.error("ai: no answer", { task: event.task, siteId: event.siteId, failure });
+      },
       onBudgetAlert: (alert) =>
         console.warn(
           `AI budget alert: US$ ${alert.spentUsd.toFixed(2)} of US$ ${alert.budgetUsd} on ${alert.day}`,

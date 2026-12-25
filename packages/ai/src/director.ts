@@ -110,7 +110,7 @@ import {
   copySystem,
   retryNote,
 } from "./prompts.js";
-import { checkStyle } from "./style.js";
+import { checkStyle, copiedExamples } from "./style.js";
 
 // The AI provider (docs/ai-and-reviewer.md). It speaks the engine's interface, so the platform
 // calls it the same way, and it never leaves a client without a result:
@@ -994,6 +994,7 @@ ${delimit({
       const thinNote = thin
         ? "\n\nThe data is thin: the client wrote little. Write less, in short sentences; never fill the space with generic claims."
         : "";
+      let usable: { copy: Copy; config: AnySiteConfig } | undefined;
       const basePrompt = `Rewrite the text of this site. Sections in page order: ${input.pageOrder.join(", ")}.${reviewerNotes}${thinNote}\n\n${delimit(input)}`;
       let problems: string[] = [];
       for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
@@ -1010,13 +1011,29 @@ ${delimit({
         problems = answer.problems;
         if (answer.value) {
           const result = review(answer.value);
-          if (result.config) {
+          const copied = result.config
+            ? copiedExamples(
+                copyFieldsFor(config, answer.value),
+                playbook.examples,
+                sources.texts,
+              ).map(
+                (issue) =>
+                  `${issue.field}: "${issue.value}" is a playbook example; write it from this client's own services`,
+              )
+            : [];
+          if (result.config && copied.length === 0) {
             await this.cache.set(key, answer.value);
             return edited(answer.value, result.config, costUsd);
           }
-          problems = result.problems;
+          // Good but for a copied sentence: kept, in case the other answer is no better.
+          if (result.config) usable = { copy: answer.value, config: result.config };
+          problems = [...result.problems, ...copied];
         }
         this.emit({ type: "rejected", task: "copy", siteId: caller.siteId, attempt, problems });
+      }
+      if (usable) {
+        await this.cache.set(key, usable.copy);
+        return edited(usable.copy, usable.config, costUsd);
       }
       this.emit({
         type: "fallback",

@@ -60,6 +60,35 @@ export function checkStyle(
   return issues;
 }
 
+/** Where a sentence of ours would show as the client's: titles, descriptions, the final call. */
+const AUTHORED = /^(sections|pages)\..*(\.title|\.description|cta-final\.content\.subtitle)$/;
+
+/**
+ * Fields that hand back a playbook example, whole or its start (4 words or more). Two businesses
+ * of one trade would get the same sentence. The client's own words are never a copy.
+ */
+export function copiedExamples(
+  fields: Record<string, string>,
+  examples: readonly string[],
+  clientTexts: readonly string[],
+): { field: string; value: string }[] {
+  const plain = (text: string) => normalize(text).replace(/[.!?]+$/, "");
+  const keys = examples.map(plain);
+  const own = clientTexts.map(plain);
+  return Object.entries(fields)
+    .filter(([field, text]) => {
+      const key = plain(text);
+      if (!AUTHORED.test(field) || key.split(" ").length < 4) return false;
+      if (own.some((words) => words.includes(key))) return false;
+      return keys.some((example) => example === key || /^[ ,.]/.test(after(example, key)));
+    })
+    .map(([field, value]) => ({ field, value }));
+}
+
+/** What follows `start` in `text`; empty when the text does not start with it. */
+const after = (text: string, start: string) =>
+  text.startsWith(start) ? text.slice(start.length) : "";
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

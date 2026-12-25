@@ -27,6 +27,8 @@ export const REPAIR_NOTE =
   "Deixe o título principal mais direto, citando o produto ou serviço mais procurado.";
 
 export interface EvalBudget {
+  /** Why calls gave no answer, and how many times. */
+  failures?: Record<string, number>;
   capUsd: number;
   spentUsd: number;
   /** Set when a call was refused to stay within the cap. */
@@ -85,6 +87,12 @@ export class BudgetedModelClient implements ModelClient {
       return answer;
     } catch (error) {
       this.failures++;
+      // Without the request id, new on each call, so equal failures count together.
+      const reason = (error instanceof Error ? error.message : String(error))
+        .replace(/,?\s*"request_id":\s*"[^"]*"/, "")
+        .slice(0, 300);
+      this.budget.failures ??= {};
+      this.budget.failures[reason] = (this.budget.failures[reason] ?? 0) + 1;
       if (error instanceof ModelError && error.billed) {
         this.budget.spentUsd += costOf(error.billed.model, error.billed.usage);
       }
@@ -129,6 +137,8 @@ export interface ModelEvalReport {
   /** Whole businesses measured on every model. */
   businesses: number;
   rows: ModelRow[];
+  /** Why calls gave no answer (an account without credit, a wrong model id), and how often. */
+  failures: Record<string, number>;
   /** The copy of each measured business, per model. */
   samples: CopySample[];
   recommendation: Partial<Record<EvalTask, string>>;
@@ -325,6 +335,7 @@ export async function evaluateModels(options: EvaluateModelsOptions): Promise<Mo
     measuredUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
     businesses,
     rows,
+    failures: budget.failures ?? {},
     samples,
     recommendation: recommend(rows),
   };
@@ -372,6 +383,7 @@ export function reportMarkdown(report: ModelEvalReport, date: Date = new Date())
     report.stopped
       ? `The run stopped before "${report.stoppedAt}" to stay within the cap.`
       : "The run finished.",
+    ...Object.entries(report.failures).map(([reason, times]) => `No answer, ${times}x: ${reason}`),
     "",
   ];
   for (const task of EVAL_TASKS) {

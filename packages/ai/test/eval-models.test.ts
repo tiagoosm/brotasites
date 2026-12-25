@@ -43,8 +43,11 @@ class Priced implements ModelClient {
 /** A model id that does not exist: every call fails. */
 class Broken implements ModelClient {
   constructor(readonly modelId: string) {}
+  private calls = 0;
   async complete(): Promise<never> {
-    throw new ModelError("Claude request failed (404): model not found", false);
+    // The provider's body carries a new request id each time.
+    const body = `{"error":{"message":"model not found"},"request_id":"req_${this.calls++}"}`;
+    throw new ModelError(`Claude request failed (404): ${body}`, false);
   }
 }
 
@@ -179,6 +182,12 @@ it("never recommends a model that failed every call", { timeout: 60_000 }, async
   expect(broken.length).toBeGreaterThan(0);
   for (const row of broken) expect(row.validJson).toBe(0);
   expect(Object.values(report.recommendation)).not.toContain("claude-opsu-5-5");
+});
+
+it("says why the model gave no answer", async () => {
+  const report = await evaluateModels({ models: [new Broken("claude-opus-5-5")], businesses: 1 });
+  expect(Object.keys(report.failures)).toHaveLength(1);
+  expect(reportMarkdown(report, new Date(0))).toContain("model not found");
 });
 
 it("drops a business the cap cut in the middle", { timeout: 60_000 }, async () => {
