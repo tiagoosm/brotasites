@@ -7,6 +7,7 @@ import {
   type DrawnPage,
   fontFiles,
   missingContent,
+  missingOnInnerPage,
   pageHtml,
   renderPage,
 } from "@brotasites/freeform";
@@ -14,6 +15,7 @@ import { pngPixels } from "@brotasites/generator";
 import { checkInBrowser, serveDir } from "@brotasites/reviewer";
 import type { Browser } from "@playwright/test";
 import { type PreparedBusiness, stressed } from "./businesses.js";
+import { fitTitles } from "./fit.js";
 import { factInput, problemText } from "./prompts.js";
 
 // Every drawing of the prototype goes through here before anyone sees it (E64, step 6): the
@@ -44,11 +46,11 @@ export interface CheckOptions {
   whole: boolean;
 }
 
-/** Writes the page as a static site and returns what the filter found. */
+/** Writes the page as a static site, its titles fitted, and returns what the filter found. */
 export async function writePage(
   prepared: PreparedBusiness,
   drawn: DrawnPage,
-  options: { dir: string; page?: string; whole?: boolean },
+  options: { dir: string; browser: Browser; page?: string; whole?: boolean },
 ): Promise<string[]> {
   const content = contentOf(prepared.config, {
     photos: prepared.photos,
@@ -63,6 +65,7 @@ export async function writePage(
       links: prepared.links,
       title: prepared.config.business.name,
       cssUrl: `${folder}site.css`,
+      floatingWhatsApp: prepared.config.integrations?.whatsappFloatingButton ?? true,
     },
   );
   const out = join(options.dir, folder);
@@ -74,12 +77,13 @@ export async function writePage(
     await mkdir(dirname(target), { recursive: true });
     await cp(join(fontsDir(), file), target);
   }
+  await fitTitles(options.browser, options.dir, options.page);
   // An inner page shows its own content; the home answers for the rest.
-  const missing =
-    options.whole && !options.page ? missingContent(page, content, prepared.links) : [];
-  if (options.page && options.page !== "sobre" && !page.used.has("page.items")) {
-    missing.push({ kind: "missing-content", detail: "The page never shows page.items" });
-  }
+  const missing = options.page
+    ? missingOnInnerPage(page, content, prepared.links)
+    : options.whole
+      ? missingContent(page, content, prepared.links)
+      : [];
   return [...page.problems, ...missing].map(problemText);
 }
 
@@ -129,7 +133,7 @@ export async function checkDrawing(
     for (const item of stressed(prepared)) {
       const dir = join(options.dir, "..", "stress");
       await cp(join(options.dir, "images"), join(dir, "images"), { recursive: true });
-      await writePage(item.prepared, drawn, { dir });
+      await writePage(item.prepared, drawn, { dir, browser: options.browser });
       const found = await browserProblems(dir, options.browser, STRESS_WIDTHS);
       problems.push(...found.map((text) => `With ${item.name}: ${text}`));
     }

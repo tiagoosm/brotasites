@@ -60,7 +60,7 @@ export type Links = Readonly<Record<string, string>>;
 
 export interface FillOptions {
   content: Content;
-  /** "whatsapp", "phone", "email", "instagram", "map", "home" and "page:<id>". */
+  /** What `linksOf` builds: "whatsapp", "phone", "map", "home", "page:<id>" and the rest. */
   links: Links;
 }
 
@@ -102,6 +102,7 @@ export function fillHtml(source: string, options: FillOptions): Filled {
   const linked = new Set<string>();
   const photos: Photo[] = [];
   let nodes = 0;
+  let headings = 0;
   const report = (kind: Problem["kind"], detail: string) => {
     if (!problems.some((item) => item.kind === kind && item.detail === detail)) {
       problems.push({ kind, detail });
@@ -215,12 +216,24 @@ export function fillHtml(source: string, options: FillOptions): Filled {
           return "";
         }
         linked.add(name);
-        extra += ` href="${escapeHtml(target)}"${target.startsWith("https:") ? ' rel="noopener"' : ""}`;
+        let href = target;
+        if (name === "whatsapp:item") {
+          const about = read("item.name", scope);
+          if (typeof about !== "string" || !about) return "";
+          href += encodeURIComponent(about);
+          // Twenty buttons that say "Pedir" need to say what, to who only hears them.
+          if (slots.label === undefined && slots.text !== undefined) {
+            extra += ` aria-label="${inner}: ${escapeHtml(about)}"`;
+          }
+        }
+        extra += ` href="${escapeHtml(href)}"${target.startsWith("https:") ? ' rel="noopener"' : ""}`;
       } else if (!href || !/^#[A-Za-z][\w-]*$/.test(href)) {
         report("html", '<a> needs data-link or href="#section"');
         return "";
       }
     }
+    // Found again in the browser to make a long word fit (docs/freeform.md, "Long words").
+    if (/^h[1-4]$/.test(tag)) extra += ` data-fit="${headings++}"`;
     if (slots.label !== undefined) {
       const value = slot(slots.label, scope);
       if (typeof value === "string" && value) extra += ` aria-label="${escapeHtml(value)}"`;
@@ -263,4 +276,4 @@ export function fillHtml(source: string, options: FillOptions): Filled {
   return done(children(parseFragment(source), options.content, false));
 }
 
-const KNOWN_LINKS = list("whatsapp phone email instagram map home");
+const KNOWN_LINKS = list("whatsapp whatsapp:item phone email instagram facebook map home");

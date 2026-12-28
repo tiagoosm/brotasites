@@ -72,7 +72,13 @@ const HOME = `=== home
 footer{padding:3rem clamp(1rem,4vw,4rem);background:var(--surface)}
 footer a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 --- main
-<section id="sobre" data-if="about"><h2 data-text="text.about"></h2><p data-text="about"></p></section>
+<section id="sobre" data-if="about"><h2 data-text="text.about"></h2><p data-each="about" data-text="item.text"></p></section>
+${["destaques:highlights", "passos:steps"]
+  .map((pair) => {
+    const [id, key] = pair.split(":");
+    return `<section id="${id}" data-if="${key}"><ul><li data-each="${key}"><h3 data-text="item.name"></h3><p data-text="item.description"></p></li></ul></section>`;
+  })
+  .join("\n")}
 <section id="faq" class="faq" data-if="faq"><h2 data-text="text.faq"></h2><details data-each="faq"><summary data-text="item.question"></summary><p data-text="item.answer"></p></details></section>
 --- footer
 <footer id="contato"><h2 data-text="text.hours"></h2><p data-each="hours"><span data-text="item.days"></span> <span data-text="item.time"></span></p><p data-text="business.address"></p><a data-link="map" data-text="business.city"></a> <a data-link="phone" data-text="contact.phone"></a></footer>`;
@@ -82,7 +88,8 @@ const inner = (id: string) => `=== ${id}
 .items{display:grid;gap:1rem}
 --- main
 <section id="abertura"><h1 data-text="page.title"></h1></section>
-<section id="itens"><ul class="items"><li data-each="page.items"><h2 data-text="item.name"></h2><strong data-text="item.price"></strong></li></ul><p data-text="about" data-unless="page.items"></p></section>`;
+<section id="texto"><p data-each="page.text" data-text="item.text"></p><p data-each="page.values" data-text="item.text"></p><p data-each="page.numbers"><b data-text="item.value"></b> <span data-text="item.label"></span></p><img data-each="page.photos" data-photo="item.photo" class="big"></section>
+<section data-each="page.groups"><h2 data-if="item.name" data-text="item.name"></h2><ul class="items"><li data-each="item.items"><h3 data-text="item.name"></h3><p data-text="item.description"></p><strong data-text="item.price"></strong><a class="call" data-link="whatsapp:item" data-text="text.call"></a></li></ul></section>`;
 
 export class FakeSession implements Session {
   spentUsd = 0;

@@ -9,7 +9,7 @@ The page will be measured in a real browser at 360, 390, 768, 1280 and 1920 pixe
 
 ## Before handing in
 
-1. **Width.** Nothing wider than the screen at 360: long words wrap, grid children can shrink, no fixed width above 100%.
+1. **Width.** Nothing wider than the screen at 360: long words fit (the code shrinks a title whose longest word is wider than its column, so give titles a column with a real width), grid children can shrink, no fixed width above 100%.
 2. **Difficult data.** Replace the name by one of 60 characters, the item list by 1 and by 24 items, a price by "A partir de R$ 1.250,00 por unidade", and take the photos away. The page still looks intended.
 3. **Contrast.** 4.5 to 1 for text and 3 to 1 for large text and controls, over the lightest and darkest point of what is behind it. Text over a photo has a scrim under it.
 4. **Touch.** Links and buttons at least 44 pixels tall, with space between them.

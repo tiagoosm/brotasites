@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { linksOf } from "@brotasites/freeform";
 import { serveDir } from "@brotasites/reviewer";
 import { chromium } from "@playwright/test";
 import { type PreparedBusiness, prepare, prototypeBusinesses } from "./businesses.js";
@@ -21,7 +22,13 @@ async function copyOf(subject: Subject, imagesDir: string): Promise<PreparedBusi
   for (const [name, data] of Object.entries(subject.files)) {
     await writeFile(join(imagesDir, basename(name)), Buffer.from(data, "base64"));
   }
-  return { ...subject, photos: new Map(subject.photos), images: [] };
+  // The links as today's code builds them, whatever the run was made with.
+  return {
+    ...subject,
+    links: linksOf(subject.config),
+    photos: new Map(subject.photos),
+    images: [],
+  };
 }
 
 const run = JSON.parse(await readFile(resolve(source), "utf8")) as PrototypeRun;
@@ -47,7 +54,7 @@ try {
         const prepared = business
           ? await prepare(business, join(dir, "images"))
           : await copyOf(subject as Subject, join(dir, "images"));
-        await writePage(prepared, result.page, { dir, ...(page ? { page } : {}) });
+        await writePage(prepared, result.page, { dir, browser, ...(page ? { page } : {}) });
         const server = await serveDir(dir);
         try {
           await Promise.all(

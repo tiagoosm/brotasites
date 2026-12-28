@@ -101,7 +101,7 @@ export function homePrompt(direction: string, sample: DrawnPage): string {
 === ${direction}
 ${showPage(sample, ["texts", "css", "header", "main"])}
 
-Now finish the home page. The header and the two sections above stay exactly as they are; write what comes after them and the footer. Show everything the data has that is not on the page yet: services, about, questions, hours, address, contact. A page listed in \`pages\` gets a short invitation with a link, not its whole content. Give each section its own shape.
+Now finish the home page. The header and the two sections above stay exactly as they are; write what comes after them and the footer. Show everything the data has that is not on the page yet: services, highlights, steps, about, values, numbers, questions, testimonials, hours, address, contact, and each list in \`more\` (\`more.promocoes.title\`, \`more.promocoes.groups\`). A page listed in \`pages\` gets a short invitation with a link, not its whole content. Give each section its own shape.
 
 Answer with one block, === home, with these parts: texts (new keys only), css (only what is new, with new class names, so nothing above changes), main (only the new sections) and footer.`;
 }
@@ -117,7 +117,7 @@ ${showPage(home, ["sentence", "tokens", "texts", "css", "header", "main", "foote
 
 ${delimited(dataFor(prepared, page))}
 
-The page's own content is under \`page\`${page === "sobre" ? ", with the main text in `about`" : " (page.title, page.intro and the list page.items, which can be grouped by eye but not filtered)"}. The header and the footer come from the home page. Answer with one block, === ${page}, with these parts: texts (new keys only), css (only what is new, with new class names) and main, with its first section id="abertura" and the only h1. Show every item.`;
+The page's own content is under \`page\`: title, intro, and whichever of these has something: text (paragraphs), groups of items, photos, values, numbers, areas. An empty one may be filled by the client later: put it in the page too, inside a \`data-if\`. When there are several groups, set them apart so a visitor finds the drinks without reading the burgers. The header and the footer come from the home page. Answer with one block, === ${page}, with these parts: texts (new keys only), css (only what is new, with new class names) and main, with its first section id="abertura" and the only h1. Show every item.`;
 }
 
 export function fixPrompt(

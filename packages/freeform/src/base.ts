@@ -15,6 +15,14 @@ img{display:block;height:auto}
 svg{display:block}
 `.trim();
 
+/** The floating WhatsApp button, and room for it under the end of the page. */
+export const FLOAT_CSS = `
+.bs-float{position:fixed;right:1rem;bottom:1rem;z-index:50;display:grid;place-items:center;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--primary);color:var(--on-primary);box-shadow:0 0 0 2px var(--on-primary),0 8px 24px rgb(0 0 0/.25)}
+.bs-float svg{width:1.75rem;height:1.75rem}
+body>footer{padding-bottom:5.5rem}
+@media print{.bs-float{display:none}}
+`.trim();
+
 export const GUARD_CSS = `
 *,::before,::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
