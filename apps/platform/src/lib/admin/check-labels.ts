@@ -48,3 +48,13 @@ const LABELS: Record<string, string> = {
 export function checkLabel(code: string): string | undefined {
   return Object.hasOwn(LABELS, code) ? LABELS[code] : undefined;
 }
+
+/** What a stored report says of the build, in the team's words. */
+export const reportLabels: Record<string, string> = {
+  passed: "Sem problemas",
+  changesNeeded: "Ajustes sugeridos",
+  needsAttention: "Precisa de uma pessoa",
+  // E64: the drawing engine's own stages (time and cost), not a verdict.
+  samples: "3 amostras desenhadas",
+  "inner-pages": "Páginas internas desenhadas",
+};

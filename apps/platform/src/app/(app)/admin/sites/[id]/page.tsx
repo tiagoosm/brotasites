@@ -16,6 +16,7 @@ import { TeamAction } from "@/components/admin/team-action";
 import { Loading, Notice } from "@/components/shared/page-state";
 import { Button } from "@/components/ui/button";
 import { formatBRL, isPlanId, planOf } from "@/config/pricing";
+import { reportLabels } from "@/lib/admin/check-labels";
 import { adminGet, adminPost } from "@/lib/admin/client";
 import {
   criterionLabels,
@@ -303,7 +304,7 @@ export default function AdminSitePage() {
             ) : (
               <>
                 <p className="text-sm text-ink-soft">
-                  {report.status} · {when(report.created_at)}
+                  {reportLabels[report.status] ?? report.status} · {when(report.created_at)}
                   {report.report.reason ? ` · ${report.report.reason}` : ""}
                 </p>
                 <CriticNotes report={report.report} />
