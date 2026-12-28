@@ -36,12 +36,15 @@ function astroBin(): string {
  * `<cwd>/.astro`, so each build runs from its own scratch directory inside the templates
  * package: two builds at the same time never share it, and the prerendered chunks still
  * resolve the templates' dependencies. Vite's cache lives there too: Vite empties a cache folder
- * left by another config, which broke a build running beside it (ENOTEMPTY).
+ * left by another config, which broke a build running beside it (ENOTEMPTY). So does the cache of
+ * optimized photos, since Astro writes it little by little and a build beside it could copy half a
+ * photo; `imageCache` lets the builds of one site, which run one at a time, share theirs.
  */
 export async function buildStaticSite(
   configPath: string,
   outDir: string,
   base?: string,
+  imageCache?: string,
 ): Promise<{ ok: boolean; log: string }> {
   await mkdir(join(templatesRoot, ".builds"), { recursive: true });
   const scratch = await mkdtemp(join(templatesRoot, ".builds", "build-"));
@@ -55,6 +58,7 @@ export async function buildStaticSite(
           BROTASITES_CONFIG: configPath,
           BROTASITES_BASE: base ?? "",
           BROTASITES_VITE_CACHE: join(scratch, ".vite"),
+          BROTASITES_IMAGE_CACHE: imageCache ?? join(scratch, ".images"),
           ASTRO_TELEMETRY_DISABLED: "1",
         },
       });

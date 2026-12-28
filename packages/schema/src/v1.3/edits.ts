@@ -129,6 +129,24 @@ export function withClientEdits<C extends AnySiteConfig>(config: C, draft: FormD
 }
 
 /**
+ * E64: the sentences the client changed on a drawing, taken out. They were written for that
+ * drawing: another one may use the same names for other sentences.
+ */
+export function withoutDrawingEdits(draft: FormDraft): FormDraft {
+  const texts = draft.edits?.texts;
+  if (!texts || !Object.keys(texts).some((path) => path.startsWith("drawing."))) return draft;
+  return {
+    ...draft,
+    edits: {
+      ...draft.edits,
+      texts: Object.fromEntries(
+        Object.entries(texts).filter(([path]) => !path.startsWith("drawing.")),
+      ),
+    },
+  };
+}
+
+/**
  * The draft once the version built from `built` is ready: nothing pending, the client's texts
  * kept. Answers saved while it was being built are not in it, so the draft comes back untouched.
  */

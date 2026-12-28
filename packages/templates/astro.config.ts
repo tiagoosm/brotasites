@@ -75,6 +75,9 @@ export default defineConfig({
   // Optional path the site is served under (e.g. /exemplo-site for the platform's example).
   base: process.env.BROTASITES_BASE || undefined,
   fonts: googleFonts(),
+  // The generator gives each site its own (packages/generator, buildStaticSite). 1.1 keeps the
+  // common one, which also holds the fonts it downloads.
+  cacheDir: (v12 && process.env.BROTASITES_IMAGE_CACHE) || undefined,
   devToolbar: { enabled: false },
   integrations: [
     {

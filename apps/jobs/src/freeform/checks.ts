@@ -14,7 +14,7 @@ import {
 import { pngPixels } from "@brotasites/generator";
 import { checkInBrowser, serveDir } from "@brotasites/reviewer";
 import type { Browser } from "@playwright/test";
-import { type PreparedBusiness, stressed } from "./businesses.js";
+import { type Subject, stressed } from "./businesses.js";
 import { fitTitles } from "./fit.js";
 import { factInput, problemText } from "./prompts.js";
 
@@ -44,31 +44,59 @@ export interface CheckOptions {
   page?: string;
   /** A whole page: nothing of the client's may be missing, and difficult data is tried. */
   whole: boolean;
+  /** Without the difficult data: a rebuild after a client's change. */
+  quick?: boolean;
 }
 
-/** Writes the page as a static site, its titles fitted, and returns what the filter found. */
-export async function writePage(
-  prepared: PreparedBusiness,
+export interface WriteOptions {
+  dir: string;
+  browser: Browser;
+  page?: string;
+  whole?: boolean;
+  /** The folder the site is served in; the photos and links of `prepared` already have it. */
+  base?: string;
+  preview?: boolean;
+  /** The page's own head, from the catalog's build underneath (site.ts). */
+  head?: string;
+}
+
+/** The page with this site's data in its slots. */
+export function renderDrawn(
+  prepared: Subject,
   drawn: DrawnPage,
-  options: { dir: string; browser: Browser; page?: string; whole?: boolean },
-): Promise<string[]> {
+  options: Pick<WriteOptions, "page" | "base" | "preview" | "head"> = {},
+) {
+  const base = options.base ?? "/";
   const content = contentOf(prepared.config, {
     photos: prepared.photos,
     texts: drawn.texts,
     ...(options.page ? { page: options.page } : {}),
   });
-  const folder = options.page ? `/${options.page}/` : "/";
   const page = renderPage(
     { tokens: drawn.tokens, texts: drawn.texts, css: drawn.css, html: pageHtml(drawn) },
     {
       content,
       links: prepared.links,
       title: prepared.config.business.name,
-      cssUrl: `${folder}site.css`,
+      cssUrl: `${base}${options.page ? `${options.page}/` : ""}site.css`,
+      fontsUrl: `${base}fonts/`,
       floatingWhatsApp: prepared.config.integrations?.whatsappFloatingButton ?? true,
+      ...(options.page ? { homeUrl: base } : {}),
+      ...(options.preview ? { preview: true } : {}),
+      ...(options.head ? { head: options.head } : {}),
     },
   );
-  const out = join(options.dir, folder);
+  return { page, content };
+}
+
+/** Writes the page as a static site, its titles fitted, and returns what the filter found. */
+export async function writePage(
+  prepared: Subject,
+  drawn: DrawnPage,
+  options: WriteOptions,
+): Promise<string[]> {
+  const { page, content } = renderDrawn(prepared, drawn, options);
+  const out = join(options.dir, options.page ?? "");
   await mkdir(out, { recursive: true });
   await writeFile(join(out, "index.html"), page.html);
   await writeFile(join(out, "site.css"), page.css);
@@ -77,7 +105,7 @@ export async function writePage(
     await mkdir(dirname(target), { recursive: true });
     await cp(join(fontsDir(), file), target);
   }
-  await fitTitles(options.browser, options.dir, options.page);
+  await fitTitles(options.browser, options.dir, options.page, options.base);
   // An inner page shows its own content; the home answers for the rest.
   const missing = options.page
     ? missingOnInnerPage(page, content, prepared.links)
@@ -87,14 +115,23 @@ export async function writePage(
   return [...page.problems, ...missing].map(problemText);
 }
 
-function textProblems(prepared: PreparedBusiness, drawn: DrawnPage): string[] {
+/** What the sentences say that the data does not. The client's own sentences are theirs. */
+export function textProblems(prepared: Subject, drawn: DrawnPage, page?: string): string[] {
   const input = factInput(prepared);
+  const typed = new Set(prepared.config.ai.userEditedFields);
+  const texts = Object.fromEntries(
+    Object.entries(drawn.texts).filter(
+      ([key]) =>
+        !typed.has(`drawing.texts.${key}`) &&
+        !(page && typed.has(`drawing.pages.${page}.texts.${key}`)),
+    ),
+  );
   const playbook = playbookFor(prepared.config.business.family);
   return [
-    ...checkFacts(drawn.texts, { texts: sourceTexts(input) }).map(
+    ...checkFacts(texts, { texts: sourceTexts(input) }).map(
       (item) => `texts.${item.field}: "${item.value}" is not in the data (${item.kind})`,
     ),
-    ...checkStyle(drawn.texts, playbook.banned, specificsOf(input), [], {
+    ...checkStyle(texts, playbook.banned, specificsOf(input), [], {
       name: prepared.config.business.name,
     }).map((item) => `texts.${item.field}: ${item.kind} "${item.value}"`),
   ];
@@ -119,17 +156,17 @@ async function browserProblems(
 }
 
 export async function checkDrawing(
-  prepared: PreparedBusiness,
+  prepared: Subject,
   drawn: DrawnPage,
   options: CheckOptions,
 ): Promise<string[]> {
   const problems = [
     ...(await writePage(prepared, drawn, options)),
-    ...textProblems(prepared, drawn),
+    ...textProblems(prepared, drawn, options.page),
     ...(await browserProblems(options.dir, options.browser, WIDTHS)),
   ];
   // Difficult data only once the page is right with its own: one cause at a time.
-  if (options.whole && !options.page && problems.length === 0) {
+  if (options.whole && !options.quick && !options.page && problems.length === 0) {
     for (const item of stressed(prepared)) {
       const dir = join(options.dir, "..", "stress");
       await cp(join(options.dir, "images"), join(dir, "images"), { recursive: true });

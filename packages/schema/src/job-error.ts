@@ -222,3 +222,6 @@ export function clientFixMessage(texts: readonly string[]): string {
   }
   return `${CLIENT_FIX_PREFIX}${body}${CLIENT_FIX_END}`;
 }
+
+/** E64: what a queued job says while it waits for the next day's AI budget. */
+export const BUDGET_WAIT_ERROR = "Aguardando o orçamento de IA de amanhã.";

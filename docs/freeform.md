@@ -30,6 +30,23 @@ Whatever the model answers: no script, form, frame, handler, inline style, addre
 
 The first screen of the home is compared with the chosen sample, pixel by pixel; more than 0.5% different counts as a problem.
 
+## In the product
+
+`SITE_ENGINE=drawn` (with `AI_MODE=live`) makes every new round of directions with this engine; `catalog` goes back to the engine before it, without a release. The choice is made per round: a site already drawn stays drawn, and a site of the catalog stays there. Code: `apps/jobs/src/freeform/` (`flow.ts` the pipeline's side, `drawn.ts` the drawings, `site.ts` the files, `studio.ts` the models and the bill).
+
+| Job | What is drawn | When it does not work |
+|---|---|---|
+| directions | three samples in one request (`DRAW`) | a sample left out gives its place to the catalog's direction; none holds, or the model is down after every attempt: the round is the catalog's |
+| build | the rest of the home page (`DRAW`) | up to three fixes (`HELP`); a section that still fails gives its place to our blocks; the first screen itself fails: the catalog builds the site (`drawingDropped`) and the client is told before paying |
+| build again (a client's change) | nothing: the same page with the new data, measured again | a fix is asked only for what the change broke; colors that leave the page hard to read are not used, and the client is told |
+| publish (paid) | the inner pages, two at a time (`HELP`) | the job runs again; after the last attempt our own blocks make the page (`drawing.reserve`) and the team sees it |
+
+- The catalog's build still runs once underneath: the head (title, canonical, Open Graph, structured data), the sitemap and the favicon come from it.
+- Before the payment the preview has the band, contact buttons that do not open and inner pages that say when they come.
+- What the client typed on the page (`ai.userEditedFields`) is never rewritten, emptied or counted as our mistake. A promise or topic that is not allowed in it goes back to the client, as in any other answer.
+- The day's budget (`AI_DAILY_BUDGET_USD`) counts these calls. When it is used up, a site that was not paid waits for the next day and the client reads so; a paid site never waits.
+- An answer already paid for is kept in the AI cache: a job that runs again asks only for what is missing. Time and cost per stage go to `review_reports.report.stages`.
+
 ## The prototype
 
 Task `freeform-prototype` in Trigger.dev, by hand only, one at a time, no retry. Three fictional businesses: a café and a flower shop with photos, a garage with none. Each one in three arms: no skills (`sem-skills`), skills through the API (`skills-api`), the same text in the instructions (`skills-texto`). For each: the three samples, the home of the chosen one and an inner page. It writes nothing to the database; the drawings are the task's answer.

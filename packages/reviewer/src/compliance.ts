@@ -100,6 +100,25 @@ Severity: high only for a clear violation of a rule above; medium for a likely p
 
 Answer only with the JSON object the schema describes.`;
 
+/** E64: a drawn page has sentences of its own; `typed` for the ones the client wrote. */
+function drawnText(config: AnySiteConfig, typed = false): { page?: string[] } {
+  if (config.schemaVersion !== "1.3" || !config.drawing) return {};
+  const mine = new Set(config.ai.userEditedFields);
+  const { texts, pages } = config.drawing;
+  const of = (items: Record<string, string>, at: string) =>
+    Object.entries(items).flatMap(([key, text]) =>
+      text && (!typed || mine.has(`${at}.${key}`)) ? [text] : [],
+    );
+  return {
+    page: [
+      ...of(texts, "drawing.texts"),
+      ...Object.entries(pages).flatMap(([id, page]) =>
+        of(page?.texts ?? {}, `drawing.pages.${id}.texts`),
+      ),
+    ],
+  };
+}
+
 export class ModelComplianceChecker implements ComplianceChecker {
   constructor(private readonly model: ModelClient) {}
 
@@ -111,7 +130,7 @@ export class ModelComplianceChecker implements ComplianceChecker {
     const family = config.business.family;
     const prompt = `Check this site. Business: ${config.business.category} (family ${family}${familyInfo[family].requiresRegistration ? ", registration required" : ""}). Banned phrases: ${JSON.stringify(playbookFor(family).banned)} (the business's own name is a fact and never counts as one).
 
-${delimit({ siteText: copyFromConfig(config), clientAnswers: copyInputFrom(form) })}`;
+${delimit({ siteText: { ...copyFromConfig(config), ...drawnText(config) }, clientAnswers: { ...copyInputFrom(form), ...drawnText(form, true) } })}`;
     let response: Awaited<ReturnType<ModelClient["complete"]>>;
     try {
       response = await this.model.complete({

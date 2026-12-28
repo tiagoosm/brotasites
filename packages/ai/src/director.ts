@@ -241,6 +241,16 @@ export class AiDirector implements EngineProvider {
     await this.guard.logCall(call);
   }
 
+  /** E64: a call of a drawing, in the cost log and in the day's budget. */
+  async recordCall(usd: number, call: ModelCall): Promise<void> {
+    await this.guard.record(usd, call);
+  }
+
+  /** E64: whether the day's budget still has room. */
+  async hasBudget(): Promise<boolean> {
+    return this.guard.hasBudget();
+  }
+
   /** E56 PR 7: whether the site may still spend on a model (daily budget and cost ceiling). */
   async canSpend(caller: Caller): Promise<boolean> {
     return this.guard.allows(caller);

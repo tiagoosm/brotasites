@@ -136,12 +136,21 @@ function fill(
   const slot = (path: string, scope: Scope): Value => {
     const value = read(path, scope);
     if (value === UNKNOWN) {
+      // A short list the client has since taken out of the site.
+      if (/^more\.[a-z-]+(\.|$)/.test(path)) return null;
       report("slot", `"${path}" does not exist in the content`);
       return null;
     }
     return value;
   };
-  const markUsed = (path: string) => used.add(path);
+  // What came from the client, and the lists tried, so far: a section whose lists all came out
+  // empty leaves with its title.
+  let facts = 0;
+  let lists = 0;
+  const markUsed = (path: string) => {
+    if (!path.startsWith("text.")) facts++;
+    used.add(path);
+  };
 
   const children = (parent: { childNodes: Node[] }, scope: Scope, svg: boolean): string =>
     parent.childNodes.map((node) => write(node, scope, svg)).join("");
@@ -173,6 +182,7 @@ function fill(
       if (!SLOTS.has(name)) report("slot", `data-${name} is not a slot`);
     }
     if (slots.each === undefined) return one(element, tag, svg, slots, scope);
+    lists++;
     const value = slot(slots.each, scope);
     if (!Array.isArray(value)) {
       if (value !== null) report("slot", `data-each="${slots.each}" is not a list`);
@@ -219,7 +229,11 @@ function fill(
       if (value === "") return "";
       markUsed(slots.text);
       inner = escapeHtml(value);
-    } else inner = children(element, scope, svg);
+    } else {
+      const before = { facts, lists };
+      inner = children(element, scope, svg);
+      if (tag === "section" && lists > before.lists && facts === before.facts) return "";
+    }
 
     if (tag === "a") {
       const href = element.attrs.find((attr) => attr.name === "href")?.value;

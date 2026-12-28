@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { ModelImage } from "@brotasites/ai";
 import { configOf, edgeCases, type Facts, facts } from "@brotasites/ai/evals";
 import { contentOf, type DirectionId, type Links, linksOf, type Photo } from "@brotasites/freeform";
-import { cleanImage } from "@brotasites/generator";
+import { cleanImage, type LogoFacts } from "@brotasites/generator";
 import {
   pageLabels,
   planPages,
@@ -143,9 +143,8 @@ export const prototypeBusinesses = (): PrototypeBusiness[] => [
 /** Where the photos are: next to the working directory, in the repository and in the image. */
 export const photosDir = (id: BusinessId) => join(process.cwd(), "prototype", id);
 
-/** One run's subject: a fictional business, or the copy of an existing site. */
-export interface PreparedBusiness {
-  business: { id: string; choice: DirectionId; page: string };
+/** What a page is drawn from and filled with. */
+export interface Subject {
   config: SiteConfig13;
   photos: Map<string, Photo>;
   links: Links;
@@ -153,6 +152,13 @@ export interface PreparedBusiness {
   images: ModelImage[];
   /** What each attached image is, when they are not simply photos.0 to photos.N. */
   captions?: string[];
+  /** The client's own answers, where `config` also has texts the AI wrote. */
+  form?: SiteConfig13;
+}
+
+/** One run's subject: a fictional business, or the copy of an existing site. */
+export interface PreparedBusiness extends Subject {
+  business: { id: string; choice: DirectionId; page: string };
 }
 
 /**
@@ -239,7 +245,7 @@ export async function prepare(
 export type SiteReader = Pick<PipelineStore, "loadSite" | "listAssets" | "downloadAsset">;
 
 /** For the model's eyes only: enough to see the photo, few tokens. */
-const small = async (data: Uint8Array): Promise<ModelImage> => ({
+export const small = async (data: Uint8Array): Promise<ModelImage> => ({
   mediaType: "image/jpeg",
   data: (
     await sharp(data)
@@ -249,6 +255,45 @@ const small = async (data: Uint8Array): Promise<ModelImage> => ({
       .toBuffer()
   ).toString("base64"),
 });
+
+export const logoNote = (facts: LogoFacts | undefined) =>
+  facts?.background.kind === "solid"
+    ? `it has its own solid background, ${facts.background.hex}: on that same color it blends in, on any other it shows as a plate`
+    : `it has a transparent background and ${facts?.content.tone ?? "mixed"} content`;
+
+/** The photos as the model sees them, each named by its slot. `logo` says what is behind it. */
+export function attachments(
+  config: SiteConfig13,
+  photos: ReadonlyMap<string, Photo>,
+  seen: Map<string, ModelImage>,
+  logo: string,
+): { captions: string[]; images: ModelImage[] } {
+  // The same order as the slots: the general photos first, then each item's.
+  const bySrc = new Map([...photos].map(([id, photo]) => [photo.src, id]));
+  const captions: string[] = [];
+  const images: ModelImage[] = [];
+  const attach = (id: string | undefined, caption: string) => {
+    const image = id && seen.get(id);
+    if (!image) return;
+    seen.delete(id);
+    images.push(image);
+    captions.push(caption);
+  };
+  const general = contentOf(config, { photos, texts: {} }).photos as { photo: Photo }[];
+  for (const [at, { photo }] of general.entries()) {
+    attach(bySrc.get(photo.src), `photos.${at}.photo`);
+  }
+  // biome-ignore lint/suspicious/noExplicitAny: every section and page has its own shape; only items with a photo count.
+  const lists = [...config.sections, ...(config.pages ?? [])].flatMap((item: any) =>
+    item.enabled && item.id !== "galeria" ? (item.content.items ?? []) : [],
+  ) as { name: string; image?: { assetId: string } | null }[];
+  for (const item of lists) attach(item.image?.assetId, `item.photo of "${item.name}"`);
+  attach(
+    config.brand.logoAsset ?? undefined,
+    `the logo, business.logo; ${logo}. Show it whole in the header with <img data-photo="business.logo">, never cropped or redrawn`,
+  );
+  return { captions, images };
+}
 
 /**
  * An existing site drawn again beside itself (E64): the same answers, logo and photos as its last
@@ -298,37 +343,10 @@ export async function prepareSite(
     });
     seen.set(asset.id, await small(clean.data));
     if (isLogo) {
-      const background = clean.logo?.background;
-      logo =
-        background?.kind === "solid"
-          ? `it has its own solid background, ${background.hex}: on that same color it blends in, on any other it shows as a plate`
-          : `it has a transparent background and ${clean.logo?.content.tone ?? "mixed"} content`;
+      logo = logoNote(clean.logo);
     }
   }
-  // The same order as the slots: the general photos first, then each item's.
-  const bySrc = new Map([...photos].map(([id, photo]) => [photo.src, id]));
-  const captions: string[] = [];
-  const images: ModelImage[] = [];
-  const attach = (id: string | undefined, caption: string) => {
-    const image = id && seen.get(id);
-    if (!image) return;
-    seen.delete(id);
-    images.push(image);
-    captions.push(caption);
-  };
-  const general = contentOf(config, { photos, texts: {} }).photos as { photo: Photo }[];
-  for (const [at, { photo }] of general.entries()) {
-    attach(bySrc.get(photo.src), `photos.${at}.photo`);
-  }
-  // biome-ignore lint/suspicious/noExplicitAny: every section and page has its own shape; only items with a photo count.
-  const lists = [...config.sections, ...(config.pages ?? [])].flatMap((item: any) =>
-    item.enabled && item.id !== "galeria" ? (item.content.items ?? []) : [],
-  ) as { name: string; image?: { assetId: string } | null }[];
-  for (const item of lists) attach(item.image?.assetId, `item.photo of "${item.name}"`);
-  attach(
-    config.brand.logoAsset ?? undefined,
-    `the logo, business.logo; ${logo}. Show it whole in the header with <img data-photo="business.logo">, never cropped or redrawn`,
-  );
+  const { captions, images } = attachments(config, photos, seen, logo);
   return {
     business: { id: "site", choice, page },
     config,
@@ -340,9 +358,7 @@ export async function prepareSite(
 }
 
 /** Difficult data for a finished drawing: what a client may type later in "Meu site". */
-export function stressed(
-  prepared: PreparedBusiness,
-): { name: string; prepared: PreparedBusiness }[] {
+export function stressed(prepared: Subject): { name: string; prepared: Subject }[] {
   const change = (name: string, edit: (config: SiteConfig13) => void, photos = prepared.photos) => {
     const config = structuredClone(prepared.config);
     edit(config);

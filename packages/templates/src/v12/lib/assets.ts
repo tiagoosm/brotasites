@@ -2,8 +2,9 @@ import type { ImageMetadata } from "astro";
 
 // Uploaded files are referenced by id in a 1.2 config. The generator writes each one next to
 // the config as `assets/<id>.<ext>`; "@site" points to the config's folder (astro.config.ts).
+// A job builds into that same folder, so the photos of a finished build (_astro) are left out.
 const modules = import.meta.glob<{ default: ImageMetadata }>(
-  ["@site/**/*.{jpg,jpeg,png,webp}", "!@site/**/node_modules/**"],
+  ["@site/**/*.{jpg,jpeg,png,webp}", "!@site/**/node_modules/**", "!@site/**/_astro/**"],
   { eager: true },
 );
 

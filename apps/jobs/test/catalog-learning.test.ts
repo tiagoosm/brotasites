@@ -11,6 +11,14 @@ const direction = (id: string, siteId: string, round: number, hero: string, key 
 });
 
 describe("catalog learning (E56 PR 7)", () => {
+  it("learns nothing from a direction the AI drew (E64)", () => {
+    const rows: LearningRows = {
+      directions: [direction("d1", "s1", 0, "hero-x", "drawn")],
+      sites: [{ id: "s1", round: 0, approvedDirection: "d1", approvedAt: "2026-12-28" }],
+    };
+    expect(signalsFrom(rows)).toEqual([]);
+  });
+
   it("counts shows, choices, redos and approvals per variant and composition", () => {
     const rows: LearningRows = {
       directions: [

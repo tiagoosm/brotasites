@@ -1,15 +1,18 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { type AiDirector, type CopyResult, copyFromConfig, reuseCopy } from "@brotasites/ai";
-import { brandColorUsage, brandRuleBroken } from "@brotasites/catalog";
+import { brandColorUsage, brandRuleBroken, variants as catalogVariants } from "@brotasites/catalog";
 import {
+  activeVariants,
   applyOverrides,
   avoidFor,
   choicesOfIdentity,
   compositionKey,
+  DeterministicEngine,
   type EngineInput,
   finishDirections,
 } from "@brotasites/engine";
+import { paletteOf, storeHome } from "@brotasites/freeform";
 import { buildStaticSite } from "@brotasites/generator";
 import {
   type BrowserResult,
@@ -19,6 +22,7 @@ import {
   SimulatedCritic,
 } from "@brotasites/reviewer";
 import {
+  BUDGET_WAIT_ERROR,
   clientFixMessage,
   maskJobError,
   REVIEW_INCIDENT_MESSAGE,
@@ -30,18 +34,31 @@ import {
   formToSiteConfig13,
   isEmptyFeedback,
   redoFeedbackSchema,
+  type SiteConfig13,
   safeParseAnySiteConfig,
   sectionsOf,
   withClientEdits,
 } from "@brotasites/schema/v1.3";
 import { runCascade } from "./cascade.js";
+import { DRAWN_COMPOSITION } from "./catalog-learning.js";
+import {
+  BUDGET_WAIT_MESSAGE,
+  BudgetWait,
+  buildDrawn,
+  drawingFor,
+  finishDrawn,
+  reportReserve,
+  samplesFor,
+  writeDrawn,
+} from "./freeform/flow.js";
+import type { DrawingDeps } from "./freeform/studio.js";
 import { logoNeedsLight, withImmersive } from "./immersive.js";
 import { withSmartLogo } from "./logo-brand.js";
 import { forDirection } from "./name-hero.js";
 import type { PreviewHost, Publisher } from "./previews.js";
 import type { Purger } from "./purge.js";
 import type { Screenshotter } from "./screenshots.js";
-import type { Job, JobKind, PipelineStore, SiteRecord } from "./store.js";
+import type { DirectionRecord, Job, JobKind, PipelineStore, SiteRecord } from "./store.js";
 import { prepareWorkspace, type Workspace } from "./workspace.js";
 
 // The generation pipeline (docs/product.md, Site status):
@@ -70,6 +87,10 @@ export interface PipelineDeps {
   purger?: Purger;
   /** E56 PR 3: the compliance task; without it, the gates decide alone. */
   compliance?: ComplianceChecker;
+  /** E64: which engine makes a new round of directions; the catalog without it. */
+  engine?: "drawn" | "catalog";
+  /** E64: the model and the browser of the drawn sites. */
+  drawing?: DrawingDeps;
   log?: (message: string) => void;
   /**
    * E39: values of the environment's secrets, masked by value in the stored error (shapes such
@@ -202,6 +223,25 @@ function withLastComposition(config: AnySiteConfig, last: AnySiteConfig): AnySit
   } as AnySiteConfig;
 }
 
+/** The site's files: the catalog's build, and over it the drawn pages when the site has them. */
+async function buildSite(
+  deps: PipelineDeps,
+  site: SiteRecord,
+  workspace: Workspace,
+  config: AnySiteConfig,
+  outName: string,
+  options: { base?: string; preview: boolean },
+): Promise<string> {
+  const base = options.base ?? "/";
+  if (config.schemaVersion !== "1.3" || !config.drawing) {
+    return build(deps, workspace, config, outName, base);
+  }
+  const under = await build(deps, workspace, config, `${outName}-under`);
+  return writeDrawn(deps, site, workspace, config, { ...options, under, outName, base });
+}
+
+const noMoreAttempts = (job: Job) => retryDelaySeconds(job.attempts) === null;
+
 async function build(
   deps: PipelineDeps,
   workspace: Workspace,
@@ -211,7 +251,8 @@ async function build(
 ) {
   const configPath = await workspace.writeConfig(config);
   const outDir = join(workspace.dir, outName);
-  const result = await (deps.build ?? buildStaticSite)(configPath, outDir, base);
+  const cache = join(workspace.dir, ".image-cache");
+  const result = await (deps.build ?? buildStaticSite)(configPath, outDir, base, cache);
   if (!result.ok) throw new JobError(`O build falhou:\n${result.log.slice(-2000)}`);
   return outDir;
 }
@@ -227,9 +268,13 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
       await store.addEvent(site.id, "photo_warning", warning);
     // E41: a redo keeps away from every earlier round and follows what the client did not like
     // (the job's payload, from the platform; validated again here).
-    const previous = (await store.listDirections(site.id))
-      .filter((direction) => direction.round < site.round)
-      .map((direction) => ({ round: direction.round, identity: direction.identity }));
+    const before = (await store.listDirections(site.id)).filter(
+      (direction) => direction.round < site.round,
+    );
+    const previous = before.map((direction) => ({
+      round: direction.round,
+      identity: direction.identity,
+    }));
     const feedback = redoFeedbackSchema.safeParse(job.payload.feedback ?? undefined);
     const input: EngineInput = {
       ...engineInputOf(site, workspace),
@@ -238,12 +283,40 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
         ? { feedback: feedback.data }
         : {}),
     };
-    const drawn = await deps.ai.generateDirections({
-      siteId: site.id,
-      accountId: site.ownerId,
-      input,
-      weights: await store.catalogWeights(),
-    });
+    const weights = await store.catalogWeights();
+    // E64: the AI draws the samples. The engine alone still makes the three directions: their
+    // identity (the colors become the sample's) and what stands in for a sample left out.
+    const samples =
+      deps.engine === "drawn" && deps.drawing
+        ? await samplesFor(
+            deps,
+            site,
+            workspace,
+            parsedAnswers(
+              formToSiteConfig13(site.draft, { availableAssets: workspace.assets }),
+            ) as SiteConfig13,
+            {
+              ...(site.round > 0 && feedback.success ? { feedback: feedback.data } : {}),
+              before,
+              last: noMoreAttempts(job),
+            },
+          )
+        : {};
+    const drawn =
+      Object.keys(samples).length > 0
+        ? {
+            ...(await new DeterministicEngine(
+              store.registry,
+              activeVariants(catalogVariants, weights),
+            ).generateDirections({ siteId: site.id, input, weights })),
+            source: "engine" as const,
+          }
+        : await deps.ai.generateDirections({
+            siteId: site.id,
+            accountId: site.ownerId,
+            input,
+            weights,
+          });
     // E57 PR 2: the logo's letters, once per logo, then every direction is marked smartLogo
     // and "Do seu jeito" takes the closest font above the bar ("Outras fontes" still wins).
     const fontMatch =
@@ -261,8 +334,31 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
       directions: finishDirections(drawn.directions, fontMatch, avoidFonts),
     };
 
-    const saved = [];
+    const photographed = async (id: string, outDir: string) => {
+      const screenshots: string[] = [];
+      for (const shot of await deps.screenshot(outDir)) {
+        const path = `${site.id}/${site.round}/${id}-${shot.width}.png`;
+        await store.uploadRender(path, shot.png, "image/png");
+        screenshots.push(path);
+      }
+      return screenshots;
+    };
+    const saved: Omit<DirectionRecord, "id" | "siteId" | "round">[] = [];
     for (const direction of result.directions) {
+      const sample = samples[direction.id];
+      if (sample) {
+        const identity = { ...direction.identity, palette: paletteOf(sample.page.tokens) };
+        saved.push({
+          direction: direction.id,
+          identity,
+          features: direction.features,
+          source: "ai" as const,
+          screenshots: await photographed(direction.id, sample.dir),
+          compositionKey: DRAWN_COMPOSITION,
+          drawing: storeHome(sample.page),
+        });
+        continue;
+      }
       const config = withImmersive(
         forDirection(
           withSmartLogo(
@@ -281,18 +377,12 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
         logoNeedsLight(workspace.logoFacts),
       );
       const outDir = await build(deps, workspace, config, `direction-${direction.id}`);
-      const screenshots: string[] = [];
-      for (const shot of await deps.screenshot(outDir)) {
-        const path = `${site.id}/${site.round}/${direction.id}-${shot.width}.png`;
-        await store.uploadRender(path, shot.png, "image/png");
-        screenshots.push(path);
-      }
       saved.push({
         direction: direction.id,
         identity: direction.identity,
         features: direction.features,
         source: result.source,
-        screenshots,
+        screenshots: await photographed(direction.id, outDir),
         compositionKey: compositionKey(choicesOfIdentity(direction.identity)),
       });
     }
@@ -327,13 +417,10 @@ async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<vo
   const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     const token = site.previewToken ?? randomBytes(24).toString("base64url");
-    const outDir = await build(
-      deps,
-      workspace,
-      site.config,
-      "preview",
-      deps.previews.base(site.id, token),
-    );
+    const outDir = await buildSite(deps, site, workspace, site.config, "preview", {
+      base: deps.previews.base(site.id, token),
+      preview: !(await store.hasPaidPublish(site.id)),
+    });
     await deps.previews.upload(site.id, token, outDir);
     await store.updateSite(site.id, {
       status: "awaiting_approval",
@@ -510,6 +597,99 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
             },
           }
         : undefined;
+    const toPreview = async (config: AnySiteConfig) => {
+      const token = site.previewToken ?? randomBytes(24).toString("base64url");
+      const outDir = await buildSite(deps, site, workspace, config, "preview", {
+        base: deps.previews.base(site.id, token),
+        preview: !(await store.hasPaidPublish(site.id)),
+      });
+      await deps.previews.upload(site.id, token, outDir);
+      await store.updateSite(site.id, {
+        status: "awaiting_approval",
+        statusMessage: null,
+        previewToken: token,
+        config,
+        editsBuilt: site.draft,
+        ...(start && !start.kept ? { freshDrawing: true } : {}),
+      });
+      await store.addEvent(site.id, "site_built", "Seu site está pronto para você conferir.");
+    };
+
+    // E64: the page the AI drew. Only when it cannot be kept does the catalog build the site.
+    const start = drawingFor(site, direction);
+    let dropped = site.config?.schemaVersion === "1.3" && Boolean(site.config.drawingDropped);
+    if (start) {
+      const result = await buildDrawn(deps, {
+        site,
+        direction,
+        workspace,
+        config: copy.config as SiteConfig13,
+        form: form as SiteConfig13,
+        start,
+        rewrite: !last && start.kept !== undefined,
+        notes: adminNotes,
+        sameText,
+        last: noMoreAttempts(job),
+        ...(deps.compliance
+          ? {
+              compliance: async (config, form) =>
+                (
+                  await (deps.compliance as ComplianceChecker)
+                    .check({ config, form })
+                    .then(async (answer) => {
+                      if (answer.call) {
+                        await deps.ai.logCall({
+                          task: "compliance",
+                          model: answer.call.model,
+                          usage: answer.call.usage,
+                          costUsd: answer.costUsd,
+                          ...caller,
+                        });
+                      }
+                      return answer;
+                    })
+                ).findings,
+            }
+          : {}),
+        rewriteCopy: async (config, notes) =>
+          (await deps.ai.writeCopy(config, caller, { notes })).config as SiteConfig13,
+      });
+      const held = result.clientFix.length > 0;
+      await store.saveReport(site.id, held ? "needsAttention" : "passed", {
+        ...result.report,
+        findings: result.findings,
+        copySource: copy.source,
+        dropped: result.config === null,
+        clientFix: held,
+      });
+      if (result.config) {
+        if (held) {
+          const statusMessage = clientFixMessage(result.clientFix);
+          await store.updateSite(site.id, {
+            status: "needs_attention",
+            statusMessage,
+            config: result.config,
+            ...(start.kept ? {} : { freshDrawing: true }),
+          });
+          await store.addEvent(site.id, "client_fix_needed", statusMessage);
+          return;
+        }
+        await reportReserve(
+          deps,
+          site,
+          site.config?.schemaVersion === "1.3" ? site.config.drawing : undefined,
+          result.config.drawing,
+        );
+        await toPreview(result.config);
+        return;
+      }
+      dropped = true;
+      await store.addEvent(
+        site.id,
+        "drawing_dropped",
+        "O visual que você escolheu não ficou bom no site inteiro. Montamos outro, com as mesmas cores e todo o seu conteúdo. Confira antes de publicar.",
+      );
+    } else if (!direction.drawing) dropped = false;
     const cascade = await runCascade({
       copyConfig: copy.config,
       form,
@@ -539,6 +719,9 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
         }),
     });
     const report = cascade.report;
+    if (dropped && report.config.schemaVersion === "1.3") {
+      report.config = { ...report.config, drawingDropped: true };
+    }
     await store.saveReport(site.id, report.status, {
       reason: report.reason,
       rounds: report.rounds,
@@ -590,23 +773,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       return;
     }
 
-    const token = site.previewToken ?? randomBytes(24).toString("base64url");
-    const outDir = await build(
-      deps,
-      workspace,
-      report.config,
-      "preview",
-      deps.previews.base(site.id, token),
-    );
-    await deps.previews.upload(site.id, token, outDir);
-    await store.updateSite(site.id, {
-      status: "awaiting_approval",
-      statusMessage: null,
-      previewToken: token,
-      config: report.config,
-      editsBuilt: site.draft,
-    });
-    await store.addEvent(site.id, "site_built", "Seu site está pronto para você conferir.");
+    await toPreview(report.config);
   } finally {
     await workspace.dispose();
   }
@@ -635,11 +802,18 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
     // E51: the main address in the pages (canonical, Open Graph, structured data) is the
     // client's own domain when it is active and chosen as main; otherwise the BrotaSites one.
     const primary = await store.primaryDomain(site.id);
-    const config: AnySiteConfig = {
+    let config: AnySiteConfig = {
       ...site.config,
       site: { ...site.config.site, subdomain: site.subdomain, customDomain: primary },
     };
-    const outDir = await build(deps, workspace, config, "live");
+    // E64: paid, so the inner pages of a drawn site are drawn now; the site goes up whole.
+    if (config.schemaVersion === "1.3" && config.drawing) {
+      const before = config.drawing;
+      config = await finishDrawn(deps, site, workspace, config, noMoreAttempts(job));
+      await store.updateSite(site.id, { config });
+      await reportReserve(deps, site, before, config.drawing);
+    }
+    const outDir = await buildSite(deps, site, workspace, config, "live", { preview: false });
     await deps.publisher.deploy(site.subdomain, outDir);
     if (republish) {
       await store.updateSite(site.id, { config });
@@ -661,7 +835,10 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
  * retryDelaySeconds), and after the last attempt the site goes to needs_attention. The model's
  * answers are cached (packages/ai/src/cache.ts), so a new attempt pays only for what is missing.
  */
-export async function runJob(deps: PipelineDeps, job: Job): Promise<"done" | "retry" | "failed"> {
+export async function runJob(
+  deps: PipelineDeps,
+  job: Job,
+): Promise<"done" | "retry" | "wait" | "failed"> {
   const { store } = deps;
   try {
     if (job.kind === "directions") await runDirections(deps, job);
@@ -670,6 +847,13 @@ export async function runJob(deps: PipelineDeps, job: Job): Promise<"done" | "re
     await store.finishJob(job.id, "done");
     return "done";
   } catch (error) {
+    // E64: not a failure; the job runs again when the day's budget starts over (site-job.ts).
+    if (error instanceof BudgetWait) {
+      await store.requeueJob(job.id, BUDGET_WAIT_ERROR);
+      await store.updateSite(job.siteId, { statusMessage: BUDGET_WAIT_MESSAGE });
+      await store.addEvent(job.siteId, "budget_wait", BUDGET_WAIT_MESSAGE);
+      return "wait";
+    }
     // E39: masked before it is logged or stored; the team reads it in the admin.
     const message = maskJobError(error, deps.secrets);
     deps.log?.(`Job ${job.id} (${job.kind}) failed on attempt ${job.attempts}: ${message}`);

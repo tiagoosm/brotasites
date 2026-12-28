@@ -1,5 +1,6 @@
 import { task, tasks } from "@trigger.dev/sdk";
 import { depsFromEnv } from "../env.js";
+import { budgetWaitSeconds } from "../freeform/flow.js";
 import { JOB_KINDS, retryDelaySeconds, runJob } from "../pipeline.js";
 
 // The Trigger.dev task (docs/hosting.md). The platform queues a job row with the database
@@ -58,6 +59,13 @@ export const siteJob = task({
         if (!again) break;
         current = again;
         outcome = await runJob(deps, current);
+      }
+      if (outcome === "wait") {
+        // E64: the day's AI budget is used up. A run that is not asked for leaves the job queued,
+        // where the person's "Tentar de novo" and the team's panel find it.
+        await tasks
+          .trigger<typeof siteJob>("site-job", payload, { delay: `${budgetWaitSeconds()}s` })
+          .catch(() => console.error("The run for tomorrow could not be scheduled."));
       }
       return { status: outcome };
     } finally {

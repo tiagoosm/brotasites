@@ -148,3 +148,15 @@ describe("a stored drawing", () => {
     expect(siteConfig13Schema.safeParse(edited).success).toBe(true);
   });
 });
+
+it("a section whose lists are all empty leaves with its title, and one with facts stays", () => {
+  const section = (id: string, inside: string) =>
+    `<section id="${id}"><h2 data-text="text.since"></h2>${inside}</section>`;
+  const gone = render({
+    ...home,
+    main: `${home.main}${section("promo", '<ul><li data-each="more.promocoes.groups" data-text="item.name"></li></ul>')}${section("onde", '<p data-text="business.city"></p>')}`,
+  });
+  expect(gone.html).not.toContain('id="promo"');
+  expect(gone.html).toContain('id="onde"');
+  expect(gone.problems.filter((item) => item.kind === "slot")).toEqual([]);
+});

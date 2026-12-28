@@ -625,6 +625,22 @@ export const VARIABLES = [
     without: "The task uses AI_MODEL_ID.",
     step: "trigger",
   })),
+  // E64: the engine where the AI writes the page (apps/jobs/src/freeform/studio.ts).
+  ...[
+    ["SITE_ENGINE", '"drawn" or "catalog"', "New rounds of directions use the catalog."],
+    ["AI_MODEL_DRAW", "claude-opus-5-6 (default)", "Samples and home pages use the default."],
+    ["AI_MODEL_HELP", "claude-sonnet-5-6 (default)", "Inner pages and fixes use the default."],
+    ["AI_EFFORT_DRAW", "medium (default)", "Default medium."],
+    ["AI_EFFORT_HELP", "medium (default)", "Default medium."],
+  ].map(([name, expected, without]) => ({
+    name,
+    target: "trigger",
+    need: "optional",
+    secret: false,
+    expected,
+    without,
+    step: "trigger",
+  })),
   {
     name: "CLOUDFLARE_ACCOUNT_ID",
     target: "trigger",

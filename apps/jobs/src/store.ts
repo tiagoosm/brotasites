@@ -5,7 +5,7 @@ import type {
   DirectionId,
   UniquenessRegistry,
 } from "@brotasites/engine";
-import type { AnySiteConfig, FormDraft, Identity } from "@brotasites/schema/v1.3";
+import type { AnySiteConfig, FormDraft, Identity, SiteDrawing } from "@brotasites/schema/v1.3";
 import type { LearnedRow, LearningRows } from "./catalog-learning.js";
 
 // What the jobs need from the database, behind an interface so the pipeline runs the same on
@@ -58,6 +58,8 @@ export interface DirectionRecord {
   screenshots: string[];
   /** The composition's key, for the admin's metrics per composition. */
   compositionKey?: string;
+  /** E64: the sample the AI drew; kept inside `features` in the database. */
+  drawing?: SiteDrawing;
 }
 
 export interface AssetRecord {
@@ -78,6 +80,8 @@ export interface SitePatch {
   publishedAt?: Date;
   /** E59 PR 5: the answers this version was built from (`clearBuiltEdits` on the draft). */
   editsBuilt?: FormDraft;
+  /** E64: a drawing made anew; sentences typed for the one before it leave the draft. */
+  freshDrawing?: boolean;
 }
 
 /** What a deleted site left in hosting (site_purges, E15). */
