@@ -107,7 +107,8 @@ def camera(total):
         p = SITE_CANVAS @ np.array([fx * 1.6, fy * 1.6, 1])
         p = p[:2] / p[2]
         aberto = 0.966 * (p - [576, 1024]) + [540 - 6, 960 - 24]
-        k = min(1, lz / math.log(1.45))
+        k = min(1, lz / math.log(1.62))
+        k = k * (2 - k)  # arrives without a jolt
         lugar = aberto * (1 - k) + np.array([540, 850]) * k + mao
         A2 = e * np.array([[math.cos(r), -math.sin(r)], [math.sin(r), math.cos(r)]])
         d = lugar - A2 @ p
