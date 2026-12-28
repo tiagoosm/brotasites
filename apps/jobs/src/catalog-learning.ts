@@ -29,6 +29,9 @@ export interface LearnedRow extends VariantSignals {
   weight: number;
 }
 
+/** E64: what a drawn direction has in place of a composition of the catalog. */
+export const DRAWN_COMPOSITION = "drawn";
+
 /** The longest ref the table takes (catalog_learned_weights.ref). */
 const MAX_REF = 80;
 
@@ -54,6 +57,8 @@ export function signalsFrom(rows: LearningRows): LearnedRow[] {
     counts.set(key, row);
   };
   for (const direction of rows.directions) {
+    // E64: a drawn direction says nothing about the catalog.
+    if (direction.compositionKey === DRAWN_COMPOSITION) continue;
     const site = sites.get(direction.siteId);
     // Only a closed round says anything: one the client moved on from (they asked for other
     // directions) or the one they chose in. An open round, still being decided or abandoned

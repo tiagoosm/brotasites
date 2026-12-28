@@ -3,6 +3,7 @@ import { type KvOptions, purgeSite, type R2Options } from "@brotasites/generator
 import { complianceFromEnv, reviewerAgentFromEnv } from "@brotasites/reviewer";
 import { envSecrets } from "@brotasites/schema/job-error";
 import { createClient } from "@supabase/supabase-js";
+import { drawingFromEnv, siteEngine } from "./freeform/studio.js";
 import type { PipelineDeps } from "./pipeline.js";
 import { LocalPreviewHost, type PreviewHost, R2PreviewHost, R2Publisher } from "./previews.js";
 import { playwrightScreenshotter } from "./screenshots.js";
@@ -102,6 +103,8 @@ export function depsFromEnv(
     }),
     agent: reviewerAgentFromEnv(env),
     compliance: complianceFromEnv(env),
+    engine: siteEngine(env),
+    drawing: drawingFromEnv(env),
     previews,
     publisher: r2 ? new R2Publisher(r2) : undefined,
     purger: r2 ? (site) => purgeSite(r2, site) : undefined,

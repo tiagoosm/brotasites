@@ -10,9 +10,11 @@ import { maskJobError } from "@brotasites/schema/job-error";
 import {
   type AnySiteConfig,
   clearBuiltEdits,
+  drawingSchema,
   type Family,
   type FormDraft,
   readDraft,
+  withoutDrawingEdits,
 } from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LearningRows } from "./catalog-learning.js";
@@ -46,16 +48,21 @@ const toJob = (row: Record<string, unknown>): Job => ({
   payload: (row.payload as Record<string, unknown>) ?? {},
 });
 
-const toDirection = (row: Record<string, unknown>): DirectionRecord => ({
-  id: row.id as string,
-  siteId: row.site_id as string,
-  round: row.round as number,
-  direction: row.direction as DirectionRecord["direction"],
-  identity: row.identity as DirectionRecord["identity"],
-  features: row.features as DirectionRecord["features"],
-  source: row.source as DirectionRecord["source"],
-  screenshots: (row.screenshots as string[]) ?? [],
-});
+const toDirection = (row: Record<string, unknown>): DirectionRecord => {
+  const { drawing, ...features } = row.features as Record<string, unknown>;
+  const drawn = drawing ? drawingSchema.safeParse(drawing) : undefined;
+  return {
+    id: row.id as string,
+    siteId: row.site_id as string,
+    round: row.round as number,
+    direction: row.direction as DirectionRecord["direction"],
+    identity: row.identity as DirectionRecord["identity"],
+    features: features as unknown as DirectionRecord["features"],
+    ...(drawn?.success ? { drawing: drawn.data } : {}),
+    source: row.source as DirectionRecord["source"],
+    screenshots: (row.screenshots as string[]) ?? [],
+  };
+};
 
 export function supabaseStore(db: SupabaseClient): PipelineStore {
   const registry = {
@@ -276,7 +283,7 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           "update config",
         );
       }
-      if (patch.editsBuilt) {
+      if (patch.editsBuilt || patch.freshDrawing) {
         // Read again: the job took minutes, and the answers may have moved since it started.
         const row = check(
           await db
@@ -287,7 +294,8 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           "draft",
         ) as { draft: FormDraft; updated_at: string } | null;
         const now = row && readDraft(row.draft);
-        const cleared = now && clearBuiltEdits(now, patch.editsBuilt);
+        const built = now && patch.editsBuilt ? clearBuiltEdits(now, patch.editsBuilt) : now;
+        const cleared = built && patch.freshDrawing ? withoutDrawingEdits(built) : built;
         if (row && cleared !== now) {
           check(
             await db
@@ -320,7 +328,7 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
               round,
               direction: item.direction,
               identity: item.identity,
-              features: item.features,
+              features: item.drawing ? { ...item.features, drawing: item.drawing } : item.features,
               source: item.source,
               screenshots: item.screenshots,
               composition_key: item.compositionKey ?? null,

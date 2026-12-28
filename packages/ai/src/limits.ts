@@ -134,6 +134,11 @@ export class SpendingGuard {
     };
   }
 
+  /** E64: a drawn site that did not pay yet waits for the next day when this says no. */
+  async hasBudget(): Promise<boolean> {
+    return (await this.store.spend(dayOf(this.now()))) < this.limits.dailyBudgetUsd;
+  }
+
   /** The daily budget and the site's cost ceiling; the reason when one of them is spent. */
   private async spent(caller: Caller): Promise<string | undefined> {
     if ((await this.store.spend(dayOf(this.now()))) >= this.limits.dailyBudgetUsd) {

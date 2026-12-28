@@ -82,8 +82,31 @@ function textsOf(config: AnySiteConfig): Record<string, string> {
     "business.name": config.business.name,
     ...copyFields(copyFromConfig(config)),
     ...pageTexts(config),
+    ...Object.fromEntries(drawingTexts(config)),
   };
 }
+
+/** E64: the sentences of a drawn page, by path; `typed` for the ones the client wrote. */
+function drawingTexts(config: AnySiteConfig, typed = false): [string, string][] {
+  if (config.schemaVersion !== "1.3" || !config.drawing) return [];
+  const { texts, pages } = config.drawing;
+  const mine = new Set(config.ai.userEditedFields);
+  return [
+    ...Object.entries(texts).map(([key, text]): [string, string] => [`drawing.texts.${key}`, text]),
+    ...Object.entries(pages).flatMap(([id, page]) =>
+      Object.entries(page?.texts ?? {}).map(([key, text]): [string, string] => [
+        `drawing.pages.${id}.texts.${key}`,
+        text,
+      ]),
+    ),
+  ].filter(([path]) => !typed || mine.has(path));
+}
+
+/** What the client wrote: the answers, and the sentences changed by hand on a drawn page. */
+const clientSources = (form: AnySiteConfig): string[] => [
+  ...sourceTexts(copyInputFrom(form)),
+  ...drawingTexts(form, true).map(([, text]) => text),
+];
 
 /**
  * E56 PR 5b: every text of the enabled pages (items, people, history, values), by path. The
@@ -187,7 +210,7 @@ function minorsWithoutConsent(value: unknown): number {
 export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[] {
   const findings: Finding[] = [];
   const texts = textsOf(config);
-  const sources = sourceTexts(copyInputFrom(form));
+  const sources = clientSources(form);
   const clientText = plain(sources.join(" \n "));
 
   for (const [path, text] of Object.entries(texts)) {
@@ -274,7 +297,7 @@ export function checkGatesHtml(
     .filter(([path]) => path !== "business.name")
     .map(([, text]) => plain(text))
     .join(" \n ");
-  const sources = sourceTexts(copyInputFrom(form));
+  const sources = clientSources(form);
   const clientText = plain(sources.join(" \n "));
   // The business name is left out: it is the client's own and is checked for blocked topics alone.
   const name = plain(config.business.name);

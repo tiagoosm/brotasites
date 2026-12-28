@@ -1,4 +1,4 @@
-import type { DrawingOptions, DrawingTurn, ModelImage } from "@brotasites/ai";
+import { type DrawingOptions, type DrawingTurn, ModelError, type ModelImage } from "@brotasites/ai";
 import type { Session } from "../src/freeform/prototype.js";
 
 // A model that costs nothing (E64): it answers the prototype's prompts with real drawings, in the
@@ -96,22 +96,25 @@ export class FakeSession implements Session {
   readonly prompts: string[] = [];
   constructor(
     readonly options: Omit<DrawingOptions, "apiKey">,
-    private readonly behavior: { broken?: string } = {},
+    private readonly behavior: { broken?: string; stubborn?: boolean; down?: () => boolean } = {},
   ) {}
 
   async send(prompt: string, _images: ModelImage[] = []): Promise<DrawingTurn> {
     this.prompts.push(prompt);
+    if (this.behavior.down?.()) throw new ModelError("Claude did not answer", true);
     this.spentUsd += 0.1;
     const page = /inner page "([a-z-]+)"/.exec(prompt)?.[1];
-    const text = prompt.startsWith("Draw three samples")
+    const text = prompt.includes("Draw three samples")
       ? Object.keys(palettes)
           .map((name) => sample(name, colorsIn(prompt), this.behavior.broken === name))
           .join("\n")
-      : prompt.startsWith("The client chose")
+      : prompt.includes("The client chose")
         ? HOME
-        : page
-          ? inner(page)
-          : `=== pagina\n--- css\n${CSS}`;
+        : prompt.startsWith("The owner of this business changed")
+          ? '=== home\n--- texts\n{"opening":"Agora com mais novidades"}'
+          : page
+            ? inner(page)
+            : `=== pagina\n--- css\n${CSS}${this.behavior.stubborn ? "\n.call{white-space:nowrap;width:140vw}" : ""}`;
     return {
       text,
       model: this.options.modelId,

@@ -76,7 +76,7 @@ export function renderPage(drawing: Drawing, options: RenderOptions): RenderedPa
     `@layer reset{${RESET_CSS}}`,
     `@layer site{${focusCss(body.photos)}\n${styles.css}}`,
     GUARD_CSS,
-    / class="bs-(?:block|top)/.test(body.html) ? BLOCKS_CSS : "",
+    / class="bs-block/.test(body.html) ? BLOCKS_CSS : "",
     floating ? FLOAT_CSS : "",
     options.preview ? PREVIEW_CSS : "",
   ].join("\n");

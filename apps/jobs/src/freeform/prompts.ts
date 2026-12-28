@@ -9,7 +9,7 @@ import {
   type Part,
   type Problem,
 } from "@brotasites/freeform";
-import type { PreparedBusiness } from "./businesses.js";
+import type { Subject } from "./businesses.js";
 
 // The messages of the prototype (E64, step 6). The contract is the same in the three arms; only
 // where the craft comes from changes.
@@ -27,7 +27,7 @@ export function systemFor(arm: Arm): string {
 }
 
 /** The slots and what is in them, without the parts that do not apply to this page. */
-export function dataFor(prepared: PreparedBusiness, page?: string): Content {
+export function dataFor(prepared: Subject, page?: string): Content {
   return contentOf(prepared.config, {
     photos: prepared.photos,
     texts: {},
@@ -47,7 +47,7 @@ const fontList = () =>
     })
     .join("\n");
 
-function brief(prepared: PreparedBusiness): string {
+function brief(prepared: Subject): string {
   const { config, links } = prepared;
   const { brandColors, feelings } = config.brand;
   return [
@@ -68,7 +68,7 @@ function brief(prepared: PreparedBusiness): string {
     .join("\n");
 }
 
-export function samplesPrompt(prepared: PreparedBusiness): string {
+export function samplesPrompt(prepared: Subject): string {
   return `Draw three samples for this business, one for each direction. A sample is the header, the first screen and one more section, exactly as they will be on the site: the client chooses by it, and what they chose stays.
 
 ${brief(prepared)}
@@ -85,6 +85,25 @@ ${fontList()}
 ${delimited(dataFor(prepared))}
 
 Parts for each direction: sentence, tokens, texts, css, header, main. In main: <section id="abertura"> and one more section, the one that best shows how the rest of the page will feel.`;
+}
+
+/** What the client said about the round before (E41), and what the page must not look like again. */
+export interface Redo {
+  notes: string[];
+  previous: string[];
+}
+
+export function redoPrompt({ notes, previous }: Redo): string {
+  if (notes.length === 0 && previous.length === 0) return "";
+  return `
+
+The client saw other samples before and asked for new ones.${
+    notes.length > 0 ? ` What they said:\n${delimited(notes)}` : ""
+  }${
+    previous.length > 0
+      ? `\nWhat those were, in a sentence each. Draw something clearly different in structure, type and rhythm:\n${previous.map((text) => `- ${text}`).join("\n")}`
+      : ""
+  }`;
 }
 
 const showPage = (page: DrawnPage, parts: readonly Part[] = PARTS) =>
@@ -106,7 +125,29 @@ Now finish the home page. The header and the two sections above stay exactly as 
 Answer with one block, === home, with these parts: texts (new keys only), css (only what is new, with new class names, so nothing above changes), main (only the new sections) and footer.`;
 }
 
-export function innerPrompt(prepared: PreparedBusiness, home: DrawnPage, page: string): string {
+/** The home page in a conversation of its own: what the first one knew comes again. */
+export const finishPrompt = (prepared: Subject, direction: string, sample: DrawnPage) =>
+  `${brief(prepared)}
+
+${delimited(dataFor(prepared))}
+
+${homePrompt(direction, sample)}`;
+
+/** Only the sentences again, after the client told more about the business. */
+export function textsPrompt(prepared: Subject, page: DrawnPage, notes: readonly string[]): string {
+  return `The owner of this business changed what they told us. The page stays as it is; only our own sentences may change.
+
+${brief(prepared)}
+
+${delimited(dataFor(prepared))}
+
+=== home
+${showPage(page, ["texts", "header", "main", "footer"])}
+${notes.length > 0 ? `\nWhat was asked:\n${delimited(notes)}\n` : ""}
+Write again the sentences that are no longer true, or that the new information makes better. Keep each one about as long as it was. Answer with one block, === home, with one part: texts, holding only the keys you changed.`;
+}
+
+export function innerPrompt(prepared: Subject, home: DrawnPage, page: string): string {
   return `The home page of this business is ready. Draw the inner page "${page}" in the same style: a visitor who arrives from the home page must feel in the same place.
 
 ${brief(prepared)}
@@ -121,7 +162,7 @@ The page's own content is under \`page\`: title, intro, and whichever of these h
 }
 
 export function fixPrompt(
-  prepared: PreparedBusiness,
+  prepared: Subject,
   page: DrawnPage,
   problems: readonly string[],
   options: { first: boolean; page?: string },
@@ -149,4 +190,4 @@ Answer again with === pagina and only the parts you change, each one whole.`;
 export const problemText = (item: Problem) => `${item.kind}: ${item.detail}`;
 
 /** What the fact check may accept: the client's own answers. */
-export const factInput = (prepared: PreparedBusiness) => copyInputFrom(prepared.config);
+export const factInput = (prepared: Subject) => copyInputFrom(prepared.config);

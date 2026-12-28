@@ -72,6 +72,33 @@ export function readTokens(value: unknown): { tokens?: Tokens; problems: Problem
   };
 }
 
+type SitePalette = Omit<Record<ColorRole, string>, "muted"> & { textMuted: string };
+
+/** The drawing's colors as the site's palette, for the panel where the client changes them. */
+export const paletteOf = ({ colors }: Tokens): SitePalette => {
+  const { muted, ...rest } = colors;
+  return { ...rest, textMuted: muted };
+};
+
+/**
+ * The colors with the client's change (E59). An extra color that was one of the changed ones
+ * changes with it: to the client they are the same color.
+ */
+export function withPalette(tokens: Tokens, palette: SitePalette): Tokens {
+  const { textMuted, ...rest } = palette;
+  const colors = { ...rest, muted: textMuted } as Tokens["colors"];
+  const changed = new Map(
+    COLOR_ROLES.filter((role) => colors[role] !== tokens.colors[role]).map((role) => [
+      tokens.colors[role],
+      colors[role],
+    ]),
+  );
+  const extra = Object.fromEntries(
+    Object.entries(tokens.extra).map(([name, hex]) => [name, changed.get(hex) ?? hex]),
+  );
+  return { ...tokens, colors, extra };
+}
+
 export type DirectionId = "fiel-a-marca" | "evolucao" | "contraste";
 
 const hueGap = (a: string, b: string) => {

@@ -8,5 +8,6 @@ export * from "./html.js";
 export * from "./links.js";
 export * from "./problems.js";
 export * from "./render.js";
+export * from "./rescue.js";
 export * from "./stored.js";
 export * from "./tokens.js";

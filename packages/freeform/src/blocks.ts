@@ -146,6 +146,7 @@ main:has(>.bs-block){background:var(--background)}
 .bs-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.5rem 0 0}
 .bs-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.625rem 1.25rem;border-radius:22px;background:var(--primary);color:var(--on-primary);font-weight:700;margin-top:auto}
 .bs-quiet{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px currentColor}
+.bs-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px;text-decoration:underline;overflow-wrap:anywhere}
 .bs-notice{margin:1.25rem 0 0;padding:1rem 1.25rem;border-radius:12px;background:var(--surface);color:var(--text);max-width:42rem}
 `.trim();
 
@@ -155,3 +156,11 @@ a[aria-disabled]{cursor:default}
 `.trim();
 export const PREVIEW_BAND =
   '<p class="bs-previa">Prévia do seu site. Os botões de contato funcionam depois de publicar.</p>';
+
+/** A footer of our own, for when the drawing's does not hold. */
+export const BLOCK_FOOTER = `<footer class="bs-block bs-footer">
+<p class="bs-name" data-text="business.name"></p>
+<p data-text="business.address"></p>
+<p data-text="business.registration"></p>
+<div class="bs-actions"><a class="bs-link" data-each="pages" data-link="page:{item.id}" data-text="item.name"></a><a class="bs-link" data-link="phone" data-text="contact.phone"></a><a class="bs-link" data-link="email" data-text="contact.email"></a><a class="bs-link" data-link="map" data-text="text.bs-map"></a></div>
+</footer>`;

@@ -13,9 +13,14 @@ const RANGES = [320, 360, 390, 480, 640, 768, 1024, 1280, 1536, 1920] as const;
 const SMALLEST = 16;
 
 /** Writes the sizes at the end of the page's CSS. Returns how many titles it had to touch. */
-export async function fitTitles(browser: Browser, dir: string, page?: string): Promise<number> {
+export async function fitTitles(
+  browser: Browser,
+  dir: string,
+  page?: string,
+  base = "/",
+): Promise<number> {
   const folder = page ? `${page}/` : "";
-  const server = await serveDir(dir);
+  const server = await serveDir(dir, base);
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const rules: string[] = [];
   const touched = new Set<string>();

@@ -214,3 +214,29 @@ describe("what the client has to change (E64)", () => {
     });
   });
 });
+
+describe("the sentences of a drawn page (E64)", () => {
+  const drawn = (texts: Record<string, string>, userEditedFields: string[] = []) => {
+    const config = fixture();
+    return {
+      ...config,
+      schemaVersion: "1.3",
+      pages: [],
+      drawing: { texts, pages: {} },
+      ai: { ...config.ai, userEditedFields },
+    } as unknown as Parameters<typeof checkGates>[0];
+  };
+
+  it("are read like any other text", () => {
+    const ours = drawn({ opening: "Aposte no bingo da padaria." });
+    expect(checkGates(ours, drawn({}))[0]).toMatchObject({
+      check: "blocked-topic",
+      fix: { type: "rewrite-copy" },
+    });
+  });
+
+  it("go back to the client when the client wrote them", () => {
+    const theirs = drawn({ opening: "Aposte no bingo da padaria." }, ["drawing.texts.opening"]);
+    expect(checkGates(theirs, theirs)[0]?.clientFix).toBeTruthy();
+  });
+});

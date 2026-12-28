@@ -26,7 +26,7 @@ The paths are exactly the ones in the business data you receive.
 
 Allowed elements: header (in the header part), nav, section, article, aside, footer (in the footer part), div, span, h1 to h4, p, ul, ol, li, dl, dt, dd, a, img, figure, figcaption, strong, em, b, i, small, br, hr, details, summary, table, thead, tbody, tr, th, td, address, time, and inline svg (g, path, circle, ellipse, rect, line, polyline, polygon, defs, linearGradient, radialGradient, stop, clipPath, mask, pattern). Attributes: class, id, role, aria-hidden, aria-labelledby. No style attribute, no script, no form, no iframe, no text inside svg.
 
-The code adds \`<main>\` around your sections. The first section has id="abertura" and holds the only h1. Other sections get an id in Portuguese (servicos, sobre, faq, contato).
+The code adds \`<main>\` around your sections. The first section has id="abertura" and holds the only h1. Other sections get an id in Portuguese (servicos, sobre, faq, contato), one each. When the data has \`business.registration\` (a professional registration), the footer shows it.
 
 # CSS
 - Colors only through variables: --background, --surface, --text, --muted, --primary, --on-primary, --accent, and --c-<name> for each extra color you define. Mix them with color-mix(). A hex value or a color name in the CSS is removed.

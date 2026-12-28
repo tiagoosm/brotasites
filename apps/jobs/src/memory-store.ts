@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { MemoryAssetBank, MemoryCache, MemoryUsageStore } from "@brotasites/ai";
 import { type CatalogWeights, MemoryRegistry, NO_WEIGHTS } from "@brotasites/engine";
-import { clearBuiltEdits } from "@brotasites/schema/v1.3";
+import { clearBuiltEdits, withoutDrawingEdits } from "@brotasites/schema/v1.3";
 import type { LearnedRow, LearningRows } from "./catalog-learning.js";
 import type {
   AssetRecord,
@@ -102,7 +102,8 @@ export class MemoryStore implements PipelineStore {
   async updateSite(siteId: string, patch: SitePatch) {
     const site = this.sites.get(siteId);
     if (!site) throw new Error(`site ${siteId} not found`);
-    const { editsBuilt, ...fields } = patch;
+    const { editsBuilt, freshDrawing, ...fields } = patch;
+    if (freshDrawing) site.draft = withoutDrawingEdits(site.draft);
     if (editsBuilt) site.draft = clearBuiltEdits(site.draft, editsBuilt);
     Object.assign(
       site,
