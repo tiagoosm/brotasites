@@ -21,4 +21,5 @@ export * from "./prices.js";
 export * from "./prompts.js";
 export * from "./reuse.js";
 export * from "./simulated.js";
+export * from "./skills.js";
 export * from "./style.js";

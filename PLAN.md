@@ -51,7 +51,7 @@ The AI will draw each site freely (its own HTML and CSS, filled by code) and use
 2. **Nobody approves a site** (this step): `REVIEW_POLICY` and `in_review` retired, problems in the client's own answers go to the client, failed jobs run again with growing waits, the panel counts how far each site went. Rules in `docs/ai-and-reviewer.md`, "Review policy".
 3. **Products and prices** (done): one "Produtos" page, structured prices in R$, "Sob consulta". Rules in `docs/form-flow.md`, "Prices".
 4. **Photos and optional questions** (done): hints on weak photos, light, color and crop corrected, "Como é o lugar?". Rules in `docs/form-flow.md`.
-5. The product's own skills, with their licenses.
+5. **The product's own skills** (done, not used yet): five in `packages/ai/skills`, in our own words; sources in `THIRD_PARTY_LICENSES.md`.
 6. Prototype outside the product: 3 fictional businesses, blind pairs.
 7. The product, behind a switch.
 

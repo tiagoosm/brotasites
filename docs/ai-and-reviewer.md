@@ -51,6 +51,12 @@ To verify in the prototype, since only a real call shows it: how often the model
 
 `packages/ai/src/drawing.ts` holds the conversation: one stable cached prefix, a history that only grows, pauses sent again in the same container, every billed turn counted (failed ones included). The effort is per task: `AI_EFFORT_<TASK>`, else `AI_EFFORT`.
 
+### The product's own skills (E64, step 5)
+
+Five short skills in `packages/ai/skills`, versioned with the code: `art-direction`, `page-composition`, `drawn-details`, `brazilian-copy`, `finishing-check`. They teach craft. What a page may contain is never left to them: the output format and the prohibitions are in the instructions of every page, and the filter and the checks enforce them in code.
+
+`packages/ai/src/skills.ts` gives them to the model in one of two ways, which the prototype compares: `uploadSkills` puts each file in Anthropic's workspace once (named by its content, so an unchanged file is never sent again) and pins it to that version; `skillsText` puts the same text in the instructions, with no container. They hold no client data.
+
 ## Implementation (E8)
 
 In `packages/ai`. The rest of this document is the specification; this section says where each part lives.

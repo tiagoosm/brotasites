@@ -33,7 +33,8 @@
   },
   "files": [
     "dist",
-    "playbooks"
+    "playbooks",
+    "skills"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
