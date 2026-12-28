@@ -1616,7 +1616,7 @@ export function emptyServices(): Record<string, unknown> {
       {
         id: "ai",
         name: "IA (Claude)",
-        plan: "Orçamento diário do ambiente",
+        plan: "Teto por conta, sem limite diário",
         checkedOn: "2026-12-03",
         metrics: [
           metric("spend_today", "Gasto de hoje", "usd", "day", "no_data"),

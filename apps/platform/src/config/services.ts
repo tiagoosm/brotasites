@@ -70,7 +70,7 @@ export const services: ServiceConfig[] = [
   {
     id: "ai",
     name: "IA (Claude)",
-    plan: "Orçamento diário do ambiente",
+    plan: "Teto por conta, sem limite diário",
     checkedOn: "2026-12-03",
     metrics: [
       {
