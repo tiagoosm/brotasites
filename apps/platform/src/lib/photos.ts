@@ -1,3 +1,5 @@
+import { type PhotoIssue, photoIssue, SAMPLE } from "./photo-quality";
+
 // Photos for the client's site. The browser shrinks each photo to WebP before uploading
 // (phones take 4000px photos; sites never need more than 2000px); uploads.ts sends it to the
 // private "site-uploads" bucket under "<user id>/<site id>/".
@@ -36,6 +38,7 @@ export async function preparePhoto(file: File, max = MAX_SIDE) {
     throw new PhotoError("Não foi possível abrir essa foto. Tente outra, em JPG ou PNG.");
   }
   const size = fitWithin(bitmap.width, bitmap.height, max);
+  const issue = issueOf(bitmap);
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
@@ -45,5 +48,23 @@ export async function preparePhoto(file: File, max = MAX_SIDE) {
     canvas.toBlob(resolve, "image/webp", QUALITY),
   );
   if (!blob) throw new PhotoError("Não foi possível preparar essa foto. Tente outra.");
-  return { blob, ...size };
+  return { blob, issue, ...size };
+}
+
+/** E64: what could be better in this photo. Measuring never gets in the way of sending. */
+function issueOf(bitmap: ImageBitmap): PhotoIssue | null {
+  try {
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, SAMPLE);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    return photoIssue(data, width, height, Math.max(bitmap.width, bitmap.height));
+  } catch {
+    return null;
+  }
 }

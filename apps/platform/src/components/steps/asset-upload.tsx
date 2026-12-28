@@ -1,13 +1,15 @@
 "use client";
 
 import type { FormDraft } from "@brotasites/schema/v1.2";
-import { Camera, ImagePlus, LoaderCircle, X } from "lucide-react";
+import { Camera, ImagePlus, Lightbulb, LoaderCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm12 } from "@/lib/form-store";
+import { type PhotoIssue, photoIssueText } from "@/lib/photo-quality";
 import { PhotoError } from "@/lib/photos";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { assetUrls, removeAsset, uploadAsset } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
+import { Confirm } from "./fields";
 
 // Uploads for the form: the logo (step 2) and the photos (step 4). Files go to the person's
 // private folder; the generation job cleans them before any site uses them.
@@ -31,6 +33,37 @@ export function useAssetUrls(assetIds: (string | null | undefined)[]) {
 let sending = 0;
 /** E59: a photo is still on its way, so the step waits instead of leaving it behind. */
 export const uploadsPending = () => sending > 0;
+
+/** E64: what could be better in the photos sent on this visit; a hint, so nothing is stored. */
+const issues = new Map<string, PhotoIssue>();
+
+/** The hint about a photo just sent, or nothing. */
+export function PhotoHint({ assetId }: { assetId: string }) {
+  const issue = issues.get(assetId);
+  if (!issue) return null;
+  return (
+    <p className="flex items-start gap-2 text-[0.9375rem]">
+      <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-leaf-deep" />
+      {photoIssueText[issue]}
+    </p>
+  );
+}
+
+/** E64: light, color and crop corrected on the site's copy of the photo. */
+export function AdjustField({
+  checked,
+  onChange,
+}: {
+  checked: boolean | undefined;
+  onChange: (adjust: boolean) => void;
+}) {
+  return (
+    <Confirm checked={checked === true} onChange={onChange}>
+      Ajustar luz, cor e corte no site.{" "}
+      <span className="text-ink-soft">A original fica guardada.</span>
+    </Confirm>
+  );
+}
 
 let held: Set<string> | null = null;
 /**
@@ -77,6 +110,7 @@ export function useUploader(kind: "image" | "logo", maxSide?: number) {
           kind,
           maxSide,
         );
+        if (kind === "image" && uploaded.issue) issues.set(uploaded.assetId, uploaded.issue);
         panel?.add(uploaded.assetId);
         // The panel closed during the upload: nobody is waiting for this file.
         if (panel && panel !== held) discardAsset(uploaded.assetId);

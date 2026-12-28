@@ -1454,3 +1454,20 @@ body:has(.whatsapp-float) .footer-rich {
   font-size: var(--step-1);
   max-width: 48ch;
 }
+
+/* E64: a cropped photo keeps its subject in the frame (lib/assets.ts, focusClasses). */
+figure.photo.subject img {
+  object-position: var(--subject-x, 50%) var(--subject-y, 50%);
+}
+.subject-x-25 {
+  --subject-x: 25%;
+}
+.subject-x-75 {
+  --subject-x: 75%;
+}
+.subject-y-25 {
+  --subject-y: 25%;
+}
+.subject-y-75 {
+  --subject-y: 75%;
+}

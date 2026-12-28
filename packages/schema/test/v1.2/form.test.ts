@@ -60,7 +60,7 @@ describe("formToSiteConfig", () => {
     const config = parsed.data;
     const sobre = config?.sections.find((s) => s.id === "sobre");
     expect(sobre?.id === "sobre" && sobre.content.text).toBe(
-      "Padaria de bairro com pães de fermentação natural desde 1998. O Zé começou vendendo pão na porta de casa. Pão de queijo.",
+      "Padaria de bairro com pães de fermentação natural desde 1998. O Zé começou vendendo pão na porta de casa. O mais pedido: Pão de queijo.",
     );
     const hero = config?.sections[0];
     expect(hero?.id === "hero" && hero.content.cta).toEqual({

@@ -97,7 +97,7 @@ test("content: an old price stays until it is answered (E64)", async ({ page, co
   await expect(
     page.getByText("No site está “a partir de 60”. Preencha para trocar."),
   ).toBeVisible();
-  await expect(page.getByText("Fotos nos itens: restam 24 de 24.")).toBeVisible();
+  await expect(page.getByText("Fotos nos itens: restam 24 de 24. Use luz do dia")).toBeVisible();
   await page.getByLabel("Descrição").first().fill("De festa");
   const saved = () => (state.draft as FormDraft).content?.services?.[0];
   await expect.poll(saved).toMatchObject({ price: "a partir de 60", cost: null });

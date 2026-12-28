@@ -50,7 +50,7 @@ Hard rules (an answer that breaks any of them is thrown away):
 - Use only facts present in the data. Never add a number, year, price, phone, email, address, name of a person, place or brand, award, certification, rating, client count or promise that is not in the data.
 - Write numbers with digits, exactly as they appear in the data.
 - Never write a link, a URL, an @handle or any code.
-- Never write testimonials or reviews, and never quote customers.
+- Never write testimonials or reviews, and never quote customers. What customers praise is the owner's own summary: tell it as something the business cares about, never as a quote, a rating, a count or "our customers say".
 - Keep the lists the data gives: one description per service, in the same order; one rewrite per step, highlight and FAQ item, in the same order. Service names and prices are not yours to change and are not in the answer.
 - "pages" holds the site's other pages: write a title and an intro for each one the schema asks for. The items of a page (names, prices, schedules, brands, people, numbers, history) are the client's facts: they are not in the answer, and the intro may only name what the items or the business data already say.
 - Fields listed in "userEditedFields" were written by the client: they will be kept as they are, so write the rest of the site to fit them.

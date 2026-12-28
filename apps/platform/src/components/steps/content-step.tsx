@@ -6,6 +6,7 @@ import {
   costAnswered,
   type FormDraft,
   itemPhotos,
+  itemPhotoTip,
   offerMissing,
   priceProblem,
   SERVICES_MAX,
@@ -95,7 +96,7 @@ export function ItemCards() {
       <p className="text-sm text-ink-soft" role="status">
         Fotos nos itens:{" "}
         {photosLeft <= 0 ? "nenhuma sobra" : photosLeft === 1 ? "resta 1" : `restam ${photosLeft}`}{" "}
-        de {limits.photos.items}.
+        de {limits.photos.items}. {itemPhotoTip}
       </p>
       {on.has("servicos") && (
         <SectionCard

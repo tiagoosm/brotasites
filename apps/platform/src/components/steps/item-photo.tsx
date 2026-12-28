@@ -6,7 +6,9 @@ import { limits } from "@/config/limits";
 import { useForm12 } from "@/lib/form-store";
 import { ITEM_MAX_SIDE } from "@/lib/photos";
 import {
+  AdjustField,
   discardAsset,
+  PhotoHint,
   PickFiles,
   Thumb,
   UploadStatus,
@@ -49,7 +51,7 @@ export function ItemPhoto({
     void uploader.upload(files.slice(0, 1), (assetId, url) => {
       if (!latest.current) return discardAsset(assetId);
       remember(assetId, url);
-      latest.current({ assetId, alt: "", ...(person ? { showsPeople: true } : {}) });
+      latest.current({ assetId, alt: "", adjust: true, ...(person ? { showsPeople: true } : {}) });
     });
 
   return (
@@ -70,11 +72,18 @@ export function ItemPhoto({
               requestAnimationFrame(() => box.current?.querySelector("input")?.focus());
             }}
           />
-          <PeopleFields
-            photo={photo}
-            person={person}
-            onChange={(patch) => onChange({ ...photo, ...patch })}
-          />
+          <div className="grid gap-2">
+            <PhotoHint assetId={photo.assetId} />
+            <PeopleFields
+              photo={photo}
+              person={person}
+              onChange={(patch) => onChange({ ...photo, ...patch })}
+            />
+            <AdjustField
+              checked={photo.adjust}
+              onChange={(adjust) => onChange({ ...photo, adjust })}
+            />
+          </div>
         </div>
       ) : full ? (
         <p className="text-sm text-ink-soft">

@@ -16,7 +16,18 @@ const luminance = (hex: string) => {
 describe("photo frame", () => {
   it("finds the subject off-center", async () => {
     const frame = await photoFrame(await syntheticPhoto("subject-left"));
-    expect(frame.focus.x).toBeLessThan(40);
+    expect(frame.focus.x).toBeLessThan(30);
+    expect(frame.focus.y).toBeLessThan(45);
+  });
+
+  // E64: the point was read against the wrong size, and drifted to the edge on big photos.
+  it("finds the same subject whatever the size of the photo", async () => {
+    const photo = await syntheticPhoto("subject-left");
+    const [small, big] = await Promise.all(
+      [500, 2000].map(async (width) => photoFrame(await sharp(photo).resize(width).toBuffer())),
+    );
+    expect(Math.abs((small?.focus.x ?? 0) - (big?.focus.x ?? 100))).toBeLessThan(8);
+    expect(Math.abs((small?.focus.y ?? 0) - (big?.focus.y ?? 100))).toBeLessThan(8);
   });
 
   it("finds a subject on the right", async () => {

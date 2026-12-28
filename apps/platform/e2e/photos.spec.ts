@@ -177,6 +177,32 @@ test("a photo sent to a place stays there, and typing during the upload is kept"
     .toEqual(["hero", "sobre", "galeria"]);
 });
 
+test("a photo just sent brings a hint and the correction, which can be turned off (E64)", async ({
+  page,
+  context,
+}) => {
+  const state = await open(page, context, draftWith([photo(2, { use: "antes" })]));
+  await page.getByText("Como tirar boas fotos com o celular").click();
+  await expect(page.getByText(/^Boas ideias para o seu negócio: .+\.$/)).toBeVisible();
+  await place(page, "Foto principal").getByLabel("Enviar foto").setInputFiles(file("balcao.jpg"));
+  const options = place(page, "Foto principal").locator("[data-options]");
+  await expect(options.getByText(/^(Foto pequena|Ficou|Parece tremida)/)).toBeVisible();
+  const adjust = options.getByLabel(/^Ajustar luz, cor e corte no site/);
+  await expect(adjust).toBeChecked();
+  const sent = () => (stored(state).photos as { use?: string; adjust?: boolean }[])[0]?.adjust;
+  await expect.poll(sent).toBe(true);
+  if (process.env.E2E_SCREENSHOTS)
+    await options.screenshot({
+      path: `${process.env.E2E_SCREENSHOTS}/foto-${page.viewportSize()?.width}.png`,
+    });
+  await adjust.uncheck();
+  await expect.poll(sent).toBe(false);
+  // A before and after is compared: it is never corrected.
+  await page.getByRole("button", { name: "Opções da foto: Foto 2" }).click();
+  await expect(page.getByLabel("Lugar no site")).toBeVisible();
+  await expect(page.getByLabel(/^Ajustar luz/)).toHaveCount(0);
+});
+
 test("the confirmations stay folded, and a missing one is marked on the photo", async ({
   page,
   context,

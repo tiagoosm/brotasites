@@ -69,6 +69,18 @@ export async function prepareWorkspace(
       .slice(PHOTO_LIMITS.items)
       .map((photo) => photo.assetId),
   );
+  // E64: the photos to correct. A before and after is compared, so neither side is ever touched.
+  const adjust = new Set(
+    [
+      ...(content?.photos ?? []).filter(
+        (photo) => photo?.use !== "antes" && photo?.use !== "depois",
+      ),
+      ...itemPhotos(content),
+    ]
+      .filter((photo) => photo?.adjust)
+      .map((photo) => photo.assetId),
+  );
+  const focus: Record<string, { x: number; y: number }> = {};
   const warnings: string[] = [];
   let strongPhoto = false;
   let logoColors: string[] = [];
@@ -80,7 +92,11 @@ export async function prepareWorkspace(
   for (const asset of await store.listAssets(siteId)) {
     if (beyond.has(asset.id)) continue;
     try {
-      const clean = await cleanImage(await store.downloadAsset(asset), { kind: asset.kind });
+      const clean = await cleanImage(await store.downloadAsset(asset), {
+        kind: asset.kind,
+        adjust: adjust.has(asset.id),
+      });
+      if (adjust.has(asset.id) && clean.frame) focus[asset.id] = clean.frame.focus;
       await writeFile(join(dir, "assets", `${asset.id}.webp`), clean.data);
       assets.add(asset.id);
       const general = asset.kind === "image" && (!ofBusiness || ofBusiness.has(asset.id));
@@ -109,6 +125,8 @@ export async function prepareWorkspace(
       warnings.push(photoWarning(asset, error));
     }
   }
+  // Where the subject of each corrected photo is: the templates crop around it.
+  await writeFile(join(dir, "assets", "photo-focus.json"), JSON.stringify(focus));
   return {
     dir,
     assets,
