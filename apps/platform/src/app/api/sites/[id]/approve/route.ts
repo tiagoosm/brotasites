@@ -25,13 +25,30 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if ("error" in owned) return owned.error;
   // Paying needs a confirmed email (checked again by server_approve).
   if (!owned.user.email_confirmed_at) return fail(403, accountErrors.emailNotConfirmed);
-  const body = (await request.json().catch(() => null)) as { plan?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    plan?: unknown;
+    newLook?: unknown;
+  } | null;
   const plan = body?.plan;
   if (!isPlanId(plan)) return fail(400, planError);
   const provider = paymentProvider();
   const admin = getAdminSupabase();
   if (!provider || !admin)
     return fail(503, "Os pagamentos ainda não estão ligados. Tente de novo mais tarde.");
+
+  // E64: a look that is not the one they chose is only paid for after a yes.
+  if (body?.newLook !== true) {
+    const { data: built, error: unread } = await admin
+      .from("site_configs")
+      .select("dropped:config->drawingDropped, sites!inner(published_at)")
+      .eq("site_id", id)
+      .maybeSingle();
+    if (unread) return fail(503, errors.unavailable);
+    const row = built as { dropped?: unknown; sites?: { published_at?: string | null } } | null;
+    if (row?.dropped === true && !row.sites?.published_at) {
+      return fail(409, "O visual do seu site mudou. Confira o site e confirme antes de publicar.");
+    }
+  }
 
   const { data, error } = await admin.rpc("server_approve", {
     p_site_id: id,

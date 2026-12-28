@@ -36,9 +36,6 @@ import { isModelDown, Studio } from "./studio.js";
 /** The day's budget is used up and this site did not pay yet: its job waits for the next day. */
 export class BudgetWait extends Error {}
 
-export const BUDGET_WAIT_MESSAGE =
-  "Hoje já criamos todos os sites que cabem num dia. O seu está na fila e continua amanhã cedo, sem você precisar fazer nada.";
-
 /** Seconds until the next day in São Paulo, spread over its first half hour. */
 export function budgetWaitSeconds(now = new Date(), spread = Math.random()): number {
   // UTC-3 all year: the daily budget turns at 03:00 UTC.
