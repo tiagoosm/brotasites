@@ -373,6 +373,31 @@ async function services({ db }: Db): Promise<TodayItem[]> {
   return serviceAlerts((await loadServicesView(db)).services);
 }
 
+/** E64: a drawn site where our own blocks, or the catalog, took the place of the AI's drawing. */
+async function drawings({ db }: Db): Promise<TodayItem[]> {
+  const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data, error } = await db
+    .from("site_events")
+    .select("id, site_id, kind, message, created_at, sites(subdomain)")
+    .in("kind", ["page_reserve", "drawing_dropped"])
+    .gte("created_at", week)
+    .order("created_at", { ascending: false })
+    .limit(LIMIT);
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    kind: "drawing",
+    id: `drawing-${row.id}`,
+    title: siteName({ subdomain: (row.sites as { subdomain?: string | null } | null)?.subdomain }),
+    context:
+      row.kind === "drawing_dropped"
+        ? "O visual escolhido não se manteve: o site foi montado pelo catálogo."
+        : (row.message as string),
+    since: row.created_at as string,
+    severity: "attention",
+    href: siteHref(row.site_id as string),
+  }));
+}
+
 const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["pedidos de desistência", refunds],
   ["sites que precisam de atenção", failed],
@@ -387,6 +412,7 @@ const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["eventos da Stripe", stripeEvents],
   ["conciliação com a Stripe", reconciliation],
   ["sites suspensos", suspended],
+  ["visuais trocados", drawings],
 ];
 
 export async function collectToday(db: SupabaseClient): Promise<TodayAnswer> {

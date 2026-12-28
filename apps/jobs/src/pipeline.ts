@@ -23,6 +23,7 @@ import {
 } from "@brotasites/reviewer";
 import {
   BUDGET_WAIT_ERROR,
+  BUDGET_WAIT_MESSAGE,
   clientFixMessage,
   maskJobError,
   REVIEW_INCIDENT_MESSAGE,
@@ -42,7 +43,6 @@ import {
 import { runCascade } from "./cascade.js";
 import { DRAWN_COMPOSITION } from "./catalog-learning.js";
 import {
-  BUDGET_WAIT_MESSAGE,
   BudgetWait,
   buildDrawn,
   drawingFor,

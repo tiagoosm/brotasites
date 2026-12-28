@@ -49,6 +49,7 @@ export function Directions({
       ? new Date(quota.availableAt)
       : null;
   const supabase = getBrowserSupabase();
+  const drawn = directions.some((direction) => direction.sentence);
   return (
     <section aria-labelledby="direcoes" className="grid gap-6">
       <div className="grid gap-2">
@@ -56,7 +57,9 @@ export function Directions({
           As 3 direções
         </h2>
         <p className="text-[0.9375rem] text-ink-soft">
-          A escolhida fixa cores, letras e formas. Textos, fotos e contato ainda mudam.
+          {drawn
+            ? "Cada uma mostra o começo do seu site. A escolhida vira a página inicial inteira; textos, fotos e contato ainda mudam."
+            : "A escolhida fixa cores, letras e formas. Textos, fotos e contato ainda mudam."}
         </p>
       </div>
       <ul className="grid gap-5 md:grid-cols-3">
@@ -172,7 +175,9 @@ function DirectionCard({
       </div>
       <div className="grid gap-1 pt-2">
         <h3 className="text-[1.125rem] font-semibold">{label}</h3>
-        <p className="text-sm text-ink-soft">{directionNotes[direction.direction]}</p>
+        <p className="text-sm text-ink-soft">
+          {direction.sentence || directionNotes[direction.direction]}
+        </p>
       </div>
       {chosen.length > 0 ? (
         <div className="grid gap-2">

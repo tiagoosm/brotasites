@@ -92,6 +92,8 @@ export interface FakeDirection {
   };
   source: "ai" | "engine";
   screenshots: string[];
+  /** E64: what the AI says of its drawing. */
+  sentence?: string;
 }
 
 export interface FakeState {
@@ -211,6 +213,8 @@ export interface FakeState {
   pixUrl?: string;
   /** E50: the plans sent to /approve, in order. */
   approvedPlans?: string[];
+  /** E64: /approve was told that the new look was accepted. */
+  acceptedNewLook?: boolean;
   /** E43: the withdrawal (refund request), as the owner and the team read it. */
   refunds?: {
     id?: string;
@@ -674,7 +678,9 @@ export async function fakeSupabase(
       // E50: one pending payment per plan, its amount computed from the plan (as the server).
       const plan = ((route.request().postDataJSON() ?? {}) as { plan?: string }).plan;
       if (!isPlanId(plan)) return route.fulfill(json({ error: "Escolha um plano." }, 400));
+      const { newLook } = (route.request().postDataJSON() ?? {}) as { newLook?: boolean };
       state.approvedPlans = [...(state.approvedPlans ?? []), plan];
+      if (newLook) state.acceptedNewLook = true;
       return route.fulfill(json({ paymentId: paymentIdOf(plan) }));
     }
     if (url.pathname.endsWith("/export")) {

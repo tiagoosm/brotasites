@@ -19,6 +19,7 @@ export type TodayKind =
   | "reconcile"
   | "suspended"
   | "service"
+  | "drawing"
   | "routine";
 
 export type TodaySeverity = "urgent" | "attention" | "routine";

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { chosenPlan } from "@/lib/chosen-plan";
+import { type BeforePaying, beforePaying, listed } from "@/lib/drawn-site";
 import { useForm12 } from "@/lib/form-store";
 import {
   AddressError,
@@ -20,7 +21,7 @@ import {
 import { pendingLabel } from "@/lib/site-edits";
 import { infoFor } from "@/lib/site-status";
 import { SITES_DOMAIN } from "@/lib/site-url";
-import { approveSite, previewUrl, SiteActionError } from "@/lib/sites";
+import { approveSite, loadBuiltConfig, previewUrl, SiteActionError } from "@/lib/sites";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { AnswersSummary } from "./answers-summary";
@@ -48,6 +49,9 @@ export function PublishPhase() {
   // E59 PR 5: what was built does not have these changes yet; approving would publish without them.
   const pending = draft.edits?.pending?.length ?? 0;
   const preview = site ? previewUrl(site) : null;
+  const [accepted, setAccepted] = useState(false);
+  const before = useBeforePaying(siteId, status);
+  const needsYes = before.newLook && !accepted;
 
   // Start from the business name, the way most clients would write it.
   useEffect(() => {
@@ -75,11 +79,11 @@ export function PublishPhase() {
   }
 
   async function approve() {
-    if (!saved || status !== "awaiting_approval" || pending > 0) return;
+    if (!saved || status !== "awaiting_approval" || pending > 0 || needsYes) return;
     setApproving(true);
     setError(null);
     try {
-      const result = await approveSite(siteId, chosenPlan());
+      const result = await approveSite(siteId, chosenPlan(), before.newLook && accepted);
       router.push(
         result.paymentId
           ? `/meus-sites/${siteId}/pagamento?p=${result.paymentId}`
@@ -103,7 +107,7 @@ export function PublishPhase() {
         aria-busy={approving || undefined}
         type="submit"
         size="lg"
-        disabled={!saved || approving}
+        disabled={!saved || approving || needsYes}
         className="group ml-auto flex-1 sm:flex-none"
       >
         {approving ? (
@@ -211,6 +215,41 @@ export function PublishPhase() {
           )}
         </SectionCard>
 
+        {status === "awaiting_approval" && before.later.length > 0 && (
+          <SectionCard name="O que vem depois do pagamento">
+            <p className="text-[0.9375rem]">
+              Você já viu a página inicial inteira.{" "}
+              {before.later.length === 1
+                ? `A página ${listed(before.later)} é criada`
+                : `As páginas ${listed(before.later)} são criadas`}{" "}
+              no mesmo estilo, com o conteúdo que você preencheu, assim que o pagamento é
+              confirmado. O site entra no ar completo, em geral no mesmo dia.
+            </p>
+            <p className="text-sm text-ink-soft">
+              Não gostou de alguma? Você pode mudar textos e fotos no período do plano ou desistir
+              em até 7 dias, com o valor de volta.
+            </p>
+          </SectionCard>
+        )}
+
+        {status === "awaiting_approval" && before.newLook && (
+          <SectionCard name="O visual mudou">
+            <p className="text-[0.9375rem]">
+              O visual que você escolheu não ficou bom no site inteiro. Montamos outro, com as
+              mesmas cores e todo o seu conteúdo.
+            </p>
+            <label className="flex min-h-11 items-center gap-3 text-[0.9375rem] font-semibold">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+                className="size-5 shrink-0 accent-leaf-deep"
+              />
+              Vi o site novo e quero publicar assim
+            </label>
+          </SectionCard>
+        )}
+
         <SectionCard name="Revisão" note="Confira as respostas. Toque em uma parte para mudar.">
           <AnswersSummary />
         </SectionCard>
@@ -231,6 +270,26 @@ export function PublishPhase() {
       </div>
     </form>
   );
+}
+
+/** What is made after the payment, from the site as it was built. */
+function useBeforePaying(siteId: string, status: string): BeforePaying {
+  const [value, setValue] = useState<BeforePaying>({ later: [], newLook: false });
+  useEffect(() => {
+    const supabase = getBrowserSupabase();
+    if (!supabase || status !== "awaiting_approval") return;
+    let cancelled = false;
+    loadBuiltConfig(supabase, siteId)
+      .then((config) => {
+        if (!cancelled) setValue(beforePaying(config));
+      })
+      // The server asks for the same yes, and says so.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [siteId, status]);
+  return value;
 }
 
 /** Checks the address after a short pause in typing. */

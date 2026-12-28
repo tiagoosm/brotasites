@@ -1,5 +1,12 @@
+import { BUDGET_WAIT_ERROR } from "@brotasites/schema/job-error";
 import { describe, expect, it } from "vitest";
-import { isStuck, runningCutoff, STUCK_JOB_MINUTES, STUCK_RUNNING_MINUTES } from "./stuck-job";
+import {
+  isStuck,
+  queuedStuckFilter,
+  runningCutoff,
+  STUCK_JOB_MINUTES,
+  STUCK_RUNNING_MINUTES,
+} from "./stuck-job";
 
 const now = new Date("2026-11-12T12:00:00Z");
 const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
@@ -9,6 +16,13 @@ describe("a job stuck in the queue (E34)", () => {
     const waiting = { id: "j", status: "queued", created_at: ago(120) };
     expect(isStuck({ ...waiting, started_at: ago(50) }, now)).toBe(false);
     expect(isStuck({ ...waiting, started_at: ago(70) }, now)).toBe(true);
+  });
+
+  it("a job waiting for tomorrow's AI budget is not stuck (E64)", () => {
+    const waiting = { id: "j", status: "queued", created_at: ago(900), error: BUDGET_WAIT_ERROR };
+    expect(isStuck({ ...waiting, started_at: ago(20 * 60) }, now)).toBe(false);
+    expect(isStuck({ ...waiting, started_at: ago(28 * 60) }, now)).toBe(true);
+    expect(queuedStuckFilter(now)).toContain(`error.neq."${BUDGET_WAIT_ERROR}"`);
   });
 
   it("is a queued job older than the limit", () => {

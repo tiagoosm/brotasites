@@ -1,4 +1,8 @@
-import { isClientFix, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import {
+  BUDGET_WAIT_MESSAGE,
+  isClientFix,
+  REVIEW_INCIDENT_MESSAGE,
+} from "@brotasites/schema/job-error";
 import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
 import { type PlanId, planOf, pricing } from "@/config/pricing";
@@ -278,7 +282,10 @@ export function siteCard(site: DashboardSite): SiteCard {
       ? `Continue de onde parou: ${resumeLabel(site.completed)}.`
       : site.status === "awaiting_direction_choice"
         ? "Escolha uma das 3 direções."
-        : (site.status === "needs_attention" || site.status === "failed") && site.statusMessage
+        : (site.status === "needs_attention" ||
+              site.status === "failed" ||
+              site.statusMessage === BUDGET_WAIT_MESSAGE) &&
+            site.statusMessage
           ? site.statusMessage
           : info.text;
   const action =

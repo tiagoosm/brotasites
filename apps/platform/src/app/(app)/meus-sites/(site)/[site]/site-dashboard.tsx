@@ -1,5 +1,6 @@
 "use client";
 
+import { BUDGET_WAIT_ERROR, BUDGET_WAIT_MESSAGE } from "@brotasites/schema/job-error";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import { type EditArea, editAreas, fewFacts } from "@brotasites/schema/v1.3";
 import { CreditCard, Globe, History, Pencil } from "lucide-react";
@@ -228,7 +229,9 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   const name = site.draft.business?.name || "Site sem nome";
   const published = wasPublished(site);
   const pending = site.draft.edits?.pending ?? [];
-  const stuck = busy && isStuck(job);
+  // E64: a site waiting for tomorrow's budget is not stuck, and its card says so.
+  const tomorrow = site.status_message === BUDGET_WAIT_MESSAGE;
+  const stuck = busy && isStuck(job && tomorrow ? { ...job, error: BUDGET_WAIT_ERROR } : job);
   const finishing = isFinishing(site.status, site.status_message);
   const editable =
     Boolean(site.approved_direction) &&

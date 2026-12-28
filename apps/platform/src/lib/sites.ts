@@ -49,6 +49,8 @@ export interface DirectionRow {
   screenshots: string[];
   /** E59 PR 2: what the direction did with the chosen colors; absent before it. */
   brandRule?: "evolved" | "contrast" | null;
+  /** E64: the sentence that says what the AI drew; absent in the catalog's directions. */
+  sentence?: string | null;
 }
 
 export interface EventRow {
@@ -175,7 +177,9 @@ export async function loadDirections(
 ): Promise<DirectionRow[]> {
   const { data, error } = await supabase
     .from("site_directions")
-    .select("id, round, direction, identity, source, screenshots, brandRule:features->>brandRule")
+    .select(
+      "id, round, direction, identity, source, screenshots, brandRule:features->>brandRule, sentence:features->drawing->>sentence",
+    )
     .eq("site_id", siteId)
     .eq("round", round);
   if (error) throw error;
@@ -451,11 +455,13 @@ export function previewUrl(site: Pick<SiteRow, "id" | "preview_token">): string 
 export async function approveSite(
   siteId: string,
   plan: PlanId = pricing.defaultPlan,
+  /** E64: the person accepted a look that is not the one they chose. */
+  newLook = false,
 ): Promise<{ paymentId?: string; published?: boolean }> {
   const response = await fetch(`/api/sites/${siteId}/approve`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ plan }),
+    body: JSON.stringify(newLook ? { plan, newLook } : { plan }),
   });
   const body = (await response.json().catch(() => ({}))) as {
     paymentId?: string;
@@ -477,7 +483,9 @@ export async function loadDirection(
 ): Promise<DirectionRow | null> {
   const { data, error } = await supabase
     .from("site_directions")
-    .select("id, round, direction, identity, source, screenshots, brandRule:features->>brandRule")
+    .select(
+      "id, round, direction, identity, source, screenshots, brandRule:features->>brandRule, sentence:features->drawing->>sentence",
+    )
     .eq("id", directionId)
     .maybeSingle();
   if (error) throw error;

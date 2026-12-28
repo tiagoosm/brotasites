@@ -225,3 +225,7 @@ export function clientFixMessage(texts: readonly string[]): string {
 
 /** E64: what a queued job says while it waits for the next day's AI budget. */
 export const BUDGET_WAIT_ERROR = "Aguardando o orçamento de IA de amanhã.";
+
+/** E64: what the client reads meanwhile (the site's status message). */
+export const BUDGET_WAIT_MESSAGE =
+  "Hoje já criamos todos os sites que cabem num dia. O seu está na fila e continua amanhã cedo, sem você precisar fazer nada.";

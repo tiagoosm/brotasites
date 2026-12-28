@@ -46,9 +46,11 @@ const kindLabels: Record<TodayItem["kind"], string> = {
   reconcile: "Conciliação",
   suspended: "Suspenso",
   service: "Serviço",
+  drawing: "Visual da IA",
 };
 
 const linkLabels: Record<TodayItem["kind"], string> = {
+  drawing: "Abrir o site",
   refund: "Registrar a devolução",
   failed: "Ver o que deu errado",
   stuck_jobs: "Ver o funil",
