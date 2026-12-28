@@ -9,7 +9,7 @@ describe("admin navigation", () => {
       "Serviços",
       "Clientes e receita",
       "Qualidade",
-      "Funil",
+      "Análises",
       "Domínios",
       "Sistema",
     ]);
@@ -24,7 +24,7 @@ describe("admin navigation", () => {
     expect(sectionOf("/admin/limites")?.id).toBe("servicos");
     expect(sectionOf("/admin/servicos")?.id).toBe("servicos");
     expect(sectionOf("/admin/contas/x")?.id).toBe("clientes");
-    expect(sectionOf("/admin/visao-geral")?.id).toBe("funil");
+    expect(sectionOf("/admin/visao-geral")?.id).toBe("analises");
     expect(sectionOf("/admin/dominios")?.id).toBe("dominios");
     expect(sectionOf("/admin/catalogo")?.id).toBe("sistema");
     expect(sectionOf("/admin/categorias")?.id).toBe("sistema");
@@ -52,7 +52,7 @@ describe("admin navigation", () => {
     expect(sectionOf("/admin/sites/atencao")?.id).toBe("sites");
   });
 
-  it("opens Clientes e receita on revenue, Qualidade alone and Funil on its trends", () => {
+  it("opens Clientes e receita on revenue, Qualidade alone and Análises on its page", () => {
     expect(sectionOf("/admin/receita")?.pages.map((page) => page.href)).toEqual([
       "/admin/receita",
       "/admin/contas",
@@ -65,6 +65,7 @@ describe("admin navigation", () => {
       { href: "/admin/qualidade/ia", label: "IA e gosto" },
     ]);
     expect(sectionOf("/admin/funil")?.pages.map((page) => page.href)).toEqual([
+      "/admin/analises",
       "/admin/funil",
       "/admin/visao-geral",
     ]);

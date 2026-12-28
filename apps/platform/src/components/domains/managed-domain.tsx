@@ -547,7 +547,7 @@ function Progress({
         <a
           href={`https://${order.domain}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener"
           className="touch-target justify-self-start text-[0.9375rem] font-semibold text-leaf-deep underline underline-offset-4"
         >
           Abrir {order.domain}
@@ -560,7 +560,7 @@ function Progress({
               <a
                 href={`https://${siteAddress}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener"
                 className="touch-target font-semibold break-all text-leaf-deep underline underline-offset-4"
               >
                 {siteAddress}

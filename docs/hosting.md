@@ -159,6 +159,16 @@ Until E59 a client could connect a domain they already had, through Cloudflare f
 - **On the site's page:** one that is active shows as "está ligado a este site", with the contact address to change or remove it. One that never worked shows nothing and does not block the plan's domain: ordering a name removes its record (`orderManagedDomain`), after the name, availability and price checks passed. If the database then refuses the order (the daily cap, for one), the record is gone all the same: it never worked and nobody can finish connecting it.
 - **When none is left** (`select count(*) from site_domains where status <> 'removed'` is 0): `lib/server/domains.ts` (the routine), `lib/domains/provider.ts`, `DOMAINS_MODE`, the `CLOUDFLARE_SAAS_*` variables, the `*/*` route and Cloudflare for SaaS can go too.
 
+## Visits (panel step 4, 2026-12-28)
+
+Shown in the team's panel, "Análises" (`/admin/analises`), by day, week and month in São Paulo time. No cookie, no script of a third party, no IP address and no personal data stored.
+
+- **Client sites.** `apps/sites-worker/src/visits.ts` writes one point per page opened to Workers Analytics Engine (binding `VISITS`, dataset `brotasites_visits`): the site's address, the day, whether it is a visit (the person came from outside the site) and one view. Left out: robots and link previews (by the browser's name), prefetches, files, errors, previews of unpublished sites, and whoever comes from the platform or the team's panel. A page the browser shows from its own cache (up to 60 seconds) is not seen.
+- **Copied to our database.** The engine keeps three months, so `lib/server/site-visits.ts` saves the last 7 days to `site_visits_daily` in the daily routine and whenever the page opens. It uses the read-only token the panel already has (`CLOUDFLARE_ANALYTICS_API_TOKEN`).
+- **The platform.** `components/visit-counter.tsx` tells `POST /api/visita` which page was opened, the origin of the site before it and the link's `utm_source` and `utm_campaign`. The server reduces them to known pages and short plain labels and adds to `visit_daily`. A visitor is counted once a day by a code: SHA-256 of a random secret of the day, the address and the browser. The secret and the codes are deleted on the first visit of the next day, or by the daily routine. The team's own visits are left out.
+- **Limits.** Engine, free plan: 100,000 points and 10,000 queries a day, not billed yet (Cloudflare's pricing page, read 2026-12-28). The platform's counter: 500 views per visitor and 3,000 per address a day; 200 labels of a kind a day, the rest under "outros".
+- **Compared:** Vercel Web Analytics was left out: it puts Vercel's script in the page and does not cover the client sites.
+
 ## Costs
 
 Trigger.dev compute (pricing page and `llms-full.txt`, through search results on 2026-11-12, because this session's network could not open the site, so **to verify** on trigger.dev/pricing):

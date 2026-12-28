@@ -140,10 +140,9 @@ test("the funnel's trends link to the stage numbers, and a failed reading offers
   await page.goto("/admin/funil");
   await expect(page.getByRole("heading", { level: 1, name: "Tendências do funil" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Sites publicados" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Números do funil" })).toHaveAttribute(
-    "href",
-    "/admin/visao-geral",
-  );
+  await expect(
+    page.getByRole("main").getByRole("paragraph").getByRole("link", { name: "Números do funil" }),
+  ).toHaveAttribute("href", "/admin/visao-geral");
   await a11y(page);
   await page.screenshot({
     path: `test-results/e52-funil-${test.info().project.name}.png`,

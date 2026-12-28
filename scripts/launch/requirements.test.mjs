@@ -57,6 +57,7 @@ describe("what production needs (E34)", () => {
       "SUPABASE_URL",
       "SITES",
       "HOSTING",
+      "VISITS",
       "E2E_RUN",
       // Set by Next.js itself (instrumentation.ts runs only on the Node.js runtime).
       "NEXT_RUNTIME",

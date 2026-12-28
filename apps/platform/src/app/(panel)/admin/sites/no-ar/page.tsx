@@ -282,7 +282,7 @@ export default function LiveSitesPage() {
                     <a
                       href={`https://${address}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener"
                       className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                     >
                       Ver o site<span className="sr-only"> (abre em outra aba)</span>

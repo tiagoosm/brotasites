@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, IBM_Plex_Mono, Young_Serif } from "next/font/google";
+import { VisitCounter } from "@/components/visit-counter";
 import { PLATFORM_URL } from "@/lib/site-url";
 import "./globals.css";
 
@@ -41,7 +42,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
-      <body className="min-h-dvh font-sans">{children}</body>
+      <body className="min-h-dvh font-sans">
+        {children}
+        <VisitCounter />
+      </body>
     </html>
   );
 }

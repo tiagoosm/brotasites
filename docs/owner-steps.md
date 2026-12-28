@@ -444,3 +444,8 @@ Moving services to `admin@` (wait until a test message to it reaches both partne
 - **Stays:** the team's button to take a site offline (E42) and the suspension. The optional sampling list ("Fila de revisão" > "Amostragem") shows sites released with a low reviewer score; looking at it never holds a site.
 - **Incidents:** when the cascade cannot finish a site, it shows in "Hoje", goes into the daily alert email, and the client reads "Estamos finalizando o seu site".
 
+## Panel of 2026-12-28: spending and "Análises"
+
+1. **Type the monthly cost of the services without an API** in Serviços > Custos ("Preencher custo por mês"): Supabase, Cloudflare, Trigger.dev, Resend and Vercel. Until then they read "sem dados" and stay out of the total.
+2. **Delete variables no longer read**, in Vercel and Trigger.dev: `AI_DAILY_BUDGET_USD`, `AI_BUDGET_ALERT_RATIO` and `AI_MAX_COST_PER_SITE_USD`. `AI_MAX_COST_PER_ACCOUNT_USD` is optional (10 without it).
+3. **Visits need no step.** Links for campaigns: add `?utm_source=instagram&utm_campaign=natal-2026` to the address; they show in "Análises".

@@ -27,8 +27,9 @@
 // host serves the .zip export at /_export/<subdomain>, with a link the platform signs.
 
 import { policyFor, securityHeaders } from "./headers";
+import { countVisit, type VisitsEnv } from "./visits";
 
-export interface Env {
+export interface Env extends VisitsEnv {
   SITES: R2Bucket;
   HOSTING: KVNamespace;
   BASE_DOMAIN: string;
@@ -485,11 +486,16 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   // A client's site on the base domain, or on their own domain (Cloudflare for SaaS).
   const host = url.hostname.toLowerCase();
   const subdomain = siteFromHost(host, env.BASE_DOMAIN);
-  if (subdomain) return (await serveHost(request, env, subdomain, url, "base")) ?? notFound();
+  const serveCounted = async (site: string, via: "base" | "domain") => {
+    const response = await serveHost(request, env, site, url, via);
+    if (response) countVisit(request, response, env, site);
+    return response ?? notFound();
+  };
+  if (subdomain) return serveCounted(subdomain, "base");
   // An unknown host gets the same 404 as a missing page: nothing says which domains exist.
   if (host.endsWith(`.${env.BASE_DOMAIN}`) || !HOST.test(host)) return notFound();
   const mapped = parseDomainRecord(await env.HOSTING.get(`domain:${host}`));
   if (!mapped) return notFound();
   if (mapped.redirectTo) return moved(url, mapped.redirectTo);
-  return (await serveHost(request, env, mapped.subdomain, url, "domain")) ?? notFound();
+  return serveCounted(mapped.subdomain, "domain");
 }

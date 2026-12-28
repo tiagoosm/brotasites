@@ -59,12 +59,13 @@ export const adminSections: AdminSection[] = [
     ],
   },
   {
-    id: "funil",
-    label: "Funil",
-    href: "/admin/funil",
+    id: "analises",
+    label: "Análises",
+    href: "/admin/analises",
     pages: [
-      { href: "/admin/funil", label: "Tendências" },
-      { href: "/admin/visao-geral", label: "Números" },
+      { href: "/admin/analises", label: "Análises" },
+      { href: "/admin/funil", label: "Tendências do funil" },
+      { href: "/admin/visao-geral", label: "Números do funil" },
     ],
   },
   {

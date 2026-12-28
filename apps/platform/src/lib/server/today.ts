@@ -133,7 +133,8 @@ async function stuckJobs({ db }: Db): Promise<TodayItem[]> {
       kind: "stuck_jobs",
       id: "stuck-jobs",
       title: total === 1 ? "1 tarefa parada" : `${total} tarefas paradas`,
-      context: "Na fila ou rodando além do limite. Veja o Funil para o estado da geração.",
+      context:
+        "Na fila ou rodando além do limite. Veja os Números do funil para o estado da geração.",
       since: null,
       severity: "urgent",
       href: "/admin/visao-geral",

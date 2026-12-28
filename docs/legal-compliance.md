@@ -52,6 +52,8 @@ All pending legal review (`legalReviewed: false`), in the Terms ("Preço, renova
 
 **Team panel on AI quality (E56 PR 8): no new gap.** "IA e gosto" reads the stored review reports, directions and catalog weights and answers only numbers, check names and the site's address: no client text, photo or contact detail leaves the server (a route test checks it). It stores nothing new, so retention and "Baixar meus dados" are unchanged.
 
+**Visits (panel step 4, 2026-12-28).** The platform and the published sites count visits without cookies and store only daily totals. On the platform, a visitor's code made from the IP address and the browser exists for one day, with a random secret that is deleted with it; while it exists it is pseudonymous data (LGPD, art. 13, § 4), used only to avoid counting a person twice, under legitimate interest (art. 7, IX). The Privacy Policy says so ("Quais dados coletamos"). The accepted version did not change, so nobody is asked to accept again. For the lawyer: confirm the legal basis and that decision. This count does not replace the access logs of gap 1.
+
 ## Sources (secondary, quoting the laws)
 
 - CDC art. 49: [modeloinicial.com.br](https://modeloinicial.com.br/peticao/11199898/contestacao-direito-arrependimento), [idec.org.br](https://idec.org.br/node/21404), [jus.com.br](https://jus.com.br/artigos/30766/consideracoes-sobre-o-direito-ao-arrependimento-no-direito-do-consumidor)

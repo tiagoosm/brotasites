@@ -57,6 +57,7 @@ export const privacySections: LegalSection[] = [
       },
       "Você paga na página da Stripe, que processa o pagamento: o cartão é digitado lá, e o Pix é pago pelo aplicativo do seu banco. Nós não vemos nem guardamos o número do cartão. Guardamos o valor, o plano, a forma de pagamento (cartão ou Pix), a data e os códigos do pagamento na Stripe.",
       "Não usamos cookies de publicidade nem de análise de audiência.",
+      "Contamos as visitas à plataforma e aos sites publicados sem cookies e sem guardar o endereço IP. Guardamos só totais por dia: páginas abertas, de onde a visita veio e se foi por celular ou computador. Para não contar a mesma pessoa duas vezes na plataforma, criamos um código que vale só naquele dia e é apagado depois. Ele não permite saber quem é a pessoa. Nos sites publicados, contamos só quantas visitas cada um teve.",
     ],
   },
   {
