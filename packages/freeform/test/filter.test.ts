@@ -58,7 +58,7 @@ describe("fillHtml", () => {
 
   it("writes the client's words as text, never as markup", () => {
     expect(fill('<h1 data-text="business.name"></h1>').html).toBe(
-      "<h1>Zé &amp; &quot;Filhos&quot; &lt;script&gt;alert(1)&lt;/script&gt;</h1>",
+      '<h1 data-fit="0">Zé &amp; &quot;Filhos&quot; &lt;script&gt;alert(1)&lt;/script&gt;</h1>',
     );
   });
 

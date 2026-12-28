@@ -4,9 +4,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ModelImage } from "@brotasites/ai";
 import { configOf, edgeCases, type Facts, facts } from "@brotasites/ai/evals";
-import { contentOf, type DirectionId, type Links, type Photo } from "@brotasites/freeform";
+import { contentOf, type DirectionId, type Links, linksOf, type Photo } from "@brotasites/freeform";
 import { cleanImage } from "@brotasites/generator";
-import { pageLabels, type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
+import {
+  pageLabels,
+  planPages,
+  type SiteConfig13,
+  siteConfig13Schema,
+} from "@brotasites/schema/v1.3";
 import sharp from "sharp";
 import type { PipelineStore } from "../store.js";
 
@@ -150,27 +155,6 @@ export interface PreparedBusiness {
   captions?: string[];
 }
 
-const linksOf = (config: SiteConfig13): Links => {
-  const { contact, address } = config.business;
-  const where = [address.street, address.number, address.city, address.state]
-    .filter(Boolean)
-    .join(", ");
-  return {
-    home: "/",
-    ...(contact.whatsapp ? { whatsapp: `https://wa.me/${contact.whatsapp}` } : {}),
-    ...(contact.phone ? { phone: `tel:+55${contact.phone}` } : {}),
-    ...(contact.email ? { email: `mailto:${contact.email}` } : {}),
-    ...(address.street
-      ? { map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}` }
-      : {}),
-    ...Object.fromEntries(
-      (config.pages ?? [])
-        .filter((page) => page.enabled)
-        .map((page) => [`page:${page.id}`, `/${page.id}/`]),
-    ),
-  };
-};
-
 /**
  * The business as the product would have it: the same photo cleaning, and a valid 1.3 config.
  * `imagesDir` receives the photo files every page of the run uses.
@@ -278,7 +262,9 @@ export async function prepareSite(
 ): Promise<PreparedBusiness> {
   const site = await reader.loadSite(siteId);
   const config = siteConfig13Schema.parse(site.config);
-  const pages = (config.pages ?? []).filter((page) => page.enabled).map((page) => page.id);
+  const pages = planPages(config)
+    .filter((page) => page.mode === "page" && page.id !== "inicio")
+    .map((page) => page.id);
   const page = options.page ?? pages[0];
   if (!page || !pages.includes(page as (typeof pages)[number])) {
     throw new Error(`page must be one of ${pages.join(", ") || "(this site has none)"}`);

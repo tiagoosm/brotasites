@@ -10,6 +10,16 @@ The engine where the model writes each page's HTML and CSS instead of choosing f
 4. The page is measured in Chromium at 360, 390, 768, 1280 and 1920 px, its texts go through the fact and style checks, and a finished home is also filled with difficult data (long names, 24 items, 1 item, no price, no photo, portrait photos).
 5. What was found goes to the cheaper model, at most 3 times. Then the catalog's engine takes over (product step).
 
+## What the page always has
+
+From the first real page (a copy of a demonstration site, 2026-12-28), each with its test:
+
+- **Every kind of page in one shape.** `page` and `more.<id>` hold the same names (text, groups, photos, values, numbers, areas), so a drawing fits what the client adds later. The hybrid rule of `docs/schema-1.3.md` applies: a short list is `more.<id>` on the home, not a page.
+- **Items in groups**, by the client's categories, and in each item to order or ask about a `whatsapp:item` link with its name written. A page without them goes back.
+- **Long texts in paragraphs.** There is no slot with a long text whole: `paragraphs` cuts it at its own sentences. With an about page, the home shows only the first one.
+- **The floating WhatsApp button** is the code's, following the client's choice (`whatsappFloatingButton`).
+- **Long words fit.** `fitTitles` measures each title in Chromium, at ten widths, with the words it has now, and writes a smaller size only where a word is wider than its column. No model call, so it runs again after every edit.
+
 ## What the filter guarantees
 
 Whatever the model answers: no script, form, frame, handler, inline style, address of its own, `url()`, import, font, layer, `!important` or fixed position; colors only through variables; no word outside the site's data, generated content included. The page's policy (`PAGE_CSP`) allows only its own files. The fixed base sits outside the drawing's layer, so it always wins.
@@ -26,7 +36,9 @@ Payload, all optional: `businesses` (`cafe`, `flores`, `oficina`), `arms`, `mode
 
 **The cap.** Before each request its worst case is set aside, so requests at the same time cannot pass it together. When the next one could, the run stops and keeps what is done.
 
-**Estimate** (2026-12-28, from the prices in `packages/ai/src/prices.ts` and assumed answer sizes; nothing measured yet), per business and arm:
+**Measured** once (2026-12-28, a site with 15 photos, `skills-texto`): US$ 1.16 in 8 minutes. Samples 0.52, home 0.28, its fixes 0.24, one inner page 0.12.
+
+**Estimate** made before it, from the prices in `packages/ai/src/prices.ts` and assumed answer sizes, per business and arm:
 
 | Part | Model | US$ |
 | --- | --- | --- |

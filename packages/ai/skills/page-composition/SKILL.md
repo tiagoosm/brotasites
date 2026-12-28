@@ -23,11 +23,13 @@ A title goes above its content. Small labels above every title, numbers that cou
 
 The list can have 1 item or 60. Draw it so both look intended: choose the layout from the number in the brief and make sure it survives another number. Rows align name and price on the same baseline. A long price goes under the name before the name breaks. An item with no photo beside items with photos must not leave a hole; an item with no price says what the data gives and nothing else.
 
+When the client sorted the items, show each category once, as a title over its items, so someone who wants a drink does not read the burgers. The way to order sits in each item, next to the price, small and always in the same place: a visitor should never have to scroll back up to ask for what they just found.
+
 Mixed photo sizes come from phones. Fix the frame's proportion and let the crop follow the subject.
 
 ## Wide and narrow
 
-Start from 360 pixels and add columns when the content asks for them, not at fixed device names. Lines of text stay between 45 and 75 characters. At 1920 the page needs a composition, not a stretched phone: keep a maximum measure for text and let images or color use the width.
+Start from 360 pixels and add columns when the content asks for them, not at fixed device names. Lines of text stay between 45 and 75 characters. More than two paragraphs in a row need company: a photo, a second column, a date or a phrase set larger. At 1920 the page needs a composition, not a stretched phone: keep a maximum measure for text and let images or color use the width.
 
 Prefer grid and flex over absolute positions. When something must overlap, give it room at every width and never put it over text or a button. Give grid children `min-width: 0`, so a long word cannot push the page sideways.
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
-import { type Drawing, type Photo, readTokens, type Tokens } from "../src/index.js";
+import { type Drawing, linksOf, type Photo, readTokens, type Tokens } from "../src/index.js";
 
 export function exampleConfig(): SiteConfig13 {
   const file = new URL("../../../docs/site-config.example.v13.json", import.meta.url);
@@ -36,12 +36,7 @@ export const colors = {
 export const tokens = readTokens({ colors, fonts: { title: "fraunces", body: "manrope" } })
   .tokens as Tokens;
 
-export const links = {
-  whatsapp: "https://wa.me/5535999990000",
-  map: "https://www.google.com/maps/search/?api=1&query=Rua+das+Flores",
-  home: "/",
-  "page:cardapio": "/cardapio/",
-};
+export const links = linksOf(exampleConfig());
 
 export const drawing: Drawing = {
   tokens,
@@ -52,7 +47,8 @@ export const drawing: Drawing = {
 <main><section id="abertura"><h1 data-text="text.opening"></h1><img data-photo="photos.0.photo" class="big">
 <a data-link="whatsapp" data-text="text.call"></a></section>
 <section id="servicos"><ul><li data-each="services" class="item"><h3 data-text="item.name"></h3><p data-text="item.description"></p><strong data-if="item.price" data-text="item.price"></strong><img data-photo="item.photo"></li></ul></section>
-<section id="sobre"><p data-text="about"></p></section>
+<section id="sobre"><p data-each="about" data-text="item.text"></p><p data-each="values" data-text="item.text"></p></section>
+<section id="equipe"><div data-each="more.equipe.groups"><p data-each="item.items"><b data-text="item.name"></b></p></div></section>
 <section id="faq"><details data-each="faq"><summary data-text="item.question"></summary><p data-text="item.answer"></p></details></section>
 </main><footer><p data-text="business.address"></p><dl><div data-each="hours"><dt data-text="item.days"></dt><dd data-text="item.time"></dd></div></dl></footer>`,
 };
