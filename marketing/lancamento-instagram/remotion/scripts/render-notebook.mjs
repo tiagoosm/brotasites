@@ -27,7 +27,7 @@ run(
   "ffmpeg",
   ..."-v error -y -i".split(" "),
   `${out}/bruto.mp4`,
-  ..."-c:v libx264 -crf 19 -maxrate 16M -bufsize 32M -preset slow -tune grain -pix_fmt yuv420p".split(
+  ..."-c:v libx264 -crf 20 -maxrate 8M -bufsize 16M -preset slow -pix_fmt yuv420p".split(
     " ",
   ),
   "-af",
