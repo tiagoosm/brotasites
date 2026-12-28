@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     const [orders, hosts] = await Promise.all([
       admin.db
         .from("domain_orders")
-        .select("id, domain, status, site_id")
+        .select("id, domain, site_id")
         .ilike("domain", pattern)
         .limit(SEARCH_LIMIT),
       admin.db

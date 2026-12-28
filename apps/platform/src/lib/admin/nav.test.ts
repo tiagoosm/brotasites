@@ -41,8 +41,9 @@ describe("admin navigation", () => {
     ]);
   });
 
-  it("lists the Sites tabs in the brief's order, with the incidents last", () => {
+  it("opens Sites on every site, with the incidents last", () => {
     expect(sectionOf("/admin/sites/producao")?.pages.map((page) => page.label)).toEqual([
+      "Todos",
       "No ar",
       "Em produção",
       "Precisam de atenção",

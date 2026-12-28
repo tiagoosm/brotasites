@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { type DataColumn, DataList } from "@/components/admin/data-list";
 import { Stat } from "@/components/admin/panel";
 import { AdminPage, EmptyState } from "@/components/admin/ui";
@@ -35,7 +34,7 @@ interface Result {
 }
 
 const filters = [
-  ["", "Todos"],
+  ["", "Publicados"],
   ["live", "No ar"],
   ["grace", "Em carência"],
   ["unpaid", "Sem renovação"],
@@ -63,16 +62,7 @@ function rowFacts(row: AdminSiteRow): string {
     .join(" · ");
 }
 
-export default function SitesPage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <SitesList />
-    </Suspense>
-  );
-}
-
-function SitesList() {
-  const deleted = useSearchParams().get("excluido") === "1";
+export default function LiveSitesPage() {
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
@@ -89,7 +79,7 @@ function SitesList() {
   }, []);
 
   useEffect(() => {
-    document.title = "Sites · BrotaSites";
+    document.title = "Sites no ar · BrotaSites";
     load("", "", 0);
   }, [load]);
 
@@ -169,11 +159,6 @@ function SitesList() {
       description="Os sites publicados: plano, cliente, domínio próprio, versão e último deploy."
     >
       <div className="grid gap-4">
-        {deleted && (
-          <p role="status" className="text-[0.9375rem] font-semibold">
-            Site excluído. O registro ficou no log.
-          </p>
-        )}
         {result?.openRefunds && result.openRefunds.length > 0 && (
           <section
             aria-labelledby="a-devolver"

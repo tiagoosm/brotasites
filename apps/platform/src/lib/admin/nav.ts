@@ -23,7 +23,8 @@ export const adminSections: AdminSection[] = [
     label: "Sites",
     href: "/admin/sites",
     pages: [
-      { href: "/admin/sites", label: "No ar" },
+      { href: "/admin/sites", label: "Todos" },
+      { href: "/admin/sites/no-ar", label: "No ar" },
       { href: "/admin/sites/producao", label: "Em produção" },
       { href: "/admin/sites/atencao", label: "Precisam de atenção" },
       { href: "/admin/revisao", label: "Incidentes" },

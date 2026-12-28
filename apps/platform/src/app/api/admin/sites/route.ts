@@ -1,3 +1,4 @@
+import { paidPlan } from "@/lib/admin/all-sites";
 import {
   type AdminSiteRow,
   addressPattern,
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
 
   let rows = (admin.db.from("sites") as unknown as { select: (...args: unknown[]) => SiteQuery })
     .select(
-      "id, owner_id, plan, subdomain, status, offline_by, delete_after, deletion_by, deletion_attempts, deletion_error, published_at, site_configs(name:draft->business->>name)",
+      "id, owner_id, subdomain, status, offline_by, delete_after, deletion_by, deletion_attempts, deletion_error, published_at, site_configs(name:draft->business->>name), payments(purpose, status, plan)",
       { count: "exact" },
     )
     .not("published_at", "is", null);
@@ -147,7 +148,7 @@ export async function GET(request: Request) {
       deletionAttempts: (row.deletion_attempts as number | null) ?? 0,
       deletionError: (row.deletion_error as string | null) ?? null,
       publishedAt: (row.published_at as string | null) ?? null,
-      plan: (row.plan as string | null) ?? null,
+      plan: paidPlan(row.payments as never)?.plan ?? null,
       ownerEmail: emails.get(row.owner_id as string) ?? null,
       domain: domains?.get(id) ?? null,
       version: facts ? (facts.get(id)?.versions ?? 0) : null,

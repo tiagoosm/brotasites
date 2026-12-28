@@ -10,6 +10,7 @@ const signedIn = [
   `/criar/${SITE}/contato`,
   `/meus-sites/${SITE}`,
   `/admin/sites/${SITE}`,
+  "/admin/sites",
   "/admin/catalogo",
   "/admin/sistema",
 ];

@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { adminPost } from "@/lib/admin/client";
 import { type SearchResult, searchTerm } from "@/lib/admin/search";
 
@@ -22,7 +22,9 @@ interface Answer {
 }
 
 export function useSearchShortcut(toggle: () => void) {
-  useEffect(() => {
+  // Listening from the panel's first paint: a plain effect came a moment later, and a shortcut
+  // typed right as the panel showed was lost.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();

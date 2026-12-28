@@ -147,6 +147,11 @@ test.describe("the team's switch (E33)", () => {
     // Already signed in: the sign-in page leads back to the team's area.
     await page.goto(`${ADMIN}/entrar/equipe?voltar=%2Fadmin%2Fcontas`);
     await expect(page).toHaveURL(`${ADMIN}/admin/contas`);
+    // "Sair", at the menu's foot, ends the session and asks to sign in again, on the same host.
+    await page.goto(`${ADMIN}/admin`);
+    await page.getByRole("complementary").getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(`${ADMIN}/entrar/equipe?voltar=%2Fadmin`);
+    await expect(page.getByLabel("E-mail")).toBeVisible();
   });
 
   test("the second step comes back for the team (E33)", async ({ page, context, request }) => {

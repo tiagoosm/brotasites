@@ -178,6 +178,9 @@ export interface FakeState {
   servicesRefresh?: number;
   /** E52: side reads of Sites > "No ar" that failed. */
   sitesUnreadable?: string[];
+  /** Sites > "Todos": the rows (default: the one site), or a read that fails. */
+  allSites?: Record<string, unknown>[];
+  allSitesFail?: boolean;
   /** Bodies posted to the admin route handlers, by path. */
   adminPosts: { path: string; body: Record<string, unknown> }[];
   /** Rounds of directions used on the site, the free ones and when the next one opens (E24). */
@@ -816,6 +819,59 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
       if (body.action === "resolve") order.alert = null;
       if (body.action === "verified") order.verification = "verified";
       return route.fulfill(json({ order }));
+    }
+    if (url.pathname === "/api/admin/sites/all") {
+      if (state.allSitesFail)
+        return route.fulfill(json({ error: "Serviço indisponível. Tente de novo." }, 500));
+      const business = (state.draft.business ?? {}) as Record<string, string>;
+      const site = state.site;
+      const all =
+        state.allSites ??
+        (site
+          ? [
+              {
+                id: site.id,
+                name: business.name ?? null,
+                ownerEmail: USER.email,
+                status: site.status,
+                offlineBy: null,
+                deleteAfter: null,
+                since: site.updated_at,
+                sinceEstimated: true,
+                plan: null,
+                refunded: false,
+                subdomain: site.subdomain,
+                domain: null,
+                updatedAt: site.updated_at,
+              },
+            ]
+          : []);
+      const q = String(body.q ?? "").toLowerCase();
+      const found = all.filter((row) =>
+        [row.name, row.ownerEmail, row.subdomain].some((value) =>
+          String(value ?? "")
+            .toLowerCase()
+            .includes(q),
+        ),
+      );
+      const counts: Record<string, number> = {};
+      for (const row of found) {
+        const status = String(row.status);
+        counts[status] = (counts[status] ?? 0) + 1;
+      }
+      const rows = found.filter((row) => !body.status || row.status === body.status);
+      return route.fulfill(
+        json({
+          rows,
+          total: rows.length,
+          all: found.length,
+          counts,
+          page: 0,
+          pageSize: 20,
+          truncated: false,
+          unreadable: state.sitesUnreadable ?? [],
+        }),
+      );
     }
     if (url.pathname === "/api/admin/search") {
       // E52: the global search, from the one site and one account the fake knows.

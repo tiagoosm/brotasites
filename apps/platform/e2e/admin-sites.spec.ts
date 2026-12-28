@@ -4,7 +4,8 @@ import { findContrastIssues } from "./support/contrast";
 import { padaria, SITE, siteRow, USER, withSite } from "./support/supabase";
 import { findSmallTargets } from "./support/targets";
 
-// Sites (E52 PR 2): "No ar" with plan, client, domain, version and deploy; "Em produção" with
+// Sites: "Todos" with every site, drafts included, the count of each status as its filter, the
+// search and a failure that never reads as an empty list. E52 PR 2: "No ar" with plan, client, domain, version and deploy; "Em produção" with
 // stage, time in stage (estimated before it was recorded), AI cost and the stuck bands; and
 // "Precisam de atenção" with retry after a confirmation and a way to write to the client. On a
 // desktop (table) and a phone (cards), with axe, contrast and 44px targets.
@@ -40,8 +41,103 @@ const row = (over: Record<string, unknown>) => ({
   ...over,
 });
 
+const listed = (over: Record<string, unknown>) => ({
+  id: SITE,
+  name: "Padaria do Zé",
+  ownerEmail: USER.email,
+  status: "live",
+  offlineBy: null,
+  deleteAfter: null,
+  since: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+  sinceEstimated: false,
+  plan: "completo",
+  refunded: false,
+  subdomain: "padaria-do-ze",
+  domain: null,
+  updatedAt: "2026-12-28T13:00:00Z",
+  ...over,
+});
+
+const everySite = [
+  listed({}),
+  listed({
+    id: "s2",
+    name: "Salão da Ana",
+    ownerEmail: "ana@example.com",
+    status: "awaiting_approval",
+    plan: null,
+    subdomain: null,
+  }),
+  listed({ id: "s3", name: null, status: "draft", plan: null, subdomain: null }),
+];
+
 test.describe("desktop", () => {
   test.skip(({ isMobile }) => isMobile, "the table is for desktops");
+
+  test("Todos lists every site, drafts included, and filters by status", async ({
+    page,
+    context,
+  }) => {
+    const state = await withSite(context, { ...site("live"), allSites: everySite });
+    await page.goto("/admin/sites");
+    const tabs = page.getByRole("navigation", { name: "Páginas desta seção" });
+    await expect(tabs.getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
+    const table = page.getByRole("table", { name: "Todos os sites" });
+    const line = (text: string) => table.getByRole("row").filter({ hasText: text });
+    await expect(line("Padaria do Zé")).toContainText("No ar");
+    await expect(line("Padaria do Zé")).toContainText("há 3 dias");
+    await expect(line("Padaria do Zé")).toContainText("Completo");
+    await expect(
+      line("Padaria do Zé").getByRole("link", { name: /padaria-do-ze\./ }),
+    ).toBeVisible();
+    await expect(line("Salão da Ana")).toContainText("Aguardando o cliente");
+    await expect(line("Salão da Ana")).toContainText("ana@example.com");
+    await expect(line("Salão da Ana")).toContainText("Ainda não pagou");
+    await expect(line("Site sem nome")).toContainText("Rascunho");
+    await a11y(page);
+    await page.screenshot({ path: "test-results/e65-sites-todos-desktop.png" });
+
+    const filters = page.getByRole("group", { name: "Filtrar por status" });
+    await expect(filters.getByRole("button")).toHaveText([
+      "Todos (3)",
+      "Rascunho (1)",
+      "Aguardando o cliente (1)",
+      "No ar (1)",
+    ]);
+    await filters.getByRole("button", { name: "Aguardando o cliente (1)" }).click();
+    await expect(table.getByRole("row")).toHaveCount(2);
+    await expect(line("Salão da Ana")).toBeVisible();
+    // The filter is kept on the way back from a site.
+    await expect(page).toHaveURL(/\/admin\/sites\?status=awaiting_approval$/);
+    await page.reload();
+    await expect(table.getByRole("row")).toHaveCount(2);
+
+    await filters.getByRole("button", { name: "Todos (3)" }).click();
+    await page.getByLabel("Buscar por nome, e-mail ou endereço").fill("ana@example.com");
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText('1 site para "ana@example.com"');
+    // The e-mail goes in the body, never in an address.
+    expect(state.adminPosts.at(-1)?.body).toEqual({ q: "ana@example.com", status: "", page: 0 });
+    await expect(page).toHaveURL(/\/admin\/sites$/);
+    await page.getByRole("button", { name: "Limpar busca" }).click();
+    await expect(table.getByRole("row")).toHaveCount(4);
+  });
+
+  test("a list that could not be read is an error, never an empty list", async ({
+    page,
+    context,
+  }) => {
+    const state = await withSite(context, { ...site("live"), allSitesFail: true });
+    await page.goto("/admin/sites");
+    await expect(page.getByRole("alert").filter({ hasText: "ler os sites" })).toBeVisible();
+    await expect(page.getByText("Ainda não há sites.")).toHaveCount(0);
+    await expect(page.getByText("Nenhum site encontrado.")).toHaveCount(0);
+    state.allSitesFail = false;
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(page.getByRole("table", { name: "Todos os sites" })).toContainText(
+      "Padaria do Zé",
+    );
+  });
 
   test("No ar shows plan, client, own domain, version and last deploy", async ({
     page,
@@ -49,9 +145,10 @@ test.describe("desktop", () => {
   }) => {
     await withSite(context, site("live"));
     const started = Date.now();
-    await page.goto("/admin/sites");
+    await page.goto("/admin/sites/no-ar");
     const tabs = page.getByRole("navigation", { name: "Páginas desta seção" });
     await expect(tabs.getByRole("link")).toHaveText([
+      "Todos",
       "No ar",
       "Em produção",
       "Precisam de atenção",
@@ -76,7 +173,7 @@ test.describe("desktop", () => {
 
   test("a column that could not be read says so, never a guess", async ({ page, context }) => {
     await withSite(context, { ...site("live"), sitesUnreadable: ["publicações"] });
-    await page.goto("/admin/sites");
+    await page.goto("/admin/sites/no-ar");
     await expect(page.getByRole("alert").filter({ hasText: "Não deu para ler" })).toContainText(
       "publicações",
     );
@@ -174,8 +271,18 @@ test.describe("phone", () => {
     await a11y(page);
     await page.screenshot({ path: "test-results/e52-sites-producao-phone.png", fullPage: true });
 
-    await withSite(context, site("live"));
+    await withSite(context, { ...site("live"), allSites: everySite });
     await page.goto("/admin/sites");
+    await expect(
+      page.getByRole("list", { name: "Todos os sites" }).getByRole("listitem").nth(1),
+    ).toContainText("Aguardando o cliente");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+    await a11y(page);
+    await page.screenshot({ path: "test-results/e65-sites-todos-phone.png", fullPage: true });
+
+    await page.goto("/admin/sites/no-ar");
     await expect(
       page.getByRole("list", { name: "Sites publicados" }).getByRole("listitem").first(),
     ).toContainText("Completo");

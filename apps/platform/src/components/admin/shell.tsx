@@ -5,10 +5,12 @@ import {
   CalendarCheck,
   Cog,
   Ellipsis,
+  ExternalLink,
   Filter,
   Gauge,
   Globe,
   LayoutGrid,
+  LogOut,
   Search,
   Users,
   X,
@@ -17,12 +19,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminSections, MOBILE_PRIMARY, sectionOf } from "@/lib/admin/nav";
+import { PLATFORM_URL } from "@/lib/site-url";
 import { SearchDialog, useSearchShortcut } from "./search-dialog";
 import { SubTabs } from "./ui";
 
-// The team panel's frame (E52): a side menu in ink from 1024px (the team's own frame, as its
-// sign-in), a bottom bar on phones and tablets with four sections and "Mais", the section's
-// sub-tabs over the page, and the global search (Ctrl/Cmd+K). No motion: it is used all day.
+// The team panel's frame (E52): it takes the whole screen, with a side menu in ink from 1024px
+// (the team's own frame, as its sign-in) that stays while the page scrolls, a bottom bar on
+// phones and tablets with four sections and "Mais", the section's sub-tabs over the page, and
+// the global search (Ctrl/Cmd+K). The way back to the site and "Sair" are at the menu's foot and
+// in "Mais". No motion: it is used all day.
 
 const icons: Record<string, typeof CalendarCheck> = {
   hoje: CalendarCheck,
@@ -34,6 +39,9 @@ const icons: Record<string, typeof CalendarCheck> = {
   dominios: Globe,
   sistema: Cog,
 };
+
+const sideItem =
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-semibold text-paper/80 transition-colors hover:bg-paper/10 hover:text-paper aria-[current=page]:bg-paper aria-[current=page]:text-ink";
 
 export function AdminShell({
   notice,
@@ -62,15 +70,14 @@ export function AdminShell({
   }, []);
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-paper lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col gap-6 overflow-y-auto bg-ink px-3 py-6 text-paper lg:flex">
-        <p className="tag px-3 text-[0.6875rem] text-paper/70">Equipe</p>
+    <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto overscroll-contain bg-ink px-3 py-6 text-paper lg:flex">
         <button
           type="button"
           onClick={openSearch}
-          className="flex min-h-11 items-center gap-3 rounded-lg border border-paper/20 px-3 text-left text-[0.9375rem] text-paper/80 transition-colors hover:border-paper/40 hover:text-paper"
+          className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg border border-paper/20 px-3 text-left text-[0.9375rem] text-paper/80 transition-colors hover:border-paper/40 hover:text-paper"
         >
-          <Search aria-hidden="true" className="size-4" />
+          <Search aria-hidden="true" className="size-4 shrink-0" />
           <span className="flex-1">Buscar no painel</span>
           <kbd className="font-mono text-[0.75rem] text-paper/60">{shortcut}</kbd>
         </button>
@@ -83,7 +90,7 @@ export function AdminShell({
                   <Link
                     href={section.href}
                     aria-current={current?.id === section.id ? "page" : undefined}
-                    className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-semibold text-paper/80 transition-colors hover:bg-paper/10 hover:text-paper aria-[current=page]:bg-paper aria-[current=page]:text-ink"
+                    className={sideItem}
                   >
                     <Icon aria-hidden="true" className="size-[1.125rem] shrink-0" />
                     {section.label}
@@ -93,6 +100,7 @@ export function AdminShell({
             })}
           </ul>
         </nav>
+        <WayOut className="mt-auto border-t border-paper/15 pt-4" itemClassName={sideItem} />
       </aside>
 
       <main className="mx-auto w-full max-w-[72rem] px-5 pt-6 pb-28 sm:px-8 lg:pb-20">
@@ -193,7 +201,7 @@ function MoreSheet({
           <X aria-hidden="true" className="size-5" />
         </button>
       </div>
-      <ul className="grid gap-1 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <ul className="grid gap-1 p-3">
         {rest.map((section) => {
           const Icon = icons[section.id] ?? LayoutGrid;
           return (
@@ -211,6 +219,30 @@ function MoreSheet({
           );
         })}
       </ul>
+      <WayOut
+        className="border-t border-line p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        itemClassName="flex min-h-12 items-center gap-3 rounded-lg px-3 font-semibold"
+      />
     </dialog>
+  );
+}
+
+/** Out of the panel: the platform's own address (also from the team's host) and "Sair". */
+function WayOut({ className, itemClassName }: { className: string; itemClassName: string }) {
+  return (
+    <div className={className}>
+      <a href={PLATFORM_URL} className={itemClassName}>
+        <ExternalLink aria-hidden="true" className="size-[1.125rem] shrink-0" />
+        Voltar ao site
+      </a>
+      {/* On the team's host "/" leads to its own sign-in; on the platform's, to the home page. */}
+      <form action="/auth/sair" method="post">
+        <input type="hidden" name="voltar" value="/" />
+        <button type="submit" className={`${itemClassName} w-full text-left`}>
+          <LogOut aria-hidden="true" className="size-[1.125rem] shrink-0" />
+          Sair
+        </button>
+      </form>
+    </div>
   );
 }

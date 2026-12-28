@@ -97,7 +97,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-paper">
+    <div className="min-h-dvh bg-paper">
       <main className="mx-auto w-full max-w-[72rem] px-5 pt-6 pb-20 sm:px-8">
         {account.status === "unavailable" ? (
           <Notice {...unavailable} />

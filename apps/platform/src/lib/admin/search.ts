@@ -32,7 +32,7 @@ const teamStatusLabels: Record<string, string> = {
   awaiting_direction_choice: "Escolhendo direção",
   building: "Montando",
   in_review: "Em revisão",
-  awaiting_approval: "Aguardando aprovação",
+  awaiting_approval: "Aguardando o cliente",
   publishing: "Publicando",
   live: "No ar",
   needs_attention: "Precisa de atenção",
