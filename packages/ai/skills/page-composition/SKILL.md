@@ -35,4 +35,12 @@ Prefer grid and flex over absolute positions. When something must overlap, give 
 
 ## Motion
 
-Motion is optional and always CSS. It may greet the first screen or answer a hover: move and fade only, start fast and settle, under a third of a second for anything touched. Content is visible without it, and it stops under `prefers-reduced-motion`.
+Movement is part of the design, on every page and generously: it is what makes a small business look cared for. Direct it like a scene, with the business as the reason. A grill can arrive with weight, a florist unfolds, a workshop slides in from the side, a bakery rises.
+
+- **The first screen is the opening.** Title, photo and support each have their moment, within a second in all. The name, the action and the contact are readable at once.
+- **Every section has a movement of its own.** Neighbors do not repeat: a list in cascade, then a band that opens, then a statement that lights up, then photos uncovered. The same rise from top to bottom reads as a template.
+- **One or two big moments** on the page (a ribbon, a drawing that draws itself, a photo that opens with the scroll) and the rest supports them.
+- **Everything that can be touched answers**: buttons press, cards lift, photos come closer. Fast, under a third of a second.
+- Start fast and settle. Nothing bounces, blinks or makes the visitor wait to read. Prices, hours and contact enter simply.
+
+The page is whole without any of it, and it stops under `prefers-reduced-motion`.

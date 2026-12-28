@@ -1,5 +1,7 @@
 # Default motion (generated sites)
 
+This is the choreography of the catalog's engine. Sites the AI draws have their own: `freeform.md`, "Motion" (E66).
+
 One choreography for every client site, written by us, with no animation library. React Bits and similar libraries do NOT go into the templates because of their license (MIT + Commons Clause): the client can download the site. The platform's own motion is described in `platform-design.md`.
 
 ## Principles

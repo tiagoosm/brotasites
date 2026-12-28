@@ -43,6 +43,10 @@ This plan comes from the owner's master file (2026-10-27) and is adapted to the 
 
 ## Steps in detail
 
+### E66 Movement on the sites the AI draws (owner's request of 2026-12-28)
+
+One PR (`step-66-freeform-motion`): movements for scroll, hover and text that the AI directs by name or writes itself, an entrance for what it leaves unnamed, and a measured check that none of them leaves content hidden. Rules in `docs/freeform.md`, "Motion".
+
 ### E64 Authored sites (owner's brief of 2026-12-28)
 
 The AI will draw each site freely (its own HTML and CSS, filled by code) and use skills while it generates; today's catalog becomes the reserve. One PR per stage, merged when GitHub's checks are green; the owner's OK is asked only before spending on the real model and before stage 7.

@@ -20,6 +20,20 @@ From the first real page (a copy of a demonstration site, 2026-12-28), each with
 - **The floating WhatsApp button** is the code's, following the client's choice (`whatsappFloatingButton`).
 - **Long words fit.** `fitTitles` measures each title in Chromium, at ten widths, with the words it has now, and writes a smaller size only where a word is wider than its column. No model call, so it runs again after every edit.
 
+## Motion
+
+The owner's rule of 2026-12-28 (E66): the more movement the better, it is what makes a site shine. The page still has no script, so all of it is CSS (`packages/freeform/src/motion.ts`), and the model directs it when it draws.
+
+- **Names, in `data-motion`**, on any element of the main part, added up: entrances (`rise` to `expand`, 18 of them), text (`mask`, `words`, `letters`, `type`, `lit`, `underline`), with the scroll (`drift`, `parallax`, `sidle`, `turn`), on and on (`marquee`, `float`, `sway`, `breathe`, `spin`, `glow`) and answers to the pointer (`lift`, `lean`, `nudge`, `press`, `sheen`, `fill`, `line`, `zoom-photo`, `color-photo`, `spotlight`). A name that does not exist is dropped in silence: it is not worth a paid fix.
+- **Its own.** The filter accepts `@keyframes`, transitions, `animation-timeline` with `view()` and `scroll()`, `animation-range` and `view-timeline`. Ours sit in a layer under the drawing's, so its own win.
+- **What it leaves unnamed** gets an entrance from the code (`motionFor`), a different set in each section in turn. The header, the footer, links and buttons enter still. `none` keeps an element still.
+- **The first screen runs on the clock, the rest on the scroll.** The first photo is never transparent, so it is painted at once. A browser without scroll-driven animations shows the content still.
+- **Nothing stays half hidden.** An entrance ends on the element as it was drawn. `fitTitles` also goes to the end of every page, at three sizes, and turns off any movement, ours or the drawing's, that would still be hiding something there. For the same reason `overflow: hidden` becomes `clip`: a box that could scroll would take the movement for itself.
+- **Less motion asked for, or print:** everything is there, still, and a ribbon shows its texts once. The checks and the comparison with the sample run in this mode, so movement never costs a fix.
+- Letters are only for titles, which carry their whole name for a screen reader; the copy that makes a ribbon endless is out of reach of the keyboard.
+
+A drawing made before this one gets the entrances the next time it is built. There was none in production on 2026-12-28.
+
 ## What the drawing does not show
 
 The client may add a page, a list or a contact the drawing never saw. `missingBlocks` names what the page does not show, and `blocksFor` writes it with our own blocks (`packages/freeform/src/blocks.ts`), in the drawing's colors and fonts, with no model call. `innerPageOf` makes a whole inner page the same way. A menu link to a section that left the page leaves too, or goes to the home page when it is on an inner page.

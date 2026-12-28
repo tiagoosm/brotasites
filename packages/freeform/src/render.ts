@@ -4,6 +4,7 @@ import { BLOCK_TEXTS, BLOCKS_CSS, PREVIEW_BAND, PREVIEW_CSS } from "./blocks.js"
 import { type Content, isOrdered, type Photo } from "./content.js";
 import { filterCss } from "./css.js";
 import { escapeHtml, fillHtml, type Links } from "./html.js";
+import { MOTION_BASE_CSS, MOTION_CSS } from "./motion.js";
 import type { Problem } from "./problems.js";
 import { type Tokens, tokensCss } from "./tokens.js";
 
@@ -71,10 +72,12 @@ export function renderPage(drawing: Drawing, options: RenderOptions): RenderedPa
     ...(options.homeUrl ? { homeUrl: options.homeUrl } : {}),
   });
   const css = [
-    "@layer reset,site;",
+    "@layer reset,motion,site;",
     tokensCss(drawing.tokens, options.fontsUrl),
     `@layer reset{${RESET_CSS}}`,
+    `@layer motion{${MOTION_CSS}}`,
     `@layer site{${focusCss(body.photos)}\n${styles.css}}`,
+    MOTION_BASE_CSS,
     GUARD_CSS,
     / class="bs-block/.test(body.html) ? BLOCKS_CSS : "",
     floating ? FLOAT_CSS : "",

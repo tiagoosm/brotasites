@@ -12,6 +12,9 @@ import {
 } from "../src/index.js";
 import { colors, drawing, exampleConfig, links, photosOf, tokens } from "./fixture.js";
 
+/** The text again as it was before it was cut to move (motion.test.ts). */
+const whole = (html: string) => html.replace(/<\/?span[^>]*>/g, "");
+
 const render = (config: SiteConfig13, over: Partial<typeof drawing> = {}) => {
   const used = { ...drawing, ...over };
   const content = contentOf(config, { photos: photosOf(config), texts: used.texts });
@@ -19,7 +22,7 @@ const render = (config: SiteConfig13, over: Partial<typeof drawing> = {}) => {
   return {
     ...page,
     // The marks of the title fitter are not what these tests are about.
-    html: page.html.replace(/ data-fit="\d+"/g, ""),
+    html: whole(page.html).replace(/ data-fit="\d+"/g, ""),
     missing: missingContent(page, content, links),
   };
 };
@@ -73,7 +76,7 @@ describe("renderPage", () => {
   it("changes a text the AI wrote, a color and a photo without another drawing", () => {
     const config = exampleConfig();
     expect(render(config, { texts: { ...drawing.texts, opening: "Bom dia" } }).html).toContain(
-      "<h1>Bom dia</h1>",
+      ">Bom dia</h1>",
     );
     const recolored = { ...tokens, colors: { ...colors, primary: "#166534" } };
     expect(render(config, { tokens: recolored }).css).toContain("--primary:#166534");

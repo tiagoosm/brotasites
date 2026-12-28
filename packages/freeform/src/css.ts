@@ -11,7 +11,8 @@ const list = (text: string) => new Set(text.trim().split(/\s+/));
 const PROPERTIES = list(`
   accent-color align-content align-items align-self animation animation-delay animation-direction
   animation-duration animation-fill-mode animation-iteration-count animation-name
-  animation-play-state animation-timing-function aspect-ratio backdrop-filter backface-visibility
+  animation-play-state animation-range animation-range-end animation-range-start
+  animation-timeline animation-timing-function aspect-ratio backdrop-filter backface-visibility
   background background-attachment background-blend-mode background-clip background-color
   background-image background-origin background-position background-position-x
   background-position-y background-repeat background-size block-size border border-block
@@ -55,7 +56,8 @@ const PROPERTIES = list(`
   text-indent text-orientation text-overflow text-shadow text-transform text-underline-offset
   text-wrap text-wrap-style top transform transform-origin transform-style transition
   transition-delay transition-duration transition-property transition-timing-function translate
-  unicode-bidi vertical-align visibility white-space widows width will-change word-break
+  unicode-bidi vertical-align view-timeline view-timeline-axis view-timeline-inset
+  view-timeline-name visibility white-space widows width will-change word-break
   word-spacing writing-mode z-index
 `);
 
@@ -67,7 +69,7 @@ const FUNCTIONS = list(`
   perspective rotatex rotatey rotatez
   repeat minmax fit-content polygon circle ellipse inset path rect xywh
   cubic-bezier steps linear counter counters blur brightness contrast drop-shadow grayscale
-  hue-rotate invert opacity saturate sepia env
+  hue-rotate invert opacity saturate sepia env view scroll
 `);
 
 /** The named colors a model reaches for. Every color comes from the page's variables instead. */
@@ -188,6 +190,10 @@ export function filterCss(source: string): { css: string; problems: Problem[] } 
     if ((property === "font-family" || property === "font") && scan.strings.length > 0) {
       return drop("use var(--font-title), var(--font-body) or var(--font-detail)");
     }
+    // "hidden" makes a box that could scroll, and what moves inside would follow that box, not the
+    // page (motion.ts). "clip" looks the same and does not.
+    if (/^overflow(-[xy])?$/.test(property))
+      node.value = node.value.replace(/\bhidden\b/gi, "clip");
     // Only our base may insist: layers and !important would otherwise turn the order around.
     node.important = false;
     node.raws = { between: ":" };
