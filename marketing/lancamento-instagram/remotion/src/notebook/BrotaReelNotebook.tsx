@@ -104,7 +104,7 @@ export const BrotaReelNotebook: React.FC = () => {
               do seu negócio?
             </Frase>
             <Frase entra={CONVITE_EM}>
-              Crie grátis no
+              Crie agora no
               <br />
               <Sequence from={Math.round(CONVITE_EM * fps)} layout="none">
                 <Sprout
