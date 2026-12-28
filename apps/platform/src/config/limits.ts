@@ -60,9 +60,8 @@ export const limits = {
    */
   photos: PHOTO_LIMITS,
   /**
-   * E56: the costs panel warns when the average AI cost per site passes this (USD). The hard
-   * ceiling per site is AI_MAX_COST_PER_SITE_USD in the jobs (default 2). E56 PR 8: the target
-   * the panel measures against, US$ 0.70 to 0.90 per site (the E56 brief).
+   * E56: the costs panel warns when the average AI cost per site passes this (USD). It is only
+   * a warning: a site has no ceiling (E64), the day has its budget. E56 PR 8: the target the panel measures against, US$ 0.70 to 0.90 per site (the E56 brief).
    */
   ai: { alertAveragePerSiteUsd: 1.2, targetPerSiteUsd: { min: 0.7, max: 0.9 } },
   /**

@@ -29,12 +29,6 @@ function number(env: Env, name: string, fallback: number): number {
   return value;
 }
 
-/** 0 would turn the AI off for every site without saying so. */
-function positive(value: number, name: string): number {
-  if (value <= 0) throw new Error(`${name} must be greater than 0`);
-  return value;
-}
-
 export function limitsFromEnv(env: Env): LimitsConfig {
   return {
     roundsPerSitePerDay: number(
@@ -49,10 +43,6 @@ export function limitsFromEnv(env: Env): LimitsConfig {
     ),
     dailyBudgetUsd: number(env, "AI_DAILY_BUDGET_USD", defaultLimits.dailyBudgetUsd),
     alertRatio: number(env, "AI_BUDGET_ALERT_RATIO", defaultLimits.alertRatio),
-    maxCostPerSiteUsd: positive(
-      number(env, "AI_MAX_COST_PER_SITE_USD", defaultLimits.maxCostPerSiteUsd),
-      "AI_MAX_COST_PER_SITE_USD",
-    ),
   };
 }
 
