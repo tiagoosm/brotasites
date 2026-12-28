@@ -389,14 +389,17 @@
   border-bottom: 1px solid color-mix(in oklab, var(--fg) 25%, transparent);
 }
 
+/* E64: a long price ("A partir de…/unidade") goes under the name instead of squeezing it. */
 .b-price-head {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   align-items: baseline;
   justify-content: space-between;
 }
 
 .b-price-name {
+  flex: 1 1 8rem;
   margin: 0;
   font-size: var(--step-1);
   overflow-wrap: anywhere;
@@ -595,7 +598,12 @@
 }
 
 .b-board .b-price-lead .b-price-head {
-  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* A big name keeps its words whole: the price goes under it first. */
+.b-board .b-price-lead .b-price-name {
+  flex: 0 1 auto;
 }
 
 .b-board .b-price-lead .b-price-name,

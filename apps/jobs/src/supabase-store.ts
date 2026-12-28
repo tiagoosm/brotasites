@@ -12,7 +12,7 @@ import {
   clearBuiltEdits,
   type Family,
   type FormDraft,
-  reclassifyLegacyCategory,
+  readDraft,
 } from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LearningRows } from "./catalog-learning.js";
@@ -257,8 +257,8 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
         subdomain: (site.subdomain as string | null) ?? null,
         approvedDirection: (site.approved_direction as string | null) ?? null,
         previewToken: (site.preview_token as string | null) ?? null,
-        // E56: a draft with the former "outro" is reclassified on read.
-        draft: reclassifyLegacyCategory(config?.draft ?? {}),
+        // E56: a draft from an older version is brought up to date on read.
+        draft: readDraft(config?.draft ?? {}),
         config: config?.config ?? null,
       };
     },
@@ -286,7 +286,7 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
             .maybeSingle(),
           "draft",
         ) as { draft: FormDraft; updated_at: string } | null;
-        const now = row && reclassifyLegacyCategory(row.draft);
+        const now = row && readDraft(row.draft);
         const cleared = now && clearBuiltEdits(now, patch.editsBuilt);
         if (row && cleared !== now) {
           check(

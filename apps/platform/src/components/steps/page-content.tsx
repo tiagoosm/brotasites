@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  allowsPrices,
   type CatalogPageId,
   catalogPageIds,
+  costAnswered,
   type FormDraft,
   offerMissing,
   pagesOf,
@@ -11,6 +13,7 @@ import {
 import { discardAsset } from "./asset-upload";
 import { ItemList, SectionCard, TextField } from "./fields";
 import { ItemPhoto } from "./item-photo";
+import { askingPrice, PriceField } from "./price-field";
 
 // Step 4 (E56 PR 5b): what each page that is on needs. Facts stay as the client types them:
 // names, prices, schedules, brands, numbers and the history never pass through the AI. Each
@@ -32,7 +35,6 @@ export type SetContent = (
 const catalogCards: Record<CatalogPageId, { name: string; item: string; example: string }> = {
   cardapio: { name: "Cardápio", item: "Item", example: "Ex.: Pão de queijo" },
   produtos: { name: "Produtos", item: "Produto", example: "Ex.: Vaso de cerâmica" },
-  precos: { name: "Preços", item: "Item", example: "Ex.: Corte feminino" },
   pacotes: { name: "Pacotes", item: "Pacote", example: "Ex.: Festa infantil completa" },
   promocoes: { name: "Promoções", item: "Promoção", example: "Ex.: Café da manhã de domingo" },
 };
@@ -43,6 +45,8 @@ const rows = <T,>(items: T[] | undefined, empty: T) =>
 export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetContent }) {
   const content = draft.content ?? {};
   const pages = new Set<string>(pagesOf(draft));
+  const priced = allowsPrices(draft.business?.category);
+  const blank = priced ? { name: "", cost: null } : { name: "" };
   // A block with items may stay blank while something else says what the business offers.
   const spare = (patch: Partial<Content>) =>
     !offerMissing({ ...draft, content: { ...content, ...patch } });
@@ -65,49 +69,43 @@ export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetCon
                 max={48}
                 itemName={card.item}
                 addLabel={`Adicionar ${card.item.toLowerCase()}`}
-                newItem={() => ({ name: "" })}
+                newItem={() => blank}
                 onChange={(items) =>
                   set((current) => ({ catalog: { ...current.catalog, [id]: items } }))
                 }
                 onRemove={(item) => discardAsset(item.photo?.assetId)}
-                renderItem={(item, update, index) => (
-                  <>
-                    <TextField
-                      label="Nome"
-                      value={item.name}
-                      maxLength={60}
-                      placeholder={index === 0 ? card.example : undefined}
-                      onChange={(name) => update({ name })}
-                    />
-                    <TextField
-                      label="Descrição"
-                      optional
-                      value={item.description}
-                      maxLength={200}
-                      onChange={(description) => update({ description })}
-                    />
-                    <TextField
-                      label="Preço"
-                      optional
-                      value={item.price}
-                      maxLength={30}
-                      placeholder="Ex.: R$ 12,90"
-                      onChange={(price) => update({ price })}
-                    />
-                    <TextField
-                      label="Grupo"
-                      optional
-                      value={item.category}
-                      maxLength={40}
-                      hint="Itens do mesmo grupo aparecem juntos. Ex.: Salgados."
-                      onChange={(category) => update({ category })}
-                    />
-                    {/* Preços is a table: no photos there. */}
-                    {id !== "precos" && (
+                renderItem={(item, change, index) => {
+                  const update = (patch: Partial<CatalogItem>) =>
+                    change(askingPrice(item, patch, priced));
+                  return (
+                    <>
+                      <TextField
+                        label="Nome"
+                        value={item.name}
+                        maxLength={60}
+                        placeholder={index === 0 ? card.example : undefined}
+                        onChange={(name) => update({ name })}
+                      />
+                      <TextField
+                        label="Descrição"
+                        optional
+                        value={item.description}
+                        maxLength={200}
+                        onChange={(description) => update({ description })}
+                      />
+                      {priced && <PriceField item={item} onChange={(cost) => update({ cost })} />}
+                      <TextField
+                        label="Grupo"
+                        optional
+                        value={item.category}
+                        maxLength={40}
+                        hint="Itens do mesmo grupo aparecem juntos. Ex.: Salgados."
+                        onChange={(category) => update({ category })}
+                      />
                       <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
-                    )}
-                  </>
-                )}
+                    </>
+                  );
+                }}
               />
             </SectionCard>
           );
@@ -124,43 +122,40 @@ export function PageContentCards({ draft, set }: { draft: FormDraft; set: SetCon
             max={24}
             itemName="Curso"
             addLabel="Adicionar curso ou turma"
-            newItem={() => ({ name: "" })}
+            newItem={() => blank}
             onChange={(courses) => set({ courses })}
             onRemove={(item) => discardAsset(item.photo?.assetId)}
-            renderItem={(item, update, index) => (
-              <>
-                <TextField
-                  label="Nome"
-                  value={item.name}
-                  maxLength={60}
-                  placeholder={index === 0 ? "Ex.: Inglês para adultos" : undefined}
-                  onChange={(name) => update({ name })}
-                />
-                <TextField
-                  label="Dias e horários"
-                  optional
-                  value={item.schedule}
-                  maxLength={60}
-                  placeholder="Ex.: terças e quintas, 19h"
-                  onChange={(schedule) => update({ schedule })}
-                />
-                <TextField
-                  label="Descrição"
-                  optional
-                  value={item.description}
-                  maxLength={130}
-                  onChange={(description) => update({ description })}
-                />
-                <TextField
-                  label="Preço"
-                  optional
-                  value={item.price}
-                  maxLength={30}
-                  onChange={(price) => update({ price })}
-                />
-                <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
-              </>
-            )}
+            renderItem={(item, change, index) => {
+              const update = (patch: Partial<Course>) => change(askingPrice(item, patch, priced));
+              return (
+                <>
+                  <TextField
+                    label="Nome"
+                    value={item.name}
+                    maxLength={60}
+                    placeholder={index === 0 ? "Ex.: Inglês para adultos" : undefined}
+                    onChange={(name) => update({ name })}
+                  />
+                  <TextField
+                    label="Dias e horários"
+                    optional
+                    value={item.schedule}
+                    maxLength={60}
+                    placeholder="Ex.: terças e quintas, 19h"
+                    onChange={(schedule) => update({ schedule })}
+                  />
+                  <TextField
+                    label="Descrição"
+                    optional
+                    value={item.description}
+                    maxLength={130}
+                    onChange={(description) => update({ description })}
+                  />
+                  {priced && <PriceField item={item} onChange={(cost) => update({ cost })} />}
+                  <ItemPhoto photo={item.photo} onChange={(photo) => update({ photo })} />
+                </>
+              );
+            }}
           />
         </SectionCard>
       )}
@@ -318,7 +313,10 @@ export function cleanPageContent(content: Content, draft: FormDraft) {
         .map(([id, items]) => [
           id,
           (items ?? []).filter(
-            (item) => filled(item.name, item.description, item.price) || item.photo,
+            (item) =>
+              filled(item.name, item.description, item.price) ||
+              item.photo ||
+              costAnswered(item.cost),
           ),
         ]),
     ),
@@ -326,7 +324,10 @@ export function cleanPageContent(content: Content, draft: FormDraft) {
       (item) => filled(item.name, item.role, item.bio) || item.photo,
     ),
     courses: (pages.has("cursos-turmas") ? (content.courses ?? []) : []).filter(
-      (item) => filled(item.name, item.description, item.schedule, item.price) || item.photo,
+      (item) =>
+        filled(item.name, item.description, item.schedule, item.price) ||
+        item.photo ||
+        costAnswered(item.cost),
     ),
     brands: (pages.has("marcas") ? (content.brands ?? []) : []).filter((brand) => filled(brand)),
     about: about && {

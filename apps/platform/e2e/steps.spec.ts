@@ -1,9 +1,11 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { FormDraft } from "@brotasites/schema/v1.2";
 import { expect, test } from "@playwright/test";
 import { allBefore, allSteps, padaria, SITE, USER, withSite } from "./support/supabase";
 
 // Steps 2 to 5: brand, sections, content with photos and consent, contact with hours.
 
+const SHOTS = process.env.E2E_SCREENSHOTS;
 const at = (slug: string) => `/criar/${SITE}/${slug}`;
 
 test("brand: up to 2 feelings and 3 colors", async ({ page, context }) => {
@@ -55,10 +57,66 @@ test("content: each page that is on asks for its items", async ({ page, context 
   });
   await page.goto(at("conteudo"));
   await page.getByLabel("Nome").nth(1).fill("Pão de queijo");
-  await page.getByLabel("Preço").nth(1).fill("R$ 2,50");
+  const menu = page.getByRole("group", { name: "Cardápio" });
+  const next = page.getByRole("button", { name: "Próximo: contato" });
+  // E64: a price is asked of every item the client writes, and nobody has to make one up.
+  await next.click();
+  await expect(page.locator("#step-problem")).toHaveText(
+    "Informe o preço de “Pão de queijo” ou marque “Sob consulta”.",
+  );
+  const price = menu.getByLabel("Preço");
+  await price.pressSequentially("1290");
+  await expect(price).toHaveValue("12,90");
+  await price.press("Backspace");
+  await expect(price).toHaveValue("1,29");
+  await menu.getByLabel("Cobrado por").selectOption("kg");
+  await menu.getByLabel("A partir de").check();
+  const cost = () => (state.draft as FormDraft).content?.catalog?.cardapio?.[0]?.cost;
+  await expect.poll(cost).toEqual({ kind: "valor", cents: 129, from: true, unit: "kg" });
+  if (SHOTS) await menu.screenshot({ path: `${SHOTS}/preco-${page.viewportSize()?.width}.png` });
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+  await menu.getByLabel("Sob consulta").check();
+  await expect(price).toHaveCount(0);
+  await expect.poll(cost).toEqual({ kind: "consulta" });
+  // The items from before are not asked anything.
+  await next.click();
+  await expect(page).toHaveURL(new RegExp(at("contato")));
   await expect
     .poll(() => (state.draft as FormDraft).content?.catalog?.cardapio?.[0])
-    .toMatchObject({ name: "Pão de queijo", price: "R$ 2,50" });
+    .toMatchObject({ name: "Pão de queijo" });
+});
+
+test("content: an old price stays until it is answered (E64)", async ({ page, context }) => {
+  const services = [{ name: "Bolos", price: "a partir de 60" }];
+  const state = await withSite(context, {
+    draft: { ...padaria, content: { services } },
+    completed: allBefore("conteudo"),
+  });
+  await page.goto(at("conteudo"));
+  await expect(
+    page.getByText("No site está “a partir de 60”. Preencha para trocar."),
+  ).toBeVisible();
+  await expect(page.getByText("Fotos nos itens: restam 24 de 24.")).toBeVisible();
+  await page.getByLabel("Descrição").first().fill("De festa");
+  const saved = () => (state.draft as FormDraft).content?.services?.[0];
+  await expect.poll(saved).toMatchObject({ price: "a partir de 60", cost: null });
+  await page.getByRole("button", { name: "Próximo: contato" }).click();
+  await expect(page.locator("#step-problem")).toContainText("Informe o preço de “Bolos”");
+});
+
+test("content: health trades are not asked for prices (E64)", async ({ page, context }) => {
+  await withSite(context, {
+    draft: {
+      ...padaria,
+      business: { ...padaria.business, category: "dentista" },
+      content: { services: [{ name: "Limpeza", price: "R$ 90" }] },
+    },
+    completed: allBefore("conteudo"),
+  });
+  await page.goto(at("conteudo"));
+  await expect(page.getByLabel("Descrição").first()).toBeVisible();
+  await expect(page.getByLabel("Preço")).toHaveCount(0);
 });
 
 test("pages: a page that no longer fits stays while it has content (E59)", async ({
@@ -68,7 +126,7 @@ test("pages: a page that no longer fits stays while it has content (E59)", async
   const gym = { ...padaria.business, category: "academia" };
   const menu = { catalog: { cardapio: [{ name: "Suco verde" }] } };
   const state = await withSite(context, {
-    draft: { ...padaria, business: gym, pages: ["cardapio", "precos"], content: menu },
+    draft: { ...padaria, business: gym, pages: ["cardapio", "cursos-turmas"], content: menu },
     completed: allBefore("secoes"),
   });
   await page.goto(at("secoes"));
@@ -76,9 +134,9 @@ test("pages: a page that no longer fits stays while it has content (E59)", async
   await expect(page.getByRole("switch", { name: "Produtos" })).toHaveCount(0);
   // Another switch does not take it away, and turning it off deletes nothing.
   await page.getByRole("switch", { name: "Equipe" }).click();
-  await expect.poll(() => state.draft.pages).toEqual(["cardapio", "precos", "equipe"]);
+  await expect.poll(() => state.draft.pages).toEqual(["cardapio", "cursos-turmas", "equipe"]);
   await page.getByRole("switch", { name: "Cardápio" }).click();
-  await expect.poll(() => state.draft.pages).toEqual(["precos", "equipe"]);
+  await expect.poll(() => state.draft.pages).toEqual(["cursos-turmas", "equipe"]);
   await expect(page.getByRole("switch", { name: "Cardápio" })).not.toBeChecked();
   expect(state.draft.content).toEqual(menu);
 });
@@ -113,6 +171,7 @@ test("content: with no item and a short description, step 4 says what is missing
   await page.getByRole("button", { name: "Próximo: contato" }).click();
   await expect(page.locator("#step-problem")).toHaveText(/Informe pelo menos um serviço ou item/);
   await page.getByLabel("Nome").first().fill("Vestido");
+  await page.getByLabel("Sob consulta").first().check();
   await page.getByRole("button", { name: "Próximo: contato" }).click();
   await expect(page).toHaveURL(new RegExp(at("contato")));
 });

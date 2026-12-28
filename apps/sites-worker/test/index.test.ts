@@ -94,6 +94,7 @@ const env: Env = {
       customMetadata: { csp: "strict" },
     },
     "exports/oficina-nova/v1.zip": { body: "PK-zip", type: "application/zip" },
+    "sites/loja-carencia/v1/produtos/index.html": { body: "produtos", type: "text/html" },
     "sites/loja-suspensa/v1/index.html": { body: "<h1>Loja</h1>", type: "text/html" },
     "sites/loja-antiga/v1/index.html": { body: "<h1>Loja</h1>", type: "text/html" },
     "sites/loja-carencia/v1/index.html": { body: "<h1>Ainda no ar</h1>", type: "text/html" },
@@ -130,6 +131,21 @@ describe("sites worker", () => {
   it("finds pages without the trailing slash", async () => {
     const response = await get("https://padaria-do-ze.brotasites.com/cardapio");
     expect(await response.text()).toBe("cardápio");
+  });
+
+  // E64: Preços became Produtos, or part of Serviços.
+  it("sends the old prices address to the page that took its items", async () => {
+    const at = async (url: string) => {
+      const response = await get(url);
+      return [response.status, response.headers.get("location")];
+    };
+    const store = "https://loja-carencia.brotasites.com";
+    expect(await at(`${store}/precos/?a=1`)).toEqual([301, `${store}/produtos/?a=1`]);
+    expect(await at(`${store}/precos`)).toEqual([301, `${store}/produtos/`]);
+    // No page took them: they are a section of the home page.
+    const garage = "https://oficina-nova.brotasites.com";
+    expect(await at(`${garage}/precos/`)).toEqual([301, `${garage}/`]);
+    expect((await get(`${garage}/precos-antigos/`)).status).toBe(404);
   });
 
   it("answers 304 when the browser already has the file", async () => {

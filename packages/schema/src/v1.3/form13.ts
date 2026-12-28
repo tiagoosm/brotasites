@@ -14,9 +14,11 @@ import {
   withImage,
 } from "../v1.2/form.js";
 import { PHOTO_LIMITS } from "../v1.2/photo-places.js";
+import { allowsPrices, priceText } from "../v1.2/price.js";
 import { cleanText } from "../v1.2/primitives.js";
+import { SERVICES_MAX } from "../v1.2/sections.js";
 import { type HeroText, shortenHero } from "./hero.js";
-import type { PageId } from "./pages.js";
+import { CATALOG_MAX, type PageId } from "./pages.js";
 import { pageLabels, pageRules, planPages } from "./plan.js";
 import { type SiteConfig13, siteConfig13Schema } from "./site-config.js";
 
@@ -41,20 +43,21 @@ export function formToSiteConfig13(
   const name = draft.business?.name?.trim() ?? "";
   const places = photoPlacesOf(draft, usablePhotos(draft, options));
   const image = (photo: PhotoAnswer) => configImage(photo, name);
+  // E64: health and law show no prices.
+  const priced = allowsPrices(draft.business?.category);
   const pages: PageInput[] = [];
 
   for (const id of pagesOf(draft)) {
     const title = pageLabels[id];
     if ((catalogPageIds as readonly string[]).includes(id)) {
       const items = named(content.catalog?.[id as (typeof catalogPageIds)[number]])
-        .slice(0, 48)
+        .slice(0, CATALOG_MAX)
         .map((item) => ({
           name: item.name.trim(),
           description: trimmed(item.description),
-          price: trimmed(item.price),
+          price: priced ? priceText(item) : undefined,
           category: trimmed(item.category),
-          // A price table has no photos.
-          ...(id === "precos" ? {} : withImage(itemImage(item, options))),
+          ...withImage(itemImage(item, options)),
         }));
       pages.push({ id, enabled: items.length >= 1, content: { title, items } } as PageInput);
     } else if (id === "portfolio") {
@@ -80,7 +83,7 @@ export function formToSiteConfig13(
           name: course.name.trim(),
           description: trimmed(course.description),
           schedule: trimmed(course.schedule),
-          price: trimmed(course.price),
+          price: priced ? priceText(course) : undefined,
           ...withImage(itemImage(course, options)),
         }));
       pages.push({ id, enabled: items.length >= 1, content: { title, items } });
@@ -158,7 +161,6 @@ const units: Partial<Record<PageId, [string, string, Rule]>> = {
   faq: ["pergunta", "perguntas", pageRules.faq],
   produtos: ["item", "itens", pageRules.catalog],
   cardapio: ["item", "itens", pageRules.catalog],
-  precos: ["item", "itens", pageRules.catalog],
   pacotes: ["item", "itens", pageRules.catalog],
   promocoes: ["item", "itens", pageRules.catalog],
   portfolio: ["trabalho", "trabalhos", pageRules.portfolio],
@@ -171,7 +173,7 @@ const units: Partial<Record<PageId, [string, string, Rule]>> = {
 
 /** Form limits that cap a count: a tip never asks for more than the form takes. */
 const formMax: Partial<Record<PageId, number>> = {
-  servicos: 9,
+  servicos: SERVICES_MAX,
   depoimentos: 6,
   faq: 10,
   "areas-atendidas": 10,

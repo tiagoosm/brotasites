@@ -172,12 +172,12 @@ describe("item photos (E59)", () => {
     courses: [{ name: "Pintura básica", photo: photo(12) }],
     catalog: {
       produtos: [{ name: "Tinta", photo: photo(13, { alt: "" }) }],
-      precos: [{ name: "Sala", photo: photo(14) }],
+      pacotes: [{ name: "Sala", photo: photo(14) }],
     },
   };
   const draft = draftOf([], {
     business: { name: "Loja Lima", category: "outro", city: "Lavras", state: "MG" },
-    pages: ["produtos", "precos", "equipe", "cursos-turmas"],
+    pages: ["produtos", "equipe", "cursos-turmas"],
     content,
   });
   const imagesOf = (d: FormDraft) => {
@@ -185,7 +185,7 @@ describe("item photos (E59)", () => {
     return JSON.stringify([config.sections, config.pages]);
   };
 
-  it("puts each photo on its item, and none on a price table", () => {
+  it("puts each photo on its item, and none from a page that is off", () => {
     const config = siteConfig13Schema.parse(formToSiteConfig13(draft));
     const services = config.sections.find((item) => item.id === "servicos");
     expect(services?.id === "servicos" && services.content.items.map((item) => item.image)).toEqual(

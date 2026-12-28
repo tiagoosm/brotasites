@@ -200,18 +200,15 @@ test("an item gets one photo, the team asks for the consent, prices have none", 
     context,
     draftWith([], {
       business: { ...padaria.business, category: "outro" },
-      pages: ["precos", "equipe"],
+      pages: ["equipe"],
       content: {
         services: [{ name: "Troca de sola" }, { name: "Costura" }],
-        catalog: { precos: [{ name: "Sola" }] },
         team: [{ name: "Ana" }],
       },
     }),
   );
   const block = (name: string) => page.getByRole("group", { name });
-  await expect(block("Preços").locator('input[type="file"]')).toHaveCount(0);
-
-  const row = (n: number) => block("Serviços ou produtos").locator(`[data-row="${n}"]`);
+  const row = (n: number) => block("Serviços").locator(`[data-row="${n}"]`);
   await row(1).getByLabel("Enviar foto").setInputFiles(file("costura.jpg"));
   await expect(row(1).getByRole("button", { name: "Remover a foto" })).toBeVisible();
   // The row above goes; the photo stays with its item.
@@ -271,7 +268,7 @@ test("two items whose uploads end together keep both photos", async ({ page, con
     await route.fallback();
   });
   const row = (n: number) =>
-    page.getByRole("group", { name: "Serviços ou produtos" }).locator(`[data-row="${n}"]`);
+    page.getByRole("group", { name: "Serviços" }).locator(`[data-row="${n}"]`);
   await row(0).getByLabel("Enviar foto").setInputFiles(file("sola.jpg"));
   await row(1).getByLabel("Enviar foto").setInputFiles(file("costura.jpg"));
   await expect(page.getByText("Enviando a foto…")).toHaveCount(2);

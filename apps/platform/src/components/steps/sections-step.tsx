@@ -27,7 +27,6 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
-  Tag,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
@@ -45,13 +44,12 @@ type Choice = { name: string; line: string; icon: LucideIcon };
 
 const choices: Record<PageChoiceId | HomeId, Choice> = {
   sobre: { name: "Sobre", line: "A história do negócio", icon: Store },
-  servicos: { name: "Serviços", line: "O que você faz", icon: Sparkles },
+  servicos: { name: "Serviços", line: "O que você faz e quanto custa", icon: Sparkles },
   galeria: { name: "Galeria", line: "Fotos do espaço e do trabalho", icon: Images },
   depoimentos: { name: "Depoimentos", line: "Opiniões reais e autorizadas", icon: Quote },
   faq: { name: "Dúvidas", line: "O que mais perguntam a você", icon: CircleHelp },
   cardapio: { name: "Cardápio", line: "O que você serve", icon: UtensilsCrossed },
-  produtos: { name: "Produtos", line: "O que você vende", icon: ShoppingBag },
-  precos: { name: "Preços", line: "Uma tabela com os valores", icon: Tag },
+  produtos: { name: "Produtos", line: "O que você vende, com preço e foto", icon: ShoppingBag },
   pacotes: { name: "Pacotes", line: "Combinações prontas", icon: Package },
   promocoes: { name: "Promoções", line: "As ofertas do momento", icon: Megaphone },
   portfolio: { name: "Portfólio", line: "Fotos dos seus trabalhos", icon: Shapes },

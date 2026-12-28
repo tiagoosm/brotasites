@@ -7,6 +7,7 @@ import {
   familyInfo,
   familyOf,
   offerMissing,
+  priceProblem,
   sectionIds,
 } from "@brotasites/schema/v1.2";
 import { type ComponentType, createElement } from "react";
@@ -81,16 +82,7 @@ const full: FormDraft = {
   },
   brand: { logoAsset: photo.assetId, brandColors: ["#AA3300"], feelings: ["acolhedor"] },
   sections: sectionIds.filter((id) => id !== "hero"),
-  pages: [
-    "cardapio",
-    "produtos",
-    "precos",
-    "pacotes",
-    "promocoes",
-    "equipe",
-    "cursos-turmas",
-    "marcas",
-  ],
+  pages: ["cardapio", "produtos", "pacotes", "promocoes", "equipe", "cursos-turmas", "marcas"],
   content: {
     services: [{ name: "Encomenda", description: "Bolos", price: "R$ 50" }],
     highlights: [{ title: "Entrega", text: "No bairro" }],
@@ -100,7 +92,6 @@ const full: FormDraft = {
     catalog: {
       cardapio: [item],
       produtos: [item],
-      precos: [item],
       pacotes: [item],
       promocoes: [item],
     },
@@ -157,6 +148,26 @@ const inCatalog = (page: string, key?: string) => (draft: FormDraft) => {
 const inAbout = (patch: object) => (draft: FormDraft) =>
   inContent({ about: { ...draft.content?.about, ...patch } })(draft);
 
+/** Blanks the old text; where the price was asked (E64), the answer goes too. */
+const noPrice = (blankText: (draft: FormDraft) => FormDraft) => (draft: FormDraft) =>
+  JSON.parse(
+    JSON.stringify(blankText(draft), (key, value) =>
+      key === "cost" && value !== undefined ? null : value,
+    ),
+  ) as FormDraft;
+/** The same answers with every price asked and given. */
+const withCosts = (draft: FormDraft): FormDraft => {
+  const cost = { kind: "valor" as const, cents: 1290 };
+  const { services = [], courses = [], catalog = {} } = draft.content ?? {};
+  return inContent({
+    services: services.map((row) => ({ ...row, cost })),
+    courses: courses.map((row) => ({ ...row, cost })),
+    catalog: Object.fromEntries(
+      Object.entries(catalog).map(([id, rows]) => [id, rows?.map((row) => ({ ...row, cost }))]),
+    ),
+  })(draft);
+};
+
 /** What leaving each field or block blank does to the answers. */
 const blank: Record<string, (draft: FormDraft) => FormDraft> = {
   "O básico": inBusiness({ name: "", city: "", description: "" }),
@@ -182,10 +193,10 @@ const blank: Record<string, (draft: FormDraft) => FormDraft> = {
     ...draft,
     brand: { ...draft.brand, feelings: [] },
   }),
-  "Serviços ou produtos": inContent({ services: [] }),
-  "Serviços ou produtos / Nome": inRow("services", "name"),
-  "Serviços ou produtos / Descrição": inRow("services", "description"),
-  "Serviços ou produtos / Preço": inRow("services", "price"),
+  Serviços: inContent({ services: [] }),
+  "Serviços / Nome": inRow("services", "name"),
+  "Serviços / Descrição": inRow("services", "description"),
+  "Serviços / Preço": noPrice(inRow("services", "price")),
   Diferenciais: inContent({ highlights: [] }),
   "Diferenciais / Título": inRow("highlights", "title"),
   "Diferenciais / Detalhe": inRow("highlights", "text"),
@@ -200,14 +211,13 @@ const blank: Record<string, (draft: FormDraft) => FormDraft> = {
     [
       ["Cardápio", "cardapio"],
       ["Produtos", "produtos"],
-      ["Preços", "precos"],
       ["Pacotes", "pacotes"],
       ["Promoções", "promocoes"],
     ].flatMap(([name, page]) => [
       [name, inCatalog(page as string)],
       [`${name} / Nome`, inCatalog(page as string, "name")],
       [`${name} / Descrição`, inCatalog(page as string, "description")],
-      [`${name} / Preço`, inCatalog(page as string, "price")],
+      [`${name} / Preço`, noPrice(inCatalog(page as string, "price"))],
       [`${name} / Grupo`, inCatalog(page as string, "category")],
     ]),
   ),
@@ -215,7 +225,7 @@ const blank: Record<string, (draft: FormDraft) => FormDraft> = {
   "Cursos e turmas / Nome": inRow("courses", "name"),
   "Cursos e turmas / Dias e horários": inRow("courses", "schedule"),
   "Cursos e turmas / Descrição": inRow("courses", "description"),
-  "Cursos e turmas / Preço": inRow("courses", "price"),
+  "Cursos e turmas / Preço": noPrice(inRow("courses", "price")),
   Equipe: inContent({ team: [] }),
   "Equipe / Nome": inRow("team", "name"),
   "Equipe / Função": inRow("team", "role"),
@@ -264,7 +274,8 @@ const steps: [string, ComponentType, (draft: FormDraft) => boolean][] = [
     ContentStep,
     (draft) =>
       contentAnswersSchema.safeParse(cleanContent(draft.content ?? {}, draft)).success &&
-      !offerMissing(draft),
+      !offerMissing(draft) &&
+      !priceProblem(draft),
   ],
   [
     "contato",
@@ -282,6 +293,7 @@ const steps: [string, ComponentType, (draft: FormDraft) => boolean][] = [
 
 const drafts: [string, FormDraft][] = [
   ["everything filled in", full],
+  ["every price asked and given (E64)", withCosts(full)],
   [
     "only the services, one channel, no address",
     {

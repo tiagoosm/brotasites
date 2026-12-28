@@ -1,18 +1,12 @@
 import type { Block } from "@brotasites/schema/blocks";
 import type { CatalogItem, Page, SiteConfig13 } from "@brotasites/schema/v1.3";
-import { cardPhotos, type Recipe, type RecipeContext } from "./recipes";
+import { cardPhotos, chunks, type Recipe, type RecipeContext } from "./recipes";
 
 // Recipes of the page kinds schema 1.3 adds (E56 PR 5a, docs/blocks.md): each own page drawn
 // with the blocks of PR 4. Facts (prices, names, numbers) are copied from the config; no URL is
 // ever written here: the renderer builds the "Pedir este item" link from the business contact.
 
 const columnsFor = (count: number) => (count === 4 ? 2 : Math.max(1, Math.min(3, count)));
-
-function chunks<T>(list: readonly T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
-  return out;
-}
 
 /** Long client text as paragraphs of at most `max` characters, cut between words. */
 function paragraphs(text: string, max = 800): string[] {

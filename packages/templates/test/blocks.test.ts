@@ -68,6 +68,30 @@ describe("block recipes (the safety composition)", () => {
     expect(recipe?.frame.title).toBe((found.content as { title: string }).title);
   });
 
+  // E64: a trade that sells only services may list up to 60; a block holds 12 cards or 24 rows.
+  it("draws a long list of services whole, in every arrangement", () => {
+    const services = section("servicos");
+    services.content.items = Array.from({ length: 57 }, (_, i) => ({
+      ...(services.content.items[0] as (typeof services.content.items)[number]),
+      name: `Serviço ${i + 1}`,
+      price: "A partir de R$ 999.999,99/unidade",
+      image: undefined,
+    }));
+    const recipes = [
+      recipeFor(services, noAsset),
+      ...["cartoes", "tabela", "quadro-topo", "quadro-lado", "quadro-dupla", "lista"].map(
+        (arrangement) =>
+          layoutRecipe(services, { arrangement, columns: 3, look: "card" } as never, chats),
+      ),
+    ];
+    for (const recipe of recipes) {
+      const parsed = compositionSchema.safeParse(recipe?.composition);
+      expect(parsed.error?.issues).toBeUndefined();
+      const text = JSON.stringify(recipe?.composition);
+      for (const item of services.content.items) expect(text).toContain(`"${item.name}"`);
+    }
+  });
+
   it("returns nothing for hero and contato, which stay components", () => {
     expect(recipeFor(section("hero"), everyAsset)).toBeNull();
     expect(recipeFor(section("contato"), everyAsset)).toBeNull();

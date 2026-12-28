@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRICE_TEXT_MAX } from "../v1.2/price.js";
 import { imageSchema } from "../v1.2/primitives.js";
 import type { Family } from "../v1.2/taxonomy.js";
 
@@ -55,7 +56,9 @@ export const beforeAfterFamilies: readonly Family[] = [
 
 const title = z.string().trim().min(1).max(60);
 const intro = z.string().trim().max(300).optional();
-const price = z.string().trim().max(30).optional();
+const price = z.string().trim().max(PRICE_TEXT_MAX).optional();
+
+export const CATALOG_MAX = 96;
 
 export const catalogItemSchema = z.strictObject({
   name: z.string().trim().min(1).max(60),
@@ -70,7 +73,8 @@ export type CatalogItem = z.infer<typeof catalogItemSchema>;
 export const catalogContentSchema = z.strictObject({
   title,
   intro,
-  items: z.array(catalogItemSchema).max(48),
+  // E64: a products page and a price list of before (48 each) fit together.
+  items: z.array(catalogItemSchema).max(CATALOG_MAX),
 });
 
 export const portfolioContentSchema = z.strictObject({

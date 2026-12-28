@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRICE_TEXT_MAX } from "./v1.2/price.js";
 import { assetIdSchema } from "./v1.2/primitives.js";
 import { iconSchema } from "./v1.2/sections.js";
 import { sectionIds } from "./v1.2/taxonomy.js";
@@ -86,7 +87,7 @@ const cardsBlock = z.strictObject({
         title: text(60),
         text: optionalText(200),
         /** Copied from the form only, like every price. */
-        price: optionalText(30),
+        price: optionalText(PRICE_TEXT_MAX),
         icon: iconSchema.optional(),
         image: blockImageSchema.optional(),
         /** A "Pedir este item" button; the renderer builds the WhatsApp link (E56 PR 5). */
@@ -114,7 +115,7 @@ const pricesBlock = z.strictObject({
       z.strictObject({
         name: text(60),
         /** Copied from the form only (CLAUDE.md, AI rules); the gates check the page. */
-        price: optionalText(30),
+        price: optionalText(PRICE_TEXT_MAX),
         description: optionalText(200),
         order: z.boolean().optional(),
       }),

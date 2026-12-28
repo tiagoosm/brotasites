@@ -67,7 +67,7 @@ describe("schema 1.3", () => {
     repeated.pages.push(structuredClone(page(repeated, "equipe")));
     expect(paths(repeated)).toContain("pages");
     const price = clone();
-    page(price, "cardapio").content.items[0].price = "R$ 1,00 ".repeat(5);
+    page(price, "cardapio").content.items[0].price = "R$ 1,00 ".repeat(6);
     expect(paths(price)).toContain("pages.0.content.items.0.price");
   });
 
