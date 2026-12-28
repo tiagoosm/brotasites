@@ -6,7 +6,6 @@ import {
   DrawingSession,
   type DrawingTurn,
   type Effort,
-  ModelError,
   type ModelImage,
   modelPrices,
   type PinnedSkill,
@@ -58,6 +57,8 @@ export const HELPER_MODEL = "claude-sonnet-5-6";
 export const MAX_FIX_ROUNDS = 3;
 /** More than this share of the first screen different, and the client would notice. */
 export const FIRST_SCREEN_TOLERANCE = 0.005;
+/** Not a defect of the drawing: no fix is asked for. */
+const NOT_MEASURED = "not-measured";
 const MAX_TOKENS = { draw: 48_000, help: 32_000 };
 const DIRECTIONS = ["fiel-a-marca", "evolucao", "contraste"] as const satisfies DirectionId[];
 
@@ -399,7 +400,19 @@ export async function runPrototype(
         innerPage?: string,
       ): Promise<PageResult> => {
         let page = first;
-        const problems = [await check(page)];
+        // A check that breaks must not throw away a drawing already paid for: the page did not
+        // pass, and the reason stays in the result.
+        const measure = async (current: DrawnPage): Promise<string[]> => {
+          try {
+            return await check(current);
+          } catch (error) {
+            const why = message(error).split("\n")[0];
+            deps.log(`${id} ${arm} ${name}: not measured, ${why}`);
+            result.error = `not measured: ${why}`;
+            return [`${NOT_MEASURED}: ${why}`];
+          }
+        };
+        const problems = [await measure(page)];
         const last = () => problems.at(-1) as string[];
         const helper = open({
           model: HELPER_MODEL,
@@ -409,7 +422,7 @@ export async function runPrototype(
         });
         let rounds = 0;
         try {
-          while (last().length > 0 && rounds < MAX_FIX_ROUNDS) {
+          while (last().some((text) => !text.startsWith(NOT_MEASURED)) && rounds < MAX_FIX_ROUNDS) {
             const prompt = fixPrompt(business, page, last(), {
               first: rounds === 0,
               ...(innerPage ? { page: innerPage } : {}),
@@ -423,7 +436,7 @@ export async function runPrototype(
                 costUsd: helper.costUsd - before,
               };
             });
-            problems.push(await check(page));
+            problems.push(await measure(page));
           }
         } catch (error) {
           // The page as it was still counts; what stopped the fixing goes with it.
@@ -542,7 +555,7 @@ export async function runPrototype(
         result.inner = { ...inner, id: innerId };
         deps.log(`${id} ${arm}: inner page done, US$ ${purse.spentUsd.toFixed(2)} so far`);
       } catch (error) {
-        if (!(error instanceof CapReached) && !(error instanceof ModelError)) throw error;
+        // Whatever broke, what was drawn so far goes back with the reason.
         result.error = message(error);
       } finally {
         result.toolCalls = artist.toolCalls;
