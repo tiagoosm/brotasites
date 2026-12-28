@@ -68,7 +68,8 @@ describe("palettes", () => {
       }
     }
     expect(count).toBeGreaterThan(1000);
-  });
+    // Thousands of palettes: 2 s on a usual CI runner, over 5 s on a busy one.
+  }, 30_000);
 
   it("keeps the brand color exactly when it reads on the background", () => {
     const palette = generatePalette({
