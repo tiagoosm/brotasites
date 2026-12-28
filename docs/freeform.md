@@ -18,9 +18,11 @@ The first screen of the home is compared with the chosen sample, pixel by pixel;
 
 ## The prototype
 
-Task `freeform-prototype` in Trigger.dev, by hand only, one at a time, no retry. Three fictional businesses: a café and a flower shop with photos, a garage with none. Each one in three arms: no skills (`sem-skills`), skills through the API (`skills-api`), the same text in the instructions (`skills-texto`). For each: the three samples, the home of the chosen one and an inner page. It writes nothing to the database and touches no client's site; the drawings are the task's answer.
+Task `freeform-prototype` in Trigger.dev, by hand only, one at a time, no retry. Three fictional businesses: a café and a flower shop with photos, a garage with none. Each one in three arms: no skills (`sem-skills`), skills through the API (`skills-api`), the same text in the instructions (`skills-texto`). For each: the three samples, the home of the chosen one and an inner page. It writes nothing to the database; the drawings are the task's answer.
 
 Payload, all optional: `businesses` (`cafe`, `flores`, `oficina`), `arms`, `model` and `effort` for the samples and the home, `samplesOnly`, `current` (today's engine on the same businesses, for the pairs), `capUsd` (at most 20).
+
+**An existing site.** `siteId` draws a copy of a site already built, with its answers, logo and photos, to put side by side with what today's engine made: the three samples, the home of the chosen direction (`choice`, by default the one chosen) and one inner page (`page`, by default the first), in the arm `skills-texto`. The site is only read. Use it only on a site of the owner's own account, or with the client's yes. The task's answer then holds the site's texts and images: never commit it.
 
 **The cap.** Before each request its worst case is set aside, so requests at the same time cannot pass it together. When the next one could, the run stops and keeps what is done.
 

@@ -128,6 +128,13 @@ export function contentOf(config: SiteConfig13, options: ContentOptions): Conten
     hoursNote: business.openingHours.note ?? "",
     about: section("sobre")?.text ?? "",
     services: items(section("servicos")?.items ?? []),
+    // What sets the business apart, as the client answered it.
+    highlights: (section("diferenciais")?.items ?? []).map(
+      (item: { title: string; text?: string }) => ({
+        name: item.title,
+        description: item.text ?? "",
+      }),
+    ),
     faq: (section("faq")?.items ?? []).map((item: { question: string; answer: string }) => ({
       question: item.question,
       answer: item.answer,

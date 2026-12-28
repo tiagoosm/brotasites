@@ -57,9 +57,11 @@ function brief(prepared: PreparedBusiness): string {
       : "The client chose no color.",
     feelings.length > 0 ? `The client wants people to feel: ${feelings.join(", ")}.` : "",
     config.brand.logoAsset ? "" : "There is no logo: the name is set in type.",
-    prepared.photos.size > 0
-      ? `The ${prepared.photos.size} photos attached are photos.0 to photos.${prepared.photos.size - 1}, in order.`
-      : "There are no photos. The page is made of type, color and space.",
+    prepared.captions
+      ? `Images attached, in order:\n${prepared.captions.map((text, at) => `${at + 1}. ${text}`).join("\n")}`
+      : prepared.photos.size > 0
+        ? `The ${prepared.photos.size} photos attached are photos.0 to photos.${prepared.photos.size - 1}, in order.`
+        : "There are no photos. The page is made of type, color and space.",
     `Links that exist: ${Object.keys(links).join(", ")}.`,
   ]
     .filter(Boolean)

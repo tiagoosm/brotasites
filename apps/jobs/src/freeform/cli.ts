@@ -1,11 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { serveDir } from "@brotasites/reviewer";
 import { chromium } from "@playwright/test";
-import { prepare, prototypeBusinesses } from "./businesses.js";
+import { type PreparedBusiness, prepare, prototypeBusinesses } from "./businesses.js";
 import { writePage } from "./checks.js";
 import { pictureOf } from "./current.js";
-import type { PageResult, PrototypeRun } from "./prototype.js";
+import type { PageResult, PrototypeRun, Subject } from "./prototype.js";
 
 // Renders a finished run of the prototype again, from its answer, and takes the pictures
 // (docs/freeform.md): pnpm --filter @brotasites/jobs freeform-render <run.json> <folder>
@@ -16,6 +16,14 @@ if (!source || !target) {
   console.error("Usage: freeform-render <run.json> <folder>");
   process.exit(1);
 }
+async function copyOf(subject: Subject, imagesDir: string): Promise<PreparedBusiness> {
+  await mkdir(imagesDir, { recursive: true });
+  for (const [name, data] of Object.entries(subject.files)) {
+    await writeFile(join(imagesDir, basename(name)), Buffer.from(data, "base64"));
+  }
+  return { ...subject, photos: new Map(subject.photos), images: [] };
+}
+
 const run = JSON.parse(await readFile(resolve(source), "utf8")) as PrototypeRun;
 const root = resolve(target);
 const browser = await chromium.launch(
@@ -24,7 +32,8 @@ const browser = await chromium.launch(
 try {
   for (const site of run.sites) {
     const business = prototypeBusinesses().find((item) => item.id === site.business);
-    if (!business) continue;
+    const { subject } = run;
+    if (!business && !subject) continue;
     const pages: [name: string, result: PageResult | undefined, page?: string][] = [
       ...Object.entries(site.samples).map(([id, result]) => [`amostra-${id}`, result] as const),
       ["inicio", site.home],
@@ -35,7 +44,9 @@ try {
         if (!result?.page) return;
         const folder = `${site.business}-${site.arm}`;
         const dir = join(root, folder, name);
-        const prepared = await prepare(business, join(dir, "images"));
+        const prepared = business
+          ? await prepare(business, join(dir, "images"))
+          : await copyOf(subject as Subject, join(dir, "images"));
         await writePage(prepared, result.page, { dir, ...(page ? { page } : {}) });
         const server = await serveDir(dir);
         try {
