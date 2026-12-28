@@ -36,6 +36,8 @@ export interface GenerateOptions {
   deps: (store: MemoryStore) => Omit<PipelineDeps, "store" | "previews">;
   /** Optional photos, one folder per business: <photosDir>/<slug>/*.jpg. */
   photosDir?: string;
+  /** E64: the direction to build for a business; each one in turn without it. */
+  pick?: (slug: string) => string | undefined;
   log?: (message: string) => void;
 }
 
@@ -120,7 +122,10 @@ export async function generateSites(options: GenerateOptions): Promise<Generated
     let outcome = await runNext(deps, store);
     const directions = store.directions.filter((d) => d.siteId === siteId);
     // The client's choice: each direction in turn, so the kit has all three.
-    const chosen = directions[index % Math.max(directions.length, 1)];
+    const picked = options.pick?.(business.slug);
+    const chosen =
+      directions.find((item) => item.direction === picked) ??
+      directions[index % Math.max(directions.length, 1)];
     if (outcome === "done" && chosen) {
       log(`${business.facts.name}: montando a direção ${chosen.direction}...`);
       const record = store.sites.get(siteId);

@@ -22,12 +22,14 @@
     "blind-test": "pnpm run build && node dist/blind-test/cli.js",
     "image:smoke": "node scripts/image-smoke.ts",
     "contact-sheet": "pnpm run build && node dist/contact-sheet/cli.js",
-    "taste-regression": "pnpm run build && node dist/taste/cli.js"
+    "taste-regression": "pnpm run build && node dist/taste/cli.js",
+    "freeform-render": "pnpm run build && node dist/freeform/cli.js"
   },
   "dependencies": {
     "@brotasites/ai": "workspace:*",
     "@brotasites/catalog": "workspace:*",
     "@brotasites/engine": "workspace:*",
+    "@brotasites/freeform": "workspace:*",
     "@brotasites/generator": "workspace:*",
     "@brotasites/reviewer": "workspace:*",
     "@brotasites/schema": "workspace:*",
@@ -35,6 +37,7 @@
     "@playwright/test": "1.64.1",
     "@supabase/supabase-js": "2.118.0",
     "@trigger.dev/sdk": "4.8.5",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {

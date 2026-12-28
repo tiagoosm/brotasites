@@ -20,4 +20,4 @@ The page will be measured in a real browser at 360, 390, 768, 1280 and 1920 pixe
 
 ## When findings arrive
 
-Each finding says where it is, at which width and what was measured. Fix the cause, not the symptom: hiding the overflow hides the content. Change as little as possible, because what already passed is measured again. Do not redesign the page nor drop content to make a finding disappear. If two findings share a cause, one fix answers both. Hand in the whole page again, in the same format.
+Each finding says where it is, at which width and what was measured. Fix the cause, not the symptom: hiding the overflow hides the content. Change as little as possible, because what already passed is measured again. Do not redesign the page nor drop content to make a finding disappear. If two findings share a cause, one fix answers both. Hand in what the message asks for, in the format of the instructions.

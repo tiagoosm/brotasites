@@ -1,0 +1,32 @@
+{
+  "name": "@brotasites/freeform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pages whose HTML and CSS the AI writes: the filter, the slots and the fixed base (docs/freeform.md).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "@brotasites/catalog": "workspace:*",
+    "@brotasites/schema": "workspace:*",
+    "parse5": "8.1.1",
+    "postcss": "8.5.35"
+  }
+}

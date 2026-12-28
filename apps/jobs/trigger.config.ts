@@ -51,6 +51,8 @@ export const IMAGE_FILES = [
   "node_modules/@brotasites/ai/playbooks/**",
   // The product's own skills (packages/ai/src/skills.ts, E64).
   "node_modules/@brotasites/ai/skills/**",
+  // The prototype's photos (src/freeform, E64): public domain, never a client's.
+  "prototype/**",
 ] as const;
 
 export default defineConfig({
