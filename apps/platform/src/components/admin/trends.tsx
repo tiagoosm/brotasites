@@ -128,6 +128,7 @@ export function TrendCard({
   missing,
   empty = "Nada neste período.",
   signed = false,
+  shape,
 }: {
   id: string;
   title: string;
@@ -141,6 +142,8 @@ export function TrendCard({
   empty?: string;
   /** A value below zero is a loss (profit only), said in words. */
   signed?: boolean;
+  /** A line for how something evolves (sites started); bars for money. */
+  shape?: "bars" | "line";
 }) {
   const headingId = `trend-${id}`;
   const value = latest(series);
@@ -181,6 +184,7 @@ export function TrendCard({
             format={format}
             bucketWord={data.period}
             signed={signed}
+            shape={shape}
           />
         </>
       )}

@@ -2,18 +2,14 @@ import { modelPrices } from "@brotasites/ai/prices";
 import { limits } from "@/config/limits";
 import { formatUsd } from "@/lib/admin/format";
 
-// E56: the AI cost panel's numbers (Custos): what the prompt cache saved, the month projected
-// from the last 7 days, and the warning when the average per site passes the target.
+// E56: the AI cost panel's numbers (Custos): what the prompt cache saved, and the
+// warning when the average per site passes the target.
 
 /** What the cached tokens would have cost as fresh input, minus what they cost (USD). */
 export function cacheSavingUsd(model: string, cacheReadTokens: number): number {
   const price = modelPrices[model];
   if (!price) return 0;
   return (cacheReadTokens * (price.input - price.cacheRead)) / 1_000_000;
-}
-
-export function monthProjectionUsd(last7Usd: number): number {
-  return (Number(last7Usd) / 7) * 30;
 }
 
 /** The warning text, or null under the target (pt-BR, shown in the panel). */

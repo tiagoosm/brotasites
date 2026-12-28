@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { limits } from "@/config/limits";
-import {
-  aiTaskLabels,
-  cacheSavingUsd,
-  costTarget,
-  monthProjectionUsd,
-  perSiteAlert,
-  taskModelRows,
-} from "./ai-costs";
+import { aiTaskLabels, cacheSavingUsd, costTarget, perSiteAlert, taskModelRows } from "./ai-costs";
 
 // E56: the AI cost panel's numbers (Custos): cache saving, month projection, per-site alert.
 
@@ -21,13 +14,6 @@ describe("cacheSavingUsd", () => {
   it("is zero for the simulated mode and unknown models", () => {
     expect(cacheSavingUsd("simulated", 5_000_000)).toBe(0);
     expect(cacheSavingUsd("outro-modelo", 5_000_000)).toBe(0);
-  });
-});
-
-describe("monthProjectionUsd", () => {
-  it("projects the last 7 days over 30", () => {
-    expect(monthProjectionUsd(7)).toBeCloseTo(30);
-    expect(monthProjectionUsd(0)).toBe(0);
   });
 });
 

@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { plottable, scaleFor } from "@/lib/admin/chart-scale";
+import { cn } from "@/lib/utils";
+import { PLOT_HEIGHT, PLOT_WIDTH, Plot, Readout, Values, yOf } from "./plot";
 
-// The panel's one chart pattern (E52, dataviz skill): bars on one baseline, one hue (the
-// platform's leaf), 2 px gaps, rounded data ends. A bucket without data draws nothing (a gap,
-// not a zero); a real zero is a short gray mark. Negative values (a loss) go below a zero line
-// in the validated loss hue and are said in words in the readout and the table. Hovering or
-// touching shows a bucket's value; "Ver valores" carries every value without a pointer.
+// One measure over time (E52, dataviz skill): bars, or a line with its area when there are many
+// periods. One hue (the platform's leaf), 2 px gaps, a value axis that always has zero. A bucket
+// without data draws nothing (a gap, not a zero); a real zero is a short gray mark. Negative
+// values (a loss) go below the zero line in the validated loss hue and are said in words in the
+// readout and the table. Hovering or touching shows a bucket's value; "Ver valores" carries
+// every value without a pointer. With a single period of data, the number stands alone.
 
 export interface ChartPoint {
   key: string;
@@ -15,8 +19,6 @@ export interface ChartPoint {
   value: number | null;
 }
 
-const WIDTH = 600;
-const HEIGHT = 96;
 const GAP = 2;
 
 export function BarChart({
@@ -26,6 +28,7 @@ export function BarChart({
   limitText,
   bucketWord = "dia",
   signed = false,
+  shape = "bars",
 }: {
   label: string;
   points: ChartPoint[];
@@ -36,98 +39,107 @@ export function BarChart({
   bucketWord?: "dia" | "semana" | "mes";
   /** Values below zero are a loss: said in words next to each one. */
   signed?: boolean;
+  /** "line" for how something evolves; it falls back to bars when there are few periods. */
+  shape?: "bars" | "line";
 }) {
   const [active, setActive] = useState<number | null>(null);
-  const known = points.filter((point) => point.value !== null).map((point) => point.value ?? 0);
+  const known = points.flatMap((point) => (point.value === null ? [] : [point.value]));
   if (known.length === 0) return null;
-  const max = Math.max(...known, 0);
-  const min = Math.min(...known, 0);
+  const when = (item: ChartPoint) =>
+    bucketWord === "semana" ? `na semana de ${item.label}` : `em ${item.label}`;
+  const units = { dia: "dias", semana: "semanas", mes: "meses" }[bucketWord];
+
+  if (!plottable(known)) {
+    const only = points.find((item) => item.value);
+    return (
+      <p className="text-[0.8125rem] text-ink-soft">
+        {only ? (
+          <>
+            <span className="font-semibold text-ink">{format(only.value)}</span> {when(only)}
+            {", o único período com movimento. "}
+          </>
+        ) : (
+          `Nada nos últimos ${points.length} ${units}. `
+        )}
+        O gráfico aparece a partir de dois períodos.
+      </p>
+    );
+  }
+
+  const scale = scaleFor(known, known.every(Number.isInteger));
   // The description names values a bucket really has, not the zero the scale includes.
   const highest = Math.max(...known);
   const lowest = Math.min(...known);
-  const span = max - min > 0 ? max - min : 1;
-  // The zero line sits where the scale puts it: at the bottom when nothing is negative.
-  const zero = HEIGHT - 2 - ((0 - min) / span) * (HEIGHT - 4);
-  const step = WIDTH / points.length;
+  const zero = yOf(scale, 0);
+  const step = PLOT_WIDTH / points.length;
   const bar = Math.max(1, step - GAP);
-  const first = points[0]?.label ?? "";
-  const last = points[points.length - 1]?.label ?? "";
   const point = active === null ? null : points[active];
-  const negative = min < 0;
-  const units = { dia: "dias", semana: "semanas", mes: "meses" }[bucketWord];
-  const summary = `${label}, ${points.length} ${units} de ${first} a ${last}: maior valor ${format(highest)}${negative ? `, menor valor ${format(lowest)}` : ""}${limitText ? `, ${limitText}` : ""}.`;
-  const when = (item: ChartPoint) =>
-    bucketWord === "semana" ? `na semana de ${item.label}` : `em ${item.label}`;
-
-  function pick(clientX: number, rect: DOMRect) {
-    const index = Math.floor(((clientX - rect.left) / rect.width) * points.length);
-    setActive(Math.min(points.length - 1, Math.max(0, index)));
-  }
+  const line = shape === "line" && points.length > 12;
+  const summary = `${label}, ${points.length} ${units} de ${points[0]?.label} a ${points[points.length - 1]?.label}: maior valor ${format(highest)}${lowest < 0 ? `, menor valor ${format(lowest)}` : ""}${limitText ? `, ${limitText}` : ""}.`;
 
   return (
     <figure className="grid gap-1">
-      <p className="min-h-5 text-[0.8125rem] text-ink-soft" aria-live="polite">
+      <Readout>
         {point ? (
           <>
             <strong className="font-semibold text-ink">{format(point.value)}</strong>
             {signed && point.value !== null && point.value < 0 ? " (prejuízo)" : ""} {when(point)}
           </>
         ) : (
-          "Toque ou passe o cursor nas barras para ver cada período."
+          `Toque ou passe o cursor ${line ? "na linha" : "nas barras"} para ver cada período.`
         )}
-      </p>
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={summary}
-        className="h-24 w-full touch-none text-leaf"
-        onPointerMove={(event) => pick(event.clientX, event.currentTarget.getBoundingClientRect())}
-        onPointerLeave={() => setActive(null)}
+      </Readout>
+      <Plot
+        summary={summary}
+        scale={scale}
+        labels={points.map((item) => item.label)}
+        format={format}
+        onPick={setActive}
+        overlay={
+          line &&
+          active !== null &&
+          point?.value != null && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute size-2.5 -translate-1/2 rounded-full bg-leaf ring-2 ring-card"
+              style={{
+                left: `${((active + 0.5) / points.length) * 100}%`,
+                top: yOf(scale, point.value),
+              }}
+            />
+          )
+        }
       >
-        <line x1={0} x2={WIDTH} y1={zero + 0.5} y2={zero + 0.5} className="stroke-line" />
-        {points.map((item, index) => {
-          if (item.value === null) return null;
-          const x = index * step + GAP / 2;
-          const opacity = active === null || active === index ? 1 : 0.55;
-          if (item.value === 0) {
+        {line ? (
+          <Line points={points} step={step} y={(value) => yOf(scale, value)} active={active} />
+        ) : (
+          points.map((item, index) => {
+            if (item.value === null) return null;
+            const height =
+              item.value === 0 ? 3 : Math.max(2, Math.abs(yOf(scale, item.value) - zero));
             return (
               <rect
                 key={item.key}
-                x={x}
-                y={zero - 2}
+                x={index * step + GAP / 2}
+                y={item.value === 0 ? zero - 2 : item.value > 0 ? zero - height : zero + 1}
                 width={bar}
-                height={3}
-                rx={1}
-                className="fill-ink-soft"
-                opacity={opacity}
+                height={height}
+                rx={2}
+                className={cn(
+                  item.value === 0
+                    ? "fill-ink-soft"
+                    : item.value > 0
+                      ? "fill-leaf"
+                      : "fill-chart-loss",
+                )}
+                opacity={active === null || active === index ? 1 : 0.55}
               />
             );
-          }
-          const h = Math.max(2, (Math.abs(item.value) / span) * (HEIGHT - 4));
-          return (
-            <rect
-              key={item.key}
-              x={x}
-              y={item.value > 0 ? zero - h : zero + 1}
-              width={bar}
-              height={h}
-              rx={2}
-              className={item.value > 0 ? "fill-leaf" : "fill-chart-loss"}
-              opacity={opacity}
-            />
-          );
-        })}
-      </svg>
-      <div className="flex justify-between text-[0.75rem] text-ink-soft" aria-hidden="true">
-        <span>{first}</span>
-        <span>{last}</span>
-      </div>
-      <details className="text-[0.8125rem]">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-leaf-deep">
-          Ver valores
-        </summary>
-        <table className="mt-2 w-full max-w-sm text-left">
+          })
+        )}
+      </Plot>
+      <Values>
+        <table className="w-full max-w-sm text-left">
           <caption className="sr-only">{label}, por período</caption>
           <thead>
             <tr className="text-ink-soft">
@@ -153,7 +165,61 @@ export function BarChart({
             ))}
           </tbody>
         </table>
-      </details>
+      </Values>
     </figure>
+  );
+}
+
+/** The line and its area; a period without data breaks it instead of being drawn as zero. */
+function Line({
+  points,
+  step,
+  y,
+  active,
+}: {
+  points: ChartPoint[];
+  step: number;
+  y: (value: number) => number;
+  active: number | null;
+}) {
+  const runs: Array<Array<[number, number]>> = [[]];
+  points.forEach((item, index) => {
+    if (item.value === null) runs.push([]);
+    else runs[runs.length - 1]?.push([(index + 0.5) * step, y(item.value)]);
+  });
+  return (
+    <>
+      {runs
+        .filter((run) => run.length > 0)
+        .map((run) => {
+          const path = run.map(([x, top]) => `${x},${top}`).join(" L");
+          const first = run[0]?.[0] ?? 0;
+          const last = run[run.length - 1]?.[0] ?? 0;
+          return (
+            <g key={first}>
+              <path d={`M${first},${y(0)} L${path} L${last},${y(0)} Z`} className="fill-leaf/12" />
+              <path
+                d={`M${path}${run.length === 1 ? ` h0.01` : ""}`}
+                fill="none"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                className="stroke-leaf"
+              />
+            </g>
+          );
+        })}
+      {active !== null && (
+        <line
+          x1={(active + 0.5) * step}
+          x2={(active + 0.5) * step}
+          y1={0}
+          y2={PLOT_HEIGHT}
+          vectorEffect="non-scaling-stroke"
+          className="stroke-line-strong"
+        />
+      )}
+    </>
   );
 }

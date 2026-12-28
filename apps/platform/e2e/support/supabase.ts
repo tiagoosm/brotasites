@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import { isPlanId, type PlanId, planAmountCents, planIds } from "../../src/config/pricing";
+import { type FixedCost, spendingOf } from "../../src/lib/admin/spending";
 import { buckets, parsePeriod } from "../../src/lib/admin/trends";
 import { nameProblem, typedLabel } from "../../src/lib/domains/suggestions";
 
@@ -164,6 +165,10 @@ export interface FakeState {
   pipeline?: { rows: Record<string, unknown>[]; unreadable: string[]; truncated?: boolean };
   /** E52: what Serviços > "Uso" answers, in place of the default (nothing collected). */
   services?: Record<string, unknown>;
+  /** Panel step 3: the typed monthly costs, real revenue, and a month that could not be read. */
+  fixedCosts?: FixedCost[];
+  monthRevenue?: { netBrl: number; previousNetBrl: number };
+  monthUnread?: boolean;
   /** E52 PR 5: what /api/admin/trends answers, per period; the default has test payments only. */
   trends?: (period: string) => Record<string, unknown>;
   trendsFail?: boolean;
@@ -792,6 +797,14 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
   if (request.method() === "POST") {
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     state.adminPosts.push({ path: url.pathname, body });
+    if (url.pathname === "/api/admin/costs") {
+      const typed = { ...body, fromMonth: "2026-12-01" } as FixedCost;
+      state.fixedCosts = [
+        ...(state.fixedCosts ?? []).filter((row) => row.service !== typed.service),
+        typed,
+      ];
+      return route.fulfill(json({ ok: true }));
+    }
     if (url.pathname === "/api/admin/system") {
       state.system ??= { paused: false, reason: null };
       if (
@@ -1468,8 +1481,24 @@ function costsFor(state: FakeState) {
             { task: "copy", model: "claude-sonnet-5-5", usd: 0.7, calls: 3, cacheReadTokens: 0 },
           ],
       last7Usd: empty ? 0 : 1.4,
-      byModel: [],
-      topSites: [],
+      byModel: empty
+        ? []
+        : [
+            { model: "claude-opus-5-5", usd: 1, calls: 2, inputTokens: 9000, outputTokens: 4000 },
+            {
+              model: "claude-sonnet-5-5",
+              usd: 0.7,
+              calls: 3,
+              inputTokens: 5000,
+              outputTokens: 900,
+            },
+          ],
+      topSites: empty
+        ? []
+        : [
+            { siteId: SITE, name: "Padaria do Zé", status: "live", usd: 1 },
+            { siteId: "b", name: "Bolos da Ana", status: "draft", usd: 0.5 },
+          ],
       topAccounts: [],
       perSite: {
         sites: empty ? 0 : 2,
@@ -1484,7 +1513,58 @@ function costsFor(state: FakeState) {
       jobs: [],
     },
     budget: BUDGET,
-    today: { spentUsd: state.spentUsd ?? 0 },
+    month: state.monthUnread ? null : monthFor(state),
+  };
+}
+
+/** The month as the route answers it, worked out by the same pure rules. */
+function monthFor(state: FakeState) {
+  const spent = state.spentUsd ?? 0;
+  const days = spent === 0 ? [] : buckets("dia", "2026-12-20");
+  return {
+    ...spendingOf({
+      today: "2026-12-20",
+      rate: 5.5,
+      ai: { monthUsd: spent, previousUsd: 1, last7Usd: spent && 1.4, firstDay: "2026-11-03" },
+      usage: [],
+      usageRead: true,
+      fixed: state.fixedCosts ?? [],
+      stripe: state.monthRevenue ? { feesBrl: 11, previousFeesBrl: 0 } : null,
+      revenue: state.monthRevenue ?? null,
+    }),
+    unreadable: [],
+    byDayTask: days.flatMap(({ key }, index) =>
+      index % 4 === 3
+        ? []
+        : [
+            { day: key, task: "directions", usd: 0.3 + (index % 5) * 0.12 },
+            { day: key, task: "copy", usd: 0.12 + (index % 3) * 0.05 },
+            { day: key, task: "critic_final", usd: 0.08 },
+            { day: key, task: "classify", usd: 0.05 },
+          ],
+    ),
+    accounts:
+      spent === 0
+        ? []
+        : [
+            {
+              userId: "u1",
+              email: "ana@bolosdaana.com.br",
+              open: false,
+              spentUsd: 10.4,
+              limitUsd: 10,
+              opensAt: "2027-01-08T15:00:00Z",
+            },
+            {
+              userId: "u2",
+              email: "ze@padariadoze.com.br",
+              open: true,
+              spentUsd: 3.2,
+              limitUsd: 20,
+              opensAt: null,
+            },
+          ],
+    fixedCosts: state.fixedCosts ?? [],
   };
 }
 

@@ -376,8 +376,10 @@ test.describe("team panel", () => {
       "aria-selected",
       "true",
     );
-    const funnel = page.getByRole("table");
-    await expect(funnel.getByRole("row")).toHaveCount(8);
+    const funnel = page.getByRole("list", { name: "Etapas do funil" });
+    await expect(funnel.getByRole("listitem")).toHaveCount(7);
+    await expect(funnel.getByRole("listitem").nth(1)).toContainText("75% da etapa anterior");
+    await expect(funnel.getByText("Maior perda: 1 não passou daqui.")).toBeVisible();
     await expect(page.getByText(/US\$\s17,00\. O limite é por conta/)).toBeVisible();
     await page.getByRole("tab", { name: "7 dias" }).click();
     await expect(page.getByRole("tab", { name: "7 dias" })).toHaveAttribute(
@@ -389,7 +391,7 @@ test.describe("team panel", () => {
   test("costs: per day, per task and per site", async ({ page, context }) => {
     await withSite(context, { admin: true, spentUsd: 1.7 });
     await page.goto("/admin/custos");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Custos dos últimos 30 dias");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Custos");
     await expect(page.getByText("Média por site")).toBeVisible();
     await expect(page.getByText("Direções").first()).toBeVisible();
   });
@@ -400,6 +402,7 @@ test.describe("team panel", () => {
   }) => {
     await withSite(context, { admin: true, spentUsd: 1.7 });
     await page.goto("/admin/custos");
+    await page.getByText("Ver a tabela por tarefa e modelo").click();
     const table = page.getByRole("table", {
       name: "Custo por tarefa e modelo, do maior para o menor",
     });
@@ -407,10 +410,11 @@ test.describe("team panel", () => {
     await expect(table.getByRole("row").nth(1)).toContainText("Direções");
     await expect(table.getByRole("row").nth(1)).toContainText("claude-opus-5-5");
     await expect(table.getByRole("row").nth(2)).toContainText("claude-sonnet-5-5");
-    // 500,000 cached tokens on Opus: (4 - 0.20) x 0.5 = US$ 1.90; US$ 1.40 in 7 days = 6.00/month.
+    // 500,000 cached tokens on Opus: (4 - 0.20) x 0.5 = US$ 1.90.
     await expect(page.getByText("Economia do cache").first()).toBeVisible();
     await expect(table.getByRole("row").nth(1)).toContainText(/US\$\s1,90/);
-    await expect(page.getByText(/US\$\s6,00/)).toBeVisible();
+    // US$ 1.70 so far, plus US$ 1.40 in 7 days over the 11 days left = 3.90.
+    await expect(page.getByText(/US\$\s3,90/)).toBeVisible();
     await expect(page.getByText(/limite de alerta/)).toHaveCount(0);
   });
 

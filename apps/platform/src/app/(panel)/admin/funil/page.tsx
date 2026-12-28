@@ -32,6 +32,7 @@ export default function FunnelTrendsPage() {
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <TrendCard
               id="criados"
+              shape="line"
               title="Sites começados"
               series={data.created}
               format={formats.count}
@@ -40,6 +41,7 @@ export default function FunnelTrendsPage() {
             />
             <TrendCard
               id="gerados"
+              shape="line"
               title="Sites prontos (gerados)"
               series={data.built}
               format={formats.count}
@@ -47,6 +49,7 @@ export default function FunnelTrendsPage() {
             />
             <TrendCard
               id="no-ar"
+              shape="line"
               title="Sites publicados"
               series={data.published}
               format={formats.count}

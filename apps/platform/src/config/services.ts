@@ -12,7 +12,7 @@
 // - Cloudflare: developers.cloudflare.com /workers/platform/pricing/, /r2/pricing/,
 //   /cloudflare-for-platforms/cloudflare-for-saas/plans/ (CLAUDE.md table), checked 2026-10-25.
 //   Workers KV limits: to verify (E12 left them open; the docs could not be read on 2026-12-03).
-// - AI: the daily budget the jobs enforce (lib/admin/budget.ts), read at run time.
+// - AI: a ceiling per account and no daily limit (lib/admin/budget.ts).
 // - Trigger.dev: runs and failures come from the platform's own `jobs` table. The Free plan's
 //   limits are to verify (trigger.dev could not be read from the build session on 2026-12-04).
 // - Resend: 100 emails per day and 3,000 per month, read from the owner's Resend account (its

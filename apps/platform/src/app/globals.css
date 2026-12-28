@@ -31,6 +31,11 @@
   /* Chart polarity (E52 PR 5): a loss below the zero line; validated against --leaf for colour
      vision deficiency (dataviz validate_palette, ΔE 15.6). Never a status colour. */
   --chart-loss: #8a4fb0;
+  /* Chart categories, always in this order after --leaf: every pair told apart in deuteranopia
+     and protanopia (ΔE 8.8 or more), 3:1 on the card. Marks only: text keeps the ink. */
+  --chart-2: #c98317;
+  --chart-3: #2c5fa8;
+  --chart-4: #c4577f;
 
   /* Motion language, shared by every animation on the platform. Two curves: a soft ease-out
      for anything entering or answering a touch, and an ease-in-out for things that travel.
@@ -99,6 +104,9 @@
   --color-stem: var(--stem);
   --color-pollen: var(--pollen);
   --color-chart-loss: var(--chart-loss);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
