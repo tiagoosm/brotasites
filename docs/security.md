@@ -17,7 +17,7 @@ Since E28 every address is read in one place, `apps/platform/src/lib/domains/hos
 - All text escaped at generation. No free HTML in any field.
 - Links accept only `https`, `wa.me`, `tel:` and `mailto:`.
 - Headers applied by the Worker to every site: restrictive CSP (`default-src 'none'`; `img-src 'self'`; `style-src 'self'`; `font-src 'self'`; scripts only from the site itself or by hash; `frame-ancestors 'none'`; `base-uri 'none'`; `form-action 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, a restrictive `Permissions-Policy`, HSTS.
-- No external requests. No cookies.
+- No external requests. No cookies. Visits are counted by the Worker with nothing in the page; no IP address nor browser name is written (`docs/hosting.md`, "Visits").
 
 ## 3. Images (pipeline)
 

@@ -200,11 +200,14 @@ export function RankBars({
   items,
   format,
   empty,
+  share = true,
 }: {
   label: string;
   items: RankItem[];
   format: (value: number) => string;
   empty: string;
+  /** Off when the items overlap (one person on several pages): their sum is not a whole. */
+  share?: boolean;
 }) {
   const rows = [...items].sort((a, b) => b.value - a.value);
   const largest = Math.max(0, ...rows.map((row) => row.value));
@@ -240,7 +243,7 @@ export function RankBars({
               </span>
               <span className="shrink-0 tabular-nums">
                 <strong className="font-semibold">{format(row.value)}</strong>
-                {rows.length > 1 && total > 0 && (
+                {share && rows.length > 1 && total > 0 && (
                   <span className="ml-2 text-[0.8125rem] text-ink-soft">
                     {formatPercent(row.value / total)}
                   </span>

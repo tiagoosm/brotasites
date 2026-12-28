@@ -91,6 +91,7 @@ function Platform({ data }: { data: Answer }) {
             <RankBars
               label="Páginas mais visitadas"
               items={people(data.pages)}
+              share={false}
               format={formatCount}
               empty={none}
             />

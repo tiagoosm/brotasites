@@ -30,8 +30,8 @@
 
 ## Tasks
 
-- [ ] 1. `20270101000000_analytics.sql` + `supabase/tests/analytics.sql`: `visit_daily`, `visit_seen`, `visit_salts`, `site_visits_daily`; `server_visit_salt()`, `server_count_visit(...)`, `server_save_site_visits(jsonb)`, `admin_analytics(date)`.
-- [ ] 2. `lib/visits.ts` (`pageOf`, `sourceOf`, `campaignOf`, `deviceOf`, `isBot`), `lib/server/visits.ts` (`visitorCode`, `countVisit`), `POST /api/visita`, `components/visit-counter.tsx`.
-- [ ] 3. Worker: `src/visits.ts` (`visitOf`), the `VISITS` dataset; `lib/server/site-visits.ts` (`readSiteVisits`, `syncSiteVisits`), in the daily routine and when the panel opens.
-- [ ] 4. `lib/admin/analytics.ts` (`analyticsOf`), `GET /api/admin/analytics`, `/admin/analises`; the menu's "Funil" becomes "Análises".
-- [ ] 5. Privacy Policy, `CLAUDE.md`, `docs/legal-compliance.md`, `docs/security.md`, `docs/hosting.md`, `docs/owner-steps.md`.
+- [x] 1. `20270101000000_analytics.sql` + `supabase/tests/analytics.sql`: `visit_daily`, `visit_seen`, `visit_salts`, `site_visits_daily`; `server_visit_salt()`, `server_count_visit(...)`, `server_save_site_visits(jsonb)`, `admin_analytics(date)`.
+- [x] 2. `lib/visits.ts` (`pageOf`, `sourceOf`, `campaignOf`, `deviceOf`, `isBot`), `lib/server/visits.ts` (`visitorCode`, `countVisit`), `POST /api/visita`, `components/visit-counter.tsx`.
+- [x] 3. Worker: `src/visits.ts` (`visitOf`), the `VISITS` dataset; `lib/server/site-visits.ts` (`readSiteVisits`, `syncSiteVisits`), in the daily routine and when the panel opens.
+- [x] 4. `lib/admin/analytics.ts` (`analyticsOf`), `GET /api/admin/analytics`, `/admin/analises`; the menu's "Funil" becomes "Análises".
+- [x] 5. Privacy Policy, `CLAUDE.md`, `docs/legal-compliance.md`, `docs/security.md`, `docs/hosting.md`, `docs/owner-steps.md`.
