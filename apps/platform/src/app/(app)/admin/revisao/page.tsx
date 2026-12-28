@@ -5,6 +5,7 @@ import { categoryInfo } from "@brotasites/schema/v1.2";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loading, Notice } from "@/components/shared/page-state";
+import { reportLabels } from "@/lib/admin/check-labels";
 import { adminGet } from "@/lib/admin/client";
 import { formatUsd } from "@/lib/admin/format";
 import { infoFor } from "@/lib/site-status";
@@ -48,12 +49,6 @@ const tabs = [
 /** E64: a site stopped by the client's own answers waits for them, not for the team. */
 const tabOf = (item: QueueItem) =>
   item.status === "needs_attention" && isClientFix(item.statusMessage) ? "client" : item.status;
-
-const reviewLabels: Record<string, string> = {
-  passed: "Revisor: sem problemas",
-  changesNeeded: "Revisor: ajustes sugeridos",
-  needsAttention: "Revisor: precisa de uma pessoa",
-};
 
 export default function AdminQueuePage() {
   const [items, setItems] = useState<QueueItem[] | null>(null);
@@ -162,7 +157,8 @@ export default function AdminQueuePage() {
                     item.category && (categoryInfo(item.category)?.label ?? item.category),
                     [item.city, item.state].filter(Boolean).join(" - "),
                     infoFor(item.status).label,
-                    item.review && reviewLabels[item.review],
+                    item.review &&
+                      `Revisor: ${(reportLabels[item.review] ?? item.review).toLowerCase()}`,
                     item.costUsd !== null && `IA ${formatUsd(item.costUsd)}`,
                     item.rounds !== null &&
                       `${item.rounds} ${item.rounds === 1 ? "rodada" : "rodadas"} de direções`,

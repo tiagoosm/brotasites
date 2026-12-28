@@ -22,7 +22,7 @@ Project owner: Tiago da Silva Machado (github.com/tiagoosm). Product language (U
 - Ask before any irreversible or paid action. Do not create accounts, buy anything or deploy to production. Anything that depends on an owner account goes into `docs/owner-steps.md`.
 - Check prices, limits and licenses in the official documentation before stating them. If that is not possible, mark them "to verify" and tell the owner.
 - If something in the docs contradicts what you find in the code or in a provider's documentation, stop and tell the owner.
-- Claude Code Skills may be used to build. The running product never uses Anthropic Skills: it uses the playbooks in the repository.
+- Claude Code Skills may be used to build. The running product never calls the Skills API of Anthropic: it uses the playbooks and our own skills in the repository (`packages/ai/skills`), sent as text in the instructions (E64).
 
 ## Stack (decided)
 
@@ -82,8 +82,9 @@ Sources: developers.cloudflare.com (`/pages/platform/limits/`, `/workers/platfor
 - Factual content (prices, opening hours, address, years in business, professional registration) comes only from the form. The AI only rewrites and organizes it.
 - Fields edited by hand by the client are listed in `ai.userEditedFields` and are never overwritten.
 - Never generate photos of the business and never redraw the logo. Without a logo, generate a monogram.
-- The AI returns JSON validated against a closed catalog. It never produces URLs and never produces JavaScript.
-- Inside that catalog the art director is free (owner's rule, 2026-12-24): what we suggest (starting points, recommended compositions) is never an order, and no change may narrow its choices without the owner's OK.
+- New sites are drawn by the AI (E64, `docs/freeform.md`): it writes the HTML and CSS of the page, and every answer goes through an allowlist filter with real parsers, slots for the client's data and measured checks. It never produces URLs and never produces JavaScript. The catalog's engine (JSON validated against a closed catalog) is the reserve, serves the sites made with it, and comes back for new ones with `SITE_ENGINE=catalog`.
+- Before the payment the client sees the three samples and the whole home page; the other pages are drawn after the payment is confirmed. A site already approved is never drawn again.
+- Inside the catalog, and inside the filter, the art director is free (owner's rule, 2026-12-24): what we suggest (starting points, recommended compositions) is never an order, and no change may narrow its choices without the owner's OK.
 - New directions draw no loose geometric shapes (owner's rule, E62).
 - New directions have no square button (owner's rule, E63): at least 12 px of corner, whatever the shape; cards and photos keep the shape the AI chose.
 - The AI never receives secrets or tools. Client text always goes in as delimited data.

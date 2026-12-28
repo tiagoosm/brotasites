@@ -25,7 +25,13 @@ import { checkGatesHtml } from "@brotasites/reviewer";
 import type { PageId, SiteConfig13, SiteDrawing } from "@brotasites/schema/v1.3";
 import type { Browser } from "@playwright/test";
 import type { Subject } from "./businesses.js";
-import { checkDrawing, firstScreenChange, renderDrawn, textProblems } from "./checks.js";
+import {
+  checkDrawing,
+  FIRST_SCREEN_TOLERANCE,
+  firstScreenChange,
+  renderDrawn,
+  textProblems,
+} from "./checks.js";
 import {
   finishPrompt,
   innerPrompt,
@@ -44,8 +50,6 @@ import { isModelDown, type Studio } from "./studio.js";
 // page only gives up when its first screen itself does not hold.
 
 export const MAX_FIX_ROUNDS = 3;
-/** More than this share of the first screen different, and the client would notice. */
-const FIRST_SCREEN_TOLERANCE = 0.005;
 export const DIRECTION_IDS = [
   "fiel-a-marca",
   "evolucao",

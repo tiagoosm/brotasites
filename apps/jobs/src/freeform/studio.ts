@@ -39,11 +39,12 @@ export interface StudioSession {
 const MAX_TOKENS = { draw: 48_000, help: 32_000 };
 
 /**
- * SITE_ENGINE: "drawn" (the AI writes the page) or "catalog" (the engine before it). Sites already
+ * SITE_ENGINE: "drawn" (the AI writes the page; the default) or "catalog" (the engine before it,
+ * the way back without a release). Without the live AI it is always the catalog. Sites already
  * drawn need the model whatever it says, so this only decides new rounds of directions.
  */
 export function siteEngine(env: Env): "drawn" | "catalog" {
-  const engine = env.SITE_ENGINE?.trim() || "catalog";
+  const engine = env.SITE_ENGINE?.trim() || "drawn";
   if (engine !== "drawn" && engine !== "catalog") {
     throw new Error('SITE_ENGINE must be "drawn" or "catalog"');
   }

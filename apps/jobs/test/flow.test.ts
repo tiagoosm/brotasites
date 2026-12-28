@@ -12,6 +12,8 @@ describe("which engine", () => {
     expect(siteEngine({ AI_MODE: "live", SITE_ENGINE: "drawn" })).toBe("drawn");
     expect(siteEngine({ AI_MODE: "live", SITE_ENGINE: "catalog" })).toBe("catalog");
     expect(siteEngine({ SITE_ENGINE: "drawn" })).toBe("catalog");
+    expect(siteEngine({ AI_MODE: "live" })).toBe("drawn");
+    expect(siteEngine({})).toBe("catalog");
     expect(() => siteEngine({ SITE_ENGINE: "other" })).toThrow(/SITE_ENGINE/);
   });
 

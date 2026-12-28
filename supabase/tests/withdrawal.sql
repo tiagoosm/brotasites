@@ -148,7 +148,7 @@ begin
   end if;
 
   -- 6. The terms in force moved on ------------------------------------------------------------
-  if private.current_terms_version() <> '2026-11-draft' then
+  if private.current_terms_version() <> '2026-12-draft' then
     raise exception 'FAIL: terms version %', private.current_terms_version();
   end if;
 

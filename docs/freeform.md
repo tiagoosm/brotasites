@@ -32,7 +32,7 @@ The first screen of the home is compared with the chosen sample, pixel by pixel;
 
 ## In the product
 
-`SITE_ENGINE=drawn` (with `AI_MODE=live`) makes every new round of directions with this engine; `catalog` goes back to the engine before it, without a release. The choice is made per round: a site already drawn stays drawn, and a site of the catalog stays there. Code: `apps/jobs/src/freeform/` (`flow.ts` the pipeline's side, `drawn.ts` the drawings, `site.ts` the files, `studio.ts` the models and the bill).
+With `AI_MODE=live`, every new round of directions is made with this engine (`SITE_ENGINE=drawn`, the default). `SITE_ENGINE=catalog` in the jobs' environment goes back to the engine before it, without a release. The choice is made per round: a site already drawn stays drawn, and a site of the catalog stays there. Code: `apps/jobs/src/freeform/` (`flow.ts` the pipeline's side, `drawn.ts` the drawings, `site.ts` the files, `studio.ts` the models and the bill).
 
 | Job | What is drawn | When it does not work |
 |---|---|---|
