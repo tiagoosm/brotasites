@@ -125,6 +125,11 @@ export class AnthropicModelClient implements ModelClient {
     if (message.stop_reason === "max_tokens") {
       throw new ModelError("Claude's answer was cut off (max_tokens)", true, billed);
     }
+    // The 5.6 models can stop because the answer never matched the schema (E64). Read as text:
+    // the SDK's types do not know this reason yet. Asking again can work.
+    if ((message.stop_reason as string | null) === "schema_enforcement_failed") {
+      throw new ModelError("Claude's answer did not match the schema", true, billed);
+    }
     const text = message.content
       .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === "text")
       .map((block) => block.text)

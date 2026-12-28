@@ -32,6 +32,25 @@ Client text goes in as delimited data, never as an instruction. The AI has no to
 
 A fixed set of 37 fictional businesses, every family included (30 of food, beauty and events, and one per other family since E63). Metrics: JSON validity, no invented facts, no banned phrases, diversity across directions, distance between sites. When a playbook or a prompt changes, CI shows the effect on these cases. Since E56 a capped evaluator measures real models side by side on the text tasks, and a visual contact sheet records how the directions look (`docs/ai-evals/`).
 
+## Authored engine: technical findings (E64, step 1)
+
+The new engine lets the model write a page's HTML and CSS. It is **off**: today's engine makes every site until the owner turns the new one on. Checked in the official documentation on 2026-12-28, with no call to the API:
+
+| Question | Answer |
+|---|---|
+| Agent Skills in the Messages API | Out of beta. Up to 20 per request, 30 MB per upload, always with code execution. They need no beta header; our requests still send one for the refusal fallback |
+| Version | Every skill is pinned to its version id (`skver_…`); `DrawingSession` refuses `latest`. It also keeps the cached prefix stable |
+| Container | 1 CPU, 5 GiB, no internet, no browser: screenshots and checks run in our own Chromium and go back as the next message |
+| Cost of the container | 5 minutes minimum per use, 1,550 free hours a month per organization, then US$ 0.05 per hour. Tokens are the real cost |
+| Models | Opus 5.6 US$ 4 / 20, Sonnet 5.6 US$ 2 / 10, Haiku 5.5 US$ 0.10 / 0.50 per million tokens (input / output); in `prices.ts` |
+| Time | One page is streamed, 15 minutes at most per request. Trigger.dev's `maxDuration` is a setting per task (1,800 s today, 3,600 s in `ai-eval`), so the time does not block the engine. How long a page really takes is measured by the prototype |
+| Files | Photos go inside the message, so nothing is uploaded. What the container writes to the Files API is deleted by `DrawingSession.close()` |
+| Retention | Skills and code execution are not eligible for zero retention. The container's data stays up to 30 days at Anthropic and cannot be deleted before. The privacy policy must say it, and that photos are sent, in the PR that turns the engine on |
+
+To verify in the prototype, since only a real call shows it: how often the model opens a skill, whether the refusal fallback works together with skills, and the time and cost of a page.
+
+`packages/ai/src/drawing.ts` holds the conversation: one stable cached prefix, a history that only grows, pauses sent again in the same container, every billed turn counted (failed ones included). The effort is per task: `AI_EFFORT_<TASK>`, else `AI_EFFORT`.
+
 ## Implementation (E8)
 
 In `packages/ai`. The rest of this document is the specification; this section says where each part lives.

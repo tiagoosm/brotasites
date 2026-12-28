@@ -66,11 +66,22 @@ export function modelFromEnv(env: Env): ModelClient {
 }
 
 /** A live client for one model id (the evaluator builds one per model it measures). */
-export function liveClient(env: Env, modelId: string): ModelClient {
+export function liveClient(
+  env: Env,
+  modelId: string,
+  effort: Effort = effortFor(undefined, env),
+): ModelClient {
   if (!env.ANTHROPIC_API_KEY) throw new Error("AI_MODE=live needs ANTHROPIC_API_KEY");
-  const effort = (env.AI_EFFORT || "medium") as Effort;
-  if (!efforts.includes(effort)) throw new Error(`AI_EFFORT must be one of ${efforts.join(", ")}`);
   return new AnthropicModelClient({ modelId, apiKey: env.ANTHROPIC_API_KEY, effort });
+}
+
+/** The effort of a task (E64): AI_EFFORT_<TASK>, else AI_EFFORT, else medium. */
+export function effortFor(task: ModelTask | undefined, env: Env): Effort {
+  const own = task && `AI_EFFORT_${task.toUpperCase()}`;
+  const name = own && env[own]?.trim() ? own : "AI_EFFORT";
+  const effort = (env[name]?.trim() || "medium") as Effort;
+  if (!efforts.includes(effort)) throw new Error(`${name} must be one of ${efforts.join(", ")}`);
+  return effort;
 }
 
 // E56: one model per task, so each can be chosen by the evaluator's numbers. Each task reads
@@ -85,7 +96,7 @@ export function modelIdFor(task: ModelTask, env: Env): string | undefined {
   return env.AI_MODEL_ID?.trim() || undefined;
 }
 
-/** One client per task, shared between tasks on the same model. */
+/** One client per task, shared between tasks on the same model and effort. */
 export function modelsFromEnv(env: Env): TaskModels {
   const mode = env.AI_MODE || "simulated";
   if (mode === "simulated") {
@@ -102,10 +113,12 @@ export function modelsFromEnv(env: Env): TaskModels {
     if (!modelId) {
       throw new Error(`AI_MODE=live needs AI_MODEL_ID (or AI_MODEL_${task.toUpperCase()})`);
     }
-    let client = clients.get(modelId);
+    const effort = effortFor(task, env);
+    const key = `${modelId} ${effort}`;
+    let client = clients.get(key);
     if (!client) {
-      client = liveClient(env, modelId);
-      clients.set(modelId, client);
+      client = liveClient(env, modelId, effort);
+      clients.set(key, client);
     }
     models[task] = client;
   }

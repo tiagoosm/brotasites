@@ -11,6 +11,7 @@ export * from "./copy.js";
 export * from "./data.js";
 export * from "./director.js";
 export * from "./draft.js";
+export * from "./drawing.js";
 export * from "./facts.js";
 export * from "./limits.js";
 export * from "./logo-style.js";
