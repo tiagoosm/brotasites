@@ -3552,6 +3552,335 @@
           }
         ]
       }
+    },
+    "drawing": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sentence": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tokens": {
+          "type": "object",
+          "properties": {
+            "colors": {
+              "type": "object",
+              "properties": {
+                "background": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "surface": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "text": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "muted": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "primary": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "onPrimary": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "accent": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                }
+              },
+              "required": [
+                "background",
+                "surface",
+                "text",
+                "muted",
+                "primary",
+                "onPrimary",
+                "accent"
+              ],
+              "additionalProperties": false
+            },
+            "extra": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,20}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              }
+            },
+            "fonts": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "detail": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "colors",
+            "extra",
+            "fonts"
+          ],
+          "additionalProperties": false
+        },
+        "texts": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 800
+          }
+        },
+        "fields": {
+          "maxItems": 120,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "group": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 800
+              },
+              "multiline": {
+                "type": "boolean"
+              },
+              "optional": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "group",
+              "label",
+              "max",
+              "multiline",
+              "optional"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "css": {
+          "type": "string",
+          "maxLength": 90000
+        },
+        "header": {
+          "type": "string",
+          "maxLength": 90000
+        },
+        "main": {
+          "type": "string",
+          "maxLength": 90000
+        },
+        "footer": {
+          "type": "string",
+          "maxLength": 90000
+        },
+        "pages": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "inicio",
+              "sobre",
+              "produtos",
+              "servicos",
+              "cardapio",
+              "portfolio",
+              "galeria",
+              "equipe",
+              "depoimentos",
+              "faq",
+              "contato",
+              "precos",
+              "cursos-turmas",
+              "antes-depois",
+              "areas-atendidas",
+              "pacotes",
+              "marcas",
+              "promocoes"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "main": {
+                "type": "string",
+                "maxLength": 90000
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 90000
+              },
+              "ownCss": {
+                "type": "boolean",
+                "const": true
+              },
+              "header": {
+                "type": "string",
+                "maxLength": 90000
+              },
+              "footer": {
+                "type": "string",
+                "maxLength": 90000
+              },
+              "texts": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,40}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 800
+                }
+              },
+              "fields": {
+                "maxItems": 120,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,40}$"
+                    },
+                    "group": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 800
+                    },
+                    "multiline": {
+                      "type": "boolean"
+                    },
+                    "optional": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "group",
+                    "label",
+                    "max",
+                    "multiline",
+                    "optional"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "main",
+              "css",
+              "texts",
+              "fields"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reserve": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "inicio",
+              "sobre",
+              "produtos",
+              "servicos",
+              "cardapio",
+              "portfolio",
+              "galeria",
+              "equipe",
+              "depoimentos",
+              "faq",
+              "contato",
+              "precos",
+              "cursos-turmas",
+              "antes-depois",
+              "areas-atendidas",
+              "pacotes",
+              "marcas",
+              "promocoes"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "sentence",
+        "tokens",
+        "texts",
+        "fields",
+        "css",
+        "header",
+        "main",
+        "footer",
+        "pages"
+      ],
+      "additionalProperties": false
+    },
+    "drawingDropped": {
+      "type": "boolean",
+      "const": true
     }
   },
   "required": [

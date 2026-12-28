@@ -62,6 +62,10 @@ export interface FillOptions {
   content: Content;
   /** What `linksOf` builds: "whatsapp", "phone", "map", "home", "page:<id>" and the rest. */
   links: Links;
+  /** Links that show and do not open (the preview before the payment). */
+  disabled?: ReadonlySet<string>;
+  /** The home page's address, on an inner page: a section that is not here is there. */
+  homeUrl?: string;
 }
 
 export interface Filled {
@@ -96,11 +100,26 @@ function read(path: string, scope: Scope): Value | typeof UNKNOWN {
 const present = (value: Value) =>
   Array.isArray(value) ? value.length > 0 : typeof value === "string" ? value !== "" : !!value;
 
+/**
+ * Fills the page twice: only when it is whole is it known which sections it has, and a link to
+ * one that left with its data must leave too.
+ */
 export function fillHtml(source: string, options: FillOptions): Filled {
+  const first = fill(source, options);
+  return first.anchors.every((id) => first.ids.has(id)) ? first : fill(source, options, first.ids);
+}
+
+function fill(
+  source: string,
+  options: FillOptions,
+  sections?: ReadonlySet<string>,
+): Filled & { ids: Set<string>; anchors: string[] } {
   const problems: Problem[] = [];
   const used = new Set<string>();
   const linked = new Set<string>();
   const photos: Photo[] = [];
+  const ids = new Set<string>();
+  const anchors: string[] = [];
   let nodes = 0;
   let headings = 0;
   const report = (kind: Problem["kind"], detail: string) => {
@@ -108,7 +127,7 @@ export function fillHtml(source: string, options: FillOptions): Filled {
       problems.push({ kind, detail });
     }
   };
-  const done = (html: string): Filled => ({ html, problems, used, linked, photos });
+  const done = (html: string) => ({ html, problems, used, linked, photos, ids, anchors });
   if (Buffer.byteLength(source) > MAX_HTML_BYTES) {
     report("size", `HTML over ${MAX_HTML_BYTES} bytes`);
     return done("");
@@ -180,6 +199,7 @@ export function fillHtml(source: string, options: FillOptions): Filled {
     }
     let inner: string;
     let extra = "";
+    let moved: string | undefined;
     if (tag === "img") {
       const value = slots.photo === undefined ? null : slot(slots.photo, scope);
       if (slots.photo === undefined) report("slot", "<img> without data-photo");
@@ -188,7 +208,7 @@ export function fillHtml(source: string, options: FillOptions): Filled {
       let at = photos.findIndex((photo) => photo.src === value.src);
       if (at < 0) at = photos.push(value) - 1;
       // The first photo is usually the biggest thing on the first screen: it loads right away.
-      extra = ` src="${escapeHtml(value.src)}" width="${value.width}" height="${value.height}" alt="${escapeHtml(value.alt)}" data-focus="${at}"${at === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"`;
+      extra = ` src="${escapeHtml(value.src)}" width="${value.width}" height="${value.height}" alt="${escapeHtml(value.alt)}" data-focus="${at}"${at === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${value.srcset ? ` srcset="${escapeHtml(value.srcset)}" sizes="${at === 0 ? "100vw" : "auto, 100vw"}"` : ""}`;
       inner = "";
     } else if (slots.text !== undefined) {
       const value = slot(slots.text, scope);
@@ -226,10 +246,19 @@ export function fillHtml(source: string, options: FillOptions): Filled {
             extra += ` aria-label="${inner}: ${escapeHtml(about)}"`;
           }
         }
-        extra += ` href="${escapeHtml(href)}"${target.startsWith("https:") ? ' rel="noopener"' : ""}`;
+        extra += options.disabled?.has(name)
+          ? ' role="link" aria-disabled="true"'
+          : ` href="${escapeHtml(href)}"${target.startsWith("https:") ? ' rel="noopener"' : ""}`;
       } else if (!href || !/^#[A-Za-z][\w-]*$/.test(href)) {
         report("html", '<a> needs data-link or href="#section"');
         return "";
+      } else {
+        const id = href.slice(1);
+        anchors.push(id);
+        if (sections && !sections.has(id)) {
+          if (!options.homeUrl) return "";
+          moved = `${options.homeUrl}${href}`;
+        }
       }
     }
     // Found again in the browser to make a long word fit (docs/freeform.md, "Long words").
@@ -240,7 +269,13 @@ export function fillHtml(source: string, options: FillOptions): Filled {
     }
     const attributes = element.attrs
       .filter(({ name }) => !name.startsWith("data-"))
-      .map(({ name, value }) => attribute(tag, svg, name, value))
+      .map(({ name, value }) => {
+        if (name === "id") ids.add(value);
+        if (name === "href" && moved) return ` href="${escapeHtml(moved)}"`;
+        // A role of its own would come twice on a link that does not open.
+        if (name === "role" && extra.includes(" role=")) return "";
+        return attribute(tag, svg, name, value);
+      })
       .join("");
     // A drawing says nothing to a screen reader: its meaning is always in a text slot.
     if (tag === "svg" && !/ aria-hidden=/.test(attributes)) extra += ' aria-hidden="true"';

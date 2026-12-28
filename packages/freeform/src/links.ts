@@ -11,9 +11,9 @@ const ORDERS = new Set(["food", "retail"]);
 /**
  * Every address a page can link to, built here from the client's data (docs/security.md), with the
  * same first lines the catalog's templates write. "whatsapp:item" is a beginning: the filter adds
- * the item's name.
+ * the item's name. `base` is the folder the site is served in ("/" or "/<site>/<token>/").
  */
-export function linksOf(config: SiteConfig13): Links {
+export function linksOf(config: SiteConfig13, base = "/"): Links {
   const { address, contact, family, name, social } = config.business;
   const where = [
     name,
@@ -23,7 +23,7 @@ export function linksOf(config: SiteConfig13): Links {
   ];
   const { whatsapp: number, phone, email } = contact;
   return {
-    home: "/",
+    home: base,
     ...(number
       ? {
           whatsapp: whatsapp(number, "Olá! Vi o site de vocês e quero saber mais."),
@@ -49,7 +49,7 @@ export function linksOf(config: SiteConfig13): Links {
     ...Object.fromEntries(
       planPages(config)
         .filter((page) => page.mode === "page" && page.id !== "inicio")
-        .map((page) => [`page:${page.id}`, `/${page.id}/`]),
+        .map((page) => [`page:${page.id}`, `${base}${page.id}/`]),
     ),
   };
 }

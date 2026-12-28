@@ -10,6 +10,8 @@ export interface Photo {
   width: number;
   height: number;
   alt: string;
+  /** The same photo in other widths ("/images/a-480.webp 480w, ..."). */
+  srcset?: string;
   /** Where the subject is, 0 to 100: the crop follows it. */
   focus?: { x: number; y: number };
 }

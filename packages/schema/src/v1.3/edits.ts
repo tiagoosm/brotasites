@@ -1,4 +1,5 @@
 import type { FormDraft } from "../v1.2/form.js";
+import type { DrawingField } from "./drawing.js";
 import { HERO_LIMITS, isCompactHero, isNameHero } from "./hero.js";
 import type { PageId } from "./pages.js";
 import { pageLabels, planPages } from "./plan.js";
@@ -39,10 +40,19 @@ export function textFields(config: AnySiteConfig): TextField[] {
       multiline,
       optional,
     });
+  const drawing = config.schemaVersion === "1.3" ? config.drawing : undefined;
+  const drawn = (where: string, texts: Record<string, string>, fields: readonly DrawingField[]) => {
+    for (const { key, ...field } of fields) {
+      out.push({ path: `${where}.${key}`, value: texts[key] ?? "", ...field });
+    }
+  };
+  if (drawing) drawn("drawing.texts", drawing.texts, drawing.fields);
   const compact = isCompactHero(config);
   for (const section of config.sections) {
     if (!section.enabled) continue;
     const where = `sections.${section.id}`;
+    // A drawn page has its own words for these two.
+    if (drawing && (section.id === "hero" || section.id === "cta-final")) continue;
     // A name hero is the business name and a line of facts: nothing to rewrite.
     if (section.id === "hero" && !isNameHero(config)) {
       const { title, subtitle } = section.content;
@@ -71,11 +81,23 @@ export function textFields(config: AnySiteConfig): TextField[] {
     const group = pageLabels[page.id];
     add(`pages.${page.id}`, group, "title", title, ["Título", 60, false, false]);
     add(`pages.${page.id}`, group, "intro", intro, ["Frase de abertura", 300, true, true]);
+    const inner = drawing?.pages[page.id];
+    if (inner) drawn(`drawing.pages.${page.id}.texts`, inner.texts, inner.fields);
   }
   return out;
 }
 
 function setText(config: SiteConfig13, path: string, value: string) {
+  if (path.startsWith("drawing.")) {
+    const parts = path.split(".");
+    const key = parts.at(-1) as string;
+    const texts =
+      parts[1] === "pages"
+        ? config.drawing?.pages[parts[2] as PageId]?.texts
+        : config.drawing?.texts;
+    if (texts) texts[key] = value;
+    return;
+  }
   const [kind, id, , key] = path.split(".") as [string, string, string, string];
   const list: { id: string; content: object }[] =
     kind === "sections" ? config.sections : config.pages;
