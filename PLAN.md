@@ -52,7 +52,7 @@ The AI will draw each site freely (its own HTML and CSS, filled by code) and use
 3. **Products and prices** (done): one "Produtos" page, structured prices in R$, "Sob consulta". Rules in `docs/form-flow.md`, "Prices".
 4. **Photos and optional questions** (done): hints on weak photos, light, color and crop corrected, "Como é o lugar?". Rules in `docs/form-flow.md`.
 5. **The product's own skills** (done, not used yet): five in `packages/ai/skills`, in our own words; sources in `THIRD_PARTY_LICENSES.md`.
-6. Prototype outside the product: 3 fictional businesses, blind pairs.
+6. Prototype outside the product: 3 fictional businesses, blind pairs. The filter, the slots, the checks and the Trigger.dev task `freeform-prototype` are ready (`docs/freeform.md`); the run with the real model waits for the owner's OK of the cost.
 7. The product, behind a switch.
 
 ### E35 Publishing from GitHub (owner's request of 2026-11-12)

@@ -1,0 +1,39 @@
+# Pages the AI writes (E64)
+
+The engine where the model writes each page's HTML and CSS instead of choosing from the catalog. **Not in the product**: today only the prototype uses it. The engine in production is the one in `docs/ai-and-reviewer.md`.
+
+## How a page is made
+
+1. The model gets the contract (`CONTRACT` in `packages/freeform/src/contract.ts`) and the business's data, delimited. It answers with parts: sentence, tokens (colors and fonts), texts, css, header, main, footer.
+2. `filterCss` and `fillHtml` read it with real parsers (postcss and parse5) and write a new page from what is on their lists. Everything else is dropped and reported.
+3. Slots are filled from the site's JSON: `data-text`, `data-each`, `data-if`, `data-unless`, `data-photo`, `data-link`, `data-label`, `data-max`. The HTML holds no words. A text, price, item, photo or color the client edits in "Meu site" is a new fill of the same drawing, with no model call (`packages/freeform/test/render.test.ts` proves one of each).
+4. The page is measured in Chromium at 360, 390, 768, 1280 and 1920 px, its texts go through the fact and style checks, and a finished home is also filled with difficult data (long names, 24 items, 1 item, no price, no photo, portrait photos).
+5. What was found goes to the cheaper model, at most 3 times. Then the catalog's engine takes over (product step).
+
+## What the filter guarantees
+
+Whatever the model answers: no script, form, frame, handler, inline style, address of its own, `url()`, import, font, layer, `!important` or fixed position; colors only through variables; no word outside the site's data, generated content included. The page's policy (`PAGE_CSP`) allows only its own files. The fixed base sits outside the drawing's layer, so it always wins.
+
+The first screen of the home is compared with the chosen sample, pixel by pixel; more than 0.5% different counts as a problem.
+
+## The prototype
+
+Task `freeform-prototype` in Trigger.dev, by hand only, one at a time, no retry. Three fictional businesses: a café and a flower shop with photos, a garage with none. Each one in three arms: no skills (`sem-skills`), skills through the API (`skills-api`), the same text in the instructions (`skills-texto`). For each: the three samples, the home of the chosen one and an inner page. It writes nothing to the database and touches no client's site; the drawings are the task's answer.
+
+Payload, all optional: `businesses` (`cafe`, `flores`, `oficina`), `arms`, `model` and `effort` for the samples and the home, `samplesOnly`, `current` (today's engine on the same businesses, for the pairs), `capUsd` (at most 20).
+
+**The cap.** Before each request its worst case is set aside, so requests at the same time cannot pass it together. When the next one could, the run stops and keeps what is done.
+
+**Estimate** (2026-12-28, from the prices in `packages/ai/src/prices.ts` and assumed answer sizes; nothing measured yet), per business and arm:
+
+| Part | Model | US$ |
+| --- | --- | --- |
+| Three samples | Opus 5.6 medium | 0.60 to 0.70 |
+| Home page | Opus 5.6 medium | 0.35 to 0.45 |
+| One inner page | Sonnet 5.6 medium | 0.10 to 0.15 |
+| Fixes | Sonnet 5.6 medium | 0.20 to 0.50 |
+| **Total** | | **1.25 to 1.80** |
+
+Nine of these are US$ 11 to 16, and today's engine on the three businesses adds about US$ 2 to 3. The comparison with Opus 5.6 high and Sonnet 5.6 high is another run.
+
+To see a finished run: save the task's answer and run `pnpm --filter @brotasites/jobs freeform-render <run.json> <folder>`. It renders every page and takes the pictures, with no model call.

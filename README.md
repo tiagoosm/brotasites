@@ -98,6 +98,8 @@ pnpm --filter @brotasites/ai eval
 
 ## Reviewer
 
+`packages/freeform` (E64, not used by the product yet) is the filter and the slots for pages whose HTML and CSS the AI writes (`docs/freeform.md`).
+
 `packages/reviewer` checks every site before a person sees it: the config, the built files (no outside requests, no scripts, safe links, weight), the page in Chromium at 360, 768 and 1280 px (overflow, axe, touch targets, words broken in the middle of large text, reduced motion) and, with `AI_MODE=live`, a reviewer agent that looks at screenshots. Fixable findings go back to the generator for up to 2 rounds. To run the calibration set (20 known defects, 5 clean sites):
 
 ```bash

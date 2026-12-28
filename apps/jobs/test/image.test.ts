@@ -67,8 +67,11 @@ describe("the jobs image (E35d)", () => {
     for (const { matcher, assets } of found) {
       expect(assets.length, matcher).toBeGreaterThan(0);
       // They land under /app/node_modules/@brotasites, where the templates find each other.
-      for (const asset of assets)
-        expect(asset.destination).toMatch(/^\/app\/node_modules\/@brotasites\//);
+      // The prototype's photos stay next to the working directory (src/freeform/businesses.ts).
+      const folder = matcher.startsWith("prototype/")
+        ? /^\/app\/prototype\/(cafe|flores)\//
+        : /^\/app\/node_modules\/@brotasites\//;
+      for (const asset of assets) expect(asset.destination).toMatch(folder);
     }
   });
 });

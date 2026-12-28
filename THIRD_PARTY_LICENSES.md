@@ -130,3 +130,21 @@ Rules for this project:
 | design-taste-frontend, antialgorithm, emil-design-eng, landing-page-guide-v2 | None stated: treated as unlicensed |
 
 Before copying any text from another skill into this folder, its license has to be clear and registered here.
+
+## Photos of the E64 prototype
+
+`apps/jobs/prototype/` holds photos for two fictional businesses, used only by the prototype task and never on a client's site. They come from PD12M (Spawning, `huggingface.co/datasets/Spawning/PD12M`), a set of public domain and CC0 images; each one is marked CC0 1.0 there, with Wikimedia Commons as its origin. Resized to 1500 px. Checked on 2026-12-28.
+
+| File | Image in PD12M |
+| --- | --- |
+| `cafe/cafe-coado.jpg` | `f9cc9d41-f9e0-55aa-98a4-ab05753db3ce.jpeg` |
+| `cafe/graos-na-torra.jpg` | `06376d90-6145-52c3-927f-2dd62a3e1800.jpeg` |
+| `cafe/croissants.jpg` | `d45d9cd0-14f0-5d98-be68-28055676ab6b.jpeg` |
+| `cafe/cappuccino.jpg` | `bc5352b8-0d8d-5c0a-86c4-3b876a26ecc7.jpeg` |
+| `cafe/cafe-gelado-com-creme.jpg` | `b67059b2-aea4-553d-81ee-98c6395a6d6b.jpeg` |
+| `flores/buque-colorido.jpg` | `2366236e-1c4e-555b-ad8c-c27ec1f87735.jpeg` |
+| `flores/rosas-cor-de-rosa.jpg` | `ece82cb4-932d-55d2-906a-f04b7f7b25f5.jpeg` |
+| `flores/girassois.jpg` | `ad7d138c-d379-57d1-9636-5a1bff52399f.jpeg` |
+| `flores/rosas-vermelhas.jpg` | `2ef10559-b44f-5259-8535-6e989c2ec563.jpeg` |
+
+`packages/freeform` uses parse5 (MIT) and postcss (MIT).

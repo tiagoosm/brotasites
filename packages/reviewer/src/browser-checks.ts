@@ -31,6 +31,8 @@ export interface BrowserCheckOptions {
   browser?: Browser;
   /** E63: also measure the polish checks for this family (the taste regression only). */
   polish?: { family: string };
+  /** E64: the page's HTML and CSS were written by the AI, without the catalog's classes. */
+  freeform?: boolean;
 }
 
 export interface Screenshot {
@@ -165,18 +167,110 @@ async function measureScrim(page: Page): Promise<number | undefined> {
     }
     const text = rgbHex(color);
     if (!text) continue;
-    const { data, width, height, channels } = await pngPixels(png);
-    for (let y = 0; y < height; y += 2) {
-      for (let x = 0; x < width; x += 2) {
-        const at = (y * width + x) * channels;
-        const pixel = `#${[data[at], data[at + 1], data[at + 2]]
-          .map((value) => (value ?? 0).toString(16).padStart(2, "0"))
-          .join("")}`;
-        worst = Math.min(worst, contrastRatio(text, pixel));
-      }
-    }
+    for (const ratio of await contrastsOver(png, text)) worst = Math.min(worst, ratio);
   }
   return Number.isFinite(worst) ? worst : undefined;
+}
+
+/** The contrast of a text color with every second pixel of what is behind it. */
+async function contrastsOver(png: Buffer, text: string): Promise<number[]> {
+  const { data, width, height, channels } = await pngPixels(png);
+  const ratios: number[] = [];
+  for (let y = 0; y < height; y += 2) {
+    for (let x = 0; x < width; x += 2) {
+      const at = (y * width + x) * channels;
+      const pixel = `#${[data[at], data[at + 1], data[at + 2]]
+        .map((value) => (value ?? 0).toString(16).padStart(2, "0"))
+        .join("")}`;
+      ratios.push(contrastRatio(text, pixel));
+    }
+  }
+  return ratios;
+}
+
+/** Texts measured over photos on one page: enough for a first screen and its captions. */
+const MAX_PHOTO_TEXTS = 24;
+
+/**
+ * E64: on a page the AI wrote there is no class to look for. Finds every text with a photo behind
+ * it, takes the letters out and measures the pixels, as measureScrim does. One text in twenty of
+ * the pixels may be worse (a sparkle in the photo); large letters need 3:1 (WCAG AA).
+ */
+async function photoTextFindings(page: Page): Promise<PageFinding[]> {
+  const texts = await page.evaluate((max) => {
+    const sectionOf = (window as unknown as { __sectionOf: (el: Element) => string }).__sectionOf;
+    const found: { color: string; large: boolean; where: string; text: string }[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && found.length < max; node = walker.nextNode()) {
+      const el = node.parentElement as HTMLElement | null;
+      const text = (node.textContent ?? "").trim();
+      if (!el || !text || el.dataset.overPhoto) continue;
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      const box = el.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) continue;
+      const over = [0.05, 0.5, 0.95].some((x) =>
+        [0.2, 0.8].some((y) => {
+          const stack = document.elementsFromPoint(
+            box.left + box.width * x,
+            box.top + box.height * y,
+          );
+          return stack.slice(stack.indexOf(el) + 1).some((below) => below.tagName === "IMG");
+        }),
+      );
+      if (!over) continue;
+      const style = getComputedStyle(el);
+      const size = Number.parseFloat(style.fontSize);
+      el.dataset.overPhoto = String(found.length);
+      found.push({
+        color: style.color,
+        large: size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700),
+        where: sectionOf(el),
+        text: text.slice(0, 60),
+      });
+    }
+    return found;
+  }, MAX_PHOTO_TEXTS);
+  const out: PageFinding[] = [];
+  for (const [index, item] of texts.entries()) {
+    const color = rgbHex(item.color);
+    if (!color) continue;
+    const element = page.locator(`[data-over-photo="${index}"]`);
+    const hide = (on: boolean) =>
+      element.evaluate((el, hidden) => {
+        const { style } = el as HTMLElement;
+        if (hidden) {
+          style.setProperty("color", "transparent", "important");
+          style.setProperty("text-shadow", "none", "important");
+        } else {
+          style.removeProperty("color");
+          style.removeProperty("text-shadow");
+        }
+      }, on);
+    // A photo decodes after it loads: without the wait the pixels behind could still be empty.
+    await page.evaluate(() =>
+      // Loaded ones only: decode() would wait forever for a hidden lazy photo.
+      Promise.all(
+        [...document.images]
+          .filter((image) => image.complete)
+          .map((image) => image.decode().catch(() => {})),
+      ),
+    );
+    await hide(true);
+    const png = await element
+      .screenshot({ type: "png", animations: "disabled" })
+      .finally(() => hide(false));
+    const ratios = (await contrastsOver(png, color)).sort((a, b) => a - b);
+    const ratio = ratios[Math.floor(ratios.length / 20)] ?? 21;
+    const min = item.large ? 3 : 4.5;
+    if (ratio >= min) continue;
+    out.push({
+      check: "photo-text-contrast",
+      severity: "high",
+      where: item.where as Finding["where"],
+      message: `Texto sem contraste sobre a foto (${ratio.toFixed(1)}:1, mínimo ${min}:1): "${item.text}".`,
+    });
+  }
+  return out;
 }
 
 const rgbHex = (css: string): string | undefined => {
@@ -610,11 +704,16 @@ export async function checkInBrowser(
           });
         }
 
+        if (options.freeform) {
+          for (const item of await photoTextFindings(page)) push(item);
+        }
         const hero = await measureHero(page);
         for (const item of heroFindings(hero, width)) push(item);
         const scrim = await measureScrim(page);
         for (const item of scrimFindings(scrim, width)) push(item);
-        for (const item of footerFontFindings(await measureFooterFonts(page), width)) push(item);
+        if (!options.freeform) {
+          for (const item of footerFontFindings(await measureFooterFonts(page), width)) push(item);
+        }
 
         const path = `/${sitePage.path}`;
         const measured = await measure(page);

@@ -104,6 +104,7 @@ brotasites/
 │   ├── engine/            # deterministic identity engine
 │   ├── templates/         # Astro: sections and variants
 │   ├── generator/         # JSON + identity -> static site
+│   ├── freeform/          # E64: filter and slots for pages the AI writes (prototype only)
 │   ├── ai/                # providers, playbooks, evaluations
 │   └── reviewer/          # deterministic checks + reviewer agent
 ├── supabase/              # migrations and RLS tests
@@ -127,6 +128,7 @@ brotasites/
 - `ai-and-reviewer.md`: AI providers, art director, copy, evaluations, reviewer, visual critic, and the team panel on AI quality and cost (E56).
 - `ai-evals/`: the evaluator's reports, the visual baselines (contact sheets, with a logo sheet since E57), the taste regression's baseline, variety reports, the cost per site (E56) and the before and after of E57 (`e57-comparison-2026-12-13.md`), of E58 (`e58-comparison-2026-12-17.md`), of E62 (`e62-comparison-2026-12-24.md`) and of E63 (`e63-comparison-2026-12-24.md`).
 - `security.md`, `abuse-and-content.md`: security requirements and abuse policy.
+- `freeform.md`: the engine where the AI writes the page (E64): filter, slots, checks, prototype. Not in the product yet.
 - `hosting.md`: Worker, R2, KV, publishing, custom domains.
 - `catalog-promotion.md`: how the catalog grows; restricted code layer (off).
 - `blind-test.md`: the "does not look like AI" criterion.
