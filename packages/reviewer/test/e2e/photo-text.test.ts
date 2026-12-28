@@ -32,6 +32,19 @@ describe("photo-text-contrast", () => {
     expect(found.map((item) => item.message).join()).not.toContain("Fora da foto");
   });
 
+  it("leaves alone what nobody sees yet: a closed answer, a hidden menu", async () => {
+    writeFileSync(
+      join(dir, "index.html"),
+      page("rgba(0,0,0,.75)").replace(
+        "</section>",
+        `<details style="align-self:start;z-index:1;color:#fff"><summary>Pergunta</summary>
+<p style="height:80px">Resposta</p></details><nav style="visibility:hidden;align-self:start">Menu do dia</nav></section>`,
+      ),
+    );
+    const { findings } = await checkInBrowser(dir, { widths: [360], freeform: true });
+    expect(findings.filter((item) => item.check === "photo-text-contrast")).toEqual([]);
+  });
+
   it("passes the same letters over a scrim", async () => {
     expect(await findings("rgba(0,0,0,.75)")).toEqual([]);
   });

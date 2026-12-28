@@ -205,6 +205,8 @@ async function photoTextFindings(page: Page): Promise<PageFinding[]> {
       const el = node.parentElement as HTMLElement | null;
       const text = (node.textContent ?? "").trim();
       if (!el || !text || el.dataset.overPhoto) continue;
+      // A closed answer or a hidden menu still has a box, and no pixels to measure.
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
       el.scrollIntoView({ block: "center", behavior: "instant" });
       const box = el.getBoundingClientRect();
       if (box.width < 2 || box.height < 2) continue;

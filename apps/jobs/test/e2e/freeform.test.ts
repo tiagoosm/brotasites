@@ -111,3 +111,24 @@ it("draws a copy of an existing site, which is only read", async () => {
   // Enough comes back to render it again: the five photos and the logo.
   expect(Object.keys(run.subject?.files ?? {})).toHaveLength(6);
 });
+
+it("keeps what was drawn when a check breaks", async () => {
+  const sessions: FakeSession[] = [];
+  const run = await runPrototype(
+    { businesses: ["cafe"], arms: ["sem-skills"], samplesOnly: true },
+    {
+      ...deps(sessions),
+      browser: async () => {
+        const browser = await deps(sessions).browser();
+        browser.newContext = () => Promise.reject(new Error("the browser broke"));
+        return browser;
+      },
+    },
+  );
+  const [site] = run.sites;
+  expect(site?.error).toMatch(/not measured/);
+  expect(site?.samples["fiel-a-marca"]?.page?.main).toContain("abertura");
+  // Nothing to fix in the drawing: no paid round.
+  expect(site?.samples["fiel-a-marca"]).toMatchObject({ rounds: 0, passed: false });
+  expect(run.spentUsd).toBeCloseTo(0.1, 5);
+});
