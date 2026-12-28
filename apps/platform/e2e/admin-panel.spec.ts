@@ -59,6 +59,47 @@ test.describe("desktop", () => {
     );
   });
 
+  test("the panel fills the screen: the menu stays, only the content scrolls", async ({
+    page,
+    context,
+  }) => {
+    await withSite(context, stopped);
+    // A short window: the menu is taller than it, and scrolls on its own.
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("banner")).toHaveCount(0);
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    const menu = page.getByRole("complementary");
+    const box = () => menu.evaluate((element) => element.getBoundingClientRect().toJSON());
+    expect(await box()).toMatchObject({ top: 0, left: 0, height: 420 });
+    // The search is the menu's first thing, on one line, with nothing past its edge.
+    await expect(menu.getByText("Equipe", { exact: true })).toHaveCount(0);
+    const search = menu.getByRole("button", { name: /Buscar no painel/ });
+    expect(
+      await search.evaluate((element) => [
+        element.clientHeight,
+        element.scrollWidth - element.clientWidth,
+      ]),
+    ).toEqual([42, 0]);
+    await page.mouse.move(900, 200);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // Still in its place: under a pixel is the scroll's own rounding.
+    const after = await box();
+    expect(Math.abs(after.top)).toBeLessThan(1);
+    expect(after.height).toBe(420);
+    const out = menu.getByRole("button", { name: "Sair" });
+    await out.scrollIntoViewIfNeeded();
+    await expect(out).toBeInViewport();
+    // The platform's own address, whole: on the team's host "/" would only lead back here.
+    await expect(menu.getByRole("link", { name: "Voltar ao site" })).toHaveAttribute(
+      "href",
+      /^https?:\/\/[^/]+$/,
+    );
+    await expect(menu.locator("form")).toHaveAttribute("action", "/auth/sair");
+  });
+
   test("Hoje lists what waits, and an incident leads to the site", async ({ page, context }) => {
     await withSite(context, stopped);
     const started = Date.now();
@@ -248,7 +289,11 @@ test.describe("phone", () => {
       "Qualidade",
       "Funil",
       "Sistema",
+      "Voltar ao site",
     ]);
+    await expect(sheet.getByRole("button", { name: "Sair" })).toBeVisible();
+    expect(await findSmallTargets(page)).toEqual([]);
+    await page.screenshot({ path: "test-results/e65-mais-phone.png" });
     await sheet.getByRole("link", { name: "Funil" }).click();
     await expect(page).toHaveURL(/\/admin\/funil$/);
     await expect(bar.getByRole("button", { name: "Mais" })).toHaveAttribute("aria-current", "page");

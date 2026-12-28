@@ -151,7 +151,7 @@ async function refunds({ db }: Db): Promise<TodayItem[]> {
     context: refundContext(row.amount_cents),
     since: row.requested_at,
     severity: "urgent",
-    href: row.site_id ? siteHref(row.site_id) : "/admin/sites",
+    href: row.site_id ? siteHref(row.site_id) : "/admin/sites/no-ar",
   }));
 }
 

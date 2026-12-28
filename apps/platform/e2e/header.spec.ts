@@ -125,7 +125,6 @@ test.describe("the same header everywhere", () => {
     "/conta",
     `/meus-sites/${SITE}`,
     `/criar/${SITE}/negocio`,
-    "/admin",
   ];
   for (const path of memberPages) {
     test(`signed in on ${path}`, async ({ page, context, request }) => {
@@ -224,10 +223,13 @@ test("the team sees Área da equipe, others do not", async ({ page, context, req
   await signedIn(context, request, person(), { team: true });
   await page.goto("/meus-sites");
   await profileButton(page).click();
-  await expect(page.getByRole("menuitem", { name: "Área da equipe" })).toHaveAttribute(
-    "href",
-    "/admin",
-  );
+  const team = page.getByRole("menuitem", { name: "Área da equipe" });
+  await expect(team).toHaveAttribute("href", "/admin");
+  // Arriving by the menu, without a full load, leaves the site's header and footer behind.
+  await team.click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.getByRole("contentinfo")).toHaveCount(0);
   // On a prerendered public page the menu asks the server when it opens.
   await page.goto("/ajuda");
   await profileButton(page).click();

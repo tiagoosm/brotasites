@@ -15,7 +15,9 @@ export async function POST(request: NextRequest) {
     await supabase?.auth.signOut({ scope });
   }
   const next = safeNextPath(form?.get("voltar")?.toString(), "/");
-  const done = NextResponse.redirect(new URL(next, request.url), { status: 303 });
+  // A path, never a whole address: the server may know itself by another name than the host the
+  // person is on (the team's), and the page's CSP (form-action 'self') would block the move.
+  const done = new NextResponse(null, { status: 303, headers: { location: next } });
   done.cookies.delete(RECOVERY_COOKIE);
   return done;
 }

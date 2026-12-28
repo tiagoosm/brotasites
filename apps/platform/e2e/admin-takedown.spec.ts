@@ -135,7 +135,7 @@ test("the list of published sites: filters, search and the scheduled counter", a
       }),
     ],
   });
-  await page.goto("/admin/sites");
+  await page.goto("/admin/sites/no-ar");
   await expect(page.getByRole("link", { name: "Sites", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
@@ -152,7 +152,7 @@ test("the list of published sites: filters, search and the scheduled counter", a
   await page.getByRole("button", { name: "Fora do ar" }).click();
   await expect(siteRow("oficina-do-joao")).toContainText("Fora do ar pelo cliente");
 
-  await page.getByRole("button", { name: "Todos" }).click();
+  await page.getByRole("button", { name: "Publicados" }).click();
   await page.getByLabel("Buscar pelo endereço").fill("salao");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 site" })).toBeVisible();
@@ -202,7 +202,7 @@ test("a withdrawal: the team sees it to refund, records it, and the list counts 
       },
     ],
   });
-  await page.goto("/admin/sites");
+  await page.goto("/admin/sites/no-ar");
   const pending = page.getByRole("region", { name: /Desistências a devolver/ });
   await expect(pending).toContainText("Desistências a devolver (1)");
   await pending.getByRole("link", { name: "padaria-do-ze" }).click();
