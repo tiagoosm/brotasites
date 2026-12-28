@@ -177,7 +177,6 @@ Em português, na ordem em que destravam a geração. Nada disso precisa de máq
 | `AI_MODEL_ID` | jobs (`apps/jobs`) | Trigger.dev, prod env | required | With AI_MODE=live, every job fails. | claude-opus-5-5 (decision of E8) |
 | `ANTHROPIC_API_KEY` | jobs (`apps/jobs`) | Trigger.dev, prod env (secret) | required | With AI_MODE=live, every job fails. | secret (never in the repo) |
 | `AI_COPY_EDITOR` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Default on: with AI_MODE=live the text gets the editor's second pass (E41). | true (default); false turns the editor off |
-| `AI_MAX_COST_PER_SITE_USD` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | Default 2: past it a site's AI calls stop and the engine works alone (E56). | 2 (default) |
 | `AI_MODEL_BRIEF` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | The task uses AI_MODEL_ID. | the evaluator's recommendation (docs/ai-evals) |
 | `AI_MODEL_DIRECTIONS` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | The task uses AI_MODEL_ID. | the evaluator's recommendation (docs/ai-evals) |
 | `AI_MODEL_COPY` | jobs (`apps/jobs`) | Trigger.dev, prod env | optional | The task uses AI_MODEL_ID. | the evaluator's recommendation (docs/ai-evals) |

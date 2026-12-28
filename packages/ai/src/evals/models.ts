@@ -182,7 +182,6 @@ const evalLimits = {
   roundsPerSitePerDay: Number.POSITIVE_INFINITY,
   roundsPerAccountPerDay: Number.POSITIVE_INFINITY,
   dailyBudgetUsd: Number.POSITIVE_INFINITY,
-  maxCostPerSiteUsd: Number.POSITIVE_INFINITY,
 };
 
 /** The answers' problems; calls, failures and cost come from the budgeted client. */

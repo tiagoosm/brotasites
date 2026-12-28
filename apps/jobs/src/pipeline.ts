@@ -561,10 +561,10 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     // Each reviewer call goes to the cost log too (E24), best effort.
     const agent: ReviewerAgent = {
       review: async (input) => {
-        // E56 PR 7: the critic pays per page; past the site's cost ceiling or the day's budget
+        // E56 PR 7: the critic pays per page; past the day's budget
         // it is the simulated one (opinion never holds a site, so nothing is lost but taste).
         // E59 PR 5: nor for a text the client typed: opinion is for what the AI wrote.
-        const critic = !last && (await deps.ai.canSpend(caller)) ? deps.agent : simulatedCritic;
+        const critic = !last && (await deps.ai.hasBudget()) ? deps.agent : simulatedCritic;
         const result = await critic.review(input);
         // E56 PR 7: the first pass and the final critic, each on its own task and model.
         for (const call of result.calls ?? []) {

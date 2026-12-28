@@ -246,12 +246,11 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 
 ## AI measurement and a model per task (E56)
 
-1. **Migration** `20261217000000_ai_measurement.sql`: applied by Claude Code right after the merge, before you approve the jobs deploy. If the jobs run first, the per-site ceiling is simply skipped (it logs a warning) until the migration is in.
-   Merging turns the per-site ceiling on (US$ 2 by default); the models per task change nothing until you set their variables.
+1. **Migration** `20261217000000_ai_measurement.sql`: applied by Claude Code right after the merge, before you approve the jobs deploy. The models per task change nothing until you set their variables.
 2. **Run the evaluator once** (costs real money, at most US$ 15): in the Trigger.dev dashboard, open the task `ai-eval`, "Test", and run it with the payload `{}` (the three current models, every business, cap US$ 15). For a cheaper trial use `{"businesses": 3, "capUsd": 3}`. It takes about 30 to 60 minutes. Nothing runs on its own: the task has no schedule.
 3. **Read the result:** tell Claude Code it finished; it reads the report from `ai_eval_runs` and commits it to `docs/ai-evals/`, with the recommendation per task.
 4. **Set the models** in the jobs' environment (Trigger.dev, production) as the report recommends, for example `AI_MODEL_DIRECTIONS`, `AI_MODEL_COPY`, `AI_MODEL_REPAIR`, `AI_MODEL_CRITIC_FINAL`. Unset variables keep using `AI_MODEL_ID`, so you can set one at a time. Redeploy the jobs after changing them.
-5. **Ceiling per site:** `AI_MAX_COST_PER_SITE_USD` (default 2) in the jobs' environment, if you want another value. The Custos panel warns when the average per site passes US$ 1.20.
+5. **Cost per site:** no ceiling since E64 (`AI_MAX_COST_PER_SITE_USD` is no longer read; it can be deleted from the jobs' environment). The Custos panel warns when the average per site passes US$ 1.20.
 6. **Follow it on the panel (E56 PR 8, nothing to set):** "Custos" says whether the month's average per site is below, within or above the target (US$ 0.70 to 0.90); "Qualidade › IA e gosto" shows the critic's scores, the review incidents, the variety and the evaluator's runs. Until step 2 runs, the cost per site is an estimate (`docs/ai-evals/cost-2026-12-11.md`: about US$ 0.31 for a typical site, US$ 0.59 for a busy one, all on claude-opus-5-5); tell Claude Code after the first real sites to replace it with the measurement.
 
 ## Decisions to review

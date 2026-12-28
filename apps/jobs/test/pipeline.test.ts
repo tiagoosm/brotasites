@@ -461,7 +461,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(store.reports[0]?.report).toMatchObject({ criteria, escalated: true });
   });
 
-  it("uses the simulated critic once the site reached its AI cost ceiling (E56 PR 7)", async () => {
+  it("uses the simulated critic once the day's AI budget is spent (E56 PR 7)", async () => {
     const { store, siteId, deps } = setup();
     deps.ai = new AiDirector({
       model: new SimulatedModelClient(),
@@ -470,11 +470,11 @@ describe("pipeline", { timeout: 240_000 }, () => {
       guard: new SpendingGuard(store.usage),
     });
     const usage = { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 };
-    await deps.ai.logCall({
+    await deps.ai.recordCall(20, {
       task: "directions",
       model: "claude-opus-5-5",
       usage,
-      costUsd: 5,
+      costUsd: 20,
       siteId,
       accountId: "owner",
     });

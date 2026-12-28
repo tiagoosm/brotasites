@@ -595,15 +595,6 @@ export const VARIABLES = [
     without: "Default on: with AI_MODE=live the text gets the editor's second pass (E41).",
     step: "trigger",
   },
-  {
-    name: "AI_MAX_COST_PER_SITE_USD",
-    target: "trigger",
-    need: "optional",
-    secret: false,
-    expected: "2 (default)",
-    without: "Default 2: past it a site's AI calls stop and the engine works alone (E56).",
-    step: "trigger",
-  },
   // E56: one model per task (packages/ai/src/config.ts), each falling back to AI_MODEL_ID.
   ...[
     "BRIEF",

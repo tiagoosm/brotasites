@@ -4,7 +4,6 @@ import {
   dayOf,
   defaultLimits,
   LimitReached,
-  limitsFromEnv,
   MemoryUsageStore,
   SpendingGuard,
 } from "../src/index.js";
@@ -25,7 +24,6 @@ describe("SpendingGuard", () => {
       roundsPerAccountPerDay: 3,
       dailyBudgetUsd: 10,
       alertRatio: 0.8,
-      maxCostPerSiteUsd: 2,
     });
     for (const siteId of ["a", "b", "c"]) await guard.admit("copy", { siteId, accountId: "acc" });
     await expect(guard.admit("copy", { siteId: "d", accountId: "acc" })).rejects.toThrow(/conta/);
@@ -70,79 +68,21 @@ describe("costOf", () => {
   });
 });
 
-describe("per-site ceiling (E56)", () => {
-  const usage = { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 };
-  const call = (siteId: string, costUsd: number) => ({
-    task: "copy" as const,
-    model: "claude-opus-5-5",
-    usage,
-    costUsd,
-    siteId,
-    accountId: "acc-1",
-  });
-
-  it("refuses a site whose AI cost reached the ceiling, not the others", async () => {
-    const store = new MemoryUsageStore();
-    const guard = new SpendingGuard(store, { ...defaultLimits, maxCostPerSiteUsd: 2 });
-    await guard.record(1.5, call("site-1", 1.5));
+describe("no ceiling per site (E64)", () => {
+  it("keeps a site working whatever it already cost, until the day's budget ends", async () => {
+    const guard = new SpendingGuard(new MemoryUsageStore());
+    const call = {
+      task: "copy" as const,
+      model: "claude-opus-5-6",
+      usage: { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 },
+      costUsd: 12,
+      ...caller,
+    };
+    await guard.record(12, call);
     await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
-    await guard.logCall(call("site-1", 0.5));
-    expect(await store.siteSpend("site-1")).toBeCloseTo(2);
-    await expect(guard.admit("copy", caller)).rejects.toThrow(/teto de custo/);
-    await expect(
-      guard.admit("copy", { siteId: "site-2", accountId: "acc-1" }),
-    ).resolves.toBeUndefined();
-  });
-
-  it("says, without counting a round, whether a site may still spend (E56 PR 7)", async () => {
-    const store = new MemoryUsageStore();
-    const guard = new SpendingGuard(store, { ...defaultLimits, maxCostPerSiteUsd: 2 });
-    expect(await guard.allows(caller)).toBe(true);
-    await guard.logCall(call("site-1", 2));
-    expect(await guard.allows(caller)).toBe(false);
-    expect(await guard.allows({ siteId: "site-2", accountId: "acc-1" })).toBe(true);
-    await guard.record(defaultLimits.dailyBudgetUsd, call("site-3", 0));
-    expect(await guard.allows({ siteId: "site-2", accountId: "acc-1" })).toBe(false);
-  });
-
-  it("skips the check when the store cannot sum a site", async () => {
-    const store = new MemoryUsageStore();
-    Object.assign(store, { siteSpend: undefined });
-    const guard = new SpendingGuard(store, { ...defaultLimits, maxCostPerSiteUsd: 0 });
-    await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
-  });
-
-  it("lets the AI work when the site's total cannot be read (no outage from the ceiling)", async () => {
-    const store = new MemoryUsageStore();
-    Object.assign(store, {
-      siteSpend: async () => {
-        throw new Error("Could not find the function public.ai_site_spend");
-      },
-    });
-    const warnings: unknown[] = [];
-    const guard = new SpendingGuard(
-      store,
-      { ...defaultLimits, maxCostPerSiteUsd: 0 },
-      () => {},
-      () => new Date(),
-      (error) => warnings.push(error),
-    );
-    await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
-    expect(warnings).toHaveLength(1);
-  });
-
-  it("treats a blank AI_MAX_COST_PER_SITE_USD as unset and refuses 0", () => {
-    expect(limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: " " }).maxCostPerSiteUsd).toBe(2);
-    expect(() => limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: "0" })).toThrow(
-      /AI_MAX_COST_PER_SITE_USD/,
-    );
-  });
-
-  it("reads AI_MAX_COST_PER_SITE_USD, 2 by default", () => {
-    expect(limitsFromEnv({}).maxCostPerSiteUsd).toBe(2);
-    expect(limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: "1.5" }).maxCostPerSiteUsd).toBe(1.5);
-    expect(() => limitsFromEnv({ AI_MAX_COST_PER_SITE_USD: "x" })).toThrow(
-      /AI_MAX_COST_PER_SITE_USD/,
-    );
+    expect(await guard.hasBudget()).toBe(true);
+    await guard.record(8, { ...call, costUsd: 8 });
+    expect(await guard.hasBudget()).toBe(false);
+    await expect(guard.admit("copy", caller)).rejects.toThrow(/orçamento diário/);
   });
 });
