@@ -75,7 +75,7 @@ describe("services config", () => {
   it("dates every limit or marks it to verify", () => {
     for (const service of services) {
       for (const metric of service.metrics) {
-        if (metric.limit === null && !metric.limitFrom) continue;
+        if (metric.limit === null) continue;
         expect(service.checkedOn !== null || metric.toVerify === true).toBe(true);
       }
     }
@@ -112,7 +112,6 @@ describe("servicesView", () => {
       rows: [snap({ day: "2026-12-02", value: 100 * MB }), snap({})],
       today: "2026-12-03",
       days: 30,
-      aiDailyBudgetUsd: 20,
       notConfigured: [],
     });
     const db = view
@@ -133,7 +132,6 @@ describe("servicesView", () => {
       rows: [],
       today: "2026-12-03",
       days: 30,
-      aiDailyBudgetUsd: 20,
       notConfigured: ["cloudflare_analytics"],
     });
     const cloudflare = view.find((service) => service.id === "cloudflare");
@@ -153,7 +151,6 @@ describe("servicesView", () => {
       gaps: [{ service: "supabase", metric: "db_bytes", day: "2026-12-03", reason: "unreadable" }],
       today: "2026-12-03",
       days: 30,
-      aiDailyBudgetUsd: 20,
       notConfigured: [],
     });
     const db = view[1]?.metrics.find((m) => m.key === "db_bytes");
@@ -182,7 +179,6 @@ describe("servicesView", () => {
       gaps: [],
       today: "2026-12-01",
       days: 30,
-      aiDailyBudgetUsd: 20,
       notConfigured: [],
     });
     const [ai, , cloudflare] = view;
@@ -190,17 +186,6 @@ describe("servicesView", () => {
     // Last month's total is not this month's spend.
     expect(ai?.metrics[1]).toMatchObject({ stale: true });
     expect(cloudflare?.metrics[0]).toMatchObject({ stale: false, level: "alert" });
-  });
-
-  it("takes the AI limit from the budget when no row has one yet", () => {
-    const view = servicesView({
-      rows: [],
-      today: "2026-12-03",
-      days: 30,
-      aiDailyBudgetUsd: 25,
-      notConfigured: [],
-    });
-    expect(view[0]?.metrics[0]?.limit).toBe(25);
   });
 });
 

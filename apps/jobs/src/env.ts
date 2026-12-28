@@ -96,10 +96,6 @@ export function depsFromEnv(
         if (failure)
           console.error("ai: no answer", { task: event.task, siteId: event.siteId, failure });
       },
-      onBudgetAlert: (alert) =>
-        console.warn(
-          `AI budget alert: US$ ${alert.spentUsd.toFixed(2)} of US$ ${alert.budgetUsd} on ${alert.day}`,
-        ),
     }),
     agent: reviewerAgentFromEnv(env),
     compliance: complianceFromEnv(env),

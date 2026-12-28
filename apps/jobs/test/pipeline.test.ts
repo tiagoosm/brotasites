@@ -461,7 +461,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(store.reports[0]?.report).toMatchObject({ criteria, escalated: true });
   });
 
-  it("uses the simulated critic once the day's AI budget is spent (E56 PR 7)", async () => {
+  it("uses the simulated critic once the account's AI ceiling is reached (E56 PR 7)", async () => {
     const { store, siteId, deps } = setup();
     deps.ai = new AiDirector({
       model: new SimulatedModelClient(),
@@ -476,7 +476,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
       usage,
       costUsd: 20,
       siteId,
-      accountId: "owner",
+      accountId: "owner-1",
     });
     let modelAsked = 0;
     deps.agent = {

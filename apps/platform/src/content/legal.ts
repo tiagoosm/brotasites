@@ -125,6 +125,7 @@ export const privacySections: LegalSection[] = [
           "Registros de pagamento e de devolução, com os dados de quem pagou: 5 anos, para cumprir a lei fiscal e responder a pedidos do consumidor.",
           "Registro de exclusão ou retirada do ar de um site (endereço, quem pediu, quando e o motivo): 5 anos, o prazo para reclamar de danos no Código de Defesa do Consumidor. Depois, é apagado automaticamente.",
           "Aceites dos termos (versão e data): enquanto a conta existir.",
+          "Quando você exclui a conta: um código feito a partir do seu e-mail, que não permite lê-lo de volta, por até 30 dias, só para manter o limite de criação com IA se o mesmo e-mail abrir outra conta. Depois, é apagado automaticamente.",
           `Endereço de um site excluído: reservado para o mesmo dono por ${limits.subdomainHoldDays} dias, depois liberado.`,
         ],
       },

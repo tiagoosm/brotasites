@@ -22,30 +22,10 @@ describe("SpendingGuard", () => {
     const guard = new SpendingGuard(new MemoryUsageStore(), {
       roundsPerSitePerDay: 20,
       roundsPerAccountPerDay: 3,
-      dailyBudgetUsd: 10,
-      alertRatio: 0.8,
+      maxPerAccountUsd: 10,
     });
     for (const siteId of ["a", "b", "c"]) await guard.admit("copy", { siteId, accountId: "acc" });
     await expect(guard.admit("copy", { siteId: "d", accountId: "acc" })).rejects.toThrow(/conta/);
-  });
-
-  it("alerts once past the alert ratio and stops at the daily budget", async () => {
-    const alerts: number[] = [];
-    let now = new Date("2026-10-27T15:00:00Z");
-    const guard = new SpendingGuard(
-      new MemoryUsageStore(),
-      { ...defaultLimits, roundsPerSitePerDay: 99, roundsPerAccountPerDay: 99, dailyBudgetUsd: 1 },
-      (alert) => alerts.push(alert.spentUsd),
-      () => now,
-    );
-    await guard.record(0.5);
-    await guard.record(0.35);
-    await guard.record(0.1);
-    expect(alerts).toEqual([0.85]);
-    await guard.record(0.1);
-    await expect(guard.admit("copy", caller)).rejects.toThrow(/orçamento/);
-    now = new Date("2026-10-28T15:00:00Z");
-    await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
   });
 
   it("uses the day in Brazil", () => {
@@ -68,21 +48,57 @@ describe("costOf", () => {
   });
 });
 
-describe("no ceiling per site (E64)", () => {
-  it("keeps a site working whatever it already cost, until the day's budget ends", async () => {
-    const guard = new SpendingGuard(new MemoryUsageStore());
-    const call = {
+describe("the ceiling per account", () => {
+  const spend = (guard: SpendingGuard, costUsd: number, who = caller) =>
+    guard.record(costUsd, {
       task: "copy" as const,
       model: "claude-opus-5-6",
       usage: { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 },
-      costUsd: 12,
-      ...caller,
+      costUsd,
+      ...who,
+    });
+
+  it("defaults to US$ 10 per account", () => {
+    expect(defaultLimits.maxPerAccountUsd).toBe(10);
+  });
+
+  it("counts every site of the account, and only that account", async () => {
+    const store = new MemoryUsageStore();
+    await spend(new SpendingGuard(store), 6, { siteId: "old", accountId: "acc-1" });
+    await spend(new SpendingGuard(store), 4);
+    const guard = new SpendingGuard(store);
+    expect((await guard.balance(caller)).open).toBe(false);
+    await expect(guard.admit("copy", caller)).rejects.toThrow(/teto de IA da conta/);
+    const other = { siteId: "site-2", accountId: "acc-2" };
+    await expect(guard.admit("copy", other)).resolves.toBeUndefined();
+  });
+
+  it("never holds a paid site", async () => {
+    const store = new MemoryUsageStore();
+    store.paidSites.add(caller.siteId);
+    await spend(new SpendingGuard(store), 60);
+    await expect(new SpendingGuard(store).admit("copy", caller)).resolves.toBeUndefined();
+  });
+
+  it("does not stop a job halfway: a site let in stays in until the job is over", async () => {
+    const store = new MemoryUsageStore();
+    let now = new Date("2026-12-28T12:00:00Z");
+    const guard = new SpendingGuard(store, defaultLimits, () => now);
+    expect((await guard.balance(caller)).open).toBe(true);
+    await spend(guard, 11);
+    expect((await guard.balance(caller)).open).toBe(true);
+    now = new Date("2026-12-28T13:00:00Z");
+    expect((await guard.balance(caller)).open).toBe(false);
+  });
+
+  it("does not hold a client when the balance cannot be read", async () => {
+    const store = new MemoryUsageStore();
+    store.accountBalance = async () => {
+      throw new Error("down");
     };
-    await guard.record(12, call);
-    await expect(guard.admit("copy", caller)).resolves.toBeUndefined();
-    expect(await guard.hasBudget()).toBe(true);
-    await guard.record(8, { ...call, costUsd: 8 });
-    expect(await guard.hasBudget()).toBe(false);
-    await expect(guard.admit("copy", caller)).rejects.toThrow(/orçamento diário/);
+    const errors: unknown[] = [];
+    const guard = new SpendingGuard(store, defaultLimits, undefined, (error) => errors.push(error));
+    expect((await guard.balance(caller)).open).toBe(true);
+    expect(errors).toHaveLength(1);
   });
 });

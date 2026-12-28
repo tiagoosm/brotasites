@@ -2,8 +2,8 @@ import type { AiTask, ModelTask } from "./model.js";
 import type { Usage } from "./prices.js";
 
 // Spending guards (docs/ai-and-reviewer.md, AI security): AI rounds per site and per account
-// per day, and a global daily budget with an alert. Past a limit the AI is not called and the
-// engine works alone, so a client is never blocked; the cost of every round is recorded.
+// per day, and a ceiling per account every 30 days. Past a limit the AI is not called; the cost of
+// every round is recorded.
 // In memory here; Supabase tables in E10 implement the same store.
 
 export interface LimitsConfig {
@@ -11,17 +11,14 @@ export interface LimitsConfig {
   roundsPerSitePerDay: number;
   /** AI requests of one task per account per day, across its sites. */
   roundsPerAccountPerDay: number;
-  /** Global spend per day, in USD. */
-  dailyBudgetUsd: number;
-  /** Share of the budget that triggers the alert (0.8 = at 80%). */
-  alertRatio: number;
+  /** What an account may spend every 30 days, in USD; each paid site adds the same again. */
+  maxPerAccountUsd: number;
 }
 
 export const defaultLimits: LimitsConfig = {
   roundsPerSitePerDay: 20,
   roundsPerAccountPerDay: 40,
-  dailyBudgetUsd: 20,
-  alertRatio: 0.8,
+  maxPerAccountUsd: 10,
 };
 
 /**
@@ -41,15 +38,20 @@ export interface ModelCall {
   accountId?: string;
 }
 
+export interface AccountBalance {
+  open: boolean;
+  /** When the ceiling opens again; null while it is open. */
+  opensAt: Date | null;
+}
+
 export interface UsageStore {
   /** Adds one round and returns the new count for that key. */
   countRound(key: string): Promise<number>;
   rounds(key: string): Promise<number>;
   /** Adds to the day's spend and returns the new total. */
   addSpend(day: string, usd: number): Promise<number>;
-  spend(day: string): Promise<number>;
-  /** True the first time it is called for a day (one alert per day). */
-  claimAlert(day: string): Promise<boolean>;
+  /** Where the account stands against its ceiling; a paid site is always open. */
+  accountBalance(caller: Caller, limitUsd: number): Promise<AccountBalance>;
   /** Keeps one model call in the cost log (Supabase: ai_calls). Optional: memory stores skip it. */
   logCall?(call: ModelCall): Promise<void>;
 }
@@ -57,7 +59,8 @@ export interface UsageStore {
 export class MemoryUsageStore implements UsageStore {
   private readonly counts = new Map<string, number>();
   private readonly spent = new Map<string, number>();
-  private readonly alerted = new Set<string>();
+  /** Sites already paid for, set by tests. */
+  readonly paidSites = new Set<string>();
   /** The cost log, kept for tests. */
   readonly calls: ModelCall[] = [];
 
@@ -78,13 +81,12 @@ export class MemoryUsageStore implements UsageStore {
     this.spent.set(day, next);
     return next;
   }
-  async spend(day: string): Promise<number> {
-    return this.spent.get(day) ?? 0;
-  }
-  async claimAlert(day: string): Promise<boolean> {
-    if (this.alerted.has(day)) return false;
-    this.alerted.add(day);
-    return true;
+  async accountBalance(caller: Caller, limitUsd: number): Promise<AccountBalance> {
+    const spent = this.calls
+      .filter((call) => call.accountId === caller.accountId)
+      .reduce((sum, call) => sum + call.costUsd, 0);
+    const open = spent < limitUsd || this.paidSites.has(caller.siteId);
+    return { open, opensAt: open ? null : new Date(Date.now() + 30 * 86_400_000) };
   }
 }
 
@@ -96,7 +98,8 @@ export interface Caller {
   accountId: string;
 }
 
-export type BudgetAlert = (alert: { day: string; spentUsd: number; budgetUsd: number }) => void;
+/** A job's longest run (SITE_JOB_MAX_DURATION): a site let in stays in that long. */
+const ADMITTED_MS = 30 * 60_000;
 
 /** The day in Brazil (America/Sao_Paulo), as YYYY-MM-DD. */
 export function dayOf(date: Date): string {
@@ -104,14 +107,18 @@ export function dayOf(date: Date): string {
 }
 
 export class SpendingGuard {
+  /** Sites let in by the ceiling, so a job under way is never cut short. */
+  private readonly letIn = new Map<string, number>();
+
   constructor(
     private readonly store: UsageStore,
     private readonly limits: LimitsConfig = defaultLimits,
-    private readonly onAlert: BudgetAlert = () => {},
     private readonly now: () => Date = () => new Date(),
-    /** The cost log is best effort: a failure is reported here and never stops the site. */
+    /** The cost log and the balance are best effort: a failure is reported and stops no site. */
     private readonly onLogError: (error: unknown) => void = (error) =>
-      console.warn(`AI cost log failed: ${error instanceof Error ? error.message : String(error)}`),
+      console.warn(
+        `AI spending record failed: ${error instanceof Error ? error.message : String(error)}`,
+      ),
   ) {}
 
   private keys(task: AiTask, caller: Caller) {
@@ -123,19 +130,28 @@ export class SpendingGuard {
     };
   }
 
-  /**
-   * Whether the day still has budget (E64: a drawn site that did not pay yet waits for the next
-   * day when it has not). No limit per site: the owner's choice of 2026-12-28.
-   */
-  async hasBudget(): Promise<boolean> {
-    return (await this.store.spend(dayOf(this.now()))) < this.limits.dailyBudgetUsd;
+  /** Whether the account may still spend, and when it may again. */
+  async balance(caller: Caller): Promise<AccountBalance> {
+    const now = this.now().getTime();
+    if (now - (this.letIn.get(caller.siteId) ?? Number.NEGATIVE_INFINITY) < ADMITTED_MS) {
+      return { open: true, opensAt: null };
+    }
+    let balance: AccountBalance;
+    try {
+      balance = await this.store.accountBalance(caller, this.limits.maxPerAccountUsd);
+    } catch (error) {
+      this.onLogError(error);
+      return { open: true, opensAt: null };
+    }
+    if (balance.open) this.letIn.set(caller.siteId, now);
+    return balance;
   }
 
   /** Throws LimitReached when this call would pass a limit; otherwise counts the round. */
   async admit(task: AiTask, caller: Caller): Promise<void> {
     const { site, account } = this.keys(task, caller);
-    if (!(await this.hasBudget())) {
-      throw new LimitReached("O orçamento diário de IA acabou; o motor trabalhou sozinho.");
+    if (!(await this.balance(caller)).open) {
+      throw new LimitReached("O teto de IA da conta acabou; o motor trabalhou sozinho.");
     }
     if ((await this.store.rounds(site)) >= this.limits.roundsPerSitePerDay) {
       throw new LimitReached("Este site chegou ao limite de rodadas de IA de hoje.");
@@ -148,25 +164,17 @@ export class SpendingGuard {
   }
 
   /**
-   * Records what a request cost and raises the alert once a day past the alert ratio. With the
-   * call's details, it also goes to the cost log: the one place every model call is written.
+   * Records what a request cost. With the call's details, it also goes to the cost log: the one
+   * place every model call is written, and what the account's ceiling counts.
    */
   async record(usd: number, call?: ModelCall): Promise<void> {
-    const day = dayOf(this.now());
     if (call) await this.logCall(call);
-    const total = await this.store.addSpend(day, usd);
-    if (
-      total >= this.limits.dailyBudgetUsd * this.limits.alertRatio &&
-      (await this.store.claimAlert(day))
-    ) {
-      this.onAlert({ day, spentUsd: total, budgetUsd: this.limits.dailyBudgetUsd });
-    }
+    await this.store.addSpend(dayOf(this.now()), usd);
   }
 
   /**
    * Writes one call to the cost log, never throwing: measuring must not break a site's
-   * generation. Calls outside the budget (the reviewer's, which never counted in it) come here
-   * directly.
+   * generation. The reviewer's calls come here directly.
    */
   async logCall(call: ModelCall): Promise<void> {
     try {

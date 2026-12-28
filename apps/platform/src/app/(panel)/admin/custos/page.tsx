@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bars } from "@/components/admin/bars";
-import { BudgetNotice, PanelSection, Stat } from "@/components/admin/panel";
+import { PanelSection, Stat } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
 import {
   aiTaskLabels,
@@ -66,7 +66,6 @@ const jobLabels: Record<string, string> = {
 export default function CostsPage() {
   const [data, setData] = useState<{
     costs: Costs;
-    today: { spentUsd: number } | null;
     budget: AiBudget;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,9 +77,7 @@ export default function CostsPage() {
   }, []);
   if (error) return <Notice title="Não foi possível abrir os custos" text={error} />;
   if (!data) return <Loading />;
-  const { costs, budget } = data;
-  const spent = Number(data.today?.spentUsd ?? 0);
-  const ratio = budget.dailyBudgetUsd > 0 ? spent / budget.dailyBudgetUsd : 0;
+  const { costs } = data;
   const empty = costs.byDay.length === 0;
   const alert = perSiteAlert(costs.perSite.average);
   const target = costTarget(costs.perSite.average);
@@ -90,7 +87,6 @@ export default function CostsPage() {
   return (
     <div className="grid gap-10">
       <h1 className="font-display text-[2.5rem] leading-[1.05]">Custos dos últimos 30 dias</h1>
-      <BudgetNotice ratio={ratio} alertRatio={budget.alertRatio} />
       {alert && (
         <p
           role="status"

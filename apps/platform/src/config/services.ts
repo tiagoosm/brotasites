@@ -54,7 +54,6 @@ export interface MetricConfig {
   overageUsdPerUnit: number | null;
   toVerify?: boolean;
   /** The limit comes from the AI budget in the environment, not from here. */
-  limitFrom?: "aiBudget";
   /** A setting the metric needs (a read-only token); without it the panel says so. */
   needs?: "cloudflare_analytics" | "stripe_live";
 }
@@ -71,7 +70,7 @@ export const services: ServiceConfig[] = [
   {
     id: "ai",
     name: "IA (Claude)",
-    plan: "Orçamento diário do ambiente",
+    plan: "Teto por conta, sem limite diário",
     checkedOn: "2026-12-03",
     metrics: [
       {
@@ -79,7 +78,6 @@ export const services: ServiceConfig[] = [
         label: "Gasto de hoje",
         unit: "usd",
         limit: null,
-        limitFrom: "aiBudget",
         period: "day",
         overageUsdPerUnit: null,
       },

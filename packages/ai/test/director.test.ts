@@ -201,8 +201,7 @@ describe("art director", () => {
     const guard = new SpendingGuard(new MemoryUsageStore(), {
       roundsPerSitePerDay: 1,
       roundsPerAccountPerDay: 10,
-      dailyBudgetUsd: 10,
-      alertRatio: 0.8,
+      maxPerAccountUsd: 10,
     });
     const model = new SimulatedModelClient();
     const ai = director(model, [], guard);

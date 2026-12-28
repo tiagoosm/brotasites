@@ -42,19 +42,3 @@ export const STAGES = [
 export function stageLabel(stage: number | string): string {
   return STAGES[Number(stage)]?.[1] ?? "–";
 }
-
-/** A notice for the daily budget past 80% or 100% (never silent). */
-export function BudgetNotice({ ratio, alertRatio }: { ratio: number; alertRatio: number }) {
-  if (ratio < alertRatio) return null;
-  const over = ratio >= 1;
-  return (
-    <p
-      role="status"
-      className={`rounded-lg border p-3 text-[0.9375rem] font-semibold ${over ? "border-destructive/40 bg-destructive/5 text-destructive" : "border-pollen/60 bg-pollen/10"}`}
-    >
-      {over
-        ? "O orçamento diário de IA acabou: hoje o motor trabalha sozinho."
-        : `O orçamento diário de IA passou de ${Math.round(alertRatio * 100)}%.`}
-    </p>
-  );
-}

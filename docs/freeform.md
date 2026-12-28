@@ -44,7 +44,7 @@ With `AI_MODE=live`, every new round of directions is made with this engine (`SI
 - The catalog's build still runs once underneath: the head (title, canonical, Open Graph, structured data), the sitemap and the favicon come from it.
 - Before the payment the preview has the band, contact buttons that do not open and inner pages that say when they come.
 - What the client typed on the page (`ai.userEditedFields`) is never rewritten, emptied or counted as our mistake. A promise or topic that is not allowed in it goes back to the client, as in any other answer.
-- The day's budget (`AI_DAILY_BUDGET_USD`) counts these calls. When it is used up, a site that was not paid waits for the next day and the client reads so; a paid site never waits.
+- The account's AI ceiling (`AI_MAX_COST_PER_ACCOUNT_USD`, `docs/product.md`) counts these calls. When it is reached, a site that was not paid waits and the client reads until when; a paid site never waits.
 - An answer already paid for is kept in the AI cache: a job that runs again asks only for what is missing. Time and cost per stage go to `review_reports.report.stages`.
 
 ## The prototype

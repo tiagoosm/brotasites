@@ -80,7 +80,7 @@ In Completo and Premium, BrotaSites registers a `.com` for the site; Essencial k
 - **After the payment is confirmed:** the other pages are drawn, in the same style and with the client's content, and the site goes up whole. If one cannot be drawn, our own blocks make it in the same style and the team is told ("Hoje").
 - With little content the home page is the whole site, so everything is seen before.
 - If the chosen look could not be kept, the publishing page says so and asks for a yes before the payment.
-- When the day's AI budget is used up, a site that was not paid continues the next day and says so; a paid one never waits.
+- **AI ceiling per account** (owner's choice of 2026-12-28): US$ 10 every 30 days (`AI_MAX_COST_PER_ACCOUNT_USD`, a moving window), counting every AI call of the account, deleted sites included. Each site paid in the last 30 days adds the same again, and a paid site is never held. At the ceiling a new round is refused before it is counted, with the reason and the day it opens, never a value in dollars; choosing a look still works, and that site goes on by itself when the ceiling opens. A job already running is never cut short. The same email in a new account does not start over (a coded email kept for 30 days).
 
 ## Site status
 

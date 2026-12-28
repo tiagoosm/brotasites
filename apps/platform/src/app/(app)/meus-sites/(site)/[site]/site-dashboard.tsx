@@ -1,12 +1,13 @@
 "use client";
 
-import { BUDGET_WAIT_ERROR, BUDGET_WAIT_MESSAGE } from "@brotasites/schema/job-error";
+import { AI_CEILING_ERROR, isAiCeilingMessage } from "@brotasites/schema/job-error";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import { type EditArea, editAreas, fewFacts } from "@brotasites/schema/v1.3";
 import { CreditCard, Globe, History, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ActionError } from "@/components/action-error";
 import { DiscardSite } from "@/components/dashboard/discard-site";
 import { canWithdraw, ManageSite } from "@/components/dashboard/manage-site";
 import { RenewalSection } from "@/components/dashboard/renewal-section";
@@ -229,9 +230,9 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   const name = site.draft.business?.name || "Site sem nome";
   const published = wasPublished(site);
   const pending = site.draft.edits?.pending ?? [];
-  // E64: a site waiting for tomorrow's budget is not stuck, and its card says so.
-  const tomorrow = site.status_message === BUDGET_WAIT_MESSAGE;
-  const stuck = busy && isStuck(job && tomorrow ? { ...job, error: BUDGET_WAIT_ERROR } : job);
+  // a site waiting for the account's AI ceiling is not stuck, and its card says so.
+  const waiting = isAiCeilingMessage(site.status_message);
+  const stuck = busy && isStuck(job && waiting ? { ...job, error: AI_CEILING_ERROR } : job);
   const finishing = isFinishing(site.status, site.status_message);
   const editable =
     Boolean(site.approved_direction) &&
@@ -394,11 +395,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
         onGo={goTo}
       />
 
-      {error && (
-        <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
-          {error}
-        </p>
-      )}
+      <ActionError text={error} className="text-[0.9375rem] font-semibold" />
       <p role="status" className="empty:hidden text-[0.9375rem] font-semibold text-leaf-deep">
         {done}
       </p>

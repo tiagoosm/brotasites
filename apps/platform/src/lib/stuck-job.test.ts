@@ -1,4 +1,4 @@
-import { BUDGET_WAIT_ERROR } from "@brotasites/schema/job-error";
+import { AI_CEILING_ERROR } from "@brotasites/schema/job-error";
 import { describe, expect, it } from "vitest";
 import {
   isStuck,
@@ -19,10 +19,10 @@ describe("a job stuck in the queue (E34)", () => {
   });
 
   it("a job waiting for tomorrow's AI budget is not stuck (E64)", () => {
-    const waiting = { id: "j", status: "queued", created_at: ago(900), error: BUDGET_WAIT_ERROR };
+    const waiting = { id: "j", status: "queued", created_at: ago(900), error: AI_CEILING_ERROR };
     expect(isStuck({ ...waiting, started_at: ago(20 * 60) }, now)).toBe(false);
     expect(isStuck({ ...waiting, started_at: ago(28 * 60) }, now)).toBe(true);
-    expect(queuedStuckFilter(now)).toContain(`error.neq."${BUDGET_WAIT_ERROR}"`);
+    expect(queuedStuckFilter(now)).toContain(`error.neq."${AI_CEILING_ERROR}"`);
   });
 
   it("is a queued job older than the limit", () => {

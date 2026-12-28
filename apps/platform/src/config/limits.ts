@@ -19,6 +19,8 @@ export const limits = {
   deletionWarningDays: [7, 1],
   /** The daily cleanup removes at most this many sites per run. */
   cleanupBatch: 25,
+  /** A day of AI spend is out of the ordinary from this value on, and this many usual days. */
+  abnormalAiDay: { minUsd: 10, times: 3 },
   /**
    * USD to BRL, only for the estimates in the team panel. To verify: updated by hand, never
    * used for a price.

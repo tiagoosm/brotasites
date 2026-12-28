@@ -1,6 +1,6 @@
 import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { aiBudget, budgetLevel } from "@/lib/admin/budget";
+import { abnormalSpend } from "@/lib/admin/budget";
 import { domainActions, domainAlertText } from "@/lib/admin/domain-alerts";
 import { formatUsd } from "@/lib/admin/format";
 import { saoPauloDay } from "@/lib/admin/services";
@@ -341,29 +341,31 @@ async function payments({ db }: Db): Promise<TodayItem[]> {
 }
 
 async function budget({ db }: Db): Promise<TodayItem[]> {
-  // The same figure as the overview's "today": the São Paulo day's row, none meaning nothing spent.
+  // One row per São Paulo day with a call; a day with none is not a usual day.
+  const today = saoPauloDay();
   const { data, error } = await db
     .from("ai_spend")
-    .select("usd")
-    .eq("day", saoPauloDay())
-    .maybeSingle();
+    .select("day, usd")
+    .lte("day", today)
+    .order("day", { ascending: false })
+    .limit(31);
   if (error) throw error;
-  const spent = data ? Number(data.usd) : 0;
-  if (!Number.isFinite(spent)) throw new Error("no_spend");
-  const limits = aiBudget();
-  const { level, ratio } = budgetLevel(spent, limits);
-  if (level === "ok") return [];
+  const rows = (data ?? []).map((row) => ({ day: String(row.day), usd: Number(row.usd) }));
+  if (rows.some((row) => !Number.isFinite(row.usd))) throw new Error("no_spend");
+  const spent = rows.find((row) => row.day === today)?.usd ?? 0;
+  const abnormal = abnormalSpend(
+    spent,
+    rows.filter((row) => row.day !== today).map((row) => row.usd),
+  );
+  if (!abnormal) return [];
   return [
     {
       kind: "budget",
       id: "budget",
-      title:
-        level === "over"
-          ? "O orçamento diário de IA acabou"
-          : "O orçamento diário de IA passou do alerta",
-      context: `${formatUsd(spent)} de ${formatUsd(limits.dailyBudgetUsd)} (${Math.round(ratio * 100)}%).${level === "over" ? " Hoje o motor trabalha sozinho." : ""}`,
+      title: "Gasto de IA acima do normal hoje",
+      context: `${formatUsd(spent)} hoje. O normal é ${formatUsd(abnormal.usualUsd)} por dia de uso. Nada foi bloqueado.`,
       since: null,
-      severity: level === "over" ? "urgent" : "attention",
+      severity: "urgent",
       href: "/admin/custos",
     },
   ];

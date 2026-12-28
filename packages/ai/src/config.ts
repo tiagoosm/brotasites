@@ -3,13 +3,7 @@ import { AnthropicModelClient, type Effort } from "./anthropic.js";
 import type { AssetBank } from "./assets.js";
 import type { AiCache } from "./cache.js";
 import { AiDirector, type AiEvent } from "./director.js";
-import {
-  type BudgetAlert,
-  defaultLimits,
-  type LimitsConfig,
-  SpendingGuard,
-  type UsageStore,
-} from "./limits.js";
+import { defaultLimits, type LimitsConfig, SpendingGuard, type UsageStore } from "./limits.js";
 import { MODEL_TASKS, type ModelClient, type ModelTask } from "./model.js";
 import { SimulatedModelClient } from "./simulated.js";
 
@@ -41,8 +35,7 @@ export function limitsFromEnv(env: Env): LimitsConfig {
       "AI_ROUNDS_PER_ACCOUNT_PER_DAY",
       defaultLimits.roundsPerAccountPerDay,
     ),
-    dailyBudgetUsd: number(env, "AI_DAILY_BUDGET_USD", defaultLimits.dailyBudgetUsd),
-    alertRatio: number(env, "AI_BUDGET_ALERT_RATIO", defaultLimits.alertRatio),
+    maxPerAccountUsd: number(env, "AI_MAX_COST_PER_ACCOUNT_USD", defaultLimits.maxPerAccountUsd),
   };
 }
 
@@ -121,7 +114,6 @@ export interface ProviderDeps {
   cache?: AiCache;
   /** E56 PR 6b: the bank of generated pieces (in memory when omitted). */
   assets?: AssetBank;
-  onBudgetAlert?: BudgetAlert;
   onEvent?: (event: AiEvent) => void;
 }
 
@@ -133,7 +125,7 @@ export function aiProviderFromEnv(env: Env, deps: ProviderDeps): AiDirector {
     registry: deps.registry,
     cache: deps.cache,
     assets: deps.assets,
-    guard: new SpendingGuard(deps.usage, limitsFromEnv(env), deps.onBudgetAlert),
+    guard: new SpendingGuard(deps.usage, limitsFromEnv(env)),
     onEvent: deps.onEvent,
     // E41: on unless "false"; the simulated model always skips it.
     copyEditor: env.AI_COPY_EDITOR !== "false",

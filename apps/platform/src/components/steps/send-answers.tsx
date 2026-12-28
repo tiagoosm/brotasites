@@ -5,6 +5,7 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ActionError } from "@/components/action-error";
 import { Button } from "@/components/ui/button";
 import { limits } from "@/config/limits";
 import { useForm12 } from "@/lib/form-store";
@@ -145,11 +146,7 @@ export function SendReview({ sender }: { sender: Sender }) {
           3: são {redos} refazeres grátis. Leva alguns minutos.
         </p>
       )}
-      {sender.error && (
-        <p role="alert" className="text-[0.9375rem] font-semibold text-destructive">
-          {sender.error}
-        </p>
-      )}
+      <ActionError text={sender.error} className="text-[0.9375rem] font-semibold" />
     </div>
   );
 }

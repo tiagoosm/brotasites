@@ -1,6 +1,6 @@
 import { MemoryCache } from "@brotasites/ai";
 import { describe, expect, it } from "vitest";
-import { budgetWaitSeconds } from "../src/freeform/flow.js";
+import { ceilingWaitSeconds } from "../src/freeform/flow.js";
 import { headOf } from "../src/freeform/site.js";
 import { drawingFromEnv, Studio, siteEngine } from "../src/freeform/studio.js";
 import { FakeSession } from "./freeform-fake.js";
@@ -74,9 +74,9 @@ describe("the studio", () => {
 });
 
 it("waits until the day turns in São Paulo", () => {
-  expect(budgetWaitSeconds(new Date("2026-12-28T20:00:00Z"), 0)).toBe(7 * 3600 + 300);
+  expect(ceilingWaitSeconds(new Date("2026-12-28T20:00:00Z"), 0)).toBe(7 * 3600 + 300);
   // 23:30 in São Paulo is already the 29th in UTC.
-  expect(budgetWaitSeconds(new Date("2026-12-29T02:30:00Z"), 0)).toBe(35 * 60);
+  expect(ceilingWaitSeconds(new Date("2026-12-29T02:30:00Z"), 0)).toBe(35 * 60);
 });
 
 it("keeps the search tags of the catalog's head, and none of its styles or scripts", () => {

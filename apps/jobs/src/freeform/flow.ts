@@ -34,11 +34,18 @@ import { isModelDown, Studio } from "./studio.js";
 // and the team hear about it. The drawing itself is drawn.ts; the files, site.ts.
 
 /** The day's budget is used up and this site did not pay yet: its job waits for the next day. */
-export class BudgetWait extends Error {}
+export class CeilingWait extends Error {
+  constructor(readonly opensAt: Date | null) {
+    super("The account's AI ceiling is reached.");
+  }
+}
 
-/** Seconds until the next day in São Paulo, spread over its first half hour. */
-export function budgetWaitSeconds(now = new Date(), spread = Math.random()): number {
-  // UTC-3 all year: the daily budget turns at 03:00 UTC.
+/**
+ * Seconds until the next day in São Paulo, spread over its first half hour. A site waiting for its
+ * account's ceiling asks once a day: a payment may open it before the date it was told.
+ */
+export function ceilingWaitSeconds(now = new Date(), spread = Math.random()): number {
+  // UTC-3 all year: the day turns at 03:00 UTC.
   const local = new Date(now.getTime() - 3 * 3_600_000);
   const next = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1, 3, 5);
   return Math.ceil((next - now.getTime()) / 1000 + spread * 1800);
@@ -71,8 +78,9 @@ async function inRoom<T>(
   }
 }
 
-async function waitForBudget(deps: PipelineDeps): Promise<void> {
-  if (!(await deps.ai.hasBudget())) throw new BudgetWait("The day's AI budget is used up.");
+async function waitForCeiling(deps: PipelineDeps, site: SiteRecord): Promise<void> {
+  const { open, opensAt } = await deps.ai.balance({ siteId: site.id, accountId: site.ownerId });
+  if (!open) throw new CeilingWait(opensAt);
 }
 
 const redoOf = (feedback: RedoFeedback | undefined, before: readonly DirectionRecord[]): Redo => ({
@@ -96,7 +104,7 @@ export async function samplesFor(
   config: SiteConfig13,
   options: { feedback?: RedoFeedback; before: readonly DirectionRecord[]; last: boolean },
 ): Promise<Partial<Record<string, Sample>>> {
-  await waitForBudget(deps);
+  await waitForCeiling(deps, site);
   try {
     return await inRoom(deps, site, workspace, async (room) => {
       const subject = await prepareSubject(workspace, config);
@@ -181,7 +189,7 @@ export async function buildDrawn(deps: PipelineDeps, input: DrawnBuildInput): Pr
   const { site, workspace, start } = input;
   const draft = start.kept ? site.draft : withoutDrawingEdits(site.draft);
   const paid = await deps.store.hasPaidPublish(site.id);
-  if (!start.kept && !paid) await waitForBudget(deps);
+  if (!start.kept && !paid) await waitForCeiling(deps, site);
   const before = site.config as SiteConfig13 | null;
 
   return inRoom(deps, site, workspace, async (room) => {

@@ -73,6 +73,7 @@ import { delimit } from "./data.js";
 import { draftCopy } from "./draft.js";
 import { checkFacts } from "./facts.js";
 import {
+  type AccountBalance,
   type Caller,
   LimitReached,
   MemoryUsageStore,
@@ -234,21 +235,20 @@ export class AiDirector implements EngineProvider {
   }
 
   /**
-   * A model call made outside the director (the reviewer agent), for the cost log only: it does
-   * not count in the daily budget, as before (E24 keeps the AI's limits as they were).
+   * A model call made outside the director (the reviewer agent), for the cost log.
    */
   async logCall(call: ModelCall): Promise<void> {
     await this.guard.logCall(call);
   }
 
-  /** E64: a call of a drawing, in the cost log and in the day's budget. */
+  /** E64: a call of a drawing, in the cost log and in the day's total. */
   async recordCall(usd: number, call: ModelCall): Promise<void> {
     await this.guard.record(usd, call);
   }
 
-  /** E64: whether the day's budget still has room. */
-  async hasBudget(): Promise<boolean> {
-    return this.guard.hasBudget();
+  /** Whether the site's account may still spend on AI, and when it may again. */
+  async balance(caller: Caller): Promise<AccountBalance> {
+    return this.guard.balance(caller);
   }
 
   /** One model call, its cost recorded; the parsed answer or the problems with it. */

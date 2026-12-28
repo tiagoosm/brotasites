@@ -1,4 +1,4 @@
-import { clientFixText, isClientFix } from "@brotasites/schema/job-error";
+import { clientFixText, isAiCeilingMessage, isClientFix } from "@brotasites/schema/job-error";
 import { isFinishing, resumeStep } from "./dashboard";
 import { infoFor } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
@@ -84,20 +84,24 @@ export function topOf(input: TopInput): Top {
       ? clientFixText(site.status_message as string)
       : null;
   const newVersion = site.status === "awaiting_approval" && paid;
+  // Nothing is running: the site waits for the account's AI ceiling.
+  const queued = info.busy && isAiCeilingMessage(site.status_message);
   return {
-    label: isFinishing(site.status, site.status_message)
-      ? "Finalizando o seu site"
-      : clientFix
-        ? "Falta um ajuste seu"
-        : newVersion
-          ? "Nova versão pronta"
-          : info.label,
+    label: queued
+      ? "Na fila"
+      : isFinishing(site.status, site.status_message)
+        ? "Finalizando o seu site"
+        : clientFix
+          ? "Falta um ajuste seu"
+          : newVersion
+            ? "Nova versão pronta"
+            : info.label,
     text: waiting
       ? "Você mudou algo depois desta versão. Atualize o site antes de publicar."
       : newVersion
         ? "Confira e publique. Até lá, o site no ar continua como está."
         : clientFix || site.status_message || info.text,
-    busy: info.busy,
+    busy: info.busy && !queued,
     address: online && site.subdomain ? `https://${site.subdomain}.${SITES_DOMAIN}` : null,
     action: actionOf(input),
   };

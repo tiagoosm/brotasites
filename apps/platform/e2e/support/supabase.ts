@@ -242,6 +242,8 @@ export interface FakeState {
   adminGets: string[];
   /** The AI spend of the panel's fake (E24); empty means "sem dados ainda". */
   spentUsd?: number;
+  /** The AI ceiling's notice, when the account reached it. */
+  aiCeiling?: string;
   /** E56: the average AI cost per site in the costs panel (0.75 when unset). */
   averagePerSiteUsd?: number;
   /** E51: the domain BrotaSites registers (off unless `automated`). */
@@ -550,6 +552,7 @@ export async function fakeSupabase(
         name: "request_directions",
         body: { p_site_id: SITE, ...(sent.feedback ? { feedback: sent.feedback } : {}) },
       });
+      if (state.aiCeiling) return route.fulfill(json({ error: state.aiCeiling }, 429));
       if (state.quota.availableAt) {
         return route.fulfill(
           json({ error: "Você já usou os refazeres grátis. Tente de novo mais tarde." }, 429),
@@ -1352,8 +1355,7 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
 }
 
 const BUDGET = {
-  dailyBudgetUsd: 20,
-  alertRatio: 0.8,
+  maxPerAccountUsd: 10,
   roundsPerSitePerDay: 20,
   roundsPerAccountPerDay: 40,
   usdToBrl: 5.5,
@@ -1614,7 +1616,7 @@ export function emptyServices(): Record<string, unknown> {
       {
         id: "ai",
         name: "IA (Claude)",
-        plan: "Orçamento diário do ambiente",
+        plan: "Teto por conta, sem limite diário",
         checkedOn: "2026-12-03",
         metrics: [
           metric("spend_today", "Gasto de hoje", "usd", "day", "no_data"),

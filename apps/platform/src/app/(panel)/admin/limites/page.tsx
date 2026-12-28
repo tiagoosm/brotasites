@@ -89,9 +89,9 @@ export default function LimitsPage() {
             note={`Avisos em Meus sites ${config.deletionWarningDays.join(" e ")} ${config.deletionWarningDays.length > 1 ? "dias" : "dia"} antes.`}
           />
           <Stat
-            label="Orçamento diário de IA"
-            value={formatUsd(budget.dailyBudgetUsd)}
-            note={`Alerta em ${Math.round(budget.alertRatio * 100)}%. Muda só nas variáveis de ambiente.`}
+            label="Teto de IA por conta"
+            value={`${formatUsd(budget.maxPerAccountUsd)} a cada 30 dias`}
+            note="Cada site pago soma o mesmo valor e nunca é bloqueado. Muda só nas variáveis de ambiente."
           />
           <Stat
             label="Rodadas de IA por dia"
