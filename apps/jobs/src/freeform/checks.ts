@@ -141,6 +141,9 @@ export async function checkDrawing(
   return [...new Set(problems)].slice(0, 30);
 }
 
+/** More than this share of the first screen different, and the client would notice. */
+export const FIRST_SCREEN_TOLERANCE = 0.005;
+
 /** Share of the pixels of the first screen that a visitor would see as different, 0 to 1. */
 export async function firstScreenChange(
   browser: Browser,
@@ -157,17 +160,21 @@ export async function firstScreenChange(
       const page = await context.newPage();
       await page.goto(server.url, { waitUntil: "load" });
       // Photos decode after "load" (decoding="async"): without the wait a slow machine shoots an
-      // empty frame and the page would be sent back for nothing.
+      // empty frame and the page would be sent back for nothing. "sync" paints them with the frame.
       await page.evaluate(async () => {
+        for (const image of document.images) {
+          image.loading = "eager";
+          image.decoding = "sync";
+        }
         await document.fonts.ready;
-        // A hidden photo may never load: five seconds at most.
+        // A hidden photo may never load: fifteen seconds at most.
         await Promise.race([
           Promise.all(
             [...document.images]
               .filter((image) => image.getBoundingClientRect().top < innerHeight)
               .map((image) => image.decode().catch(() => {})),
           ),
-          new Promise((resolve) => setTimeout(resolve, 5000)),
+          new Promise((resolve) => setTimeout(resolve, 15_000)),
         ]);
       });
       return await pngPixels(await page.screenshot());
@@ -176,11 +183,7 @@ export async function firstScreenChange(
       await server.close();
     }
   };
-  let worst = 0;
-  for (const [width, height] of [
-    [390, 700],
-    [1280, 800],
-  ] as const) {
+  const compare = async (width: number, height: number) => {
     const [a, b] = [await shoot(before, width, height), await shoot(after, width, height)];
     let different = 0;
     for (let at = 0; at < a.data.length; at += a.channels) {
@@ -189,7 +192,18 @@ export async function firstScreenChange(
       );
       if (gap) different++;
     }
-    worst = Math.max(worst, different / (a.width * a.height));
+    return different / (a.width * a.height);
+  };
+  let worst = 0;
+  for (const [width, height] of [
+    [390, 700],
+    [1280, 800],
+  ] as const) {
+    let change = await compare(width, height);
+    // A real difference is there every time; a photo not painted yet on a busy machine is not. A
+    // wrong answer here costs a paid fix, or the look the client chose.
+    if (change > FIRST_SCREEN_TOLERANCE) change = Math.min(change, await compare(width, height));
+    worst = Math.max(worst, change);
   }
   return worst;
 }
