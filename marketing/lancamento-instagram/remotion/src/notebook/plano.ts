@@ -1,12 +1,12 @@
-// Where the notebook's screen is in the plate (1152 x 2048), printed by scripts/notebook/compor.py,
-// and how the hand that films moves. Text and plate share both, so they stay glued.
-export const PLACA = { width: 1152, height: 2048 };
+import CAMERA from "./camera.json";
+
+// Where the notebook's screen is in the scene (1152 x 2048), as scripts/notebook/compor.py finds it.
 export const TELA = { width: 1200, height: 750 };
 const CANTOS: readonly [number, number][] = [
-  [36.0, 569.4],
-  [988.4, 578.4],
-  [1063.1, 1141.2],
-  [71.8, 1205.6],
+  [36.1, 569.3],
+  [987.9, 578.3],
+  [1062.6, 1140.7],
+  [71.8, 1205.2],
 ];
 
 // Projective map from the site's own pixels to the plate, as a CSS matrix (Heckbert's square to quad).
@@ -36,12 +36,6 @@ export const NO_PLANO_DA_TELA = `matrix3d(${[
   1,
 ].join(",")})`;
 
-// Handheld, elbows on the table: slow drift, a little breathing, a slow push in.
-export const camera = (t: number): string => {
-  const s = (hz: number, fase: number) => Math.sin(t * hz * Math.PI * 2 + fase);
-  const x = 3.6 * s(0.11, 0.4) + 1.9 * s(0.27, 2.1) + 0.7 * s(0.83, 1.2);
-  const y = 4.2 * s(0.09, 1.9) + 2.2 * s(0.24, 0.3) + 0.8 * s(0.71, 2.6);
-  const r = 0.09 * s(0.07, 0.9) + 0.05 * s(0.21, 2.4);
-  const zoom = 0.966 + 0.012 * Math.min(1, t / 28);
-  return `translate(${x - 6}px, ${y - 24}px) rotate(${r}deg) scale(${zoom})`;
-};
+// The camera of every frame, from the scene to the picture, written by scripts/notebook/compor.py.
+export const cameraEm = (quadro: number): string =>
+  `matrix(${CAMERA[Math.min(quadro, CAMERA.length - 1)].join(",")})`;

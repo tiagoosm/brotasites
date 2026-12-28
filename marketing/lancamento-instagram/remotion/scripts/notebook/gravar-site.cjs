@@ -7,27 +7,32 @@ const { mkdirSync } = require("node:fs");
 
 const [site, out, every = "1"] = process.argv.slice(2);
 const FPS = 30;
-const TOTAL = 28 * FPS;
+const TOTAL = 34 * FPS;
 const N = Number(every);
 
 // Trackpad pushes: [second, pixels]. Each one glides and slows down by itself.
+// The site animates what enters from the bottom, so those stretches get short, close pushes.
 const pushes = [
-  [3.2, 230], [3.9, 220], [4.7, 190], [6.3, 60], [7.0, 90], [7.9, 250], [8.5, 260], [9.2, 200],
-  [10.4, 130], [11.0, 160], [12.5, 220], [13.1, 200], [13.8, 190], [15.4, 150], [16.1, 150],
-  [16.8, 140], [17.5, 130], [18.2, 90], [19.6, 260], [20.2, 230], [20.8, 100], [23.7, 260],
-  [24.3, 240], [24.9, 200], [25.5, 90],
+  [3.3, 150], [4.0, 140], [4.8, 150], [5.7, 150], [6.6, 150], [7.5, 140], // rows from the left
+  [8.6, 130], [9.5, 130], [10.4, 120], // "Cardápio", letter by letter
+  [11.6, 210], [12.4, 200], // photo
+  [13.6, 130], [14.3, 120], // moving strip
+  [15.6, 120], [16.4, 120], [17.3, 120], [18.2, 100], // underline and cards
+  [19.1, 170], [19.9, 150], [20.7, 130], [21.6, 120], // words light up
+  [22.8, 150], [23.6, 140], [24.4, 140], [25.2, 110], // questions from the right
+  [28.0, 260], [28.6, 250], [29.3, 230], [30.0, 200], // contact
 ];
 const scroll = (t) =>
   pushes.reduce((y, [t0, d]) => {
-    const u = Math.max(0, t - t0) * 5.2;
+    const u = Math.max(0, t - t0) * 3.6;
     return y + d * (1 - (1 + u) * Math.exp(-u));
   }, 0);
 
 // Pointer: [start, end, x, y].
 const path = [
-  [0, 0, 760, 610], [1.35, 2.15, 168, 452], [2.85, 3.5, 690, 430], [5.4, 6.1, 610, 372],
-  [11.25, 11.95, 1070, 420], [12.7, 13.4, 300, 470], [16.4, 17.2, 640, 520], [21.2, 21.95, 880, 128],
-  [22.9, 23.6, 640, 430], [25.75, 26.55, 156, 0],
+  [0, 0, 760, 610], [1.3, 2.1, 168, 452], [2.75, 3.4, 690, 430], [5.5, 6.3, 590, 400],
+  [12.9, 13.6, 1070, 540], [14.2, 14.9, 470, 640], [18.4, 19.2, 640, 600], [25.9, 26.7, 880, 290],
+  [27.7, 28.4, 640, 430], [30.6, 31.4, 156, 0],
 ];
 const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10);
 const pointer = (t, lastY) => {
@@ -41,7 +46,7 @@ const pointer = (t, lastY) => {
   }
   return [x + Math.sin(t * 1.7) * 0.6, y + Math.cos(t * 1.3) * 0.6];
 };
-const CLICK = 22.2;
+const CLICK = 26.9;
 
 (async () => {
   mkdirSync(out, { recursive: true });
@@ -85,7 +90,7 @@ const CLICK = 22.2;
       for (let f = 0; f < TOTAL; f++) {
         const t = f / FPS;
         await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), scroll(t));
-        if (t >= 25.7)
+        if (t >= 30.5)
           lastY = await page.evaluate(() => {
             const r = document.querySelector(".visit .btn-main").getBoundingClientRect();
             return r.top + r.height / 2 + 4;

@@ -13,13 +13,13 @@ import {
 import { useFontsReady } from "../brand/fonts";
 import { Sprout } from "../brand/Sprout";
 import { displayFont, textFont } from "../brand/tokens";
-import { camera, NO_PLANO_DA_TELA, PLACA, TELA } from "./plano";
+import { cameraEm, NO_PLANO_DA_TELA, TELA } from "./plano";
 import { SONS } from "./sons";
 
-export const DURACAO = 28;
+export const DURACAO = 34;
 // Two short lines; in between, only the site.
-const PERGUNTA_SAI = 4;
-const CONVITE_EM = 23.6;
+const PERGUNTA_SAI = 3.3;
+const CONVITE_EM = 29.4;
 const TAMANHO = 96;
 
 const Frase: React.FC<{
@@ -70,25 +70,25 @@ const Frase: React.FC<{
 
 export const BrotaReelNotebook: React.FC = () => {
   const { fps } = useVideoConfig();
-  const t = useCurrentFrame() / fps;
+  const quadro = useCurrentFrame();
   const ready = useFontsReady();
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#050506" }}>
+      <OffthreadVideo
+        muted
+        src={staticFile("notebook/placa.mp4")}
+        style={{ position: "absolute", width: "100%", height: "100%" }}
+      />
       <div
         style={{
           position: "absolute",
-          left: (1080 - PLACA.width) / 2,
-          top: (1920 - PLACA.height) / 2,
-          ...PLACA,
-          transform: camera(t),
+          left: 0,
+          top: 0,
+          transformOrigin: "0 0",
+          transform: cameraEm(quadro),
         }}
       >
-        <OffthreadVideo
-          muted
-          src={staticFile("notebook/placa.mp4")}
-          style={{ position: "absolute", ...PLACA }}
-        />
         {ready ? (
           <div
             style={{
