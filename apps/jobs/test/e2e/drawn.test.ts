@@ -60,7 +60,9 @@ function site(behavior: ConstructorParameters<typeof FakeSession>[1] = {}) {
     sessions,
     record,
     prompts: () => sessions.flatMap((session) => session.prompts),
-    page: (path = "") => readFileSync(join(state.dir, path, "index.html"), "utf8"),
+    // Without the cuts a moving title has around its words.
+    page: (path = "") =>
+      readFileSync(join(state.dir, path, "index.html"), "utf8").replace(/<\/?span[^>]*>/g, ""),
     css: () => readFileSync(join(state.dir, "site.css"), "utf8"),
     has: (path: string) => existsSync(join(state.dir, path)),
     config: () => siteConfig13Schema.parse(record().config) as SiteConfig13,

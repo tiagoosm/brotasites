@@ -87,6 +87,7 @@ Sources: developers.cloudflare.com (`/pages/platform/limits/`, `/workers/platfor
 - Inside the catalog, and inside the filter, the art director is free (owner's rule, 2026-12-24): what we suggest (starting points, recommended compositions) is never an order, and no change may narrow its choices without the owner's OK.
 - New directions draw no loose geometric shapes (owner's rule, E62).
 - New directions have no square button (owner's rule, E63): at least 12 px of corner, whatever the shape; cards and photos keep the shape the AI chose.
+- New sites move (owner's rule, E66): scroll, hover and text movements, varied from site to site, in CSS only, chosen or written by the AI when it draws the page (`docs/freeform.md`, "Motion"). Nothing stays hidden without them, and they stop for who asks for less motion.
 - The AI never receives secrets or tools. Client text always goes in as delimited data.
 - AI cost per site: target US$ 0.70 to 0.90, alert at a monthly average of US$ 1.20 (`config/limits.ts`, `docs/ai-evals/`). No ceiling per site (E64): the limit is per account, US$ 10 every 30 days (`AI_MAX_COST_PER_ACCOUNT_USD`, owner's choice of 2026-12-28); each paid site adds the same again and is never held. No global daily limit: an abnormal day only alerts the team.
 - If the output fails validation: retry once; then use the engine alone; if that also fails, set the site to "needs attention" and alert the admin.

@@ -6,6 +6,7 @@ export * from "./css.js";
 export * from "./fields.js";
 export * from "./html.js";
 export * from "./links.js";
+export * from "./motion.js";
 export * from "./problems.js";
 export * from "./render.js";
 export * from "./rescue.js";

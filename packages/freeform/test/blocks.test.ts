@@ -59,7 +59,7 @@ describe("our own blocks", () => {
     const page = render(whole);
     expect(page.problems).toEqual([]);
     expect(missingContent(page, content, linksOf(config))).toEqual([]);
-    expect(page.html).toContain("Perguntas frequentes");
+    expect(page.html.replace(/<\/?span[^>]*>/g, "")).toContain("Perguntas frequentes");
     expect(page.css).toContain(".bs-block{");
     expect(render(home).css).not.toContain(".bs-block{");
   });

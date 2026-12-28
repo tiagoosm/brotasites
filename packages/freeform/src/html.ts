@@ -1,5 +1,6 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from "parse5";
 import { type Content, isPhoto, type Photo, type Value } from "./content.js";
+import { holds, motionFor, namesOf, STEPS, splitText, TEXTS } from "./motion.js";
 import type { Problem } from "./problems.js";
 
 // The HTML filter and the slots (E64, docs/freeform.md). parse5 reads what the model wrote; a new
@@ -40,7 +41,7 @@ const SVG_ATTRIBUTES = list(`
   pathLength clip-path mask
 `);
 const SVG_PAINT = list("fill stroke stop-color clip-path mask");
-const SLOTS = list("text each if unless photo link label max");
+const SLOTS = list("text each if unless photo link label max motion");
 
 type Node = DefaultTreeAdapterTypes.ChildNode;
 type Element = DefaultTreeAdapterTypes.Element;
@@ -80,6 +81,25 @@ export interface Filled {
 
 const UNKNOWN = Symbol("unknown");
 type Scope = Readonly<Record<string, Value>>;
+
+/** Where on the page an element is, for the movement it gets (motion.ts). */
+interface Around {
+  svg: boolean;
+  main: boolean;
+  first: boolean;
+  moving: boolean;
+  drawn: boolean;
+  /** Which section of the page it is in, from 1; 0 outside. */
+  section: number;
+  /** Its place in a repeated list with no other list inside. */
+  item?: number;
+}
+
+const repeats = (node: Node): boolean =>
+  "tagName" in node &&
+  (node.attrs.some(({ name }) => name === "data-each") || node.childNodes.some(repeats));
+
+const SHAPES = list("path line polyline polygon circle ellipse rect");
 
 function read(path: string, scope: Scope): Value | typeof UNKNOWN {
   let value: Value | undefined = scope as Value;
@@ -122,6 +142,7 @@ function fill(
   const anchors: string[] = [];
   let nodes = 0;
   let headings = 0;
+  let count = 0;
   const report = (kind: Problem["kind"], detail: string) => {
     if (!problems.some((item) => item.kind === kind && item.detail === detail)) {
       problems.push({ kind, detail });
@@ -152,10 +173,10 @@ function fill(
     used.add(path);
   };
 
-  const children = (parent: { childNodes: Node[] }, scope: Scope, svg: boolean): string =>
-    parent.childNodes.map((node) => write(node, scope, svg)).join("");
+  const children = (parent: { childNodes: Node[] }, scope: Scope, around: Around): string =>
+    parent.childNodes.map((node) => write(node, scope, around)).join("");
 
-  const write = (node: Node, scope: Scope, inSvg: boolean): string => {
+  const write = (node: Node, scope: Scope, around: Around): string => {
     if (node.nodeName === "#text") {
       const text = (node as DefaultTreeAdapterTypes.TextNode).value;
       if (!text.trim()) return text ? " " : "";
@@ -169,7 +190,7 @@ function fill(
     if (
       !(svg ? SVG_ELEMENTS : ELEMENTS).has(tag) ||
       (!svg && element.namespaceURI !== HTML_NAMESPACE) ||
-      (svg && !inSvg && tag !== "svg")
+      (svg && !around.svg && tag !== "svg")
     ) {
       report("html", `<${tag}> not allowed`);
       return "";
@@ -181,7 +202,7 @@ function fill(
     for (const name of Object.keys(slots)) {
       if (!SLOTS.has(name)) report("slot", `data-${name} is not a slot`);
     }
-    if (slots.each === undefined) return one(element, tag, svg, slots, scope);
+    if (slots.each === undefined) return one(element, tag, svg, slots, scope, around);
     lists++;
     const value = slot(slots.each, scope);
     if (!Array.isArray(value)) {
@@ -191,7 +212,12 @@ function fill(
     if (value.length > 0) markUsed(slots.each);
     const max = Number(slots.max);
     const shown = Number.isInteger(max) && max > 0 ? value.slice(0, max) : value;
-    return shown.map((item) => one(element, tag, svg, slots, { ...scope, item })).join("");
+    const last = !element.childNodes.some(repeats);
+    return shown
+      .map((item, at) =>
+        one(element, tag, svg, slots, { ...scope, item }, last ? { ...around, item: at } : around),
+      )
+      .join("");
   };
 
   const one = (
@@ -200,6 +226,7 @@ function fill(
     svg: boolean,
     slots: Record<string, string>,
     scope: Scope,
+    around: Around,
   ): string => {
     if (slots.if !== undefined && !present(slot(slots.if, scope))) return "";
     if (slots.unless !== undefined && present(slot(slots.unless, scope))) return "";
@@ -210,6 +237,30 @@ function fill(
     let inner: string;
     let extra = "";
     let moved: string | undefined;
+    const { item, ...where } = around;
+    const main = around.main || tag === "main";
+    const first =
+      around.first ||
+      element.attrs.some(({ name, value }) => name === "id" && value === "abertura");
+    const section = around.main && !around.section && tag === "section" ? ++count : around.section;
+    const motion = svg && tag !== "svg" ? [] : namesOf(slots.motion);
+    if (!holds(motion) && !svg) {
+      const place = { tag, main, first, item: item !== undefined, inside: around.moving, section };
+      motion.unshift(...(motionFor(place) ?? "").split(" ").filter(Boolean));
+    }
+    const drop = (name: string, instead?: string) => {
+      const at = motion.indexOf(name);
+      if (at >= 0) motion.splice(at, 1, ...(instead ? [instead] : []));
+    };
+    if (tag !== "div") drop("marquee");
+    const inside: Around = {
+      svg,
+      main,
+      first,
+      moving: where.moving || holds(motion),
+      section,
+      drawn: where.drawn || motion.includes("draw"),
+    };
     if (tag === "img") {
       const value = slots.photo === undefined ? null : slot(slots.photo, scope);
       if (slots.photo === undefined) report("slot", "<img> without data-photo");
@@ -229,9 +280,27 @@ function fill(
       if (value === "") return "";
       markUsed(slots.text);
       inner = escapeHtml(value);
+      const name = TEXTS.find((item) => motion.includes(item));
+      if (name) {
+        const cut = splitText(inner, name, tag) ?? splitText(inner, "words", tag);
+        for (const item of TEXTS) drop(item);
+        if (!cut) motion.unshift("rise");
+        else {
+          motion.unshift(cut.label ? "letters" : name === "letters" ? "words" : name);
+          inner = cut.html;
+          if (cut.label && slots.label === undefined) extra += ` aria-label="${cut.label}"`;
+        }
+      }
+      if (motion.includes("underline")) inner = `<span class="bs-u">${inner}</span>`;
     } else {
       const before = { facts, lists };
-      inner = children(element, scope, svg);
+      for (const item of TEXTS) drop(item, "rise");
+      inner = children(element, scope, inside);
+      if (motion.includes("marquee")) {
+        // Twice, so the ribbon never ends; the copy is there for the eyes only.
+        const run = inner.replace(/ id="[^"]*"/g, "");
+        inner = `<div class="bs-run">${inner}</div><div class="bs-run" aria-hidden="true" inert>${run}</div>`;
+      }
       if (tag === "section" && lists > before.lists && facts === before.facts) return "";
     }
 
@@ -275,6 +344,11 @@ function fill(
         }
       }
     }
+    if (motion.length > 0) {
+      extra += ` data-motion="${motion.join(" ")}"`;
+      if (item !== undefined) extra += ` data-step="${item % STEPS}"`;
+    }
+    if (svg && around.drawn && SHAPES.has(tag)) extra += ' pathLength="1"';
     // Found again in the browser to make a long word fit (docs/freeform.md, "Long words").
     if (/^h[1-4]$/.test(tag)) extra += ` data-fit="${headings++}"`;
     if (slots.label !== undefined) {
@@ -286,6 +360,7 @@ function fill(
       .map(({ name, value }) => {
         if (name === "id") ids.add(value);
         if (name === "href" && moved) return ` href="${escapeHtml(moved)}"`;
+        if (name === "pathLength" && around.drawn) return "";
         // A role of its own would come twice on a link that does not open.
         if (name === "role" && extra.includes(" role=")) return "";
         return attribute(tag, svg, name, value);
@@ -322,7 +397,16 @@ function fill(
     return ` ${name}="${escapeHtml(value)}"`;
   };
 
-  return done(children(parseFragment(source), options.content, false));
+  return done(
+    children(parseFragment(source), options.content, {
+      svg: false,
+      main: false,
+      first: false,
+      moving: false,
+      drawn: false,
+      section: 0,
+    }),
+  );
 }
 
 const KNOWN_LINKS = list("whatsapp whatsapp:item phone email instagram facebook map home");
