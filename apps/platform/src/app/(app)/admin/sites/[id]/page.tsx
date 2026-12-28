@@ -148,7 +148,7 @@ export default function AdminSitePage() {
       <Notice
         title="Não foi possível abrir o site"
         text={error}
-        action={{ href: "/admin/revisao", label: "Voltar para a fila" }}
+        action={{ href: "/admin/revisao", label: "Voltar para os incidentes" }}
       />
     );
   if (!detail) return <Loading />;
@@ -171,7 +171,7 @@ export default function AdminSitePage() {
           href="/admin/revisao"
           className="touch-target justify-self-start text-sm font-semibold text-leaf-deep underline-offset-4 hover:underline"
         >
-          ← Fila de revisão
+          ← Incidentes
         </Link>
         <h1 className="font-display text-[2.5rem] leading-[1.05]">
           {business.name ?? "Site sem nome"}
@@ -389,12 +389,7 @@ export default function AdminSitePage() {
         </div>
 
         <div className="grid content-start gap-10">
-          <Decision
-            status={site.status}
-            siteId={site.id}
-            hasPreview={Boolean(preview)}
-            onDone={load}
-          />
+          <Decision status={site.status} siteId={site.id} onDone={load} />
           <RefundRequests siteId={site.id} refunds={detail.refunds ?? []} onDone={load} />
           <TakedownPanel
             site={site}
@@ -753,12 +748,10 @@ function RetryStep({
 function Decision({
   status,
   siteId,
-  hasPreview,
   onDone,
 }: {
   status: string;
   siteId: string;
-  hasPreview: boolean;
   onDone: () => Promise<unknown>;
 }) {
   const noteId = useId();
@@ -767,7 +760,7 @@ function Decision({
   // Suspending takes a site off the air: a second, deliberate click (Murphy).
   const [confirmSuspend, setConfirmSuspend] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const reviewable = status === "in_review" || status === "needs_attention";
+  const reviewable = status === "needs_attention";
 
   async function decide(action: string) {
     setBusy(true);
@@ -815,31 +808,16 @@ function Decision({
           vê o motivo).
         </p>
       </div>
-      {reviewable && !hasPreview && (
-        <p id="sem-previa" className="text-sm text-ink-soft">
-          Aprovar fica disponível quando o site pronto tiver uma prévia para conferir.
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         {reviewable && (
-          <>
-            <Button
-              size="lg"
-              disabled={busy || !hasPreview}
-              aria-describedby={hasPreview ? undefined : "sem-previa"}
-              onClick={() => void decide("approve")}
-            >
-              Aprovar para o cliente
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void decide("request_changes")}
-            >
-              Pedir ajustes
-            </Button>
-          </>
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void decide("request_changes")}
+          >
+            Pedir ajustes
+          </Button>
         )}
         {status === "suspended" ? (
           <Button
@@ -851,7 +829,7 @@ function Decision({
             Retirar a suspensão
           </Button>
         ) : confirmSuspend ? (
-          // Far from the approve button (Fitts): on its own at the end of the row.
+          // Far from the other button (Fitts): on its own at the end of the row.
           <span className="flex flex-wrap items-center gap-3 sm:ml-auto">
             <Button
               size="lg"

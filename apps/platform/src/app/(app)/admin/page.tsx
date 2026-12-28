@@ -46,7 +46,6 @@ const kindLabels: Record<TodayItem["kind"], string> = {
   reconcile: "Conciliação",
   suspended: "Suspenso",
   service: "Serviço",
-  review: "Revisão",
 };
 
 const linkLabels: Record<TodayItem["kind"], string> = {
@@ -63,7 +62,6 @@ const linkLabels: Record<TodayItem["kind"], string> = {
   reconcile: "Conferir o pagamento",
   suspended: "Decidir",
   service: "Ver serviços",
-  review: "Revisar",
 };
 
 export default function TodayPage() {
@@ -174,7 +172,7 @@ function TodayRow({ item, onDone }: { item: TodayItem; onDone: () => Promise<voi
         <p className="font-semibold break-words">{item.title}</p>
         <p className="text-[0.9375rem] text-ink-soft break-words">{item.context}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:justify-end">
         {item.actions?.map((action) => (
           <ConfirmAction
             key={action.kind}

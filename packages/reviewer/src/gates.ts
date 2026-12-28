@@ -10,8 +10,25 @@ import { pageText } from "./agent.js";
 import type { Finding } from "./findings.js";
 
 // E56 PR 3, the automatic gates (docs/ai-and-reviewer.md, "Review policy"). They run on every
-// site, every round, whatever REVIEW_POLICY says; no variable turns them off. Each finding is a
-// measured rule, never an opinion: it goes through the cascade and, if it stays, holds the site.
+// site, every round; no variable turns them off. Each finding is a measured rule, never an
+// opinion: it goes through the cascade and, if it stays, holds the site. When the problem is in
+// the client's own answers, the finding says what the client has to change (E64, `clientFix`).
+
+/** The gates' check names: a site one of them holds is never released by hand. */
+export const gateChecks: ReadonlySet<string> = new Set([
+  "blocked-topic",
+  "invented-fact",
+  "promise",
+  "food-claim",
+  "minor-photo",
+  "psychology-testimonials",
+  "registration-footer",
+]);
+
+const topicFix = (topic: string) =>
+  `tire dos seus textos o que fala de ${topic}, um assunto que não aceitamos nos sites.`;
+const promiseFix = (phrase: string) =>
+  `troque “${phrase}” nos seus textos: esse tipo de promessa não é permitido no seu ramo.`;
 
 /** Lowercase, no accents, no invisible characters, look-alike letters as Latin, single spaces. */
 function plain(text: string): string {
@@ -182,8 +199,8 @@ export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[
       severity: "high",
       where: sectionOfPath(path),
       message: `Assunto não aceito no texto (${topic}).`,
-      // In the client's own answers no rewrite can help: the site waits for a person.
-      ...(fromClient ? { security: true } : { fix: rewrite }),
+      // In the client's own answers no rewrite can help: the client changes them.
+      ...(fromClient ? { security: true, clientFix: topicFix(topic) } : { fix: rewrite }),
     });
   }
 
@@ -207,8 +224,12 @@ export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[
         severity: "high",
         where: sectionOfPath(path),
         message: claim.message,
-        // The client's own page items cannot be rewritten: the site waits for a person.
+        // The client's own page items cannot be rewritten: the client changes them. In the other
+        // texts the AI rewrites first; the client hears about it only if their words stay.
         ...(clientPagePath(path) ? { security: true } : { fix: rewrite }),
+        ...(clientPagePath(path) || clientText.includes(claim.phrase)
+          ? { clientFix: promiseFix(claim.phrase) }
+          : {}),
       });
     }
   }
@@ -220,6 +241,8 @@ export function checkGates(config: AnySiteConfig, form: AnySiteConfig): Finding[
       security: true,
       where: "page",
       message: "Foto com menor de idade sem a autorização dos responsáveis.",
+      clientFix:
+        "uma foto mostra uma pessoa menor de idade. Marque a autorização dos responsáveis ou troque a foto.",
     });
   }
 
@@ -264,7 +287,9 @@ export function checkGatesHtml(
       severity: "high",
       where: "page",
       message: `Assunto não aceito na página (${topic}).`,
-      ...(blockedTopic(...sources) ? { security: true } : { fix: rewrite }),
+      ...(blockedTopic(...sources)
+        ? { security: true, clientFix: topicFix(topic) }
+        : { fix: rewrite }),
     });
   }
   for (const claim of claimsIn(visible, config.business.family, clientText)) {
@@ -275,6 +300,7 @@ export function checkGatesHtml(
       where: "page",
       message: claim.message,
       fix: rewrite,
+      ...(clientText.includes(claim.phrase) ? { clientFix: promiseFix(claim.phrase) } : {}),
     });
   }
 
@@ -292,6 +318,9 @@ export function checkGatesHtml(
       severity: "high",
       where: "page",
       message: "O registro profissional (conselho e número) precisa aparecer no rodapé.",
+      ...(registration
+        ? {}
+        : { clientFix: "informe o seu registro profissional (conselho e número) em Contato." }),
     });
   }
   return findings;

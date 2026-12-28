@@ -35,7 +35,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.server_admin_decide(site, client, 'approve');
+    perform public.server_admin_decide(site, client, 'request_changes', 'x');
     raise exception 'FAIL: client called server_admin_decide';
   exception when insufficient_privilege then null;
   end;
@@ -69,7 +69,7 @@ begin
   insert into public.site_directions (site_id, round, direction, identity, features, source, composition_key)
     values (site, 0, 'evolucao', '{}', '{}', 'ai', 'c0ffee00c0ffee00') returning id into dir;
   update public.sites
-    set status = 'in_review', approved_direction = dir, preview_token = repeat('t', 32)
+    set status = 'needs_attention', approved_direction = dir, preview_token = repeat('t', 32)
     where id = site;
 
   begin
@@ -93,16 +93,25 @@ begin
       and payload -> 'adminNotes' ->> 0 = 'O título repete o nome.';
   if n <> 1 then raise exception 'FAIL: the build job lacks the note'; end if;
   begin
-    perform public.server_admin_decide(site, admin, 'approve');
-    raise exception 'FAIL: approved while building';
+    perform public.server_admin_decide(site, admin, 'request_changes', 'De novo.');
+    raise exception 'FAIL: changes requested while building';
   exception when raise_exception then
     if sqlerrm <> 'wrong_status' then raise; end if;
   end;
 
-  -- Built again, approved: the client sees the finished site.
-  update public.sites set status = 'in_review' where id = site;
-  result := public.server_admin_decide(site, admin, 'approve', 'Tudo certo.');
-  if result ->> 'status' <> 'awaiting_approval' then raise exception 'FAIL: not approved'; end if;
+  -- E64: nobody approves a site, not even one that needs attention.
+  update public.sites set status = 'needs_attention' where id = site;
+  begin
+    perform public.server_admin_decide(site, admin, 'approve', 'Tudo certo.');
+    raise exception 'FAIL: a person approved a site';
+  exception when raise_exception then
+    if sqlerrm <> 'wrong_status' then raise; end if;
+  end;
+
+  -- Suspended while in the retired in_review: it goes to the client, never back to a queue.
+  update public.sites set status = 'suspended', suspended_from = 'in_review' where id = site;
+  result := public.server_admin_decide(site, admin, 'unsuspend');
+  if result ->> 'status' <> 'awaiting_approval' then raise exception 'FAIL: back to in_review'; end if;
 
   -- Suspended with a reason the client sees, then restored to where it was.
   begin

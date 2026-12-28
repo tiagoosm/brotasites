@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { failuresBySite } from "@/lib/job-failures";
 import { requireAdmin } from "@/lib/server/admin";
 
-const QUEUE = ["in_review", "needs_attention", "suspended"];
+const QUEUE = ["needs_attention", "suspended"];
 
-// The review queue: sites waiting for a person, oldest first, with what the reviewer said.
+// The incidents: sites that stopped (E64: nothing waits for an approval), oldest first, with
+// what the reviewer said.
 export async function GET() {
   const admin = await requireAdmin();
   if ("error" in admin) return admin.error;

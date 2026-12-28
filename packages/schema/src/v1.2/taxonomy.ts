@@ -36,9 +36,8 @@ export const sectionIds = [
 export type SectionId = (typeof sectionIds)[number];
 
 /**
- * How a site is reviewed before publishing: `standard` follows the general rule (human review
- * at first), `reinforced` never publishes without human review, `mandatory` also needs the
- * professional registration.
+ * How sensitive a category is: `standard`, `reinforced` (stricter automatic review) or
+ * `mandatory` (also needs the professional registration). No person approves a site (E64).
  */
 export type ReviewLevel = "standard" | "reinforced" | "mandatory";
 

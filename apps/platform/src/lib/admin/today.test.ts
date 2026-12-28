@@ -18,7 +18,7 @@ import {
 const now = new Date("2026-12-03T12:00:00Z");
 
 const item = (over: Partial<TodayItem>): TodayItem => ({
-  kind: "review",
+  kind: "failed",
   id: "x",
   title: "t",
   context: "c",

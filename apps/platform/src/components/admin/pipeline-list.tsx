@@ -186,7 +186,7 @@ export function PipelineList({
                       href={`/admin/sites/${row.id}`}
                       className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-leaf-deep underline underline-offset-4"
                     >
-                      {row.status === "in_review" ? "Revisar" : "Abrir"}
+                      Abrir
                     </Link>
                     {row.canRetry && (
                       <ConfirmAction

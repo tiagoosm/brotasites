@@ -156,8 +156,7 @@ export async function generateSites(options: GenerateOptions): Promise<Generated
   return sites;
 }
 
-/** A site the pipeline finished (waiting for the human review in the product). */
-const isFinishedStatus = (status: string) =>
-  status === "in_review" || status === "awaiting_approval";
+/** A site the pipeline finished (waiting for the client's approval in the product). */
+const isFinishedStatus = (status: string) => status === "awaiting_approval";
 
 export const isFinished = (site: GeneratedSite) => isFinishedStatus(site.status);

@@ -440,7 +440,7 @@ Moving services to `admin@` (wait until a test message to it reaches both partne
 
 ## Review policy (E56 PR 3, 2026-12-10)
 
-- **What changed:** `REVIEW_POLICY` replaces `REVIEW_SKIP_HUMAN`. The default, `automatic`, shows every finished site to the client with no person before it; `hybrid` keeps high-risk categories (mandatory review: regulated health) with a person; `human` keeps every site with a person. Set it in Trigger.dev > Production > Environment Variables; an unknown value stops the jobs at start. Remove `REVIEW_SKIP_HUMAN` there when convenient: it is ignored and only logs a warning.
+- **Superseded by E64:** `REVIEW_POLICY` and `REVIEW_SKIP_HUMAN` are no longer read; no site waits for a person. Both may be removed from Trigger.dev when convenient.
 - **Still pending, and the automation does not replace it:** the legal validation of the advertising rules of regulated health (CFM, CRO, CREFITO, CRP, CFN and the other councils) and of law (OAB). The gates apply the rules as written in `docs/categories.md`; a lawyer must confirm them. Until then, `hybrid` is the cautious choice for those categories.
 - **Stays:** the team's button to take a site offline (E42) and the suspension. The optional sampling list ("Fila de revisão" > "Amostragem") shows sites released with a low reviewer score; looking at it never holds a site.
 - **Incidents:** when the cascade cannot finish a site, it shows in "Hoje", goes into the daily alert email, and the client reads "Estamos finalizando o seu site".

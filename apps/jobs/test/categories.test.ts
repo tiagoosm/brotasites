@@ -5,13 +5,12 @@ import {
   type FormDraft,
   familyInfo,
   formToSiteConfig,
-  riskOf,
   sectionIds,
   siteConfigSchema,
 } from "@brotasites/schema/v1.2";
 import { describe, expect, it } from "vitest";
 import { MemoryCategoryRequests, runCategoryClassify } from "../src/category-classify.js";
-import { MemoryStore, needsHumanReview } from "../src/index.js";
+import { MemoryStore } from "../src/index.js";
 
 // E38: every launch wave is open. Each category must work end to end in simulated mode: a
 // playbook, the family's sections, three directions, a valid config and the AI's copy. The
@@ -98,20 +97,8 @@ describe("every category works end to end (E38)", { timeout: 240_000 }, () => {
 
       const copy = await ai.writeCopy(config, { siteId: `site-${category.id}`, accountId: "a" });
       expect(siteConfigSchema.safeParse(copy.config).success).toBe(true);
-
-      // E56 PR 3: the policy table. "automatic" never waits, whatever the risk; "hybrid" only
-      // for high risk; "human" always.
-      expect(needsHumanReview(category.id, "automatic")).toBe(false);
-      expect(needsHumanReview(category.id, "hybrid")).toBe(riskOf(category.id) === "high");
-      expect(needsHumanReview(category.id, "human")).toBe(true);
     });
   }
-
-  it("treats 'outro' and unknown categories as medium risk", () => {
-    expect(needsHumanReview("outro", "automatic")).toBe(false);
-    expect(needsHumanReview(undefined, "hybrid")).toBe(false);
-    expect(needsHumanReview(undefined, "human")).toBe(true);
-  });
 });
 
 describe("'Não achei o meu' never opens a blocked topic (E56)", () => {

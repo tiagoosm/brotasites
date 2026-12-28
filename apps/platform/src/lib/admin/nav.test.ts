@@ -41,12 +41,12 @@ describe("admin navigation", () => {
     ]);
   });
 
-  it("lists the Sites tabs in the brief's order, with the review queue last", () => {
+  it("lists the Sites tabs in the brief's order, with the incidents last", () => {
     expect(sectionOf("/admin/sites/producao")?.pages.map((page) => page.label)).toEqual([
       "No ar",
       "Em produção",
       "Precisam de atenção",
-      "Revisão",
+      "Incidentes",
     ]);
     expect(sectionOf("/admin/sites/atencao")?.id).toBe("sites");
   });

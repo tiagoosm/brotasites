@@ -5,6 +5,12 @@ const now = new Date("2026-11-12T12:00:00Z");
 const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
 
 describe("a job stuck in the queue (E34)", () => {
+  it("a job waiting for its next attempt is not stuck (E64)", () => {
+    const waiting = { id: "j", status: "queued", created_at: ago(120) };
+    expect(isStuck({ ...waiting, started_at: ago(50) }, now)).toBe(false);
+    expect(isStuck({ ...waiting, started_at: ago(70) }, now)).toBe(true);
+  });
+
   it("is a queued job older than the limit", () => {
     expect(STUCK_JOB_MINUTES).toBe(15);
     expect(isStuck({ id: "j", status: "queued", created_at: ago(16) }, now)).toBe(true);

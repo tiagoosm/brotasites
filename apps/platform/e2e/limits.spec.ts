@@ -466,7 +466,7 @@ test.describe("team panel", () => {
   test("the queue shows each site's AI cost and rounds", async ({ page, context }) => {
     await withSite(context, {
       admin: true,
-      site: siteRow("in_review", { subdomain: "padaria-do-ze" }),
+      site: siteRow("needs_attention", { subdomain: "padaria-do-ze" }),
       draft: padaria,
     });
     await page.goto("/admin/revisao");

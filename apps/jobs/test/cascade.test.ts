@@ -27,6 +27,7 @@ function report(config: SiteConfig, outcome: Outcome): ReviewReport {
             check: "external-request",
             severity: "high",
             security: true,
+            blocking: true,
             where: "page",
             message: "x",
           },
@@ -101,11 +102,56 @@ describe("runCascade", () => {
     ]);
   });
 
-  it("skips the cascade on a security finding: straight to the incident", async () => {
-    const review = scripted({ status: "needsAttention", security: true, releasable: false });
+  it("goes straight to the safety composition on a security finding (E64)", async () => {
+    const review = scripted(
+      { status: "needsAttention", security: true, releasable: false },
+      { status: "passed" },
+    );
     const result = await runCascade({ ...base(), review: review.review });
-    expect(result).toMatchObject({ stage: 4, incident: true });
+    expect(result).toMatchObject({ stage: 3, incident: false, clientFix: [] });
+    expect(review.calls.map((call) => call.rewrite)).toEqual([true, false]);
+    expect(result.stages[0]).toMatchObject({ stage: 1, checks: ["external-request"] });
+  });
+
+  it("stops at once when only the client can solve it, with what to change (E64)", async () => {
+    const review = scripted({
+      status: "needsAttention",
+      releasable: false,
+      findings: [
+        {
+          check: "minor-photo",
+          severity: "high",
+          security: true,
+          blocking: true,
+          where: "page",
+          message: "x",
+          clientFix: "troque a foto.",
+        },
+      ],
+    });
+    const result = await runCascade({ ...base(), review: review.review });
+    expect(result).toMatchObject({ stage: 4, incident: true, clientFix: ["troque a foto."] });
     expect(review.calls).toHaveLength(1);
+  });
+
+  it("tells the client about their own words only after the safety composition keeps them (E64)", async () => {
+    const review = scripted({
+      status: "needsAttention",
+      findings: [
+        {
+          check: "promise",
+          severity: "high",
+          blocking: true,
+          where: "servicos",
+          message: "x",
+          fix: { type: "rewrite-copy" },
+          clientFix: "troque a promessa.",
+        },
+      ],
+    });
+    const result = await runCascade({ ...base(), review: review.review });
+    expect(review.calls).toHaveLength(3);
+    expect(result.clientFix).toEqual(["troque a promessa."]);
   });
 
   it("tries another composition once for an opinion below the bar and keeps the better score", async () => {

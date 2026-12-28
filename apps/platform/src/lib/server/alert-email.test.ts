@@ -82,7 +82,7 @@ describe("sendAlertDigest", () => {
   it("emails only urgent and attention items, once per day", async () => {
     const fetcher = ok();
     const claims = memoryClaims();
-    const items = [item({}), item({ id: "review-1", kind: "review", severity: "routine" })];
+    const items = [item({}), item({ id: "service-1", kind: "service", severity: "routine" })];
     const run = () =>
       sendAlertDigest({ items, day: DAY, claims, env: ENV, fetch: fetcher, log: () => {} });
     expect(await run()).toEqual({ sent: 1, skipped: null, failed: false });

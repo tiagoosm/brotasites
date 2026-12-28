@@ -964,10 +964,9 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
         return route.fulfill(json({ status: state.site.status, changed: true, hosting: "synced" }));
       }
       const next: Record<string, string> = {
-        approve: "awaiting_approval",
         request_changes: "building",
         suspend: "suspended",
-        unsuspend: "in_review",
+        unsuspend: "awaiting_approval",
       };
       if ((body.action === "request_changes" || body.action === "suspend") && !body.note) {
         return route.fulfill(
@@ -984,28 +983,18 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
     const business = (state.draft.business ?? {}) as Record<string, string>;
     const site = state.site;
     const items =
-      site && ["in_review", "needs_attention"].includes(site.status)
+      site?.status === "needs_attention"
         ? [
-            site.status === "in_review"
-              ? {
-                  kind: "review",
-                  id: `review-${site.id}`,
-                  title: business.name ?? "Site sem nome",
-                  context: "Padaria · Pouso Alegre · padaria-do-ze",
-                  since: site.updated_at,
-                  severity: "routine",
-                  href: `/admin/sites/${site.id}`,
-                }
-              : {
-                  kind: "failed",
-                  id: `failed-${site.id}`,
-                  title: business.name ?? "Site sem nome",
-                  context: "Montar o site: o modelo não respondeu a tempo.",
-                  since: site.updated_at,
-                  severity: "urgent",
-                  href: `/admin/sites/${site.id}`,
-                  actions: [{ kind: "retry_site", id: site.id }],
-                },
+            {
+              kind: "failed",
+              id: `failed-${site.id}`,
+              title: business.name ?? "Site sem nome",
+              context: "Montar o site: o modelo não respondeu a tempo.",
+              since: site.updated_at,
+              severity: "urgent",
+              href: `/admin/sites/${site.id}`,
+              actions: [{ kind: "retry_site", id: site.id }],
+            },
           ]
         : [];
     return route.fulfill(json({ items, unreadable: [] }));

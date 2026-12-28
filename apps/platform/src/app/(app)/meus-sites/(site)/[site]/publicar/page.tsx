@@ -13,15 +13,7 @@ import { FormProvider, useForm12 } from "@/lib/form-store";
 // choice of a direction. It was step 7 of the former form (/criar/<site>/endereco redirects
 // here). It decides by the site's status, never by the form's progress.
 
-const READY = [
-  "awaiting_approval",
-  "publishing",
-  "live",
-  "grace",
-  "suspended",
-  "in_review",
-  "building",
-];
+const READY = ["awaiting_approval", "publishing", "live", "grace", "suspended", "building"];
 
 export default function PublishPage() {
   const { site } = useParams<{ site: string }>();

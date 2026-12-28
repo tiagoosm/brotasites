@@ -699,15 +699,6 @@ export const VARIABLES = [
     step: "trigger",
   },
   {
-    name: "REVIEW_POLICY",
-    target: "trigger",
-    need: "optional",
-    secret: false,
-    expected: "automatic (default), hybrid or human; any other value stops the jobs (E56)",
-    without: "Default automatic: the gates and the cascade decide, nobody waits for a person.",
-    step: "trigger",
-  },
-  {
     name: "AI_CODE_VARIANTS",
     target: "trigger",
     need: "optional",

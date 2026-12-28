@@ -1,6 +1,6 @@
-import { task } from "@trigger.dev/sdk";
+import { task, tasks } from "@trigger.dev/sdk";
 import { depsFromEnv } from "../env.js";
-import { JOB_KINDS, runJob } from "../pipeline.js";
+import { JOB_KINDS, retryDelaySeconds, runJob } from "../pipeline.js";
 
 // The Trigger.dev task (docs/hosting.md). The platform queues a job row with the database
 // functions (request_directions, choose_direction, ...) and then triggers this task with its id;
@@ -23,8 +23,8 @@ export const siteJob = task({
   machine: SITE_JOB_MACHINE,
   maxDuration: SITE_JOB_MAX_DURATION,
   // Two attempts only so an out-of-memory kill can run again on the bigger machine. Errors the
-  // run throws are never retried here (catchError below): runJob already retries a failed job
-  // once, then sends the site to needs_attention.
+  // run throws are never retried here (catchError below): runJob decides what runs again,
+  // and a new run is asked for below after a growing wait.
   retry: { maxAttempts: 2, outOfMemory: { machine: SITE_JOB_OOM_MACHINE } },
   catchError: () => ({ skipRetrying: true }),
   queue: { concurrencyLimit: 4 },
@@ -43,12 +43,21 @@ export const siteJob = task({
       if (!job) return { status: "skipped" as const };
       // E39: the admin links the job to this run (Trigger.dev > Runs).
       await deps.store.recordRun(job.id, ctx.run.id).catch(() => undefined);
-      let outcome = await runJob(deps, job);
-      // The automatic retry runs right away, in the same task.
+      let current = job;
+      let outcome = await runJob(deps, current);
       while (outcome === "retry") {
+        // E64: a run of its own after the wait: a fresh duration limit, and this machine and its
+        // place in the queue are free meanwhile.
+        const delay = retryDelaySeconds(current.attempts) ?? 0;
+        const later = await tasks
+          .trigger<typeof siteJob>("site-job", payload, { delay: `${delay}s` })
+          .catch(() => null);
+        if (later) break;
+        // The queue did not answer: run again here rather than leave the job waiting.
         const again = await deps.store.claimJob(JOB_KINDS, job.id);
         if (!again) break;
-        outcome = await runJob(deps, again);
+        current = again;
+        outcome = await runJob(deps, current);
       }
       return { status: outcome };
     } finally {

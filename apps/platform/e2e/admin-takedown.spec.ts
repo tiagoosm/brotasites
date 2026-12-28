@@ -97,9 +97,9 @@ test("deleting now is refused while a job or a charge is on the way", async ({ p
   await expect(section.getByRole("button", { name: "Confirmar: excluir agora" })).toBeDisabled();
 });
 
-test("a site still in review has no 'Retirada do ar'", async ({ page, context }) => {
+test("a site not published has no 'Retirada do ar'", async ({ page, context }) => {
   await withSite(context, {
-    site: siteRow("in_review", { subdomain: "padaria-do-ze" }),
+    site: siteRow("needs_attention", { subdomain: "padaria-do-ze" }),
     draft: padaria,
     admin: true,
   });

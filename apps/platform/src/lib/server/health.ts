@@ -4,7 +4,7 @@ import { AUDIT_LABELS, type AuditAction, detailSummary } from "@/lib/server/audi
 import { generationStatus } from "@/lib/server/generation";
 import { PAUSED_KINDS, type PauseState, readPause } from "@/lib/server/generation-pause";
 import { triggerJob } from "@/lib/server/jobs";
-import { runningCutoff, STUCK_JOB_MINUTES } from "@/lib/stuck-job";
+import { queuedStuckFilter, runningCutoff } from "@/lib/stuck-job";
 
 // The "Sistema" page's reads (E52 PR 6). Each source is read on its own: one that fails is
 // passed on as unreadable (undefined), never as a zero.
@@ -59,12 +59,11 @@ export function auditRow(row: Record<string, unknown>, viewer: string): AuditRow
 
 /** Stuck jobs; during a pause the AI jobs wait on purpose and are not counted as stuck. */
 async function stuckJobs(db: SupabaseClient, paused: boolean): Promise<number> {
-  const since = new Date(Date.now() - STUCK_JOB_MINUTES * 60_000).toISOString();
   let waiting = db
     .from("jobs")
     .select("id", { count: "exact", head: true })
     .eq("status", "queued")
-    .lt("created_at", since);
+    .or(queuedStuckFilter());
   if (paused) waiting = waiting.not("kind", "in", `(${PAUSED_KINDS.join(",")})`);
   const [queued, running] = await Promise.all([
     waiting,

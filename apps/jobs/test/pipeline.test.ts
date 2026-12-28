@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AiDirector, SimulatedModelClient, SpendingGuard } from "@brotasites/ai";
+import { isClientFix } from "@brotasites/schema/job-error";
 import { contrastIssues, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import { templatesRoot } from "@brotasites/templates";
 import { describe, expect, it, vi } from "vitest";
 import { BUILD_ENV, missingBuildEnv } from "../src/env.js";
 import type { MemoryStore, PipelineDeps } from "../src/index.js";
+import { RETRY_WAITS, retryDelaySeconds } from "../src/pipeline.js";
 import { runNext, setup } from "./setup.js";
 
 const LOGO_FIXTURE = "0b6f2a4e-5c1d-4e8a-9f3b-2d7c6a1e4b90.png";
@@ -485,14 +487,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(store.events.at(-1)?.kind).toBe("site_built");
   });
 
-  it("with REVIEW_POLICY human, every site waits for a person", async () => {
-    const { store, siteId, deps } = setup();
-    deps.reviewPolicy = "human";
-    expect(await buildChosen(deps, store, siteId)).toBe("done");
-    expect((await store.loadSite(siteId)).status).toBe("in_review");
-  });
-
-  it("a high-risk category goes to the client without a person under 'automatic', and waits under 'hybrid'", async () => {
+  it("a high-risk category goes to the client without a person", async () => {
     const change = (draft: Parameters<NonNullable<Parameters<typeof setup>[0]>>[0]) => {
       if (draft.business) {
         draft.business.name = "Clínica Pele Viva";
@@ -507,11 +502,28 @@ describe("pipeline", { timeout: 240_000 }, () => {
     const site = await automatic.store.loadSite(automatic.siteId);
     expect(site.status).toBe("awaiting_approval");
     expect(automatic.uploads[0]?.html).toContain("CRM-MG");
+  });
 
-    const hybrid = setup(change);
-    hybrid.deps.reviewPolicy = "hybrid";
-    expect(await buildChosen(hybrid.deps, hybrid.store, hybrid.siteId)).toBe("done");
-    expect((await hybrid.store.loadSite(hybrid.siteId)).status).toBe("in_review");
+  it("a problem in the client's own answers goes to the client, not to the team (E64)", async () => {
+    const { store, siteId, deps, uploads } = setup((draft) => {
+      if (draft.business) {
+        draft.business.name = "Clínica Movimento";
+        draft.business.category = "fisioterapia";
+        draft.business.description = "Fisioterapia com hora marcada.";
+      }
+      if (draft.content) {
+        draft.content.services = [{ name: "Coluna", description: "Resultado garantido." }];
+      }
+      if (draft.contact) draft.contact.registration = { council: "CREFITO-4", number: "123456-F" };
+    });
+    expect(await buildChosen(deps, store, siteId)).toBe("done");
+    const site = await store.loadSite(siteId);
+    expect(site.status).toBe("needs_attention");
+    expect(isClientFix(site.statusMessage)).toBe(true);
+    expect(site.statusMessage).toContain("resultado garantido");
+    expect(uploads).toHaveLength(0);
+    expect(store.events.at(-1)?.kind).toBe("client_fix_needed");
+    expect(store.reports[0]?.report).toMatchObject({ clientFix: true, releasable: false });
   });
 
   it("a measured problem that survives the cascade becomes an incident: 'estamos finalizando' (E56 PR 3)", async () => {
@@ -583,7 +595,6 @@ describe("pipeline", { timeout: 240_000 }, () => {
     });
     expect(missing).toEqual(["CLOUDFLARE_KV_NAMESPACE_ID", "CLOUDFLARE_KV_API_TOKEN"]);
     const broken: PipelineDeps = { ...deps, missingEnv: missing };
-    expect(await runNext(broken, store)).toBe("retry");
     expect(await runNext(broken, store)).toBe("failed");
     const stored = store.jobs.find((item) => item.id === job.id)?.error ?? "";
     expect(stored).toContain("CLOUDFLARE_KV_NAMESPACE_ID, CLOUDFLARE_KV_API_TOKEN");
@@ -631,11 +642,21 @@ describe("pipeline", { timeout: 240_000 }, () => {
     expect(deployed).toHaveLength(2);
   });
 
-  it("retries a failed job once, then sends the site to needs attention", async () => {
+  it("tries a failed job five times with growing waits (E64)", async () => {
+    const { store, siteId, deps } = setup();
+    deps.build = async () => ({ ok: false, log: "network down" }) as never;
+    store.enqueue(siteId, "directions");
+    for (const _wait of RETRY_WAITS) expect(await runNext(deps, store)).toBe("retry");
+    expect((await store.loadSite(siteId)).status).toBe("generating_directions");
+    expect(await runNext(deps, store)).toBe("failed");
+    expect((await store.loadSite(siteId)).status).toBe("needs_attention");
+    expect([1, 2, 3, 4, 5].map(retryDelaySeconds)).toEqual([30, 120, 600, 1800, null]);
+  });
+
+  it("fails at once when another attempt cannot help: a publication with no payment (E64)", async () => {
     const { store, siteId, deps } = setup();
     await store.updateSite(siteId, { status: "publishing" });
     store.enqueue(siteId, "publish");
-    expect(await runNext(deps, store)).toBe("retry");
     expect(await runNext(deps, store)).toBe("failed");
     const site = await store.loadSite(siteId);
     expect(site.status).toBe("needs_attention");
@@ -674,7 +695,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
       throw new Error("auth with value-of-a-secret-123 and sk-ant-api03-abcdef123456 failed");
     };
     const leaky: PipelineDeps = { ...deps, secrets: ["value-of-a-secret-123"], ai };
-    expect(await runNext(leaky, store)).toBe("retry");
+    for (const _wait of RETRY_WAITS) expect(await runNext(leaky, store)).toBe("retry");
     expect(await runNext(leaky, store)).toBe("failed");
     const stored = store.jobs.find((item) => item.id === job.id)?.error ?? "";
     expect(stored).toContain("auth with [oculto] and sk-[oculto] failed");

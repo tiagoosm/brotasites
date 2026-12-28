@@ -28,7 +28,7 @@ import type { ComplianceChecker } from "./compliance.js";
 import { checkConfig, heroTextFinding, shortenHeroText } from "./config-checks.js";
 import { belowBarCriteria, type Criteria } from "./critic.js";
 import { type Finding, findingKey, isAgentFinding, originOf } from "./findings.js";
-import { checkGates, checkGatesHtml } from "./gates.js";
+import { checkGates, checkGatesHtml, gateChecks } from "./gates.js";
 import { checkBuild, sitePages } from "./html-checks.js";
 
 // The review loop (docs/ai-and-reviewer.md, Reviewer 3). Each round runs the deterministic
@@ -42,8 +42,8 @@ import { checkBuild, sitePages } from "./html-checks.js";
 // opinions: they are rewritten once, then kept as notes.
 //
 // E56 PR 3: the automatic gates (gates.ts) and the compliance task's high findings are measured
-// rules, checked every round whatever REVIEW_POLICY says. The agent's opinion never holds a site,
-// with or without a person after it: a low score or a high note only marks the report
+// rules, checked every round. The agent's opinion never holds a site:
+// a low score or a high note only marks the report
 // ("belowBar") so the cascade (apps/jobs) tries another composition, then the site goes on.
 
 export const MAX_FIX_ROUNDS = 2;
@@ -526,6 +526,8 @@ export async function reviewSite(options: ReviewOptions): Promise<ReviewReport> 
         : `${returned.length} problema(s) voltaram depois das correções.`,
       last,
       [...high, ...returned],
+      // E64: nobody waives a gate.
+      ![...high, ...returned].some((finding) => gateChecks.has(finding.check)),
     );
   }
   if (checks.some((finding) => finding.severity === "medium")) {

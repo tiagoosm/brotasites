@@ -82,7 +82,6 @@ In Completo and Premium, BrotaSites registers a `.com` for the site; Essencial k
 | `generating_directions` | "Criando as 3 direções" | System |
 | `awaiting_direction_choice` | 3 cards to choose from | Client |
 | `building` | "Montando seu site" | System |
-| `in_review` | "Dando uma última olhada" (only when `REVIEW_POLICY` makes a person look first, E56) | Reviewer + admin |
 | `awaiting_approval` | Finished site: change what they want, or approve and pay (a paid site: publish the new version) | Client |
 | `publishing` | "Colocando no ar" | System |
 | `live` | Link to the site | |

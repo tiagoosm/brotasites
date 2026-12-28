@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/server/admin";
 
-// E56 PR 3: the review queue's sampling list. Sites released with no person (REVIEW_POLICY) whose
+// E56 PR 3: the review queue's sampling list. Sites whose
 // reviewer opinion stayed below the bar ("sampled" on the stored report), last 30 days. A person
 // may look at them afterwards; nothing here holds a site.
 

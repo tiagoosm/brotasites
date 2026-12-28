@@ -15,7 +15,8 @@ import {
   takedownError,
 } from "@/lib/server/takedown";
 
-const actions = ["approve", "request_changes", "suspend", "unsuspend"] as const;
+// E64: nobody approves a site.
+const actions = ["request_changes", "suspend", "unsuspend"] as const;
 /** E42: taking a site offline and deleting it, with a reason from the list and a note. */
 const takedownActions = [
   "take_offline",

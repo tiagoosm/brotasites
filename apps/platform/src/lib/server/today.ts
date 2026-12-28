@@ -1,5 +1,4 @@
 import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
-import { categoryInfo } from "@brotasites/schema/v1.2";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { aiBudget, budgetLevel } from "@/lib/admin/budget";
 import { domainActions, domainAlertText } from "@/lib/admin/domain-alerts";
@@ -19,10 +18,10 @@ import {
   type TodayItem,
   unpaidFailures,
 } from "@/lib/admin/today";
+import { notClientFixFilter } from "@/lib/client-fix";
 import { failuresBySite } from "@/lib/job-failures";
-import { STUCK_JOB_MINUTES } from "@/lib/server/generation";
 import { loadServicesView } from "@/lib/server/services/view";
-import { runningCutoff } from "@/lib/stuck-job";
+import { queuedStuckFilter, runningCutoff } from "@/lib/stuck-job";
 
 // "Hoje" (E52): what needs the team, from each source on its own. The team's page
 // (api/admin/today) and the daily alert email (api/cron/*) read the same list. A source that fails to read
@@ -49,38 +48,6 @@ const siteName = (row: { site_configs?: unknown; subdomain?: string | null }) =>
 
 const siteHref = (id: string) => `/admin/sites/${id}`;
 
-async function reviews({ db }: Db): Promise<TodayItem[]> {
-  const { data, error } = await db
-    .from("sites")
-    .select(
-      "id, subdomain, updated_at, site_configs(name:draft->business->>name, category:draft->business->>category, city:draft->business->>city)",
-    )
-    .eq("status", "in_review")
-    .order("updated_at", { ascending: true })
-    .limit(LIMIT);
-  if (error) throw error;
-  return (data ?? []).map((row) => {
-    const config = (Array.isArray(row.site_configs) ? row.site_configs[0] : row.site_configs) as {
-      category?: string | null;
-      city?: string | null;
-    } | null;
-    const category = config?.category
-      ? (categoryInfo(config.category)?.label ?? config.category)
-      : null;
-    return {
-      kind: "review",
-      id: `review-${row.id}`,
-      title: siteName(row),
-      context:
-        [category, config?.city, row.subdomain].filter(Boolean).join(" · ") ||
-        "Aguarda a revisão de uma pessoa.",
-      since: row.updated_at as string,
-      severity: "routine",
-      href: siteHref(row.id as string),
-    };
-  });
-}
-
 async function suspended({ db }: Db): Promise<TodayItem[]> {
   const { data, error } = await db
     .from("sites")
@@ -105,6 +72,8 @@ async function failed({ db }: Db): Promise<TodayItem[]> {
     .from("sites")
     .select("id, subdomain, updated_at, status_message, site_configs(name:draft->business->>name)")
     .eq("status", "needs_attention")
+    // E64: what only the client can change is not the team's work.
+    .or(notClientFixFilter)
     .order("updated_at", { ascending: true })
     .limit(LIMIT);
   if (error) throw error;
@@ -140,13 +109,12 @@ async function failed({ db }: Db): Promise<TodayItem[]> {
 }
 
 async function stuckJobs({ db }: Db): Promise<TodayItem[]> {
-  const since = new Date(Date.now() - STUCK_JOB_MINUTES * 60_000).toISOString();
   const [queued, running] = await Promise.all([
     db
       .from("jobs")
       .select("id", { count: "exact", head: true })
       .eq("status", "queued")
-      .lt("created_at", since),
+      .or(queuedStuckFilter()),
     // As isStuck(): a running job without a start time counts from its creation.
     db
       .from("jobs")
@@ -419,7 +387,6 @@ const SOURCES: [string, (admin: Db) => Promise<TodayItem[]>][] = [
   ["eventos da Stripe", stripeEvents],
   ["conciliação com a Stripe", reconciliation],
   ["sites suspensos", suspended],
-  ["fila de revisão", reviews],
 ];
 
 export async function collectToday(db: SupabaseClient): Promise<TodayAnswer> {

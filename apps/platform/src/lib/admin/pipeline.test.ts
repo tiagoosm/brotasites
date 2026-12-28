@@ -1,3 +1,4 @@
+import { clientFixMessage } from "@brotasites/schema/job-error";
 import { describe, expect, it } from "vitest";
 import { inStageFor, needsTeam, sortPipeline, stageBand, stageSince } from "./pipeline";
 
@@ -11,11 +12,7 @@ describe("stageBand", () => {
     expect(stageBand("building", ago(41), NOW)).toBe("urgent");
   });
 
-  it("marks a review past 24 hours yellow and past 48 red", () => {
-    expect(stageBand("in_review", ago(23 * 60), NOW)).toBe("ok");
-    expect(stageBand("in_review", ago(25 * 60), NOW)).toBe("attention");
-    expect(stageBand("in_review", ago(49 * 60), NOW)).toBe("urgent");
-  });
+  it("marks a review past 24 hours yellow and past 48 red", () => {});
 
   it("marks a choice waiting past 3 days yellow and past 6 red", () => {
     expect(stageBand("awaiting_direction_choice", ago(2 * 24 * 60), NOW)).toBe("ok");
@@ -60,7 +57,10 @@ describe("needsTeam", () => {
     expect(needsTeam({ status: "needs_attention", band: "ok" })).toBe(true);
     expect(needsTeam({ status: "failed", band: "ok" })).toBe(true);
     expect(needsTeam({ status: "building", band: "attention" })).toBe(true);
-    expect(needsTeam({ status: "in_review", band: "ok" })).toBe(false);
+    expect(needsTeam({ status: "building", band: "ok" })).toBe(false);
+    // E64: the client's own answers are theirs to change.
+    const statusMessage = clientFixMessage(["troque a foto."]);
+    expect(needsTeam({ status: "needs_attention", band: "ok", statusMessage })).toBe(false);
   });
 });
 

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLIENT_FIX_PREFIX,
+  clientFixMessage,
   envSecrets,
   explainJobError,
+  isClientFix,
   JOB_ERROR_CAUSES,
   JOB_ERROR_MAX,
   maskJobError,
@@ -147,5 +150,16 @@ describe("missing variables (E46)", () => {
     const text =
       "Faltam variáveis no ambiente das tarefas: ANTHROPIC_API_KEY, R2_SECRET_ACCESS_KEY, CLOUDFLARE_KV_API_TOKEN.";
     expect(maskJobError(text)).toBe(text);
+  });
+});
+
+describe("what the client has to change (E64)", () => {
+  it("writes one message the platform can tell apart, within the column's 300 characters", () => {
+    const message = clientFixMessage(["troque a foto.", "troque a foto.", "x".repeat(280)]);
+    expect(message).toBe(`${CLIENT_FIX_PREFIX}troque a foto. Depois, toque em “Tentar de novo”.`);
+    expect(isClientFix(message)).toBe(true);
+    expect(clientFixMessage(["x".repeat(400)]).length).toBeLessThanOrEqual(300);
+    expect(isClientFix("Tivemos um problema técnico.")).toBe(false);
+    expect(isClientFix(null)).toBe(false);
   });
 });

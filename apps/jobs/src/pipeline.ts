@@ -15,12 +15,14 @@ import {
   type BrowserResult,
   type ComplianceChecker,
   type ReviewerAgent,
-  type ReviewPolicy,
   reviewSite,
   SimulatedCritic,
-  waitsForPerson,
 } from "@brotasites/reviewer";
-import { maskJobError, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import {
+  clientFixMessage,
+  maskJobError,
+  REVIEW_INCIDENT_MESSAGE,
+} from "@brotasites/schema/job-error";
 import { heroPhotoAnswer } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
@@ -47,10 +49,11 @@ import { prepareWorkspace, type Workspace } from "./workspace.js";
 //               each is built and photographed for its card -> awaiting_direction_choice;
 //   build:      the chosen direction locks, the AI rewrites the text, the reviewer checks and
 //               fixes (E56 PR 3: the gates and the cascade), the finished site goes to a
-//               private preview -> awaiting_approval, or in_review when REVIEW_POLICY makes a
-//               person look first, or needs_attention after the cascade's incident;
+//               private preview -> awaiting_approval (E64: never a person's approval), or
+//               needs_attention when the cascade could not solve a problem;
 //   publish:    after a confirmed payment, the site goes live on R2 -> live.
-// A failed job is retried once; then the site goes to needs_attention and the admin queue.
+// A failed job runs again with growing waits (RETRY_WAITS); then the site goes to needs_attention
+// and the admin queue.
 
 export interface PipelineDeps {
   store: PipelineStore;
@@ -65,11 +68,6 @@ export interface PipelineDeps {
   build?: typeof buildStaticSite;
   /** Removes a deleted site's files from R2 and KV (E15); without R2 the cleanups wait. */
   purger?: Purger;
-  /**
-   * E56 PR 3: who waits for a person before the client sees the site (REVIEW_POLICY,
-   * "automatic" by default: nobody). The automatic gates run whatever this says.
-   */
-  reviewPolicy?: ReviewPolicy;
   /** E56 PR 3: the compliance task; without it, the gates decide alone. */
   compliance?: ComplianceChecker;
   log?: (message: string) => void;
@@ -87,7 +85,7 @@ const simulatedCritic = new SimulatedCritic();
 export const JOB_KINDS: JobKind[] = ["directions", "build", "publish"];
 
 // E46: needs_attention now means a technical problem (a failed job, or a measured defect the
-// reviewer could not fix); the reviewer agent's opinions go to the person in in_review instead.
+// reviewer could not fix), or something only the client can change (E64). Never an opinion.
 const ATTENTION_MESSAGE =
   "Tivemos um problema técnico ao montar o seu site. Nossa equipe já foi avisada e responde por aqui.";
 
@@ -99,19 +97,22 @@ export const INCIDENT_MESSAGE = REVIEW_INCIDENT_MESSAGE;
 
 export class JobError extends Error {}
 
-/** E56 PR 3: whether a built site waits for a person, from the policy table. */
-export function needsHumanReview(
-  category: string | undefined,
-  policy: ReviewPolicy = "automatic",
-): boolean {
-  return waitsForPerson(policy, category);
+/** E64: a failure another attempt cannot change (an answer, a variable or a payment missing). */
+export class FinalJobError extends JobError {}
+
+/** E64: seconds to wait after each failed attempt; after the last one the site needs the team. */
+export const RETRY_WAITS = [30, 120, 600, 1800] as const;
+
+/** How long to wait after this many attempts, or null when there are no more. */
+export function retryDelaySeconds(attempts: number): number | null {
+  return RETRY_WAITS[attempts - 1] ?? null;
 }
 
 function engineInputOf(site: SiteRecord, workspace: Workspace): EngineInput {
   const business = site.draft.business ?? {};
   const family = familyOf(business.category);
   if (!family || !business.name || !business.city || !business.category) {
-    throw new JobError("Respostas incompletas: falta nome, tipo de negócio ou cidade.");
+    throw new FinalJobError("Respostas incompletas: falta nome, tipo de negócio ou cidade.");
   }
   return {
     name: business.name,
@@ -155,7 +156,7 @@ function parsedAnswers(input: unknown): AnySiteConfig {
   const parsed = safeParseAnySiteConfig(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    throw new JobError(
+    throw new FinalJobError(
       `As respostas não formam um site válido: ${issue?.path.join(".")} ${issue?.message ?? ""}`,
     );
   }
@@ -307,13 +308,12 @@ export function missingEnvMessage(names: readonly string[]): string {
 
 /**
  * E46: "Liberar para o cliente" in the admin. A site the review held for a measured problem
- * (never security nor an invalid config, checked by the platform) goes to the client as the
- * reviewer left it: the last config, no new copy nor review, a private preview. E56 PR 3: the
- * policy table decides whether it still waits for a person.
+ * (never a gate, security nor an invalid config, checked by the platform) goes to the client as the
+ * reviewer left it: the last config, no new copy nor review, a private preview.
  */
 async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<void> {
   const { store } = deps;
-  if (!site.config) throw new JobError("Não há site montado para liberar.");
+  if (!site.config) throw new FinalJobError("Não há site montado para liberar.");
   const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     const token = site.previewToken ?? randomBytes(24).toString("base64url");
@@ -325,22 +325,13 @@ async function releaseReviewed(deps: PipelineDeps, site: SiteRecord): Promise<vo
       deps.previews.base(site.id, token),
     );
     await deps.previews.upload(site.id, token, outDir);
-    const next = needsHumanReview(site.draft.business?.category, deps.reviewPolicy)
-      ? "in_review"
-      : "awaiting_approval";
     await store.updateSite(site.id, {
-      status: next,
+      status: "awaiting_approval",
       statusMessage: null,
       previewToken: token,
       editsBuilt: site.draft,
     });
-    await store.addEvent(
-      site.id,
-      "site_built",
-      next === "in_review"
-        ? "Seu site está montado. Estamos dando uma última olhada antes de mostrar para você."
-        : "Seu site está pronto para você conferir.",
-    );
+    await store.addEvent(site.id, "site_built", "Seu site está pronto para você conferir.");
   } finally {
     await workspace.dispose();
   }
@@ -351,7 +342,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
   const site = await store.loadSite(job.siteId);
   if (site.status !== "building") return;
   if (deps.missingEnv && deps.missingEnv.length > 0) {
-    throw new JobError(missingEnvMessage(deps.missingEnv));
+    throw new FinalJobError(missingEnvMessage(deps.missingEnv));
   }
   if (job.payload.release === true) {
     await releaseReviewed(deps, site);
@@ -360,7 +351,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
   const direction = site.approvedDirection
     ? await store.getDirection(site.approvedDirection)
     : null;
-  if (!direction) throw new JobError("A direção escolhida não foi encontrada.");
+  if (!direction) throw new FinalJobError("A direção escolhida não foi encontrada.");
   const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     for (const warning of workspace.warnings)
@@ -508,7 +499,6 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
             },
           }
         : undefined;
-    const humanReview = needsHumanReview(site.draft.business?.category, deps.reviewPolicy);
     const cascade = await runCascade({
       copyConfig: copy.config,
       form,
@@ -567,18 +557,25 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       // E56 PR 7: the critic's criteria and whether the final critic was asked.
       ...(report.criteria ? { criteria: report.criteria } : {}),
       escalated: report.escalated ?? false,
-      // Sampling is for sites no person sees before the client.
-      sampled: cascade.sampled && !humanReview,
+      sampled: cascade.sampled,
+      // E64: stopped by the client's own answers, not by us.
+      clientFix: cascade.clientFix.length > 0,
       complianceRan: report.complianceRan,
     });
 
     if (cascade.incident) {
+      const mine = cascade.clientFix.length > 0;
+      const statusMessage = mine ? clientFixMessage(cascade.clientFix) : INCIDENT_MESSAGE;
       await store.updateSite(site.id, {
         status: "needs_attention",
-        statusMessage: INCIDENT_MESSAGE,
+        statusMessage,
         config: report.config,
       });
-      await store.addEvent(site.id, "review_needs_attention", INCIDENT_MESSAGE);
+      await store.addEvent(
+        site.id,
+        mine ? "client_fix_needed" : "review_needs_attention",
+        statusMessage,
+      );
       return;
     }
 
@@ -591,21 +588,14 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
       deps.previews.base(site.id, token),
     );
     await deps.previews.upload(site.id, token, outDir);
-    const next = humanReview ? "in_review" : "awaiting_approval";
     await store.updateSite(site.id, {
-      status: next,
+      status: "awaiting_approval",
       statusMessage: null,
       previewToken: token,
       config: report.config,
       editsBuilt: site.draft,
     });
-    await store.addEvent(
-      site.id,
-      "site_built",
-      next === "in_review"
-        ? "Seu site está montado. Estamos dando uma última olhada antes de mostrar para você."
-        : "Seu site está pronto para você conferir.",
-    );
+    await store.addEvent(site.id, "site_built", "Seu site está pronto para você conferir.");
   } finally {
     await workspace.dispose();
   }
@@ -619,10 +609,10 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
   const republish = job.payload.republish === true && ["live", "grace"].includes(site.status);
   if (site.status !== "publishing" && !republish) return;
   if (!(await store.hasPaidPublish(site.id))) {
-    throw new JobError("Publicação sem pagamento confirmado.");
+    throw new FinalJobError("Publicação sem pagamento confirmado.");
   }
   if (!site.config || !site.subdomain)
-    throw new JobError("O site ainda não foi montado ou não tem endereço.");
+    throw new FinalJobError("O site ainda não foi montado ou não tem endereço.");
   if (!deps.publisher) {
     await store.updateSite(site.id, {
       statusMessage: "Pagamento confirmado. O site entra no ar assim que a hospedagem for ligada.",
@@ -655,7 +645,11 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
   }
 }
 
-/** Runs one job; retries once, then sends the site to needs_attention. */
+/**
+ * Runs one job. A failure puts it back in the queue ("retry"; the caller waits
+ * retryDelaySeconds), and after the last attempt the site goes to needs_attention. The model's
+ * answers are cached (packages/ai/src/cache.ts), so a new attempt pays only for what is missing.
+ */
 export async function runJob(deps: PipelineDeps, job: Job): Promise<"done" | "retry" | "failed"> {
   const { store } = deps;
   try {
@@ -668,7 +662,7 @@ export async function runJob(deps: PipelineDeps, job: Job): Promise<"done" | "re
     // E39: masked before it is logged or stored; the team reads it in the admin.
     const message = maskJobError(error, deps.secrets);
     deps.log?.(`Job ${job.id} (${job.kind}) failed on attempt ${job.attempts}: ${message}`);
-    if (job.attempts < 2) {
+    if (!(error instanceof FinalJobError) && retryDelaySeconds(job.attempts) !== null) {
       await store.requeueJob(job.id, message);
       return "retry";
     }
