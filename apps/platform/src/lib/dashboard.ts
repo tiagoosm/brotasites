@@ -256,7 +256,8 @@ function badgeFor(status: string, statusMessage?: string | null): SiteCard["badg
   const info = infoFor(status);
   if (isFinishing(status, statusMessage)) return { label: "Finalizando", tone: "working" };
   // E64: something in the client's own answers; only they can change it.
-  if (isClientFix(statusMessage)) return { label: "Sua vez", tone: "your-turn" };
+  if (status === "needs_attention" && isClientFix(statusMessage))
+    return { label: "Sua vez", tone: "your-turn" };
   if (status === "needs_attention" || status === "failed") {
     return { label: "Precisa de atenção", tone: "problem" };
   }

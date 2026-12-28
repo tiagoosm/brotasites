@@ -205,6 +205,12 @@ export function isClientFix(message: string | null | undefined): boolean {
   return message?.startsWith(CLIENT_FIX_PREFIX) ?? false;
 }
 
+/** The message under a "Falta um ajuste seu" title, without saying it twice. */
+export function clientFixText(message: string): string {
+  const text = message.slice(CLIENT_FIX_PREFIX.length);
+  return text.charAt(0).toLocaleUpperCase("pt-BR") + text.slice(1);
+}
+
 /** What the client has to change, as many whole sentences as fit; the first is always there. */
 export function clientFixMessage(texts: readonly string[]): string {
   const room = STATUS_MESSAGE_MAX - CLIENT_FIX_PREFIX.length - CLIENT_FIX_END.length;

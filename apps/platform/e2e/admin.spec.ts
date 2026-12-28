@@ -226,7 +226,6 @@ test("what went wrong: the step, the cause, the details and the run, for the tea
   });
   // The queue: a short line of what failed.
   await page.goto("/admin/revisao");
-  await page.getByRole("tab", { name: /Precisa de atenção/ }).click();
   await expect(page.getByRole("link", { name: /Padaria do Zé/ })).toContainText(
     "Montar o site falhou: O revisor não conseguiu rodar no navegador",
   );
@@ -267,14 +266,6 @@ test("no failed step: no section about errors", async ({ page, context }) => {
   await page.goto(`/admin/sites/${SITE}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Padaria do Zé");
   await expect(page.getByRole("region", { name: "O que deu errado" })).toHaveCount(0);
-});
-
-test("approving sends the finished site to the client", async ({ page, context }) => {
-  const state = await withSite(context, { ...stopped, admin: true });
-  await page.goto(`/admin/sites/${SITE}`);
-  await page.getByRole("button", { name: "Aprovar para o cliente" }).click();
-  await expect(page.getByText("Decisão registrada.")).toBeVisible();
-  expect(state.site?.status).toBe("awaiting_approval");
 });
 
 test("the catalog shows the metrics and records recommendations and requests", async ({

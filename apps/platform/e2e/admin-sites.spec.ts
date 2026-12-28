@@ -55,7 +55,7 @@ test.describe("desktop", () => {
       "No ar",
       "Em produção",
       "Precisam de atenção",
-      "Revisão",
+      "Incidentes",
     ]);
     await expect(tabs.getByRole("link", { name: "No ar" })).toHaveAttribute("aria-current", "page");
     const table = page.getByRole("table", { name: "Sites publicados" });
@@ -117,7 +117,6 @@ test.describe("desktop", () => {
     await expect(rows.nth(1)).toContainText("US$ 0,42");
     await expect(rows.nth(2)).toContainText("3 h (estimado)");
     await expect(rows.nth(2)).toContainText("sem dados ainda");
-    await expect(rows.nth(2).getByRole("link", { name: "Revisar" })).toBeVisible();
     await expect(page.getByRole("alert").filter({ hasText: "Não deu para ler" })).toContainText(
       "custo de IA",
     );

@@ -59,17 +59,17 @@ test.describe("desktop", () => {
     );
   });
 
-  test("Hoje lists what waits, and the review leads to the site", async ({ page, context }) => {
+  test("Hoje lists what waits, and an incident leads to the site", async ({ page, context }) => {
     await withSite(context, stopped);
     const started = Date.now();
     await page.goto("/admin");
     const row = page.getByRole("listitem").filter({ hasText: "Padaria do Zé" });
-    await expect(row).toContainText("Rotina");
-    await expect(row).toContainText("padaria-do-ze");
+    await expect(row).toContainText("Urgente");
+    await expect(row).toContainText("Montar o site");
     console.log(`Hoje: content in ${Date.now() - started} ms`);
     await a11y(page);
     await page.screenshot({ path: "test-results/e52-hoje-desktop.png", fullPage: true });
-    await row.getByRole("link", { name: "Revisar" }).click();
+    await row.getByRole("link", { name: "Ver o que deu errado" }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/sites/${SITE}$`));
     await expect(
       page.getByRole("navigation", { name: "Área da equipe" }).getByRole("link", { name: "Sites" }),

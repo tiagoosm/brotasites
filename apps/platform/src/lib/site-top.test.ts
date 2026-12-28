@@ -95,7 +95,7 @@ describe("topOf: one main action per status", () => {
     const status_message = clientFixMessage(["troque a foto."]);
     expect(topOf(site("needs_attention", { status_message }))).toMatchObject({
       label: "Falta um ajuste seu",
-      text: status_message,
+      text: "Troque a foto. Depois, toque em “Tentar de novo”.",
       action: { kind: "rebuild" },
     });
   });
