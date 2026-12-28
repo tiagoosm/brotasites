@@ -39,7 +39,7 @@ test.describe("desktop", () => {
       "Serviços",
       "Clientes e receita",
       "Qualidade",
-      "Funil",
+      "Análises",
       "Domínios",
       "Sistema",
     ]);
@@ -287,15 +287,15 @@ test.describe("phone", () => {
     await expect(sheet.getByRole("link")).toHaveText([
       "Clientes e receita",
       "Qualidade",
-      "Funil",
+      "Análises",
       "Sistema",
       "Voltar ao site",
     ]);
     await expect(sheet.getByRole("button", { name: "Sair" })).toBeVisible();
     expect(await findSmallTargets(page)).toEqual([]);
     await page.screenshot({ path: "test-results/e65-mais-phone.png" });
-    await sheet.getByRole("link", { name: "Funil" }).click();
-    await expect(page).toHaveURL(/\/admin\/funil$/);
+    await sheet.getByRole("link", { name: "Análises" }).click();
+    await expect(page).toHaveURL(/\/admin\/analises$/);
     await expect(bar.getByRole("button", { name: "Mais" })).toHaveAttribute("aria-current", "page");
   });
 });

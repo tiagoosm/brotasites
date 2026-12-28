@@ -3,10 +3,10 @@
 import {
   BadgeCheck,
   CalendarCheck,
+  ChartLine,
   Cog,
   Ellipsis,
   ExternalLink,
-  Filter,
   Gauge,
   Globe,
   LayoutGrid,
@@ -35,7 +35,7 @@ const icons: Record<string, typeof CalendarCheck> = {
   servicos: Gauge,
   clientes: Users,
   qualidade: BadgeCheck,
-  funil: Filter,
+  analises: ChartLine,
   dominios: Globe,
   sistema: Cog,
 };

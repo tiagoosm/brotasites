@@ -94,7 +94,7 @@ function columnsFor(unreadable: string[]): DataColumn<AllSitesRow>[] {
         return (
           <span className="grid gap-0.5">
             {online ? (
-              <a href={`https://${shown}`} target="_blank" rel="noreferrer" className={linkClass}>
+              <a href={`https://${shown}`} target="_blank" rel="noopener" className={linkClass}>
                 {shown}
                 <span className="sr-only"> (abre em outra aba)</span>
               </a>

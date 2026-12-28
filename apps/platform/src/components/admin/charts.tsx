@@ -305,7 +305,7 @@ export function SplitBar({
   );
 }
 
-/** Each step against the first, what passed from the one before, and where most give up. */
+/** Each step against the largest, what passed from the one before, and where most give up. */
 export function FunnelBars({
   label,
   steps,
@@ -313,7 +313,8 @@ export function FunnelBars({
   label: string;
   steps: Array<{ key: string; label: string; value: number }>;
 }) {
-  const first = steps[0]?.value ?? 0;
+  // Usually the first one; an account may start more than one site.
+  const largest = Math.max(0, ...steps.map((step) => step.value));
   const worst = biggestLoss(steps.map((step) => step.value));
   return (
     <ol aria-label={label} className="grid gap-3">
@@ -335,7 +336,7 @@ export function FunnelBars({
             <div aria-hidden="true" className="h-4 rounded-sm bg-leaf-wash">
               <div
                 className="h-full rounded-sm bg-leaf"
-                style={{ width: `${first > 0 ? Math.min(100, (step.value / first) * 100) : 0}%` }}
+                style={{ width: `${largest > 0 ? (step.value / largest) * 100 : 0}%` }}
               />
             </div>
             {index === worst && (

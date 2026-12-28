@@ -31,6 +31,10 @@
   "r2_buckets": [{ "binding": "SITES", "bucket_name": "brotasites-sites" }],
   // Site pointers and states, custom domains and preview tokens: the brotasites-hosting namespace.
   "kv_namespaces": [{ "binding": "HOSTING", "id": "73cce7141d614ffdb33f7ed100510900" }],
+  // Visits per site and day (src/visits.ts): no cookie, no IP address, nothing in the page. Free:
+  // 100,000 points a day, kept 3 months (analytics-engine/pricing and /limits, read 2026-12-28);
+  // the platform copies the daily totals. The dataset is created by the first point written.
+  "analytics_engine_datasets": [{ "binding": "VISITS", "dataset": "brotasites_visits" }],
   // The client sites' own domain, separate from the platform's, and the platform's address (the
   // bare sites domain and its www redirect there, E28).
   "vars": { "BASE_DOMAIN": "brotasites.com", "PLATFORM_URL": "https://brotasites.com.br" },

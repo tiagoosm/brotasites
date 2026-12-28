@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { domainsConfig } from "@/config/domains";
+import { saoPauloDay } from "@/lib/admin/services";
 import { domainProvider } from "@/lib/domains/provider";
 import { emailTeamAlerts } from "@/lib/server/alert-email";
 import { runIdleCleanup } from "@/lib/server/cleanup";
@@ -9,6 +10,7 @@ import { runDomainRoutine } from "@/lib/server/domains";
 import { renewalRoutineDeps, runRenewalRoutine } from "@/lib/server/renewal-routine";
 import { supabaseRoutineLock, withRoutineLock } from "@/lib/server/routine-lock";
 import { collectServiceUsage } from "@/lib/server/services/run";
+import { syncSiteVisits } from "@/lib/server/site-visits";
 import { runScheduledDeletions } from "@/lib/server/takedown";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
@@ -94,6 +96,10 @@ export async function GET(request: Request) {
     console.warn("services: collect_failed");
     return null;
   });
+  // The client sites' visits, and what is left of yesterday's visitor codes (panel step 4).
+  const siteVisits = await syncSiteVisits(supabase, process.env, saoPauloDay());
+  const codes = await supabase.rpc("server_visit_salt");
+  if (codes.error) console.warn("visits: codes_not_purged");
   // E52 PR 4: the team's alerts, after everything above changed them; one email per alert per day.
   const alerts = await emailTeamAlerts(supabase).catch(() => {
     console.warn("alerts: email_failed");
@@ -111,6 +117,7 @@ export async function GET(request: Request) {
       orders,
       renewals,
       services,
+      siteVisits,
       alerts,
     },
     { status: ok ? 200 : 502, headers: noStore },

@@ -26,9 +26,12 @@ export function currentLabel(period: TrendPeriod): string {
   return PERIODS.find((item) => item.id === period)?.current ?? "Hoje";
 }
 
-export function useTrends() {
+export const useTrends = () => usePeriodData<TrendsAnswer>("/api/admin/trends");
+
+/** The chosen period and what a route answers for it. */
+export function usePeriodData<T>(route: string) {
   const [period, setPeriod] = useState<TrendPeriod | null>(null);
-  const [data, setData] = useState<TrendsAnswer | null>(null);
+  const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,14 +48,14 @@ export function useTrends() {
     let current = true;
     setError(null);
     setData(null);
-    adminGet<TrendsAnswer>(`/api/admin/trends?periodo=${period}`).then(
+    adminGet<T>(`${route}?periodo=${period}`).then(
       (answer) => current && setData(answer),
       (caught: Error) => current && setError(caught.message),
     );
     return () => {
       current = false;
     };
-  }, [period, attempt]);
+  }, [route, period, attempt]);
 
   const choose = useCallback((next: TrendPeriod) => {
     const url = new URL(window.location.href);
@@ -134,7 +137,7 @@ export function TrendCard({
   title: string;
   series: TrendSeries | null;
   format: (value: number | null) => string;
-  data: TrendsAnswer;
+  data: Pick<TrendsAnswer, "period" | "buckets">;
   note?: string;
   /** Shown instead of the chart when the series does not exist yet (no real payments). */
   missing?: string;

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import { isPlanId, type PlanId, planAmountCents, planIds } from "../../src/config/pricing";
+import { type AnalyticsRow, analyticsOf } from "../../src/lib/admin/analytics";
 import { type FixedCost, spendingOf } from "../../src/lib/admin/spending";
 import { buckets, parsePeriod } from "../../src/lib/admin/trends";
 import { nameProblem, typedLabel } from "../../src/lib/domains/suggestions";
@@ -172,6 +173,9 @@ export interface FakeState {
   /** E52 PR 5: what /api/admin/trends answers, per period; the default has test payments only. */
   trends?: (period: string) => Record<string, unknown>;
   trendsFail?: boolean;
+  /** Panel step 4: what the database answers for "Análises" (2027-01-10); none fails. */
+  analytics?: AnalyticsRow;
+  siteVisitsState?: "ok" | "not_configured" | "unreadable";
   /** E52 PR 6: Sistema. The pause, sources that could not be read, and the team's log. */
   system?: {
     paused: boolean;
@@ -1235,6 +1239,16 @@ function answerAdmin(route: Route, url: URL, state: FakeState, json: Json) {
     if (state.trendsFail) return route.fulfill(json({ error: "Indisponível." }, 503));
     const period = url.searchParams.get("periodo") ?? "dia";
     return route.fulfill(json((state.trends ?? sampleTrends)(period)));
+  }
+  if (url.pathname === "/api/admin/analytics") {
+    if (!state.analytics) return route.fulfill(json({ error: "Indisponível." }, 503));
+    const period = parsePeriod(url.searchParams.get("periodo"));
+    return route.fulfill(
+      json({
+        ...analyticsOf(state.analytics, period, "2027-01-10"),
+        siteVisitsState: state.siteVisitsState ?? "ok",
+      }),
+    );
   }
   if (url.pathname === "/api/admin/services") {
     return route.fulfill(json(state.services ?? emptyServices()));
