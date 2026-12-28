@@ -84,7 +84,8 @@ function site(behavior: ConstructorParameters<typeof FakeSession>[1] = {}) {
   };
 }
 
-describe.concurrent("a drawn site", { timeout: 300_000 }, () => {
+// The heaviest one builds two sites with every repair round: 2 minutes here, over 5 on the CI runner.
+describe.concurrent("a drawn site", { timeout: 600_000 }, () => {
   it("goes from the samples to the internet", async () => {
     const one = site();
     expect(await one.directions()).toBe("done");
