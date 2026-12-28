@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PhotoIssue } from "./photo-quality";
 import { PhotoError, photoPath, preparePhoto } from "./photos";
 
 // Photos and logos for 1.2 sites go to the private "site-uploads" bucket, under the person's
@@ -11,6 +12,8 @@ export interface UploadedAsset {
   assetId: string;
   /** A local address to show the photo right away. */
   previewUrl: string;
+  /** E64: what could be better in the photo. */
+  issue: PhotoIssue | null;
 }
 
 export async function uploadAsset(
@@ -20,7 +23,7 @@ export async function uploadAsset(
   kind: "image" | "logo",
   maxSide?: number,
 ): Promise<UploadedAsset> {
-  const { blob, width, height } = await preparePhoto(file, maxSide);
+  const { blob, issue, width, height } = await preparePhoto(file, maxSide);
   const path = photoPath(owner.userId, owner.siteId);
   const upload = await supabase.storage
     .from(UPLOAD_BUCKET)
@@ -42,7 +45,7 @@ export async function uploadAsset(
     await supabase.storage.from(UPLOAD_BUCKET).remove([path]);
     throw new PhotoError("Não foi possível guardar a foto. Tente de novo.");
   }
-  return { assetId: data.id as string, previewUrl: URL.createObjectURL(blob) };
+  return { assetId: data.id as string, previewUrl: URL.createObjectURL(blob), issue };
 }
 
 export async function removeAsset(supabase: SupabaseClient, assetId: string): Promise<void> {

@@ -183,6 +183,7 @@ const blank: Record<string, (draft: FormDraft) => FormDraft> = {
   "Deixe o site com a sua cara / O que os clientes mais elogiam?": inBusiness({
     story: { praise: "" },
   }),
+  "Deixe o site com a sua cara / Como é o lugar?": inBusiness({ story: { space: "" } }),
   "Deixe o site com a sua cara / Algum detalhe do bairro ou da cidade?": inBusiness({
     story: { place: "" },
   }),

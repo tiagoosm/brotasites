@@ -2,6 +2,7 @@
 
 import {
   addPhoto,
+  familyOf,
   hasConsent,
   listPhotos,
   movePhoto,
@@ -9,6 +10,7 @@ import {
   type PhotoPlace,
   type PhotoPlaces,
   pagesOf,
+  photoIdeas,
   photoPlacesOf,
   photoTip,
   placeOf,
@@ -22,7 +24,14 @@ import { Button } from "@/components/ui/button";
 import { limits } from "@/config/limits";
 import { useForm12 } from "@/lib/form-store";
 import { cn } from "@/lib/utils";
-import { PickFiles, UploadStatus, useAssetUrls, useUploader } from "./asset-upload";
+import {
+  AdjustField,
+  PhotoHint,
+  PickFiles,
+  UploadStatus,
+  useAssetUrls,
+  useUploader,
+} from "./asset-upload";
 import { labelClass, SectionCard, TextField } from "./fields";
 import { PeopleFields } from "./people-fields";
 import { type DropTarget, usePhotoDrag } from "./use-photo-drag";
@@ -51,6 +60,7 @@ const focusLater = (selector: string) =>
 export function PhotosCard() {
   const { draft, updateDraft } = useForm12();
   const places = photoPlacesOf(draft);
+  const family = familyOf(draft.business?.category) ?? "professionals";
   const photos = listPhotos(places);
   const pages = new Set<string>(pagesOf(draft));
   const sections = new Set<string>(sectionsOf(draft));
@@ -117,7 +127,11 @@ export function PhotosCard() {
     void uploader.upload(files.slice(0, several ? room : 1), (assetId, url) => {
       remember(assetId, url);
       change((current) => {
-        const { places: next, replaced } = addPhoto(current, { assetId, alt: "" }, target(current));
+        const { places: next, replaced } = addPhoto(
+          current,
+          { assetId, alt: "", adjust: true },
+          target(current),
+        );
         // A photo moved here during the upload is kept, in the gallery.
         return replaced ? addPhoto(next, replaced, "galeria").places : next;
       });
@@ -138,7 +152,9 @@ export function PhotosCard() {
           photosPlaced: true,
           // Another picture: what was said about the old one no longer holds.
           photos: listPhotos(photoPlacesOf(d)).map((photo) =>
-            photo.assetId === old ? { assetId, alt: "", use: photo.use, pair: photo.pair } : photo,
+            photo.assetId === old
+              ? { assetId, alt: "", adjust: true, use: photo.use, pair: photo.pair }
+              : photo,
           ),
         },
       }));
@@ -234,7 +250,7 @@ export function PhotosCard() {
           <li>Use luz do dia, perto de uma janela ou na porta. Evite o flash.</li>
           <li>Segure o celular deitado para a foto do topo.</li>
           <li>Limpe a lente e arrume o fundo antes de fotografar.</li>
-          <li>Mostre o trabalho de verdade: o balcão, o produto, as mãos fazendo.</li>
+          <li>Boas ideias para o seu negócio: {photoIdeas[family]}.</li>
           <li>Prefira fotos com pelo menos 1200 pixels no lado maior.</li>
         </ul>
       </details>
@@ -508,6 +524,7 @@ function Options({
     "inline-flex size-12 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-ink disabled:opacity-40";
   return (
     <div data-options className="grid gap-4 rounded-lg border border-border bg-paper p-4">
+      <PhotoHint assetId={photo.assetId} />
       <TextField
         label="O que aparece na foto"
         optional
@@ -563,6 +580,10 @@ function Options({
         </div>
       </div>
       <PeopleFields photo={photo} onChange={onEdit} />
+      {/* A before and after is compared: neither side is ever corrected. */}
+      {!place.includes(":") && (
+        <AdjustField checked={photo.adjust} onChange={(adjust) => onEdit({ adjust })} />
+      )}
       <div className="flex flex-wrap gap-2">
         <PickFiles label="Trocar por outra" disabled={busy} onFiles={onReplace} />
         <PickFiles camera label="Tirar outra" disabled={busy} onFiles={onReplace} />

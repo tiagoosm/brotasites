@@ -98,10 +98,40 @@ export const storyQuestions = [
   ["origin", "Como o negócio começou?"],
   ["unique", "O que só vocês fazem?"],
   ["praise", "O que os clientes mais elogiam?"],
+  ["space", "Como é o lugar?"],
   ["place", "Algum detalhe do bairro ou da cidade?"],
   ["bestseller", "O que é mais pedido?"],
 ] as const;
 export type StoryKey = (typeof storyQuestions)[number][0];
+
+/** What a short answer means once the question is gone (E64): "O mais pedido: pão de queijo". */
+const storyLeads: Partial<Record<StoryKey, string>> = {
+  unique: "Só aqui",
+  praise: "Os clientes elogiam",
+  space: "O lugar",
+  bestseller: "O mais pedido",
+};
+/** Up to this many words an answer is a fragment; longer ones are the client's own sentence. */
+const FRAGMENT_WORDS = 6;
+
+/** The story answers as sentences, each one clear without its question. */
+function storySentences(story: Partial<Record<StoryKey, string>> | undefined): string[] {
+  return storyQuestions.flatMap(([key]) => {
+    const answer = story?.[key]?.trim();
+    if (!answer) return [];
+    const lead = storyLeads[key];
+    const fragment = answer.split(/\s+/).length <= FRAGMENT_WORDS && !/[.!?…]$/.test(answer);
+    return [sentence(lead && fragment ? `${lead}: ${answer}` : answer)];
+  });
+}
+
+/** The first `max` characters, ending at a whole sentence when there is one. */
+function wholeSentences(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return (end > max / 2 ? cut.slice(0, end + 1) : cut).trim();
+}
 
 const text = (max: number, message?: string) =>
   z
@@ -124,6 +154,11 @@ export const photoAnswerSchema = z.object({
   peopleConsent: z.boolean().optional(),
   showsMinor: z.boolean().optional(),
   minorConsent: z.boolean().optional(),
+  /**
+   * E64: light, color and crop corrected on the site's copy (the original file stays). On for
+   * every photo sent since then; a photo from before has no answer and stays as it was.
+   */
+  adjust: z.boolean().optional(),
 });
 export type PhotoAnswer = z.infer<typeof photoAnswerSchema>;
 /** E59: the photo of one product, service, course or person. */
@@ -1090,19 +1125,15 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
 
   const action: Cta["action"] = contact.whatsapp ? "whatsapp" : contact.phone ? "phone" : "email";
   const cta: Cta = { label: ctaLabels[action], action };
-  const story = storyQuestions
-    .map(([key]) => business.story?.[key]?.trim())
-    .filter((answer): answer is string => Boolean(answer))
-    .map(sentence);
+  const story = storySentences(business.story);
   // E56: with no description nor story, the history the client wrote is the about text.
-  const aboutText = (
+  const aboutText = wholeSentences(
     [business.description?.trim() ? sentence(business.description) : "", ...story]
       .filter(Boolean)
       .join(" ") ||
-    (content.about?.history?.trim() ?? "")
-  )
-    .slice(0, 800)
-    .trim();
+      (content.about?.history?.trim() ?? ""),
+    800,
+  );
   const services = (content.services ?? [])
     .filter((item) => item?.name?.trim())
     .slice(0, SERVICES_MAX);

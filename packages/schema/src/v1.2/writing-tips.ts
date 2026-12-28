@@ -74,7 +74,9 @@ export const writingTips: Record<Family, WritingTip> = {
 export const storyHints = {
   origin: "Ex.: quem abriu, quando e por quê.",
   unique: "Ex.: uma receita, um serviço ou um jeito de atender que é só seu.",
-  praise: "Ex.: o atendimento, um produto pelo nome, a pontualidade.",
+  praise:
+    "Ex.: o atendimento, um produto pelo nome. Conte com as suas palavras, sem copiar avaliações.",
+  space: "Ex.: varanda com mesas, sala reservada, brinquedo para criança.",
   place: "Ex.: perto da praça, no centro, atende a região toda.",
   bestseller: "Ex.: o nome do produto ou do serviço campeão.",
 } as const;

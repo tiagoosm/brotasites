@@ -3,6 +3,7 @@
 // next to the config as assets/<id>.<ext>; a missing file renders nothing.
 import { Picture } from "astro:assets";
 import type { ImageMetadata } from "astro";
+import { focusClasses } from "../lib/assets";
 
 interface Props {
   image: ImageMetadata;
@@ -18,7 +19,7 @@ const widths = [480, 800, 1280, 1920].filter((width) => width <= image.width);
 if (widths.length === 0) widths.push(image.width);
 ---
 
-<figure class:list={["photo", `photo-${treatment}`, className]}>
+<figure class:list={["photo", `photo-${treatment}`, ...focusClasses(image), className]}>
   <Picture
     src={image}
     alt={alt}

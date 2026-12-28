@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { luminance } from "@brotasites/schema";
 import sharp, { type Metadata, type OutputInfo } from "sharp";
+import { adjustPhoto } from "./photo-adjust.js";
 
 // The photo pipeline of docs/security.md (Images). Every photo a client sends goes through it
 // on the server before any site uses it:
@@ -51,6 +52,8 @@ export function sniffFormat(data: Uint8Array): ImageFormat | null {
 export interface CleanImageOptions {
   /** Logos get background matting; ordinary photos keep their full frame. */
   kind?: "logo" | "image";
+  /** E64: correct the light and the color of a photo (photo-adjust.ts). Never a logo. */
+  adjust?: boolean;
 }
 
 export interface PhotoEvidence {
@@ -79,23 +82,26 @@ export interface PhotoFrame {
 export const FRAME_TEXT_SHARE = 0.7;
 /** The copy measured: small details (a sign, a dark doorway) still count at this size. */
 const FRAME_SAMPLE = 128;
+/** Short side of the copy the subject is looked for in. */
+const FOCUS_SAMPLE = 256;
 
 export async function photoFrame(data: Uint8Array): Promise<PhotoFrame> {
-  const meta = await sharp(data).rotate().metadata();
-  const width = meta.autoOrient?.width ?? meta.width ?? 1;
-  const height = meta.autoOrient?.height ?? meta.height ?? 1;
-  const side = 256;
-  const { info } = await sharp(data)
+  // The point comes in the pixels of the image given, before its own resize: shrink first, so the
+  // point and the frame it is a share of are the same picture (E64; it used to land far off).
+  const { data: copy, info: whole } = await sharp(data)
     .rotate()
-    .resize(side, side, { fit: "cover", position: "attention" })
+    .resize(FOCUS_SAMPLE, FOCUS_SAMPLE, { fit: "outside" })
+    .png()
     .toBuffer({ resolveWithObject: true });
-  const scale = Math.max(side / width, side / height);
+  const { info } = await sharp(copy)
+    .resize(FOCUS_SAMPLE, FOCUS_SAMPLE, { fit: "cover", position: "attention" })
+    .toBuffer({ resolveWithObject: true });
   const attention = info as { attentionX?: number; attentionY?: number };
   const percent = (value: number | undefined, total: number) =>
     value === undefined ? 50 : Math.round(Math.min(100, Math.max(0, (value / total) * 100)));
   const focus = {
-    x: percent(attention.attentionX, Math.round(width * scale)),
-    y: percent(attention.attentionY, Math.round(height * scale)),
+    x: percent(attention.attentionX, whole.width),
+    y: percent(attention.attentionY, whole.height),
   };
 
   const { data: pixels, info: small } = await sharp(data)
@@ -224,16 +230,17 @@ export async function cleanImage(
   let info: OutputInfo;
   try {
     // sharp writes no metadata unless asked to: EXIF, GPS, XMP and ICC comments are dropped.
-    ({ data, info } = await sharp(input, metadataOptions)
-      .rotate()
-      .resize({
-        width: IMAGE_LIMITS.maxSide,
-        height: IMAGE_LIMITS.maxSide,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 82 })
-      .toBuffer({ resolveWithObject: true }));
+    const upright = sharp(input, metadataOptions).rotate().resize({
+      width: IMAGE_LIMITS.maxSide,
+      height: IMAGE_LIMITS.maxSide,
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+    const ready =
+      options?.adjust && options.kind !== "logo"
+        ? sharp(await adjustPhoto(await upright.png({ compressionLevel: 1 }).toBuffer()))
+        : upright;
+    ({ data, info } = await ready.webp({ quality: 82 }).toBuffer({ resolveWithObject: true }));
   } catch {
     throw new ImageRejected("Não foi possível preparar essa foto. Tente outra.");
   }
