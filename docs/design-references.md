@@ -142,7 +142,7 @@ Numbers before and after: `docs/ai-evals/e62-comparison-2026-12-24.md`. In E62 t
 
 ### Also found, outside the catalog
 
-- `ServicosMenu.astro` shows the label "Cardápio" on beauty sites too.
+- Fixed on 2026-12-27: `ServicosMenu.astro` showed the label "Cardápio" on beauty sites too.
 - A business with a fixed address cannot give an area served: `packages/schema/src/v1.2/form.ts` stores it empty.
 
 # Review of 2026-11-03: Refero Styles

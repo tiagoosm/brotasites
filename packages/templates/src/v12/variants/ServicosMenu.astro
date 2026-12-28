@@ -1,5 +1,5 @@
 ---
-// servicos-menu (food): a menu board. Each item has its name, a dotted leader and the price
+// servicos-menu (food, beauty): a menu board. Each item has its name, a dotted leader and the price
 // the client gave (no price, no leader), with the description underneath.
 import Icon from "../../components/Icon.astro";
 import ItemFrame from "../components/ItemFrame.astro";
@@ -16,9 +16,11 @@ const rich = isRich(config);
 // E59: with a photo on one item, every item gets the frame.
 const framed = content.items.some((item) => item.image && findAsset(item.image.assetId));
 const twoColumns = content.items.length > 4;
+// Only food has a "Cardápio"; the others say what the cards say.
+const label = config.business.family === "food" ? "Cardápio" : "O que fazemos";
 ---
 
-<SectionShell id="servicos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label="Cardápio">
+<SectionShell id="servicos" title={content.title} tone={tone} previousTone={previousTone} divider={divider} label={label}>
   <ul class:list={["menu", twoColumns && "menu-two"]} data-anim="stagger">
     {
       content.items.map((item) => (
