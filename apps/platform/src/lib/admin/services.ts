@@ -127,7 +127,6 @@ export function servicesView(input: {
   gaps?: UsageGap[];
   today: string;
   days: number;
-  aiDailyBudgetUsd: number;
   notConfigured: string[];
 }): ServiceView[] {
   return services.map((service) => ({
@@ -153,9 +152,7 @@ export function servicesView(input: {
       const stale = latest
         ? newerGap !== null || isStale(metric.period, latest.day, input.today)
         : false;
-      const configuredLimit =
-        metric.limitFrom === "aiBudget" ? input.aiDailyBudgetUsd : metric.limit;
-      const limit = latest?.limit ?? configuredLimit;
+      const limit = latest?.limit ?? metric.limit;
       let missingReason: MissingReason | null = null;
       if (newerGap) missingReason = newerGap.reason;
       else if (!latest) {

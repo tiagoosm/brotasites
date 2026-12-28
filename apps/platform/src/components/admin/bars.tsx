@@ -46,27 +46,3 @@ export function Bars({ values, labels }: { values: number[]; labels: string[] })
     </svg>
   );
 }
-
-/** Today's spend against the budget, with the 80% mark. */
-export function BudgetBar({
-  spentUsd,
-  budgetUsd,
-  alertRatio,
-}: {
-  spentUsd: number;
-  budgetUsd: number;
-  alertRatio: number;
-}) {
-  const ratio = budgetUsd > 0 ? Math.min(1, spentUsd / budgetUsd) : 0;
-  const color =
-    spentUsd >= budgetUsd ? "bg-destructive" : ratio >= alertRatio ? "bg-pollen" : "bg-leaf";
-  return (
-    <div className="relative h-3 w-full overflow-hidden rounded-full bg-line" aria-hidden="true">
-      <div className={`h-full ${color}`} style={{ width: `${ratio * 100}%` }} />
-      <div
-        className="absolute top-0 h-full w-0.5 bg-ink"
-        style={{ left: `${alertRatio * 100}%` }}
-      />
-    </div>
-  );
-}

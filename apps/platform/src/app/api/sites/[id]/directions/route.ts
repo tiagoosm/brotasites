@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import { extraRoundWaitSeconds, limits } from "@/config/limits";
 import { nextRoundAt } from "@/lib/limits-copy";
+import { aiCeilingNotice } from "@/lib/server/ai-ceiling";
 import { generationClosed, generationReady } from "@/lib/server/generation";
 import { generationPaused, readPause } from "@/lib/server/generation-pause";
 import { clientIp, guardErrors, json, limitKey, readBody, refuse } from "@/lib/server/guard";
@@ -63,6 +64,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .maybeSingle();
   const problem = priceProblem(readDraft((answers?.draft ?? {}) as FormDraft));
   if (problem) return refuse(400, problem);
+  const ceiling = await aiCeilingNotice(admin, owned.user.id, id);
+  if (ceiling) return json({ error: ceiling, code: "ai_ceiling" }, 429);
   const { data, error } = await admin.rpc("server_request_directions", {
     p_site_id: id,
     p_user_id: owned.user.id,

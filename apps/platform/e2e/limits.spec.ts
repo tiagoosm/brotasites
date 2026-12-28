@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { aiCeilingMessage } from "@brotasites/schema/job-error";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import {
   fakeAccounts,
@@ -113,6 +114,31 @@ test.describe("rounds of directions", () => {
     await page.getByRole("button", { name: "Nenhuma serviu: criar outras 3" }).click();
     await page.getByRole("button", { name: "Criar sem dizer o motivo" }).click();
     await expect(page.getByText("Próxima rodada disponível às 15h40.")).toBeVisible();
+  });
+});
+
+test.describe("the AI ceiling of the account", () => {
+  test("a refused round says why and when it opens, and the 3 looks stay", async ({
+    page,
+    context,
+  }) => {
+    const notice = aiCeilingMessage(new Date("2027-01-10T15:00:00Z"));
+    await withSite(context, {
+      site: siteRow("awaiting_direction_choice"),
+      draft: padaria,
+      directions: threeDirections,
+      quota: { used: 1, free: 3, availableAt: null },
+      aiCeiling: notice,
+    });
+    await page.goto(dashboardOf(SITE));
+    await page.getByRole("button", { name: "Nenhuma serviu: criar outras 3" }).click();
+    await page.getByRole("button", { name: "Criar sem dizer o motivo" }).click();
+    // A limit with a date, not a failure.
+    const said = page.getByRole("status").filter({ hasText: notice });
+    await expect(said).toBeVisible();
+    await expect(said).toContainText("Ele volta em 11/01.");
+    await expect(page.getByText(/US\$|deu errado|falhou/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Escolher esta" })).toHaveCount(3);
   });
 });
 
@@ -340,10 +366,10 @@ test.describe("team panel", () => {
     await page.goto("/admin/visao-geral");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Visão geral");
     await expect(page.getByText("Nenhum site criado no período: sem dados ainda.")).toBeVisible();
-    await expect(page.getByText("US$ 0,00 de US$ 20,00 (0%). Alerta em 80%.")).toBeVisible();
+    await expect(page.getByText("O limite é por conta: US$ 10,00 a cada 30 dias.")).toBeVisible();
   });
 
-  test("overview: funnel, cost and the budget alert at 80%", async ({ page, context }) => {
+  test("overview: funnel and the day's AI spend", async ({ page, context }) => {
     await withSite(context, { admin: true, spentUsd: 17 });
     await page.goto("/admin/visao-geral");
     await expect(page.getByRole("tab", { name: "30 dias" })).toHaveAttribute(
@@ -352,8 +378,7 @@ test.describe("team panel", () => {
     );
     const funnel = page.getByRole("table");
     await expect(funnel.getByRole("row")).toHaveCount(8);
-    await expect(page.getByText("US$ 17,00 de US$ 20,00 (85%). Alerta em 80%.")).toBeVisible();
-    await expect(page.getByRole("status").first()).toContainText("80%");
+    await expect(page.getByText(/US\$\s17,00\. O limite é por conta/)).toBeVisible();
     await page.getByRole("tab", { name: "7 dias" }).click();
     await expect(page.getByRole("tab", { name: "7 dias" })).toHaveAttribute(
       "aria-selected",

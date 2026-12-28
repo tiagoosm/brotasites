@@ -22,8 +22,8 @@ import {
   SimulatedCritic,
 } from "@brotasites/reviewer";
 import {
-  BUDGET_WAIT_ERROR,
-  BUDGET_WAIT_MESSAGE,
+  AI_CEILING_ERROR,
+  aiCeilingWaitMessage,
   clientFixMessage,
   maskJobError,
   REVIEW_INCIDENT_MESSAGE,
@@ -43,8 +43,8 @@ import {
 import { runCascade } from "./cascade.js";
 import { DRAWN_COMPOSITION } from "./catalog-learning.js";
 import {
-  BudgetWait,
   buildDrawn,
+  CeilingWait,
   drawingFor,
   finishDrawn,
   reportReserve,
@@ -561,10 +561,10 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     // Each reviewer call goes to the cost log too (E24), best effort.
     const agent: ReviewerAgent = {
       review: async (input) => {
-        // E56 PR 7: the critic pays per page; past the day's budget
+        // E56 PR 7: the critic pays per page; past the account's ceiling
         // it is the simulated one (opinion never holds a site, so nothing is lost but taste).
         // E59 PR 5: nor for a text the client typed: opinion is for what the AI wrote.
-        const critic = !last && (await deps.ai.hasBudget()) ? deps.agent : simulatedCritic;
+        const critic = !last && (await deps.ai.balance(caller)).open ? deps.agent : simulatedCritic;
         const result = await critic.review(input);
         // E56 PR 7: the first pass and the final critic, each on its own task and model.
         for (const call of result.calls ?? []) {
@@ -847,11 +847,12 @@ export async function runJob(
     await store.finishJob(job.id, "done");
     return "done";
   } catch (error) {
-    // E64: not a failure; the job runs again when the day's budget starts over (site-job.ts).
-    if (error instanceof BudgetWait) {
-      await store.requeueJob(job.id, BUDGET_WAIT_ERROR);
-      await store.updateSite(job.siteId, { statusMessage: BUDGET_WAIT_MESSAGE });
-      await store.addEvent(job.siteId, "budget_wait", BUDGET_WAIT_MESSAGE);
+    // Not a failure: the job asks again every day until the account's ceiling opens (site-job.ts).
+    if (error instanceof CeilingWait) {
+      const message = aiCeilingWaitMessage(error.opensAt);
+      await store.requeueJob(job.id, AI_CEILING_ERROR);
+      await store.updateSite(job.siteId, { statusMessage: message });
+      await store.addEvent(job.siteId, "ai_ceiling_wait", message);
       return "wait";
     }
     // E39: masked before it is logged or stored; the team reads it in the admin.

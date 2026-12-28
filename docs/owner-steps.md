@@ -242,7 +242,7 @@ The audit is in `docs/ux-audit.md`. These items wait on you:
 2. **Legal review:** Terms and Privacy now say that unpaid sites idle for 30 days are deleted (with warnings on the dashboard), that the team can see account data for support, and that the cost of each AI call is measured. Still waiting for the legal review.
 3. **Exchange rate:** the panel's estimates in reais use R$ 5,50 per dollar, marked "to verify" in `apps/platform/src/config/limits.ts` (`usdToBrl`). Update the rate and `checkedOn` when you check it; it is never used for a price.
 4. **Email warning (future):** the deletion warning is in-site only, because this round sends no notification emails. When an email provider is chosen, a warning email 7 days before is the natural next step.
-5. **Daily AI budget:** the panel reads `AI_DAILY_BUDGET_USD` (default US$ 20) and `AI_BUDGET_ALERT_RATIO` (default 0.8). Set them in Vercel and in the jobs' environment if you want other values.
+5. **AI ceiling per account:** `AI_MAX_COST_PER_ACCOUNT_USD` (default US$ 10 every 30 days). To use another value, set the same one in Vercel and in Trigger.dev (Production). `AI_DAILY_BUDGET_USD` and `AI_BUDGET_ALERT_RATIO` are no longer read and can be deleted from both.
 
 ## AI measurement and a model per task (E56)
 

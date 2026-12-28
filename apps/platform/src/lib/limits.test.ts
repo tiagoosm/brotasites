@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { brasiliaTime, limits } from "@/config/limits";
-import { budgetLevel } from "@/lib/admin/budget";
+import { abnormalSpend, aiBudget } from "@/lib/admin/budget";
 import { daysUntil, IDLE_STATUSES, idleDeadline, noticeText } from "@/lib/dashboard";
 import { deletionNotice, nextRoundAt, redoUsage } from "@/lib/limits-copy";
 
@@ -86,11 +86,16 @@ describe("the sentences of the limits", () => {
   });
 });
 
-describe("daily budget", () => {
-  it("marks the alert at 80% and over at 100%", () => {
-    const budget = { dailyBudgetUsd: 20, alertRatio: 0.8 };
-    expect(budgetLevel(10, budget).level).toBe("ok");
-    expect(budgetLevel(16, budget).level).toBe("alert");
-    expect(budgetLevel(20, budget).level).toBe("over");
+describe("AI spend", () => {
+  it("has a ceiling per account, from the environment or US$ 10", () => {
+    expect(aiBudget({}).maxPerAccountUsd).toBe(10);
+    expect(aiBudget({ AI_MAX_COST_PER_ACCOUNT_USD: "15" }).maxPerAccountUsd).toBe(15);
+  });
+
+  it("flags a day out of the ordinary, never a small one", () => {
+    expect(abnormalSpend(9, [0.5])).toBeNull();
+    expect(abnormalSpend(12, [])).toEqual({ usualUsd: 0 });
+    expect(abnormalSpend(12, [2, 4])).toEqual({ usualUsd: 3 });
+    expect(abnormalSpend(12, [5, 6])).toBeNull();
   });
 });

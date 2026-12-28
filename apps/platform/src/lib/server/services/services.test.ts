@@ -35,13 +35,13 @@ function byMetric(rows: UsageSnapshot[]) {
 }
 
 describe("aiCollector", () => {
-  it("reads today's spend against the budget and the month's sum", async () => {
-    const result = await aiCollector(readers(), { dailyBudgetUsd: 20 }).collect(DAY);
+  it("reads today's spend, with no limit, and the month's sum", async () => {
+    const result = await aiCollector(readers()).collect(DAY);
     const rows = byMetric(result.snapshots.filter((row) => row.day === DAY));
     expect(rows("spend_today")).toMatchObject({
       day: DAY,
       value: 4,
-      limit: 20,
+      limit: null,
       costUsd: 4,
       quality: "real",
     });
@@ -54,9 +54,7 @@ describe("aiCollector", () => {
   });
 
   it("reads 0 for a day without any AI call (the table has no row)", async () => {
-    const result = await aiCollector(readers({ aiSpend: async () => [] }), {
-      dailyBudgetUsd: 20,
-    }).collect(DAY);
+    const result = await aiCollector(readers({ aiSpend: async () => [] })).collect(DAY);
     expect(byMetric(result.snapshots.filter((row) => row.day === DAY))("spend_today").value).toBe(
       0,
     );
@@ -184,7 +182,7 @@ describe("runServiceCollection", () => {
     };
     const answer = await runServiceCollection(
       readers({ save }),
-      [aiCollector(readers(), { dailyBudgetUsd: 20 }), broken],
+      [aiCollector(readers()), broken],
       DAY,
       () => {},
     );
@@ -220,7 +218,6 @@ describe("review fixes", () => {
           { day: "2026-12-01", usd: 2 },
         ],
       }),
-      { dailyBudgetUsd: 20 },
     ).collect("2026-12-01");
     const rows = result.snapshots.map((row) => `${row.metric} ${row.day} ${row.value}`);
     expect(rows).toEqual([

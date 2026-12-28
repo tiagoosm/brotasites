@@ -82,7 +82,7 @@ describe("cost log", () => {
     expect(tasks).not.toContain("rewrite");
   });
 
-  it("logs the reviewer's calls without counting them in the budget", async () => {
+  it("logs the reviewer's calls, which count in the account's ceiling", async () => {
     const store = new MemoryUsageStore();
     const ai = new AiDirector({
       model: new ScriptedModelClient([]),
@@ -97,7 +97,7 @@ describe("cost log", () => {
       ...caller,
     });
     expect(store.calls).toHaveLength(1);
-    expect(await store.spend(new Intl.DateTimeFormat("en-CA").format(new Date()))).toBe(0);
+    expect((await store.accountBalance(caller, 0.01)).open).toBe(false);
   });
 
   it("never fails the site when the log cannot be written, and reports it", async () => {
@@ -106,9 +106,7 @@ describe("cost log", () => {
       throw new Error("database down");
     };
     const errors: unknown[] = [];
-    const guard = new SpendingGuard(store, undefined, undefined, undefined, (error) =>
-      errors.push(error),
-    );
+    const guard = new SpendingGuard(store, undefined, undefined, (error) => errors.push(error));
     const ai = new AiDirector({
       model: new ScriptedModelClient([composition()], "claude-opus-5-5"),
       registry: new MemoryRegistry(),
@@ -117,7 +115,6 @@ describe("cost log", () => {
     const result = await ai.generateDirections({ siteId: "s1", accountId: "a1", input });
     expect(result.directions).toHaveLength(3);
     expect(errors).toHaveLength(1);
-    // The spend still counts in the budget.
     expect(result.costUsd).toBeCloseTo(costOf("claude-opus-5-5", usage));
   });
 });

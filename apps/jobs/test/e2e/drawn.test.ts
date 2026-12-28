@@ -220,15 +220,16 @@ describe.concurrent("a drawn site", { timeout: 600_000 }, () => {
     expect(two.store.events.some((event) => event.kind === "page_reserve")).toBe(true);
   });
 
-  it("waits for the next day when the budget is used up, and only before the payment", async () => {
+  it("waits when the account's AI ceiling is reached, and only before the payment", async () => {
     const one = site();
-    one.deps.ai.hasBudget = async () => false;
+    const closed = { open: false, opensAt: new Date("2027-01-10T15:00:00Z") };
+    one.deps.ai.balance = async () => closed;
     expect(await one.directions()).toBe("wait");
-    expect(one.record().statusMessage).toContain("amanhã");
-    one.deps.ai.hasBudget = async () => true;
+    expect(one.record().statusMessage).toMatch(/^Você usou todo o limite .* Ele volta em 11\/01\./);
+    one.deps.ai.balance = async () => ({ open: true, opensAt: null });
     expect(await runNext(one.deps, one.store)).toBe("done");
     await one.build();
-    one.deps.ai.hasBudget = async () => false;
+    one.deps.ai.balance = async () => closed;
     expect(await one.publish()).toBe("done");
     expect(one.record().status).toBe("live");
   });

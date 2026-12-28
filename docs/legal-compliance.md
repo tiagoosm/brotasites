@@ -48,6 +48,8 @@ All pending legal review (`legalReviewed: false`), in the Terms ("Preço, renova
 
 7. **Advertising rules of regulated professions (E56 PR 3).** Every site goes to the client with no person before it (the default since E56, the only way since E64). Automatic gates apply the rules of `docs/categories.md`: no cure or result promises, no "o melhor", no comparisons, no before-and-after, the registration in the footer, no testimonials in psychology. The legal validation of those rules against the councils' codes (CFM, CFO, COFFITO, CFP, CFN and others) and the OAB's is still pending, and the automation does not replace it. The team keeps the button to take a site offline (E42); the "Amostragem" list in "Incidentes" lets a person look at released sites afterwards (optional, never blocking).
 
+**AI ceiling per account (2026-12-28).** When an account is deleted, its AI calls of the last 30 days keep a code made from the email (SHA-256 with a random secret that never leaves the database), so the same email does not get a new balance. It is pseudonymous personal data (LGPD, art. 13, § 4): kept to prevent abuse of a paid resource (legitimate interest, art. 7, IX), never used for anything else, cleared by the daily routine after 30 days, and stated in the privacy policy ("Por quanto tempo guardamos"). To confirm with the lawyer, with the rest.
+
 **Team panel on AI quality (E56 PR 8): no new gap.** "IA e gosto" reads the stored review reports, directions and catalog weights and answers only numbers, check names and the site's address: no client text, photo or contact detail leaves the server (a route test checks it). It stores nothing new, so retention and "Baixar meus dados" are unchanged.
 
 ## Sources (secondary, quoting the laws)

@@ -223,9 +223,29 @@ export function clientFixMessage(texts: readonly string[]): string {
   return `${CLIENT_FIX_PREFIX}${body}${CLIENT_FIX_END}`;
 }
 
-/** E64: what a queued job says while it waits for the next day's AI budget. */
-export const BUDGET_WAIT_ERROR = "Aguardando o orçamento de IA de amanhã.";
+/** What a queued job says while its account waits for the AI ceiling to open again. */
+export const AI_CEILING_ERROR = "Aguardando o limite de IA da conta abrir de novo.";
 
-/** E64: what the client reads meanwhile (the site's status message). */
-export const BUDGET_WAIT_MESSAGE =
-  "Hoje já criamos todos os sites que cabem num dia. O seu está na fila e continua amanhã cedo, sem você precisar fazer nada.";
+const AI_CEILING_START = "Você usou todo o limite de criação com IA deste mês.";
+
+/**
+ * What the client reads at the ceiling: why, and when it opens; never a value in dollars. The day
+ * is the first one the ceiling is open from its first hour, in São Paulo.
+ */
+export function aiCeilingMessage(opensAt: Date | null, now = new Date()): string {
+  const open = (opensAt ?? new Date(now.getTime() + 30 * 86_400_000)).getTime();
+  const day = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+  }).format(new Date(open + 86_400_000));
+  return `${AI_CEILING_START} Ele volta em ${day}. Enquanto isso, você pode ver, editar e publicar o que já criou.`;
+}
+
+/** The same, as the status of a site already sent, which goes on by itself. */
+export function aiCeilingWaitMessage(opensAt: Date | null, now = new Date()): string {
+  return `${aiCeilingMessage(opensAt, now)} Este site continua sozinho nesse dia.`;
+}
+
+export const isAiCeilingMessage = (text: string | null | undefined): boolean =>
+  text?.startsWith(AI_CEILING_START) ?? false;

@@ -1,4 +1,4 @@
-import { BUDGET_WAIT_MESSAGE } from "@brotasites/schema/job-error";
+import { aiCeilingWaitMessage } from "@brotasites/schema/job-error";
 import {
   type FormDraft,
   formToSiteConfig13,
@@ -119,12 +119,17 @@ test("a look that is not the one they chose needs a yes before paying", async ({
   expect(state.acceptedNewLook).toBe(true);
 });
 
-test("a site waiting for tomorrow says so, and offers no retry", async ({ page, context }) => {
+test("a site waiting for the account's AI ceiling says when it goes on, and offers no retry", async ({
+  page,
+  context,
+}) => {
+  const message = aiCeilingWaitMessage(new Date("2027-01-10T15:00:00Z"));
   await withSite(context, {
     ...ready,
-    site: siteRow("generating_directions", { status_message: BUDGET_WAIT_MESSAGE }),
+    site: siteRow("generating_directions", { status_message: message }),
   });
   await page.goto(dashboard);
-  await expect(page.getByText(BUDGET_WAIT_MESSAGE).first()).toBeVisible();
+  await expect(page.getByText(message).first()).toBeVisible();
+  await expect(page.getByText("Na fila", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });

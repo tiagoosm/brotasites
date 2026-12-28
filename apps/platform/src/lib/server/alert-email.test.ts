@@ -49,11 +49,11 @@ describe("alertDigest", () => {
   it("lists every alert with its context and the panel's link", () => {
     const { subject, text } = alertDigest([
       item({}),
-      item({ id: "budget", title: "O orçamento diário de IA acabou", context: "US$ 20,00" }),
+      item({ id: "budget", title: "Gasto de IA acima do normal hoje", context: "US$ 20,00" }),
     ]);
     expect(subject).toBe("BrotaSites: 2 alertas no painel");
     expect(text).toContain("• Supabase: Banco de dados perto do limite: 425 MB de 500 MB (85%)");
-    expect(text).toContain("• O orçamento diário de IA acabou: US$ 20,00");
+    expect(text).toContain("• Gasto de IA acima do normal hoje: US$ 20,00");
     expect(text).toMatch(/\/admin/);
   });
 

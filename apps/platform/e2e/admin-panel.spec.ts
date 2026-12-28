@@ -85,7 +85,10 @@ test.describe("desktop", () => {
     await page.mouse.move(900, 200);
     await page.mouse.wheel(0, 300);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    expect(await box()).toMatchObject({ top: 0, height: 420 });
+    // Still in its place: under a pixel is the scroll's own rounding.
+    const after = await box();
+    expect(Math.abs(after.top)).toBeLessThan(1);
+    expect(after.height).toBe(420);
     const out = menu.getByRole("button", { name: "Sair" });
     await out.scrollIntoViewIfNeeded();
     await expect(out).toBeInViewport();

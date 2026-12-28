@@ -95,7 +95,7 @@ export function unpaidFailures(rows: FailedPayment[], paidSites: Set<string>): F
 
 /**
  * Services near or past a limit (E52 PR 4): one line per metric whose fresh value is at 80% or
- * more of its limit. A stale or missing value never alerts. The AI budget has its own line
+ * more of its limit. A stale or missing value never alerts. The AI's spend has its own line
  * ("budget"), so the AI service is left out here.
  */
 export function serviceAlerts(services: ServiceView[]): TodayItem[] {

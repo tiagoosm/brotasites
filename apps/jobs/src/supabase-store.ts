@@ -119,14 +119,16 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
     async addSpend(day, usd) {
       return Number(check(await db.rpc("ai_add_spend", { p_day: day, p_usd: usd }), "AI spend"));
     },
-    async spend(day) {
-      const rows = check(await db.from("ai_spend").select("usd").eq("day", day), "AI spend") as {
-        usd: number;
-      }[];
-      return Number(rows[0]?.usd ?? 0);
-    },
-    async claimAlert(day) {
-      return check(await db.rpc("ai_claim_alert", { p_day: day }), "AI alert") === true;
+    async accountBalance({ accountId, siteId }, limitUsd) {
+      const balance = check(
+        await db.rpc("ai_account_balance", {
+          p_account: accountId,
+          p_site: siteId,
+          p_limit: limitUsd,
+        }),
+        "AI balance",
+      ) as { open: boolean; opensAt: string | null };
+      return { open: balance.open, opensAt: balance.opensAt ? new Date(balance.opensAt) : null };
     },
     // The cost log (E24): tokens and cost, never the prompt or the answer.
     async logCall(call) {

@@ -1,5 +1,5 @@
 import {
-  BUDGET_WAIT_MESSAGE,
+  isAiCeilingMessage,
   isClientFix,
   REVIEW_INCIDENT_MESSAGE,
 } from "@brotasites/schema/job-error";
@@ -267,6 +267,7 @@ function badgeFor(status: string, statusMessage?: string | null): SiteCard["badg
   }
   if (info.yourTurn) return { label: "Sua vez", tone: "your-turn" };
   if (status === "publishing") return { label: "Publicando", tone: "working" };
+  if (info.busy && isAiCeilingMessage(statusMessage)) return { label: "Na fila", tone: "quiet" };
   if (info.busy) return { label: "Gerando", tone: "working" };
   if (status === "live") return { label: "No ar", tone: "live" };
   if (status === "suspended") return { label: "Suspenso", tone: "problem" };
@@ -284,7 +285,7 @@ export function siteCard(site: DashboardSite): SiteCard {
         ? "Escolha uma das 3 direções."
         : (site.status === "needs_attention" ||
               site.status === "failed" ||
-              site.statusMessage === BUDGET_WAIT_MESSAGE) &&
+              isAiCeilingMessage(site.statusMessage)) &&
             site.statusMessage
           ? site.statusMessage
           : info.text;

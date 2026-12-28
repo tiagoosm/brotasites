@@ -1,9 +1,8 @@
-import { aiBudget } from "@/lib/admin/budget";
 import type { UsageSnapshot } from "@/lib/admin/services";
 import type { ServiceCollector, UsageReaders } from "./types";
 
 // AI spend as the jobs record it (`ai_spend`, one row per São Paulo day with a call): the day's
-// spend against the daily budget, and the calendar month's. Both are real: they are what the
+// spend and the calendar month's. Both are real: they are what the
 // calls cost. Each run also rewrites yesterday with its final total, so the 30-day chart shows
 // whole days, not the morning the daily run caught.
 
@@ -13,10 +12,7 @@ function previousDay(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function aiCollector(
-  readers: Pick<UsageReaders, "aiSpend">,
-  budget: { dailyBudgetUsd: number } = aiBudget(),
-): ServiceCollector {
+export function aiCollector(readers: Pick<UsageReaders, "aiSpend">): ServiceCollector {
   return {
     id: "ai",
     async collect(day) {
@@ -34,7 +30,7 @@ export function aiCollector(
             metric: "spend_today",
             day: date,
             value: spent,
-            limit: budget.dailyBudgetUsd,
+            limit: null,
             costUsd: spent,
             quality: "real",
           },

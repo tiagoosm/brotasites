@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BudgetBar } from "@/components/admin/bars";
-import { BudgetNotice, PanelSection, STAGES, Stat, stageLabel } from "@/components/admin/panel";
+import { PanelSection, STAGES, Stat, stageLabel } from "@/components/admin/panel";
 import { Loading, Notice } from "@/components/shared/page-state";
 import type { AiBudget } from "@/lib/admin/budget";
 import { adminGet } from "@/lib/admin/client";
 import {
   formatBrlEstimate,
   formatCount,
-  formatPercent,
   formatUsd,
   NO_DATA,
   passRate,
@@ -98,7 +96,6 @@ export default function OverviewPage() {
   const now = overview[period];
   const funnel = now.funnel;
   const spent = Number(overview.today.spentUsd);
-  const ratio = budget.dailyBudgetUsd > 0 ? spent / budget.dailyBudgetUsd : 0;
   const abandoned = Object.entries(overview.abandoned);
 
   return (
@@ -129,16 +126,10 @@ export default function OverviewPage() {
         </div>
       </header>
 
-      <PanelSection id="hoje" title="Orçamento de IA hoje">
-        <BudgetNotice ratio={ratio} alertRatio={budget.alertRatio} />
-        <BudgetBar
-          spentUsd={spent}
-          budgetUsd={budget.dailyBudgetUsd}
-          alertRatio={budget.alertRatio}
-        />
+      <PanelSection id="hoje" title="Gasto de IA hoje">
         <p className="text-[0.9375rem]">
-          {formatUsd(spent)} de {formatUsd(budget.dailyBudgetUsd)} ({formatPercent(ratio)}). Alerta
-          em {formatPercent(budget.alertRatio)}.
+          <strong>{formatUsd(spent)}</strong>. O limite é por conta:{" "}
+          {formatUsd(budget.maxPerAccountUsd)} a cada 30 dias.
         </p>
       </PanelSection>
 

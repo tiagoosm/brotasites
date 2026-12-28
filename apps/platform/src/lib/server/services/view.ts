@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { aiBudget } from "@/lib/admin/budget";
 import {
   type ServicesAnswer,
   saoPauloDay,
@@ -61,7 +60,6 @@ export async function loadServicesView(
       gaps,
       today,
       days: VIEW_DAYS,
-      aiDailyBudgetUsd: aiBudget(env).dailyBudgetUsd,
       notConfigured: missingSettings(env),
     }),
     collectedAt,
