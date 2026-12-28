@@ -49,6 +49,8 @@ export const IMAGE_FILES = [
   // The copy playbooks the AI reads from disk (packages/ai/src/playbooks.ts).
   "node_modules/@brotasites/ai/package.json",
   "node_modules/@brotasites/ai/playbooks/**",
+  // The product's own skills (packages/ai/src/skills.ts, E64).
+  "node_modules/@brotasites/ai/skills/**",
 ] as const;
 
 export default defineConfig({

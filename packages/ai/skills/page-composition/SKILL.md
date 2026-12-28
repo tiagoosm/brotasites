@@ -1,0 +1,36 @@
+---
+name: page-composition
+description: How to lay out a small business page from phone to wide screen - first screen, order and rhythm of sections, items with prices, photos and pages without photos. Use it whenever HTML and CSS for a page or a section are about to be written or a layout finding has to be fixed.
+---
+
+# Page composition
+
+Most visitors arrive on a phone, standing up, wanting one of four things: what it is, how much, where, and how to call. The page answers those without a search.
+
+## First screen
+
+Name, what the business does and where, one action. All of it visible at 360 by 640 without scrolling. When there is a photo, it carries the screen and the words stay short. When there is none, type, color and space carry it: a big name set with care beats a drawn placeholder. Never leave a frame waiting for a photo that does not exist.
+
+## Order and rhythm
+
+Follow what a customer needs, not a template: a barber's prices come before the story; an events decorator's work comes before the prices. Change the shape from one section to the next: a dense list after an open image, a narrow column after a full band. Two neighbors with the same grid read as a template.
+
+Vertical space says what belongs together. Inside a group keep it tight, between groups make it clearly larger. Set it with `clamp()`, so it shrinks on a phone.
+
+A title goes above its content. Small labels above every title, numbers that count nothing and lines that separate nothing are noise: use them only when they tell the visitor something true.
+
+## Items and prices
+
+The list can have 1 item or 60. Draw it so both look intended: choose the layout from the number in the brief and make sure it survives another number. Rows align name and price on the same baseline. A long price goes under the name before the name breaks. An item with no photo beside items with photos must not leave a hole; an item with no price says what the data gives and nothing else.
+
+Mixed photo sizes come from phones. Fix the frame's proportion and let the crop follow the subject.
+
+## Wide and narrow
+
+Start from 360 pixels and add columns when the content asks for them, not at fixed device names. Lines of text stay between 45 and 75 characters. At 1920 the page needs a composition, not a stretched phone: keep a maximum measure for text and let images or color use the width.
+
+Prefer grid and flex over absolute positions. When something must overlap, give it room at every width and never put it over text or a button. Give grid children `min-width: 0`, so a long word cannot push the page sideways.
+
+## Motion
+
+Motion is optional and always CSS. It may greet the first screen or answer a hover: move and fade only, start fast and settle, under a third of a second for anything touched. Content is visible without it, and it stops under `prefers-reduced-motion`.
