@@ -20,6 +20,7 @@ export const AUDIT_LABELS = {
   limit_extend_cleanup: "Limpeza adiada",
   domain_order: "Pedido de domínio",
   services_refresh: "Serviços atualizados agora",
+  fixed_cost_set: "Custo mensal de serviço alterado",
   generation_pause: "Geração pausada",
   generation_resume: "Geração retomada",
   export_csv: "Planilha baixada",

@@ -2,18 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FunnelBars } from "@/components/admin/charts";
 import { PanelSection, STAGES, Stat, stageLabel } from "@/components/admin/panel";
+import { Card } from "@/components/admin/ui";
 import { Loading, Notice } from "@/components/shared/page-state";
 import type { AiBudget } from "@/lib/admin/budget";
 import { adminGet } from "@/lib/admin/client";
-import {
-  formatBrlEstimate,
-  formatCount,
-  formatUsd,
-  NO_DATA,
-  passRate,
-  rateNote,
-} from "@/lib/admin/format";
+import { formatBrlEstimate, formatCount, formatUsd, NO_DATA, rateNote } from "@/lib/admin/format";
 import { cn } from "@/lib/utils";
 
 // Team panel, overview (E24): accounts, the funnel, abandoned sites and the AI's cost.
@@ -160,28 +155,12 @@ export default function OverviewPage() {
         {funnel.created === 0 ? (
           <p className="text-ink-soft">Nenhum site criado no período: {NO_DATA}.</p>
         ) : (
-          <table className="w-full text-left text-[0.9375rem]">
-            <thead className="text-[0.8125rem] text-ink-soft">
-              <tr>
-                <th className="py-2 font-normal">Fase</th>
-                <th className="py-2 font-normal">Sites</th>
-                <th className="py-2 font-normal">Passaram da anterior</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STAGES.map(([key, label], index) => (
-                <tr key={key} className="border-t border-line">
-                  <td className="py-2">{label}</td>
-                  <td className="py-2 font-semibold">{formatCount(funnel[key])}</td>
-                  <td className="py-2">
-                    {index === 0
-                      ? "–"
-                      : passRate(funnel[STAGES[index - 1]?.[0] ?? "created"], funnel[key])}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Card>
+            <FunnelBars
+              label="Etapas do funil"
+              steps={STAGES.map(([key, label]) => ({ key, label, value: Number(funnel[key]) }))}
+            />
+          </Card>
         )}
       </PanelSection>
 

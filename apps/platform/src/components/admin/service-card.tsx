@@ -37,7 +37,16 @@ function QualityTag({ metric }: { metric: ServiceMetricView }) {
   );
 }
 
-function Meter({ value, limit, level }: { value: number; limit: number; level: UsageLevel }) {
+/** The gauge of a limit; the figure and the level next to it say the same in words. */
+export function Meter({
+  value,
+  limit,
+  level,
+}: {
+  value: number;
+  limit: number;
+  level: UsageLevel;
+}) {
   const ratio = Math.min(1, value / limit);
   return (
     <div className="relative h-2 w-full overflow-hidden rounded-full bg-line" aria-hidden="true">
