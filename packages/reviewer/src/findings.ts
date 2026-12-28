@@ -19,7 +19,7 @@ export interface Finding {
   /** The check that found it ("overflow", "external-request", "agent:repetition", ...). */
   check: string;
   severity: Severity;
-  /** Security findings never go through the fix loop: the site waits for a person. */
+  /** Security findings never go through the fix loop. */
   security?: boolean;
   /** A section id, or "page" for the whole page. */
   where: SectionId | "page";
@@ -27,6 +27,11 @@ export interface Finding {
   width?: number;
   message: string;
   fix?: Fix;
+  /**
+   * E64: the problem is in the client's own answers and no rewrite can solve it: what the client
+   * has to change, one sentence in pt-BR, never the team's work.
+   */
+  clientFix?: string;
   /**
    * E46, set on the stored report: "check" for the deterministic checks (measured, the same
    * every time), "agent" for the reviewer agent's opinion (for the person to check).

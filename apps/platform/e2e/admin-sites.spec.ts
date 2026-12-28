@@ -95,7 +95,7 @@ test.describe("desktop", () => {
             id: "s2",
             name: "Salão da Ana",
             subdomain: "salao-da-ana",
-            status: "in_review",
+            status: "building",
             band: "ok",
             sinceEstimated: true,
             since: new Date(Date.now() - 3 * 3_600_000).toISOString(),

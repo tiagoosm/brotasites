@@ -45,7 +45,7 @@ The full list lives in `packages/schema/src/v1.2/category-data.ts` (one row per 
   3. The block rule runs again on the answer. The AI can block; it can never unblock. A category outside the catalog is ignored, the risk is the higher of the AI's and the category's.
   4. Without the jobs, or when they take more than 20 seconds (`limits.categoryClassifyWaitSeconds`), the search answers instead (`source: "search"`).
   5. The screen shows "Entendi como: {categoria} ({família})"; the client confirms or goes back to the list. The typed words are kept as `business.categoryLabel` (up to 60 characters) and the copy uses them instead of the catalog label.
-- **"outro".** No longer offered. Old drafts on "outro" are reclassified when read (`reclassifyLegacyCategory`, from the business name and description); if nothing fits, the category is cleared and the client picks one. Old configs stay valid and count as medium risk (E56: they wait for a person only under `REVIEW_POLICY=human`).
+- **"outro".** No longer offered. Old drafts on "outro" are reclassified when read (`reclassifyLegacyCategory`, from the business name and description); if nothing fits, the category is cleared and the client picks one. Old configs stay valid and count as medium risk.
 - **Personal data.** The requests are the client's own words: they show in "Baixar meus dados", stay while the account exists (a deleted site leaves them without a site) and go with the account. The text is checked for invisible characters and look-alike letters before the block rule.
 - **The team's queue** "Categorias pedidas" (`/admin/categorias`, under Sistema): the requests grouped by text, how many asked, what was understood, how many confirmed and which category. "Gerar trecho" drafts the row for `category-data.ts`, to go into a pull request after a person reviews it. The panel never changes the catalog.
 - **What the team sees after (E56 PR 8).** "Qualidade › IA e gosto" (`/admin/qualidade/ia`) counts review incidents by the check that held the site, so a family whose rules hold many sites shows there; a new category still only enters through a pull request.
@@ -55,7 +55,7 @@ The full list lives in `packages/schema/src/v1.2/category-data.ts` (one row per 
 
 Betting and gambling; adult content; sale of weapons and ammunition; controlled medicines and unregistered online pharmacies; e-cigarettes and tobacco; pyramid schemes, guaranteed income, miracle investments and unregistered crypto; loans, payroll loans, debt collection and "limpa nome"; get-rich-quick courses; imitation of a bank, government body, brand or well-known site; fake tech support; replicas and counterfeits; sale of followers, accounts or reviews; electoral advertising; any content sexualizing minors (block and report).
 
-## Reinforced review (never published without human review)
+## Reinforced review (risk level; no person approves a site since E64)
 
 Chaveiro, guincho, desentupidora, mudanças e fretes, regulated health, supplements, law, consulting and coaching, alcoholic beverages, caregivers, and old drafts still on "outro" (see below).
 
@@ -74,5 +74,5 @@ Chaveiro, guincho, desentupidora, mudanças e fretes, regulated health, suppleme
     - Psychology never shows testimonials.
     - Blocked topics are refused.
     - The automatic gates (E56 PR 3) check every category, whatever the policy: blocked topics, health promises (cure, results, "o melhor", comparisons), beauty before-and-after, food claims the client did not make, invented numbers and seals, minors without consent, registration in the footer, no testimonials in psychology.
-    - Who waits for a person comes from `REVIEW_POLICY` (`docs/ai-and-reviewer.md`, "Review policy"): `automatic` (default) no category, `hybrid` the high-risk ones (mandatory review), `human` all. `REVIEW_SKIP_HUMAN` (E38) is gone.
+    - Nobody waits for a person (E64, `docs/ai-and-reviewer.md`, "Review policy"): the risk level only sends more sites to the final visual critic.
   - `apps/jobs/test/categories.test.ts` runs every category in simulated mode: directions, config, copy and these rules.

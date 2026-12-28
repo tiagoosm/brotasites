@@ -1,4 +1,4 @@
-import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import { clientFixMessage, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import { describe, expect, it } from "vitest";
 import { adjustmentsDaysOf, pricing } from "@/config/pricing";
 import {
@@ -136,6 +136,13 @@ describe("each site's card (E26: what needs the person, inside its own card)", (
     );
     expect(finishing.badge).toEqual({ label: "Finalizando", tone: "working" });
     expect(finishing.sentence).toBe(REVIEW_INCIDENT_MESSAGE);
+    // E64: something only the client can change.
+    const statusMessage = clientFixMessage(["troque a foto."]);
+    expect(siteCard(site({ status: "needs_attention", statusMessage }))).toMatchObject({
+      badge: { label: "Sua vez" },
+      sentence: statusMessage,
+      yourTurn: true,
+    });
     expect(finishing.yourTurn).toBe(false);
     expect(siteCard(site({ status: "building" })).badge).toEqual({
       label: "Gerando",

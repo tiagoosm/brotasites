@@ -46,7 +46,6 @@ const kindLabels: Record<TodayItem["kind"], string> = {
   reconcile: "Conciliação",
   suspended: "Suspenso",
   service: "Serviço",
-  review: "Revisão",
 };
 
 const linkLabels: Record<TodayItem["kind"], string> = {
@@ -63,7 +62,6 @@ const linkLabels: Record<TodayItem["kind"], string> = {
   reconcile: "Conferir o pagamento",
   suspended: "Decidir",
   service: "Ver serviços",
-  review: "Revisar",
 };
 
 export default function TodayPage() {

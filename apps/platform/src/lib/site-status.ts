@@ -53,9 +53,10 @@ export const statusInfo: Record<SiteStatus, StatusInfo> = {
     busy: true,
     yourTurn: false,
   },
+  // Retired in E64 (nobody approves a site); a row still in it reads as being built.
   in_review: {
-    label: "Dando uma última olhada",
-    text: "Uma pessoa da nossa equipe confere o site antes de mostrar para você.",
+    label: "Montando seu site",
+    text: "Estamos terminando de montar o site.",
     busy: true,
     yourTurn: false,
   },

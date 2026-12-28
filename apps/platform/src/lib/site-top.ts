@@ -1,3 +1,4 @@
+import { isClientFix } from "@brotasites/schema/job-error";
 import { isFinishing, resumeStep } from "./dashboard";
 import { infoFor } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
@@ -82,9 +83,11 @@ export function topOf(input: TopInput): Top {
   return {
     label: isFinishing(site.status, site.status_message)
       ? "Finalizando o seu site"
-      : newVersion
-        ? "Nova versão pronta"
-        : info.label,
+      : isClientFix(site.status_message)
+        ? "Falta um ajuste seu"
+        : newVersion
+          ? "Nova versão pronta"
+          : info.label,
     text: waiting
       ? "Você mudou algo depois desta versão. Atualize o site antes de publicar."
       : newVersion

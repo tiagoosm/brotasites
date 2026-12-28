@@ -190,3 +190,29 @@ export function shortJobError(text: string | null | undefined, max = 120): strin
  */
 export const REVIEW_INCIDENT_MESSAGE =
   "Estamos finalizando o seu site. Nossa equipe já está cuidando disso e avisa por aqui quando estiver pronto.";
+
+/**
+ * E64: a problem that came from the client's own answers (a blocked topic, a forbidden promise, a
+ * child's photo without consent). The jobs start the status message with this; the platform shows
+ * "Sua vez" and the team's lists leave the site out.
+ */
+export const CLIENT_FIX_PREFIX = "Falta um ajuste seu: ";
+const CLIENT_FIX_END = " Depois, toque em “Tentar de novo”.";
+/** sites.status_message holds at most this many characters. */
+const STATUS_MESSAGE_MAX = 300;
+
+export function isClientFix(message: string | null | undefined): boolean {
+  return message?.startsWith(CLIENT_FIX_PREFIX) ?? false;
+}
+
+/** What the client has to change, as many whole sentences as fit; the first is always there. */
+export function clientFixMessage(texts: readonly string[]): string {
+  const room = STATUS_MESSAGE_MAX - CLIENT_FIX_PREFIX.length - CLIENT_FIX_END.length;
+  const [first = "revise os textos e as fotos do site.", ...rest] = [...new Set(texts)];
+  let body = first.length > room ? `${first.slice(0, room - 1).trimEnd()}…` : first;
+  for (const text of rest) {
+    if (body.length + 1 + text.length > room) break;
+    body += ` ${text}`;
+  }
+  return `${CLIENT_FIX_PREFIX}${body}${CLIENT_FIX_END}`;
+}

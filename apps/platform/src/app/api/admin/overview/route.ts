@@ -1,10 +1,11 @@
 import { aiBudget } from "@/lib/admin/budget";
+import { notClientFixFilter } from "@/lib/client-fix";
 import { failuresBySite } from "@/lib/job-failures";
 import { requireAdmin, teamRpcError } from "@/lib/server/admin";
 import { captchaDiagnosis } from "@/lib/server/captcha";
 import { generationStatus, STUCK_JOB_MINUTES } from "@/lib/server/generation";
 import { json } from "@/lib/server/guard";
-import { runningCutoff, STUCK_RUNNING_MINUTES } from "@/lib/stuck-job";
+import { queuedStuckFilter, runningCutoff, STUCK_RUNNING_MINUTES } from "@/lib/stuck-job";
 
 // Team panel, overview (E24): the database aggregates (admin_overview) with the member's own
 // session; it checks the team and the second step again. E34: whether generation is set up
@@ -14,12 +15,11 @@ export async function GET() {
   if ("error" in admin) return admin.error;
   const { data, error } = await admin.session.rpc("admin_overview");
   if (error) return teamRpcError(error.message);
-  const since = new Date(Date.now() - STUCK_JOB_MINUTES * 60_000).toISOString();
   const { count } = await admin.db
     .from("jobs")
     .select("id", { count: "exact", head: true })
     .eq("status", "queued")
-    .lt("created_at", since);
+    .or(queuedStuckFilter());
   // E37: jobs "running" with no process left (killed, e.g. out of memory).
   const { count: running } = await admin.db
     .from("jobs")
@@ -31,6 +31,8 @@ export async function GET() {
     .from("sites")
     .select("id, updated_at, site_configs(draft)")
     .eq("status", "needs_attention")
+    // E64: what only the client can change is not the team's work.
+    .or(notClientFixFilter)
     .order("updated_at", { ascending: false })
     .limit(10);
   const attentionIds = (attention ?? []).map((site) => site.id as string);

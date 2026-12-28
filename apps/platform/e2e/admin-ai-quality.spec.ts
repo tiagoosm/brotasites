@@ -24,6 +24,13 @@ const quality = {
   lowest: [
     { siteId: SITE, subdomain: "padaria-do-ze", score: 54, createdAt: "2026-12-09T10:00:00Z" },
   ],
+  steps: [
+    { step: "1", sites: 9, checks: [] },
+    { step: "2", sites: 2, checks: [{ check: "overflow", count: 2 }] },
+    { step: "3", sites: 1, checks: [{ check: "overflow", count: 1 }] },
+    { step: "client", sites: 1, checks: [{ check: "promise", count: 1 }] },
+    { step: "4", sites: 0, checks: [] },
+  ],
   incidents: {
     byCheck: [
       { check: "overflow", count: 2 },
@@ -75,6 +82,7 @@ const empty = {
   escalated: 0,
   weekly: [],
   lowest: [],
+  steps: [],
   incidents: {
     byCheck: [],
     latest: [],

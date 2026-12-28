@@ -8,8 +8,8 @@ import { findSmallTargets } from "./support/targets";
 // states, the global search (Ctrl/Cmd+K) and the phone's bottom bar, with axe, contrast and
 // 44px targets, on a desktop and on a phone.
 
-const inReview = {
-  site: siteRow("in_review", { subdomain: "padaria-do-ze" }),
+const stopped = {
+  site: siteRow("needs_attention", { subdomain: "padaria-do-ze" }),
   draft: padaria,
   admin: true,
 };
@@ -30,7 +30,7 @@ test.describe("desktop", () => {
     page,
     context,
   }) => {
-    await withSite(context, inReview);
+    await withSite(context, stopped);
     await page.goto("/admin");
     const nav = page.getByRole("navigation", { name: "Área da equipe" });
     await expect(nav.getByRole("link")).toHaveText([
@@ -60,7 +60,7 @@ test.describe("desktop", () => {
   });
 
   test("Hoje lists what waits, and the review leads to the site", async ({ page, context }) => {
-    await withSite(context, inReview);
+    await withSite(context, stopped);
     const started = Date.now();
     await page.goto("/admin");
     const row = page.getByRole("listitem").filter({ hasText: "Padaria do Zé" });
@@ -78,8 +78,8 @@ test.describe("desktop", () => {
 
   test("a failed site runs again from Hoje, after a confirmation", async ({ page, context }) => {
     const state = await withSite(context, {
-      ...inReview,
-      site: { ...inReview.site, status: "needs_attention" },
+      ...stopped,
+      site: { ...stopped.site, status: "needs_attention" },
     });
     await page.goto("/admin");
     const row = page.getByRole("listitem").filter({ hasText: "Padaria do Zé" });
@@ -97,7 +97,7 @@ test.describe("desktop", () => {
 
   test("a domain alert a retry cannot fix offers only 'resolved'", async ({ page, context }) => {
     const state = await withSite(context, {
-      ...inReview,
+      ...stopped,
       today: {
         items: [
           {
@@ -129,7 +129,7 @@ test.describe("desktop", () => {
     context,
   }) => {
     await withSite(context, {
-      ...inReview,
+      ...stopped,
       today: {
         items: [
           {
@@ -159,12 +159,12 @@ test.describe("desktop", () => {
     page,
     context,
   }) => {
-    await withSite(context, { ...inReview, site: siteRow("live"), today: undefined });
+    await withSite(context, { ...stopped, site: siteRow("live"), today: undefined });
     await page.goto("/admin");
     await expect(page.getByText("Nada pendente. Tudo em dia por aqui.")).toBeVisible();
 
     await withSite(context, {
-      ...inReview,
+      ...stopped,
       today: { items: [], unreadable: ["alertas de domínio"] },
     });
     await page.goto("/admin");
@@ -174,19 +174,19 @@ test.describe("desktop", () => {
     await expect(page.getByText("Nada pendente. Tudo em dia por aqui.")).toHaveCount(0);
   });
 
-  test("the queue moved to Sites > Revisão", async ({ page, context }) => {
-    await withSite(context, inReview);
+  test("the incidents live in Sites > Incidentes", async ({ page, context }) => {
+    await withSite(context, stopped);
     await page.goto("/admin/revisao");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fila de revisão");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Incidentes");
     await expect(
       page
         .getByRole("navigation", { name: "Páginas desta seção" })
-        .getByRole("link", { name: "Revisão" }),
+        .getByRole("link", { name: "Incidentes" }),
     ).toHaveAttribute("aria-current", "page");
   });
 
   test("Ctrl+K searches sites and accounts; Enter opens, Esc closes", async ({ page, context }) => {
-    const state = await withSite(context, inReview);
+    const state = await withSite(context, stopped);
     await page.goto("/admin");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hoje");
     await page.keyboard.press("Control+k");
@@ -226,7 +226,7 @@ test.describe("phone", () => {
     page,
     context,
   }) => {
-    await withSite(context, inReview);
+    await withSite(context, stopped);
     await page.goto("/admin");
     await expect(page.getByRole("listitem").filter({ hasText: "Padaria do Zé" })).toBeVisible();
     const bar = page.getByRole("navigation", { name: "Área da equipe" });

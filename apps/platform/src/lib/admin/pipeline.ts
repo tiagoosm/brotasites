@@ -1,3 +1,4 @@
+import { isClientFix } from "@brotasites/schema/job-error";
 import { stuckAfterMinutes, URGENT_FACTOR } from "@/config/admin";
 
 // Sites in production (E52, Sites): the stages a site goes through before it is live, whether it
@@ -8,7 +9,6 @@ export const PRODUCTION_STATUSES = [
   "awaiting_direction_choice",
   "generating",
   "building",
-  "in_review",
   "awaiting_approval",
   "publishing",
 ] as const;
@@ -45,7 +45,13 @@ export function inStageFor(since: string, now = Date.now()): string {
 }
 
 /** A failure, or a stage past its limit. */
-export function needsTeam(row: { status: string; band: StageBand }): boolean {
+export function needsTeam(row: {
+  status: string;
+  band: StageBand;
+  statusMessage?: string | null;
+}): boolean {
+  // E64: what only the client can change is not the team's work.
+  if (row.status === "needs_attention" && isClientFix(row.statusMessage)) return false;
   return row.status === "needs_attention" || row.status === "failed" || row.band !== "ok";
 }
 

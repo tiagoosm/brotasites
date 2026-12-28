@@ -16,7 +16,6 @@ const OPEN = [
   "generating_directions",
   "awaiting_direction_choice",
   "building",
-  "in_review",
   "awaiting_approval",
   "needs_attention",
 ];

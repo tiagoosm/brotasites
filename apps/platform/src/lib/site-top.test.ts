@@ -1,4 +1,4 @@
-import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import { clientFixMessage, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import { describe, expect, it } from "vitest";
 import { type TopInput, topOf } from "./site-top";
 
@@ -92,5 +92,11 @@ describe("topOf: one main action per status", () => {
     expect(action(site("needs_attention"))).toEqual({ kind: "rebuild", label: "Tentar de novo" });
     const finishing = topOf(site("needs_attention", { status_message: REVIEW_INCIDENT_MESSAGE }));
     expect(finishing).toMatchObject({ label: "Finalizando o seu site", action: null });
+    const status_message = clientFixMessage(["troque a foto."]);
+    expect(topOf(site("needs_attention", { status_message }))).toMatchObject({
+      label: "Falta um ajuste seu",
+      text: status_message,
+      action: { kind: "rebuild" },
+    });
   });
 });

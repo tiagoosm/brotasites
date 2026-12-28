@@ -58,6 +58,15 @@ export interface AiQuality {
   escalated: number;
   weekly: { key: string; label: string; value: number | null }[];
   lowest: { siteId: string; subdomain: string | null; score: number; createdAt: string }[];
+  /**
+   * E64: how far each site's last review went before it was solved, and the checks that sent it
+   * past each step. "client" stopped on the client's own answers; 4 is the team's incident.
+   */
+  steps: {
+    step: "1" | "2" | "3" | "client" | "4";
+    sites: number;
+    checks: { check: string; count: number }[];
+  }[];
   incidents: {
     byCheck: { check: string; count: number }[];
     latest: { siteId: string; subdomain: string | null; createdAt: string; check: string }[];
@@ -223,6 +232,44 @@ function learnedOf(rows: QualityInput["learned"]): AiQuality["learned"] {
   };
 }
 
+const STEPS = ["1", "2", "3", "client", "4"] as const;
+
+function stepsOf(reports: QualityInput["reports"]): AiQuality["steps"] {
+  const latest = new Map<string, QualityInput["reports"][number]>();
+  for (const item of reports) {
+    const kept = latest.get(item.siteId);
+    if (!kept || item.createdAt > kept.createdAt) latest.set(item.siteId, item);
+  }
+  const found = new Map<string, { sites: number; checks: Map<string, number> }>();
+  for (const { report } of latest.values()) {
+    const cascade = isRecord(report.cascade) ? report.cascade : null;
+    const stage = finite(cascade?.stage);
+    if (!cascade || stage === null) continue;
+    const step = stage === 4 && report.clientFix === true ? "client" : String(stage);
+    const entry = found.get(step) ?? { sites: 0, checks: new Map() };
+    entry.sites += 1;
+    const names = new Set(
+      (Array.isArray(cascade.stages) ? cascade.stages : []).flatMap((item) =>
+        isRecord(item) && Array.isArray(item.checks)
+          ? item.checks.filter((check): check is string => typeof check === "string")
+          : [],
+      ),
+    );
+    for (const name of names) entry.checks.set(name, (entry.checks.get(name) ?? 0) + 1);
+    found.set(step, entry);
+  }
+  return STEPS.map((step) => {
+    const entry = found.get(step);
+    return {
+      step,
+      sites: entry?.sites ?? 0,
+      checks: [...(entry?.checks ?? [])]
+        .map(([check, count]) => ({ check, count }))
+        .sort((a, b) => b.count - a.count || a.check.localeCompare(b.check)),
+    };
+  });
+}
+
 export function summarizeAiQuality(input: QualityInput): AiQuality {
   // A score comes from the critic (agentScore), or from its criteria when only those are stored.
   const scored = input.reports.flatMap((item) => {
@@ -254,7 +301,8 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
     if (!kept || item.score < kept.score) lowestBySite.set(item.siteId, item);
   }
   const incidents = input.reports
-    .filter((item) => item.status === "needsAttention")
+    // E64: what the client has to change is counted in the steps, not as an incident.
+    .filter((item) => item.status === "needsAttention" && item.report.clientFix !== true)
     .map((item) => ({
       siteId: item.siteId,
       subdomain: item.subdomain,
@@ -295,6 +343,7 @@ export function summarizeAiQuality(input: QualityInput): AiQuality {
         score: item.score,
         createdAt: item.createdAt,
       })),
+    steps: stepsOf(input.reports),
     incidents: {
       byCheck: [...byCheck.entries()]
         .map(([check, count]) => ({ check, count }))

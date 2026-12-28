@@ -22,7 +22,7 @@ import { errors } from "@/lib/server/session";
 const VIEWS = ["production", "attention"] as const;
 const LIMIT = 200;
 const SELECT =
-  "id, owner_id, subdomain, status, direction_rounds, status_changed_at, updated_at, site_configs(name:draft->business->>name)";
+  "id, owner_id, subdomain, status, status_message, direction_rounds, status_changed_at, updated_at, site_configs(name:draft->business->>name)";
 
 type SiteRow = Record<string, unknown>;
 interface Read {
@@ -99,7 +99,13 @@ export async function GET(request: Request) {
       };
     })
     .filter(
-      ({ row, band }) => view === "production" || needsTeam({ status: row.status as string, band }),
+      ({ row, band }) =>
+        view === "production" ||
+        needsTeam({
+          status: row.status as string,
+          band,
+          statusMessage: row.status_message as string | null,
+        }),
     );
   const sorted = sortPipeline(found);
   if (sorted.length > LIMIT) truncated = true;

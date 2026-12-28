@@ -130,6 +130,7 @@ export default function AiQualityPage() {
             </p>
           )}
           <Scores quality={quality} />
+          <Steps quality={quality} />
           <Incidents quality={quality} />
           <Variety quality={quality} />
           <Learned quality={quality} />
@@ -208,6 +209,44 @@ function CheckName({ check }: { check: string }) {
     </span>
   ) : (
     <code>{check}</code>
+  );
+}
+
+const STEP_NAMES: Record<AiQuality["steps"][number]["step"], string> = {
+  "1": "Passou, com correções quando preciso",
+  "2": "Outra composição",
+  "3": "Composição de segurança",
+  client: "Pediu um ajuste ao cliente",
+  "4": "Virou incidente",
+};
+
+function Steps({ quality }: { quality: AiQuality }) {
+  const total = quality.steps.reduce((sum, item) => sum + item.sites, 0);
+  return (
+    <PanelSection id="degraus" title="Até onde cada site foi">
+      <p className="max-w-[60ch] text-[0.9375rem] text-ink-soft">
+        O sistema resolve sozinho, um degrau de cada vez. Cada site conta uma vez, pela última
+        revisão, com as verificações que o fizeram descer.
+      </p>
+      {total === 0 ? (
+        <EmptyState title="Nenhuma revisão neste período." />
+      ) : (
+        <Table
+          caption="Sites por degrau"
+          head={["Degrau", "Sites", "Por quê"]}
+          rows={quality.steps.map((item) => [
+            STEP_NAMES[item.step],
+            formatCount(item.sites),
+            item.checks.length === 0
+              ? "—"
+              : item.checks
+                  .slice(0, 5)
+                  .map(({ check, count }) => `${checkLabel(check) ?? check} (${count})`)
+                  .join(" · "),
+          ])}
+        />
+      )}
+    </PanelSection>
   );
 }
 

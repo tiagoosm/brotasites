@@ -60,6 +60,7 @@ describe("summarizeAiQuality", () => {
         brand: { brandColor: 0, logoHeader: 0 },
         look: { heroExtraText: 0, heroScrimContrast: 0, footerFont: 0 },
       },
+      steps: ["1", "2", "3", "client", "4"].map((step) => ({ step, sites: 0, checks: [] })),
       learned: { rows: 0, up: [], down: [], updatedAt: null },
       evalRuns: [],
       capped: false,
@@ -114,6 +115,35 @@ describe("summarizeAiQuality", () => {
       { key: "2026-11-30", label: "30/11", value: 65 },
       { key: "2026-12-07", label: "07/12", value: 68 },
     ]);
+  });
+
+  it("counts each site once, at the step its last review ended, with why (E64)", () => {
+    const held = (check: string) => ({ checks: [check] });
+    const quality = summarizeAiQuality({
+      ...empty,
+      reports: [
+        report("a", "2026-12-28T10:00:00Z", "passed", { cascade: { stage: 1, stages: [{}] } }),
+        report("b", "2026-12-28T10:00:00Z", "passed", {
+          cascade: { stage: 3, stages: [held("overflow"), held("overflow"), {}] },
+        }),
+        report("c", "2026-12-28T09:00:00Z", "needsAttention", {
+          cascade: { stage: 4, stages: [held("overflow")] },
+        }),
+        report("c", "2026-12-28T11:00:00Z", "needsAttention", {
+          clientFix: true,
+          cascade: { stage: 4, stages: [held("minor-photo")] },
+        }),
+      ],
+    });
+    expect(quality.steps).toEqual([
+      { step: "1", sites: 1, checks: [] },
+      { step: "2", sites: 0, checks: [] },
+      { step: "3", sites: 1, checks: [{ check: "overflow", count: 1 }] },
+      { step: "client", sites: 1, checks: [{ check: "minor-photo", count: 1 }] },
+      { step: "4", sites: 0, checks: [] },
+    ]);
+    // The client's own turn is not an incident.
+    expect(quality.incidents.byCheck).toEqual([{ check: "outro", count: 1 }]);
   });
 
   it("buckets weeks in São Paulo time and keeps empty weeks as gaps", () => {

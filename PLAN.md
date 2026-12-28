@@ -43,6 +43,18 @@ This plan comes from the owner's master file (2026-10-27) and is adapted to the 
 
 ## Steps in detail
 
+### E64 Authored sites (owner's brief of 2026-12-28)
+
+The AI will draw each site freely (its own HTML and CSS, filled by code) and use skills while it generates; today's catalog becomes the reserve. One PR per stage, merged when GitHub's checks are green; the owner's OK is asked only before spending on the real model and before stage 7.
+
+1. Technical check of Agent Skills in the jobs (no spending).
+2. **Nobody approves a site** (this step): `REVIEW_POLICY` and `in_review` retired, problems in the client's own answers go to the client, failed jobs run again with growing waits, the panel counts how far each site went. Rules in `docs/ai-and-reviewer.md`, "Review policy".
+3. Products and prices: one "Produtos" page, structured prices in R$, "Sob consulta".
+4. Photos and optional questions.
+5. The product's own skills, with their licenses.
+6. Prototype outside the product: 3 fictional businesses, blind pairs.
+7. The product, behind a switch.
+
 ### E35 Publishing from GitHub (owner's request of 2026-11-12)
 
 One PR (`step-35-publicar-pelo-github`); no account, secret or deploy was made by Claude Code:

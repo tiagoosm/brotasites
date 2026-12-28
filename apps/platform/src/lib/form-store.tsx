@@ -178,9 +178,7 @@ export function FormProvider({
       missing,
       saveState,
       identityLocked: Boolean(site?.approved_direction),
-      busy:
-        !designOpen.includes(status) &&
-        !["awaiting_approval", "live", "in_review"].includes(status),
+      busy: !designOpen.includes(status) && !["awaiting_approval", "live"].includes(status),
       updateDraft,
       completeStep,
       isReachable: (slug) =>

@@ -38,5 +38,8 @@ for (;;) {
     continue;
   }
   console.log(`Rodando ${job.kind} do site ${job.siteId} (tentativa ${job.attempts})`);
-  console.log(`  -> ${await runJob(deps, job)}`);
+  const outcome = await runJob(deps, job);
+  console.log(`  -> ${outcome}`);
+  // Development only: a short pause instead of the queue's waits (site-job.ts).
+  if (outcome === "retry") await sleep(3000);
 }

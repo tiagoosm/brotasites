@@ -23,11 +23,19 @@ const embedded = (row: Row, key: string): Row => {
 function numbersOf(report: unknown): Row {
   const body = (report ?? {}) as Row;
   const findings = Array.isArray(body.findings) ? body.findings : [];
+  const cascade = (body.cascade ?? {}) as Row;
   return {
     agentScore: body.agentScore,
     criteria: body.criteria,
     escalated: body.escalated,
     belowBar: body.belowBar,
+    clientFix: body.clientFix,
+    cascade: {
+      stage: cascade.stage,
+      stages: (Array.isArray(cascade.stages) ? cascade.stages : []).map((item) => ({
+        checks: (item as Row)?.checks,
+      })),
+    },
     findings: findings.map((finding) => ({
       check: (finding as Row)?.check,
       blocking: (finding as Row)?.blocking,

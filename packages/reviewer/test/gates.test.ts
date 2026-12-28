@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkGates, checkGatesHtml } from "../src/gates.js";
 import { fixture } from "./helpers.js";
 
-// E56 PR 3: the automatic gates. They run on every site whatever REVIEW_POLICY says.
+// E56 PR 3: the automatic gates. They run on every site.
 
 const withHero = (
   config: SiteConfig,
@@ -189,5 +189,28 @@ describe("automatic gates: review fixes (E56 PR 3)", () => {
     expect(checkGatesHtml(html, fixture(), fixture()).map((f) => f.check)).toEqual([
       "blocked-topic",
     ]);
+  });
+});
+
+describe("what the client has to change (E64)", () => {
+  const health = (text: string) => withHero(fixture(), text, "health", "fisioterapia");
+
+  it("names the client's own promise, and keeps the AI's for the AI", () => {
+    const own = health("Cura da dor nas costas.");
+    expect(checkGates(own, own)[0]).toMatchObject({
+      check: "promise",
+      fix: { type: "rewrite-copy" },
+      clientFix: expect.stringContaining("“cura”"),
+    });
+    const theirs = checkGates(own, health("Atendimento com hora marcada."));
+    expect(theirs.find((finding) => finding.check === "promise")?.clientFix).toBeUndefined();
+  });
+
+  it("names a blocked topic the client wrote", () => {
+    const own = withHero(fixture(), "Aposte no bingo da padaria.");
+    expect(checkGates(own, own)[0]).toMatchObject({
+      security: true,
+      clientFix: expect.stringContaining("não aceitamos"),
+    });
   });
 });

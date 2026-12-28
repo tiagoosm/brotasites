@@ -16,7 +16,6 @@ export type SiteStatus =
   | "generating_directions"
   | "awaiting_direction_choice"
   | "building"
-  | "in_review"
   | "awaiting_approval"
   | "publishing"
   | "live"
@@ -93,7 +92,7 @@ export interface PipelineStore {
   /** Takes the oldest queued job of these kinds (or the given one) and marks it running. */
   claimJob(kinds: JobKind[], jobId?: string): Promise<Job | null>;
   finishJob(jobId: string, status: "done" | "failed", error?: string): Promise<void>;
-  /** Puts a failed job back in the queue for its one automatic retry. */
+  /** Puts a failed job back in the queue for its next attempt. */
   requeueJob(jobId: string, error: string): Promise<void>;
   /**
    * Puts a job back in the queue only if it is still "running": its process died (E37, out of

@@ -1,4 +1,4 @@
-import { REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
+import { isClientFix, REVIEW_INCIDENT_MESSAGE } from "@brotasites/schema/job-error";
 import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
 import { type PlanId, planOf, pricing } from "@/config/pricing";
@@ -255,11 +255,12 @@ export function isFinishing(status: string, statusMessage: string | null | undef
 function badgeFor(status: string, statusMessage?: string | null): SiteCard["badge"] {
   const info = infoFor(status);
   if (isFinishing(status, statusMessage)) return { label: "Finalizando", tone: "working" };
+  // E64: something in the client's own answers; only they can change it.
+  if (isClientFix(statusMessage)) return { label: "Sua vez", tone: "your-turn" };
   if (status === "needs_attention" || status === "failed") {
     return { label: "Precisa de atenção", tone: "problem" };
   }
   if (info.yourTurn) return { label: "Sua vez", tone: "your-turn" };
-  if (status === "in_review") return { label: "Em revisão", tone: "working" };
   if (status === "publishing") return { label: "Publicando", tone: "working" };
   if (info.busy) return { label: "Gerando", tone: "working" };
   if (status === "live") return { label: "No ar", tone: "live" };
@@ -283,7 +284,12 @@ export function siteCard(site: DashboardSite): SiteCard {
     site.status === "needs_attention" || site.status === "failed"
       ? { label: "Abrir", href: siteHref(site.id) }
       : siteAction(site);
-  return { badge, sentence, action, yourTurn: info.yourTurn || badge.tone === "problem" };
+  return {
+    badge,
+    sentence,
+    action,
+    yourTurn: info.yourTurn || badge.tone === "problem" || badge.tone === "your-turn",
+  };
 }
 
 /** The sites, waiting on the person first (most urgent first), then the newest changes. */

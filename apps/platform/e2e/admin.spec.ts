@@ -5,8 +5,8 @@ import { padaria, SITE, siteRow, withSite } from "./support/supabase";
 // The admin panel (E11): only listed admins get in; the queue, the review of one site with the
 // reviewer's report, the logged decisions, and the catalog promotion cycle.
 
-const inReview = {
-  site: siteRow("in_review", {
+const stopped = {
+  site: siteRow("needs_attention", {
     subdomain: "padaria-do-ze",
     preview_token: "tok_abcdefghijklmnopqrstuvwxyz012345",
     approved_direction: "d0000000-0000-4000-8000-000000000001",
@@ -17,23 +17,26 @@ const inReview = {
 test("the panel asks to sign in, and is closed to clients", async ({ page, context }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/entrar\?voltar=%2Fadmin$/);
-  await withSite(context, inReview);
+  await withSite(context, stopped);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Acesso restrito");
 });
 
 test("the panel says when a test price is set (E58)", async ({ page, context }) => {
-  await withSite(context, { ...inReview, admin: true });
+  await withSite(context, { ...stopped, admin: true });
   await page.goto("/admin/revisao");
   const note = page.getByRole("note").filter({ hasText: "Preço de teste ativo" });
   await expect(note).toHaveCount(testPriceActive() ? 1 : 0);
   if (testPriceActive()) await expect(note).toContainText("testPrice: null");
 });
 
-test("the queue lists sites waiting for a person, by status", async ({ page, context }) => {
-  await withSite(context, { ...inReview, admin: true });
+test("the incidents are listed by status, with no approval to give (E64)", async ({
+  page,
+  context,
+}) => {
+  await withSite(context, { ...stopped, admin: true });
   await page.goto("/admin/revisao");
-  await expect(page.getByRole("tab", { name: /Em revisão/ })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /Incidentes/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -41,7 +44,7 @@ test("the queue lists sites waiting for a person, by status", async ({ page, con
   await expect(item).toContainText("Revisor: ajustes sugeridos");
   await page.getByRole("tab", { name: /Suspensos/ }).click();
   await expect(page.getByText("Nada aqui agora.")).toBeVisible();
-  await page.getByRole("tab", { name: /Em revisão/ }).click();
+  await page.getByRole("tab", { name: /Incidentes/ }).click();
   await item.click();
   await expect(page).toHaveURL(new RegExp(`/admin/sites/${SITE}$`));
 });
@@ -50,7 +53,7 @@ test("reviewing a site: report, answers, and decisions that need a reason", asyn
   page,
   context,
 }) => {
-  const state = await withSite(context, { ...inReview, admin: true });
+  const state = await withSite(context, { ...stopped, admin: true });
   await page.goto(`/admin/sites/${SITE}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Padaria do Zé");
   await expect(page.getByText("O título repete o nome do negócio.")).toBeVisible();
@@ -59,6 +62,7 @@ test("reviewing a site: report, answers, and decisions that need a reason", asyn
     `https://previa.sites.localhost/${SITE}/tok_abcdefghijklmnopqrstuvwxyz012345/`,
   );
   await expect(page.getByText("Pão de fermentação natural", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Aprovar/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Pedir ajustes" }).click();
   await expect(
@@ -79,8 +83,8 @@ test("a site that needs attention runs its failed step again, after a confirmati
   context,
 }) => {
   const state = await withSite(context, {
-    ...inReview,
-    site: { ...inReview.site, status: "needs_attention", preview_token: null },
+    ...stopped,
+    site: { ...stopped.site, status: "needs_attention", preview_token: null },
     admin: true,
   });
   await page.goto(`/admin/sites/${SITE}`);
@@ -104,8 +108,8 @@ test("a site the review held: technical problems apart from the agent's notes, t
   context,
 }) => {
   const state = await withSite(context, {
-    ...inReview,
-    site: { ...inReview.site, status: "needs_attention", preview_token: null },
+    ...stopped,
+    site: { ...stopped.site, status: "needs_attention", preview_token: null },
     admin: true,
     release: { available: true },
     adminReport: {
@@ -166,8 +170,8 @@ test("a site the review held: technical problems apart from the agent's notes, t
 
 test("a security finding: the site cannot be released (E46)", async ({ page, context }) => {
   await withSite(context, {
-    ...inReview,
-    site: { ...inReview.site, status: "needs_attention", preview_token: null },
+    ...stopped,
+    site: { ...stopped.site, status: "needs_attention", preview_token: null },
     admin: true,
     release: { available: false, reason: "blocked" },
   });
@@ -202,8 +206,8 @@ test("what went wrong: the step, the cause, the details and the run, for the tea
     retry: false,
   };
   await withSite(context, {
-    ...inReview,
-    site: { ...inReview.site, status: "needs_attention", preview_token: null },
+    ...stopped,
+    site: { ...stopped.site, status: "needs_attention", preview_token: null },
     admin: true,
     adminJobs: [failedJob],
     failure: {
@@ -259,14 +263,14 @@ test("what went wrong: the step, the cause, the details and the run, for the tea
 });
 
 test("no failed step: no section about errors", async ({ page, context }) => {
-  await withSite(context, { ...inReview, admin: true });
+  await withSite(context, { ...stopped, admin: true });
   await page.goto(`/admin/sites/${SITE}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Padaria do Zé");
   await expect(page.getByRole("region", { name: "O que deu errado" })).toHaveCount(0);
 });
 
 test("approving sends the finished site to the client", async ({ page, context }) => {
-  const state = await withSite(context, { ...inReview, admin: true });
+  const state = await withSite(context, { ...stopped, admin: true });
   await page.goto(`/admin/sites/${SITE}`);
   await page.getByRole("button", { name: "Aprovar para o cliente" }).click();
   await expect(page.getByText("Decisão registrada.")).toBeVisible();
@@ -277,7 +281,7 @@ test("the catalog shows the metrics and records recommendations and requests", a
   page,
   context,
 }) => {
-  const state = await withSite(context, { ...inReview, admin: true });
+  const state = await withSite(context, { ...stopped, admin: true });
   await page.goto("/admin/catalogo");
   const compositions = page.getByRole("region", { name: "Composições" });
   await expect(compositions.getByRole("row", { name: /c0ffee00c0ffee00/ })).toContainText("1.5");
@@ -312,7 +316,7 @@ test("with the switch off, the team goes straight in and sees the reminder (E33)
   page,
   context,
 }) => {
-  await withSite(context, { ...inReview, admin: true });
+  await withSite(context, { ...stopped, admin: true });
   await page.goto("/admin");
   await expect(page.getByRole("navigation", { name: "Área da equipe" })).toBeVisible();
   const note = page.getByRole("note").filter({ hasText: "duas etapas" });
@@ -324,7 +328,7 @@ test("with the switch on, the team types the code first, and no reminder shows (
   page,
   context,
 }) => {
-  await withSite(context, { ...inReview, admin: false, member: true, secondFactor: true });
+  await withSite(context, { ...stopped, admin: false, member: true, secondFactor: true });
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verificação em duas etapas");
   await expect(page.getByText("A verificação em duas etapas está desligada.")).toHaveCount(0);
@@ -332,7 +336,7 @@ test("with the switch on, the team types the code first, and no reminder shows (
 });
 
 test("a client sees no reminder and is sent to the site (E33)", async ({ page, context }) => {
-  await withSite(context, inReview);
+  await withSite(context, stopped);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Acesso restrito");
   await expect(page.getByText("A verificação em duas etapas está desligada.")).toHaveCount(0);

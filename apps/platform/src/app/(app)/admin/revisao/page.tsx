@@ -1,5 +1,6 @@
 "use client";
 
+import { isClientFix } from "@brotasites/schema/job-error";
 import { categoryInfo } from "@brotasites/schema/v1.2";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -38,11 +39,15 @@ interface SampleItem {
 }
 
 const tabs = [
-  { status: "in_review", label: "Em revisão" },
-  { status: "needs_attention", label: "Precisa de atenção" },
+  { status: "needs_attention", label: "Incidentes" },
+  { status: "client", label: "Com o cliente" },
   { status: "suspended", label: "Suspensos" },
   { status: "sample", label: "Amostragem" },
 ] as const;
+
+/** E64: a site stopped by the client's own answers waits for them, not for the team. */
+const tabOf = (item: QueueItem) =>
+  item.status === "needs_attention" && isClientFix(item.statusMessage) ? "client" : item.status;
 
 const reviewLabels: Record<string, string> = {
   passed: "Revisor: sem problemas",
@@ -54,9 +59,9 @@ export default function AdminQueuePage() {
   const [items, setItems] = useState<QueueItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [samples, setSamples] = useState<SampleItem[]>([]);
-  const [tab, setTab] = useState<(typeof tabs)[number]["status"]>("in_review");
+  const [tab, setTab] = useState<(typeof tabs)[number]["status"]>("needs_attention");
   useEffect(() => {
-    document.title = "Fila de revisão · BrotaSites";
+    document.title = "Incidentes · BrotaSites";
     adminGet<QueueItem[]>("/api/admin/queue").then(setItems, (caught: Error) =>
       setError(caught.message),
     );
@@ -64,19 +69,19 @@ export default function AdminQueuePage() {
     adminGet<SampleItem[]>("/api/admin/queue/sample").then(setSamples, () => setSamples([]));
   }, []);
 
-  if (error) return <Notice title="Não foi possível abrir a fila" text={error} />;
+  if (error) return <Notice title="Não foi possível abrir os incidentes" text={error} />;
   if (!items) return <Loading />;
-  const shown = items.filter((item) => item.status === tab);
+  const shown = items.filter((item) => tabOf(item) === tab);
 
   return (
     <div className="grid gap-8">
-      <h1 className="font-display text-[2.5rem] leading-[1.05]">Fila de revisão</h1>
+      <h1 className="font-display text-[2.5rem] leading-[1.05]">Incidentes</h1>
       <div role="tablist" aria-label="Situação" className="flex flex-wrap gap-2">
         {tabs.map((item) => {
           const count =
             item.status === "sample"
               ? samples.length
-              : items.filter((site) => site.status === item.status).length;
+              : items.filter((site) => tabOf(site) === item.status).length;
           return (
             <button
               key={item.status}
@@ -99,8 +104,8 @@ export default function AdminQueuePage() {
       {tab === "sample" ? (
         <section aria-labelledby="amostragem" className="grid gap-4">
           <p id="amostragem" className="text-[0.9375rem] text-ink-soft">
-            Sites liberados sem revisão de pessoa, com a nota do revisor automático abaixo de 60 ou
-            uma observação grave, nos últimos 30 dias. Olhar é opcional: nada aqui segura um site.
+            Sites com a nota do revisor automático abaixo de 60 ou uma observação grave, nos últimos
+            30 dias. Olhar é opcional: nada aqui segura um site.
           </p>
           {samples.length === 0 ? (
             <p className="text-ink-soft">Nada aqui agora.</p>
