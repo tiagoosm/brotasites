@@ -476,7 +476,7 @@ describe("pipeline", { timeout: 240_000 }, () => {
       usage,
       costUsd: 20,
       siteId,
-      accountId: "owner",
+      accountId: "owner-1",
     });
     let modelAsked = 0;
     deps.agent = {
