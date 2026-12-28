@@ -39,6 +39,21 @@ describe("the cap", () => {
   });
 });
 
+describe("a copy of an existing site", () => {
+  const siteId = "22222222-2222-4222-8222-222222222222";
+  it("goes alone, in one arm", () => {
+    expect(prototypePayload({ siteId, capUsd: 3 })).toMatchObject({
+      siteId,
+      businesses: [],
+      arms: ["skills-texto"],
+      capUsd: 3,
+    });
+    expect(() => prototypePayload({ siteId: "../x" })).toThrow(/siteId/);
+    expect(() => prototypePayload({ siteId, businesses: ["cafe"] })).toThrow(/without/);
+    expect(() => prototypePayload({ siteId, choice: "x" as "contraste" })).toThrow(/choice/);
+  });
+});
+
 describe("the businesses and the messages", () => {
   it("are valid sites, one without photos, with difficult versions", async () => {
     for (const business of prototypeBusinesses()) {

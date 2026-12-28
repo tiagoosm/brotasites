@@ -86,7 +86,9 @@ export function missingContent(page: RenderedPage, content: Content, links: Link
   };
   const shown = (prefix: string) =>
     [...page.used].some((path) => path === prefix || path.startsWith(`${prefix}.`));
-  const missing = ["services", "faq", "hours", "about"].filter((key) => has(key) && !shown(key));
+  const missing = ["services", "highlights", "faq", "hours", "about"].filter(
+    (key) => has(key) && !shown(key),
+  );
   if (!shown("business.name")) missing.push("business.name");
   const business = content.business as Record<string, string>;
   if (business.address && !shown("business.address")) missing.push("business.address");

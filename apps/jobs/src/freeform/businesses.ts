@@ -4,10 +4,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ModelImage } from "@brotasites/ai";
 import { configOf, edgeCases, type Facts, facts } from "@brotasites/ai/evals";
-import type { DirectionId, Links, Photo } from "@brotasites/freeform";
+import { contentOf, type DirectionId, type Links, type Photo } from "@brotasites/freeform";
 import { cleanImage } from "@brotasites/generator";
 import { pageLabels, type SiteConfig13, siteConfig13Schema } from "@brotasites/schema/v1.3";
 import sharp from "sharp";
+import type { PipelineStore } from "../store.js";
 
 // The three fictional businesses of the prototype (E64, step 6): different trades, one without a
 // single photo. Every fact is invented; the photos are public domain (THIRD_PARTY_LICENSES.md).
@@ -137,13 +138,16 @@ export const prototypeBusinesses = (): PrototypeBusiness[] => [
 /** Where the photos are: next to the working directory, in the repository and in the image. */
 export const photosDir = (id: BusinessId) => join(process.cwd(), "prototype", id);
 
+/** One run's subject: a fictional business, or the copy of an existing site. */
 export interface PreparedBusiness {
-  business: PrototypeBusiness;
+  business: { id: string; choice: DirectionId; page: string };
   config: SiteConfig13;
   photos: Map<string, Photo>;
   links: Links;
   /** The photos the model looks at, small. */
   images: ModelImage[];
+  /** What each attached image is, when they are not simply photos.0 to photos.N. */
+  captions?: string[];
 }
 
 const linksOf = (config: SiteConfig13): Links => {
@@ -247,6 +251,108 @@ export async function prepare(
   return { business, config, photos, links: linksOf(config), images };
 }
 
+/** The part of the store a copy needs. It only reads. */
+export type SiteReader = Pick<PipelineStore, "loadSite" | "listAssets" | "downloadAsset">;
+
+/** For the model's eyes only: enough to see the photo, few tokens. */
+const small = async (data: Uint8Array): Promise<ModelImage> => ({
+  mediaType: "image/jpeg",
+  data: (
+    await sharp(data)
+      .resize(1000, 1000, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 80 })
+      .toBuffer()
+  ).toString("base64"),
+});
+
+/**
+ * An existing site drawn again beside itself (E64): the same answers, logo and photos as its last
+ * build. Everything is read, nothing is written back.
+ */
+export async function prepareSite(
+  reader: SiteReader,
+  siteId: string,
+  imagesDir: string,
+  options: { choice?: DirectionId; page?: string } = {},
+): Promise<PreparedBusiness> {
+  const site = await reader.loadSite(siteId);
+  const config = siteConfig13Schema.parse(site.config);
+  const pages = (config.pages ?? []).filter((page) => page.enabled).map((page) => page.id);
+  const page = options.page ?? pages[0];
+  if (!page || !pages.includes(page as (typeof pages)[number])) {
+    throw new Error(`page must be one of ${pages.join(", ") || "(this site has none)"}`);
+  }
+  const choice = options.choice ?? (config.design.approvedDirectionId as DirectionId | undefined);
+  if (!choice) throw new Error("This site has no chosen direction: send one.");
+  await mkdir(imagesDir, { recursive: true });
+  const photos = new Map<string, Photo>();
+  const seen = new Map<string, ModelImage>();
+  let logo = "";
+  const used = JSON.stringify(config);
+  for (const asset of await reader.listAssets(siteId)) {
+    if (!used.includes(asset.id)) continue;
+    const isLogo = asset.id === config.brand.logoAsset;
+    const clean = await cleanImage(await reader.downloadAsset(asset), {
+      kind: isLogo ? "logo" : "image",
+    });
+    const name = isLogo ? "logo" : `foto-${photos.size + 1}`;
+    await writeFile(join(imagesDir, `${name}.webp`), clean.data);
+    if (!isLogo) {
+      await sharp(clean.data)
+        .resize(800, 1200, { fit: "cover" })
+        .toFile(join(imagesDir, `${name}-em-pe.webp`));
+    }
+    photos.set(asset.id, {
+      src: `/images/${name}.webp`,
+      width: clean.width,
+      height: clean.height,
+      alt: "",
+      ...(clean.frame && !isLogo ? { focus: clean.frame.focus } : {}),
+    });
+    seen.set(asset.id, await small(clean.data));
+    if (isLogo) {
+      const background = clean.logo?.background;
+      logo =
+        background?.kind === "solid"
+          ? `it has its own solid background, ${background.hex}: on that same color it blends in, on any other it shows as a plate`
+          : `it has a transparent background and ${clean.logo?.content.tone ?? "mixed"} content`;
+    }
+  }
+  // The same order as the slots: the general photos first, then each item's.
+  const bySrc = new Map([...photos].map(([id, photo]) => [photo.src, id]));
+  const captions: string[] = [];
+  const images: ModelImage[] = [];
+  const attach = (id: string | undefined, caption: string) => {
+    const image = id && seen.get(id);
+    if (!image) return;
+    seen.delete(id);
+    images.push(image);
+    captions.push(caption);
+  };
+  const general = contentOf(config, { photos, texts: {} }).photos as { photo: Photo }[];
+  for (const [at, { photo }] of general.entries()) {
+    attach(bySrc.get(photo.src), `photos.${at}.photo`);
+  }
+  // biome-ignore lint/suspicious/noExplicitAny: every section and page has its own shape; only items with a photo count.
+  const lists = [...config.sections, ...(config.pages ?? [])].flatMap((item: any) =>
+    item.enabled && item.id !== "galeria" ? (item.content.items ?? []) : [],
+  ) as { name: string; image?: { assetId: string } | null }[];
+  for (const item of lists) attach(item.image?.assetId, `item.photo of "${item.name}"`);
+  attach(
+    config.brand.logoAsset ?? undefined,
+    `the logo, business.logo; ${logo}. Show it whole in the header with <img data-photo="business.logo">, never cropped or redrawn`,
+  );
+  return {
+    business: { id: "site", choice, page },
+    config,
+    photos,
+    links: linksOf(config),
+    images,
+    captions,
+  };
+}
+
 /** Difficult data for a finished drawing: what a client may type later in "Meu site". */
 export function stressed(
   prepared: PreparedBusiness,
@@ -263,7 +369,9 @@ export function stressed(
   const portrait = new Map(
     [...prepared.photos].map(([id, photo]) => [
       id,
-      { ...photo, src: photo.src.replace(".webp", "-em-pe.webp"), width: 800, height: 1200 },
+      id === prepared.config.brand.logoAsset
+        ? photo
+        : { ...photo, src: photo.src.replace(".webp", "-em-pe.webp"), width: 800, height: 1200 },
     ]),
   );
   return [

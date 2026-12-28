@@ -1,5 +1,15 @@
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import sharp from "sharp";
 import { expect, it } from "vitest";
+import {
+  photosDir,
+  prepare,
+  prototypeBusinesses,
+  type SiteReader,
+} from "../../src/freeform/businesses.js";
 import { type PrototypeDeps, runPrototype } from "../../src/freeform/prototype.js";
 import { FakeSession } from "../freeform-fake.js";
 
@@ -19,6 +29,9 @@ function deps(sessions: FakeSession[], broken?: string): PrototypeDeps {
         ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
       }),
     current: async () => [],
+    site: () => {
+      throw new Error("no site in this run");
+    },
     log: () => {},
   };
 }
@@ -52,4 +65,49 @@ it("draws a business without photos, and stops at the cap keeping what is done",
   expect(run.spentUsd).toBeLessThanOrEqual(1.05);
   expect(run.sites[0]?.error).toMatch(/cap/);
   expect(run.sites[0]?.samples["fiel-a-marca"]?.passed).toBe(true);
+});
+
+it("draws a copy of an existing site, which is only read", async () => {
+  const [cafe] = prototypeBusinesses();
+  if (!cafe) throw new Error("no business");
+  const made = await prepare(cafe, await mkdtemp(join(tmpdir(), "site-")));
+  const logoId = "11111111-1111-4111-8111-111111111111";
+  const logo = await sharp({
+    create: { width: 600, height: 200, channels: 3, background: "#1C1B17" },
+  })
+    .composite([
+      { input: { create: { width: 400, height: 80, channels: 3, background: "#F2A900" } } },
+    ])
+    .png()
+    .toBuffer();
+  const config = structuredClone(made.config);
+  config.brand.logoAsset = logoId;
+  const ids = [...made.photos.keys()];
+  const reader = {
+    loadSite: async () => ({ config }),
+    listAssets: async () =>
+      [...ids, logoId].map((id) => ({ id, bucket: "b", storagePath: id, kind: "image" })),
+    downloadAsset: async ({ id }: { id: string }) =>
+      id === logoId
+        ? logo
+        : await readFile(join(photosDir("cafe"), cafe.photos[ids.indexOf(id)]?.file as string)),
+  } as unknown as SiteReader;
+
+  const sessions: FakeSession[] = [];
+  const run = await runPrototype(
+    { siteId: "22222222-2222-4222-8222-222222222222", choice: "contraste" },
+    { ...deps(sessions), site: () => reader },
+  );
+  const [site] = run.sites;
+  expect(run.sites).toHaveLength(1);
+  expect(site).toMatchObject({ business: "site", arm: "skills-texto", choice: "contraste" });
+  expect(site?.error).toBeUndefined();
+  expect(site?.home?.passed).toBe(true);
+  expect(site?.inner).toMatchObject({ id: "cardapio", passed: true });
+  const prompt = sessions[0]?.prompts[0] ?? "";
+  expect(prompt).toMatch(/1\. photos\.0\.photo\n/);
+  expect(prompt).toMatch(/6\. the logo, business\.logo; it has its own solid background/);
+  expect(prompt).not.toContain("There is no logo");
+  // Enough comes back to render it again: the five photos and the logo.
+  expect(Object.keys(run.subject?.files ?? {})).toHaveLength(6);
 });

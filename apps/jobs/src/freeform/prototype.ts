@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -16,17 +16,22 @@ import {
   brandProblems,
   type DirectionId,
   type DrawnPage,
+  type Photo,
   parseAnswer,
   readDrawing,
   withFix,
 } from "@brotasites/freeform";
 import { type Browser, chromium } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { supabaseStore } from "../supabase-store.js";
 import {
   type BusinessId,
   type PreparedBusiness,
   type PrototypeBusiness,
   prepare,
+  prepareSite,
   prototypeBusinesses,
+  type SiteReader,
 } from "./businesses.js";
 import { checkDrawing, firstScreenChange } from "./checks.js";
 import { CURRENT_WORST_USD, type CurrentSite, currentSites } from "./current.js";
@@ -44,7 +49,8 @@ import {
 // The prototype of the engine where the AI writes the page (E64, step 6). Run by hand as the
 // Trigger.dev task "freeform-prototype": three fictional businesses, with no skills, with the
 // skills through the API and with the same text in the instructions. One cap for everything.
-// Nothing here touches a client's site; the product does not use it.
+// With `siteId` it draws a copy of an existing site, which is only read. The product does not use
+// any of it.
 
 export const PROTOTYPE_CAP_USD = 20;
 export const DRAW_MODEL = "claude-opus-5-6";
@@ -66,19 +72,38 @@ export interface PrototypePayload {
   /** Only the three samples, without the home and the inner page. */
   samplesOnly?: boolean;
   capUsd?: number;
+  /** A copy of this existing site instead of the fictional businesses (docs/freeform.md). */
+  siteId?: string;
+  /** With `siteId`: the direction and the inner page; by default the chosen one and the first. */
+  choice?: DirectionId;
+  page?: string;
 }
+
+/** A payload after its checks: only what belongs to an existing site stays optional. */
+export type ReadyPayload = Required<Omit<PrototypePayload, "siteId" | "choice" | "page">> &
+  Pick<PrototypePayload, "siteId" | "choice" | "page">;
 
 const MODELS = [DRAW_MODEL, HELPER_MODEL];
 const EFFORTS: readonly Effort[] = ["low", "medium", "high"];
 
-export function prototypePayload(payload: PrototypePayload): Required<PrototypePayload> {
+export function prototypePayload(payload: PrototypePayload): ReadyPayload {
   const known = prototypeBusinesses().map((item) => item.id);
-  const businesses = payload.businesses ?? known;
-  const arms = payload.arms ?? [...ARMS];
+  const { siteId, choice, page } = payload;
+  if (siteId !== undefined && !/^[0-9a-f-]{36}$/.test(siteId)) {
+    throw new Error("siteId must be a site's id");
+  }
+  if (siteId && (payload.businesses || payload.current)) {
+    throw new Error("siteId goes without businesses and current");
+  }
+  if (choice !== undefined && !DIRECTIONS.includes(choice)) {
+    throw new Error(`choice must be one of ${DIRECTIONS.join(", ")}`);
+  }
+  const businesses = siteId ? [] : (payload.businesses ?? known);
+  const arms = payload.arms ?? (siteId ? (["skills-texto"] as Arm[]) : [...ARMS]);
   const model = payload.model ?? DRAW_MODEL;
   const effort = payload.effort ?? "medium";
   const capUsd = payload.capUsd ?? PROTOTYPE_CAP_USD;
-  if (businesses.length === 0 || !businesses.every((id) => known.includes(id))) {
+  if ((!siteId && businesses.length === 0) || !businesses.every((id) => known.includes(id))) {
     throw new Error(`businesses must be some of ${known.join(", ")}`);
   }
   if (!arms.every((arm) => ARMS.includes(arm))) {
@@ -97,6 +122,9 @@ export function prototypePayload(payload: PrototypePayload): Required<PrototypeP
     current: payload.current ?? false,
     samplesOnly: payload.samplesOnly ?? false,
     capUsd,
+    ...(siteId ? { siteId } : {}),
+    ...(siteId && choice ? { choice } : {}),
+    ...(siteId && page ? { page } : {}),
   };
 }
 
@@ -140,6 +168,8 @@ export interface PrototypeDeps {
   skills(): Promise<PinnedSkill[]>;
   /** Today's engine on these businesses (current.ts). */
   current(businesses: PrototypeBusiness[], browser: Browser): Promise<CurrentSite[]>;
+  /** Reads an existing site, for `siteId`. */
+  site(): SiteReader;
   browser(): Promise<Browser>;
   log(message: string): void;
 }
@@ -240,7 +270,7 @@ export interface Stage {
 }
 
 export interface SiteResult {
-  business: BusinessId;
+  business: string;
   arm: Arm;
   model: string;
   effort: Effort;
@@ -257,8 +287,19 @@ export interface SiteResult {
   error?: string;
 }
 
+export interface Subject {
+  business: PreparedBusiness["business"];
+  config: PreparedBusiness["config"];
+  photos: [string, Photo][];
+  links: PreparedBusiness["links"];
+  /** The cleaned images by file name, in base64. */
+  files: Record<string, string>;
+}
+
 export interface PrototypeRun {
-  payload: Required<PrototypePayload>;
+  payload: ReadyPayload;
+  /** With `siteId`: what is needed to render the drawings again elsewhere. */
+  subject?: Subject;
   sites: SiteResult[];
   current: CurrentSite[];
   spentUsd: number;
@@ -281,7 +322,20 @@ export async function runPrototype(
   const leftFiles: string[] = [];
   try {
     const skills = payload.arms.includes("skills-api") ? await deps.skills() : [];
-    const prepared = new Map<BusinessId, PreparedBusiness>();
+    const prepared = new Map<string, PreparedBusiness>();
+    let subject: Subject | undefined;
+    if (payload.siteId) {
+      const dir = join(root, "site", "images");
+      const copy = await prepareSite(deps.site(), payload.siteId, dir, payload);
+      prepared.set(copy.business.id, copy);
+      const files: Subject["files"] = {};
+      for (const name of await readdir(dir)) {
+        if (name.endsWith("-em-pe.webp")) continue;
+        files[name] = (await readFile(join(dir, name))).toString("base64");
+      }
+      const { business, config, links } = copy;
+      subject = { business, config, photos: [...copy.photos], links, files };
+    }
     for (const business of prototypeBusinesses()) {
       if (!payload.businesses.includes(business.id)) continue;
       prepared.set(business.id, await prepare(business, join(root, business.id, "images")));
@@ -503,7 +557,8 @@ export async function runPrototype(
     // Last and one at a time: it only makes the pairs, the drawings are what the cap is for.
     const current: CurrentSite[] = [];
     if (payload.current) {
-      for (const { business } of prepared.values()) {
+      for (const business of prototypeBusinesses()) {
+        if (!prepared.has(business.id)) continue;
         try {
           current.push(
             ...(await purse.spend(CURRENT_WORST_USD, async () => {
@@ -516,7 +571,15 @@ export async function runPrototype(
         }
       }
     }
-    return { payload, sites, current, spentUsd: purse.spentUsd, stopped: purse.stopped, leftFiles };
+    return {
+      payload,
+      ...(subject ? { subject } : {}),
+      sites,
+      current,
+      spentUsd: purse.spentUsd,
+      stopped: purse.stopped,
+      leftFiles,
+    };
   } finally {
     await browser.close();
     await rm(root, { recursive: true, force: true });
@@ -532,6 +595,12 @@ export function prototypeDepsFromEnv(env: Record<string, string | undefined>): P
     open: (options) => new DrawingSession({ ...options, apiKey }),
     skills: () => uploadSkills({ apiKey }),
     current: (businesses, browser) => currentSites(businesses, browser, env),
+    site: () => {
+      const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = env.SUPABASE_SECRET_KEY;
+      if (!url || !key) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY.");
+      return supabaseStore(createClient(url, key, { auth: { persistSession: false } }));
+    },
     browser: () =>
       chromium.launch({
         args: ["--disable-dev-shm-usage"],
