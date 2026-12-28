@@ -2,7 +2,7 @@ import type { ImageMetadata } from "astro";
 
 // "@site" points to the config file's folder (see astro.config.ts).
 const modules = import.meta.glob<{ default: ImageMetadata }>(
-  ["@site/**/*.{jpg,jpeg,png,webp,avif}", "!@site/**/node_modules/**"],
+  ["@site/**/*.{jpg,jpeg,png,webp,avif}", "!@site/**/node_modules/**", "!@site/**/_astro/**"],
   { eager: true },
 );
 

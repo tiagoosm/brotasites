@@ -251,7 +251,8 @@ async function build(
 ) {
   const configPath = await workspace.writeConfig(config);
   const outDir = join(workspace.dir, outName);
-  const result = await (deps.build ?? buildStaticSite)(configPath, outDir, base);
+  const cache = join(workspace.dir, ".image-cache");
+  const result = await (deps.build ?? buildStaticSite)(configPath, outDir, base, cache);
   if (!result.ok) throw new JobError(`O build falhou:\n${result.log.slice(-2000)}`);
   return outDir;
 }
