@@ -20,6 +20,10 @@ From the first real page (a copy of a demonstration site, 2026-12-28), each with
 - **The floating WhatsApp button** is the code's, following the client's choice (`whatsappFloatingButton`).
 - **Long words fit.** `fitTitles` measures each title in Chromium, at ten widths, with the words it has now, and writes a smaller size only where a word is wider than its column. No model call, so it runs again after every edit.
 
+## What the drawing does not show
+
+The client may add a page, a list or a contact the drawing never saw. `missingBlocks` names what the page does not show, and `blocksFor` writes it with our own blocks (`packages/freeform/src/blocks.ts`), in the drawing's colors and fonts, with no model call. `innerPageOf` makes a whole inner page the same way. A menu link to a section that left the page leaves too, or goes to the home page when it is on an inner page.
+
 ## What the filter guarantees
 
 Whatever the model answers: no script, form, frame, handler, inline style, address of its own, `url()`, import, font, layer, `!important` or fixed position; colors only through variables; no word outside the site's data, generated content included. The page's policy (`PAGE_CSP`) allows only its own files. The fixed base sits outside the drawing's layer, so it always wins.

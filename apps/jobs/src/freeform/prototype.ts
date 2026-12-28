@@ -32,7 +32,7 @@ import {
   prototypeBusinesses,
   type SiteReader,
 } from "./businesses.js";
-import { checkDrawing, firstScreenChange } from "./checks.js";
+import { checkDrawing, FIRST_SCREEN_TOLERANCE, firstScreenChange } from "./checks.js";
 import { CURRENT_WORST_USD, type CurrentSite, currentSites } from "./current.js";
 import {
   ARMS,
@@ -55,8 +55,6 @@ export const PROTOTYPE_CAP_USD = 20;
 export const DRAW_MODEL = "claude-opus-5-6";
 export const HELPER_MODEL = "claude-sonnet-5-6";
 export const MAX_FIX_ROUNDS = 3;
-/** More than this share of the first screen different, and the client would notice. */
-export const FIRST_SCREEN_TOLERANCE = 0.005;
 /** Not a defect of the drawing: no fix is asked for. */
 const NOT_MEASURED = "not-measured";
 const MAX_TOKENS = { draw: 48_000, help: 32_000 };

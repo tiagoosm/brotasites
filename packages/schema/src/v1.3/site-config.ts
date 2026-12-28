@@ -8,6 +8,7 @@ import {
   siteConfigRules,
   siteConfigShape,
 } from "../v1.2/site-config.js";
+import { drawingSchema } from "./drawing.js";
 import {
   heroIssueMessages,
   heroTextIssues,
@@ -160,6 +161,13 @@ export const siteConfig13Schema = z
     design: design13Schema,
     navigation: navigation13Schema,
     pages: pagesSchema,
+    /** E64: the page the AI drew. Without it the site is built from the catalog. */
+    drawing: drawingSchema.optional(),
+    /**
+     * E64: the sample the client chose could not be finished and the catalog made the site. The
+     * client accepts it before paying.
+     */
+    drawingDropped: z.literal(true).optional(),
   })
   .superRefine((config, ctx) => {
     siteConfigRules(config, ctx);
