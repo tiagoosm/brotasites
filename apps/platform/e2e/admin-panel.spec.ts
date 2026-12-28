@@ -235,6 +235,10 @@ test.describe("phone", () => {
       375,
     );
     await a11y(page);
+    // On a narrower phone each card's button and link take a line each, and stay apart.
+    await page.setViewportSize({ width: 320, height: 812 });
+    expect(await findSmallTargets(page)).toEqual([]);
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.screenshot({ path: "test-results/e52-hoje-phone.png", fullPage: true });
 
     await bar.getByRole("button", { name: "Mais" }).click();
