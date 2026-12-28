@@ -1,4 +1,4 @@
-// Prices in USD per million tokens, checked on 2026-10-27 in the official pricing page
+// Prices in USD per million tokens, checked on 2026-12-28 in the official pricing page
 // (platform.claude.com/docs/en/about-claude/pricing). Input and output are the base prices;
 // cache writes use the 5-minute price. Check again before changing the model.
 
@@ -9,9 +9,11 @@ export interface ModelPrice {
   cacheRead: number;
 }
 
-export const PRICES_CHECKED_ON = "2026-10-27";
+export const PRICES_CHECKED_ON = "2026-12-28";
 
 export const modelPrices: Record<string, ModelPrice> = {
+  "claude-opus-5-6": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   "claude-opus-5-5": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   // Prompts up to 100,000 tokens; ours are far below that.

@@ -47,7 +47,7 @@ This plan comes from the owner's master file (2026-10-27) and is adapted to the 
 
 The AI will draw each site freely (its own HTML and CSS, filled by code) and use skills while it generates; today's catalog becomes the reserve. One PR per stage, merged when GitHub's checks are green; the owner's OK is asked only before spending on the real model and before stage 7.
 
-1. Technical check of Agent Skills in the jobs (no spending).
+1. **Technical check of Agent Skills** (done, no spending): findings in `docs/ai-and-reviewer.md`, "Authored engine"; pinned skills, clean-up and effort per task in `packages/ai`.
 2. **Nobody approves a site** (this step): `REVIEW_POLICY` and `in_review` retired, problems in the client's own answers go to the client, failed jobs run again with growing waits, the panel counts how far each site went. Rules in `docs/ai-and-reviewer.md`, "Review policy".
 3. **Products and prices** (done): one "Produtos" page, structured prices in R$, "Sob consulta". Rules in `docs/form-flow.md`, "Prices".
 4. **Photos and optional questions** (done): hints on weak photos, light, color and crop corrected, "Como é o lugar?". Rules in `docs/form-flow.md`.
