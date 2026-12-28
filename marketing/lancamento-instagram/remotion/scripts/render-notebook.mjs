@@ -31,7 +31,7 @@ run(
     " ",
   ),
   "-af",
-  "volume=9dB,alimiter=limit=0.7:level=false",
+  "volume=3dB,alimiter=limit=0.7:level=false",
   ..."-c:a aac -b:a 192k -ar 48000 -movflags +faststart".split(" "),
   "../video-notebook.mp4",
 );

@@ -17,9 +17,9 @@ import { camera, NO_PLANO_DA_TELA, PLACA, TELA } from "./plano";
 import { SONS } from "./sons";
 
 export const DURACAO = 28;
-// The question, how it is made, the invitation.
-const COMO_EM = 6.4;
-const CONVITE_EM = 19;
+// Two short lines; in between, only the site.
+const PERGUNTA_SAI = 4;
+const CONVITE_EM = 23.6;
 const TAMANHO = 96;
 
 const Frase: React.FC<{
@@ -98,20 +98,21 @@ export const BrotaReelNotebook: React.FC = () => {
               transform: NO_PLANO_DA_TELA,
             }}
           >
-            <Frase sai={COMO_EM - 0.22}>
+            <Frase sai={PERGUNTA_SAI}>
               E se esse site fosse
               <br />
               do seu negócio?
             </Frase>
-            <Frase entra={COMO_EM} sai={CONVITE_EM - 0.22}>
-              Feito no
-              <Sequence from={Math.round(COMO_EM * fps)} layout="none">
+            <Frase entra={CONVITE_EM}>
+              Crie grátis no
+              <br />
+              <Sequence from={Math.round(CONVITE_EM * fps)} layout="none">
                 <Sprout
                   size={TAMANHO * 1.02}
                   color="#8FD3A2"
                   style={{
                     verticalAlign: "-0.1em",
-                    margin: "0 0.06em 0 0.2em",
+                    margin: "0 0.06em 0 0",
                   }}
                 />
               </Sequence>
@@ -124,25 +125,13 @@ export const BrotaReelNotebook: React.FC = () => {
               >
                 BrotaSites
               </span>
-              <br />
-              em 5 passos, sem código
-            </Frase>
-            <Frase entra={CONVITE_EM}>
-              Crie o seu grátis,
-              <br />
-              link na bio
-              <div style={{ fontSize: 56, fontWeight: 600, marginTop: 10 }}>
-                Você só paga para publicar
+              <div style={{ fontSize: 62, fontWeight: 600, marginTop: 6 }}>
+                link na bio
               </div>
             </Frase>
           </div>
         ) : null}
       </div>
-      <Audio
-        name="Quarto em silêncio"
-        src={staticFile("audio/notebook/quarto.m4a")}
-        volume={0.16}
-      />
       {SONS.map(({ em, arquivo, volume, tom }) => (
         <Sequence
           key={em}
