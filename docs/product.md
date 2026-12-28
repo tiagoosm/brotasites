@@ -74,6 +74,14 @@ In Completo and Premium, BrotaSites registers a `.com` for the site; Essencial k
 - Open in `awaiting_approval`, `live` and `needs_attention` (with a look chosen); other statuses say why not. Once a look is chosen, `/criar/<site>/<passo>` leads to this page. The identity stays locked.
 - The last day of the changes included in the plan, counted from the payment, shows above the cards. The server does not refuse changes after it yet (owner's decision pending: `docs/owner-steps.md`).
 
+## Before and after the payment (E64)
+
+- **Before:** the three samples (the real first screen of the site, each with a sentence about its style) and, for the chosen one, the whole home page at the private address. The menu lists the other pages, and each says it is made on publishing.
+- **After the payment is confirmed:** the other pages are drawn, in the same style and with the client's content, and the site goes up whole. If one cannot be drawn, our own blocks make it in the same style and the team is told ("Hoje").
+- With little content the home page is the whole site, so everything is seen before.
+- If the chosen look could not be kept, the publishing page says so and asks for a yes before the payment.
+- When the day's AI budget is used up, a site that was not paid continues the next day and says so; a paid one never waits.
+
 ## Site status
 
 | Status | What the client sees | Who acts |

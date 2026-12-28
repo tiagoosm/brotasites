@@ -26,7 +26,7 @@ export interface LegalSection {
   blocks: LegalBlock[];
 }
 
-export const LEGAL_UPDATED = "14 de novembro de 2026";
+export const LEGAL_UPDATED = "28 de dezembro de 2026";
 // The lawyer's review is still pending (docs/legal-compliance.md); no page says so since E59.
 // Accounts record the version they accepted (TERMS_VERSION, src/lib/auth/schemas.ts and
 // private.current_terms_version() in the database); a new version asks everyone to accept again.
@@ -91,7 +91,7 @@ export const privacySections: LegalSection[] = [
       {
         list: [
           "Supabase: guarda as contas, os rascunhos e as fotos, em servidores em São Paulo.",
-          "Anthropic (modelo de IA Claude): recebe as respostas que você escreve, sem a sua senha nem o seu e-mail, para organizar e revisar os textos do site e conferir o resultado.",
+          "Anthropic (modelo de IA Claude): recebe as respostas que você escreve, o seu logo, as fotos que você envia para o site e imagens das páginas prontas, sem a sua senha nem o seu e-mail, para desenhar o site, organizar e revisar os textos e conferir o resultado.",
           "Trigger.dev: executa as tarefas que criam as direções e montam o site.",
           "Stripe: processa os pagamentos com cartão e Pix, na página de pagamento dela. Recebe o seu e-mail, o valor, o plano e os códigos do site e do pagamento; na página dela, você informa o nome e o CPF ou CNPJ, e os dados do cartão. A Stripe trata esses dados de acordo com a política de privacidade dela e pode processá-los fora do Brasil.",
           "Cloudflare: hospeda o site pronto para você conferir e, quando a publicação estiver disponível, os sites publicados. O Cloudflare Turnstile confere, nas telas de cadastro e de entrada, que quem usa é uma pessoa e não um robô.",
@@ -215,8 +215,10 @@ export function termsSectionsFor(domainAutomated: boolean): LegalSection[] {
       id: "servico",
       title: "O serviço",
       blocks: [
-        "O BrotaSites ajuda você a criar o site do seu negócio em 5 passos. Com as respostas, criamos 3 direções para o visual; você escolhe uma e confere o site pronto antes de publicar.",
-        `Criar, editar, ver as direções e o site pronto é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento. O pagamento, com cartão ou Pix, é feito na página da Stripe, que o processa; o pagamento só é considerado feito quando a Stripe confirma.`,
+        "O BrotaSites ajuda você a criar o site do seu negócio em 5 passos. Com as respostas, criamos 3 direções para o visual; você escolhe uma e confere a página inicial inteira antes de publicar.",
+        "Antes de pagar, você vê as 3 direções e a página inicial completa. Quando o site tem outras páginas, o menu e a tela de publicação dizem quais são: elas são criadas depois do pagamento confirmado, no mesmo estilo, com o conteúdo que você preencheu, e o site entra no ar completo. O prazo para desistir, com a devolução do valor, vale também para elas.",
+        "Se o visual escolhido não puder ser mantido no site inteiro, montamos outro, avisamos na tela de publicação e só seguimos para o pagamento se você aceitar.",
+        `Criar, editar, ver as direções e a página inicial pronta é grátis. Publicar o site é um pagamento único, no plano que você escolher (${planPriceList()}), e você só paga se decidir publicar. O valor cobrado é o do plano confirmado na tela de pagamento. O pagamento, com cartão ou Pix, é feito na página da Stripe, que o processa; o pagamento só é considerado feito quando a Stripe confirma.`,
         `Cada site tem ${limits.freeDirectionRounds} rodadas de direções grátis: a primeira e mais ${freeRedos} refazeres. Depois, você pode pedir mais 1 rodada a cada ${limits.extraRoundWaitMinutes} minutos.`,
         `Cada conta tem ${limits.openSitesPerAccount} site não pago em andamento por vez. Para criar outro, publique o que está em andamento ou descarte-o.`,
         `Um site não pago, sem nenhuma ação sua por ${idleDays} dias, é apagado. Avisamos em Meus sites ${warnDays}.`,

@@ -18,6 +18,10 @@ What the platform does to follow Brazilian consumer, internet and data law, wher
 
 The site belongs to the client, and the copy to download (.zip) opens, only after the 7 days of the withdrawal period, counted from the payment confirmation; a withdrawal within them undoes the purchase and gives no copy. The Essencial plan has no copy. Texts changed (all still waiting for the lawyer): Terms, "Preço, renovação e reembolso" (ownership after 7 days, the copy only in Completo and Premium, no copy after a withdrawal) and "Tirar o site do ar e excluir" (the copy before a deletion only once the site is the client's); FAQ "E se eu não quiser mais?". **To review with a lawyer:** whether tying ownership and the copy to the end of the withdrawal period is valid for a digital service delivered before it ends (CDC art. 49), and how it reads with the client's own content (texts and photos they sent), which this rule does not address.
 
+## What is seen before paying and what is made after (E64, 2026-12-28)
+
+Pending legal review (`legalReviewed: false`). Before paying, the client sees the three samples and the whole home page. The other pages are drawn after the payment is confirmed, in the same style, from the content the client filled in. This is said before the contract (CDC art. 6, III): the Terms ("O serviço"), the FAQ ("O que eu vejo antes de pagar?"), the menu of the preview and the publishing page, with the names of the pages. When the chosen look could not be kept, another one is built and the payment waits for an explicit yes (the server asks for it too). The 7-day withdrawal covers these pages like the rest. `TERMS_VERSION` is `2026-12-draft`. The Privacy Policy now says that the logo, the photos sent for the site and images of the pages go to Anthropic. **To review with a lawyer:** whether this notice is enough for pages the client has not seen when paying, and the wording about photos that show people.
+
 ## Renewal and the managed domain (E54, 2026-12-08)
 
 All pending legal review (`legalReviewed: false`), in the Terms ("Preço, renovação e reembolso") and the FAQ.

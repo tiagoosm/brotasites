@@ -70,7 +70,7 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
         {
           slug: "o-que-sao-as-direcoes",
           question: "O que são as 3 direções?",
-          answer: `3 propostas de visual feitas com as suas respostas: Do seu jeito, Um passo além e Outro caminho. Se você escolheu cores, as 3 usam exatamente essas cores e mudam o resto: letras, formas, claro ou escuro. Escolha uma ou peça outras 3: são ${limits.freeDirectionRounds - 1} refazeres grátis, depois 1 por hora.`,
+          answer: `3 propostas de visual feitas com as suas respostas: Do seu jeito, Um passo além e Outro caminho. Cada uma mostra o começo do seu site, desenhado para o seu negócio. Escolha uma ou peça outras 3: são ${limits.freeDirectionRounds - 1} refazeres grátis, depois 1 por hora.`,
         },
       ],
     },
@@ -116,6 +116,12 @@ export function faqGroupsFor(domainAutomated: boolean): FaqGroup[] {
               ? ` Nos planos Completo e Premium, um domínio próprio ${offeredEndingsText()} está incluído: o BrotaSites o registra em nome dele, depois dos ${pricing.guaranteeDays} dias de garantia, e cuida dele enquanto a hospedagem estiver paga. Você escolhe o nome na página do site, depois de publicar.`
               : ""
           }`,
+        },
+        {
+          slug: "o-que-vejo-antes-de-pagar",
+          question: "O que eu vejo antes de pagar?",
+          answer:
+            "As 3 direções e a página inicial inteira. Se o site tiver outras páginas, elas são criadas depois do pagamento, no mesmo estilo e com o que você preencheu, e tudo entra no ar junto.",
         },
         {
           slug: "mudar-depois",
