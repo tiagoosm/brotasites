@@ -23,7 +23,7 @@ import {
   maskJobError,
   REVIEW_INCIDENT_MESSAGE,
 } from "@brotasites/schema/job-error";
-import { heroPhotoAnswer } from "@brotasites/schema/v1.2";
+import { heroPhotoAnswer, priceProblem } from "@brotasites/schema/v1.2";
 import {
   type AnySiteConfig,
   familyOf,
@@ -99,6 +99,15 @@ export class JobError extends Error {}
 
 /** E64: a failure another attempt cannot change (an answer, a variable or a payment missing). */
 export class FinalJobError extends JobError {}
+
+/** E64: the client has to change an answer first; the message says what. */
+export class ClientFixError extends FinalJobError {}
+
+/** The form asks for these too; a draft saved some other way stops here, before any AI call. */
+function checkAnswers(draft: SiteRecord["draft"]): void {
+  const problem = priceProblem(draft);
+  if (problem) throw new ClientFixError(problem);
+}
 
 /** E64: seconds to wait after each failed attempt; after the last one the site needs the team. */
 export const RETRY_WAITS = [30, 120, 600, 1800] as const;
@@ -211,6 +220,7 @@ export async function runDirections(deps: PipelineDeps, job: Job): Promise<void>
   const { store } = deps;
   const site = await store.loadSite(job.siteId);
   if (site.status !== "generating_directions") return;
+  checkAnswers(site.draft);
   const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     for (const warning of workspace.warnings)
@@ -352,6 +362,7 @@ export async function runBuild(deps: PipelineDeps, job: Job): Promise<void> {
     ? await store.getDirection(site.approvedDirection)
     : null;
   if (!direction) throw new FinalJobError("A direção escolhida não foi encontrada.");
+  checkAnswers(site.draft);
   const workspace = await prepareWorkspace(store, site.id, site.draft.content);
   try {
     for (const warning of workspace.warnings)
@@ -667,14 +678,15 @@ export async function runJob(deps: PipelineDeps, job: Job): Promise<"done" | "re
       return "retry";
     }
     await store.finishJob(job.id, "failed", message);
+    const fix = error instanceof ClientFixError ? clientFixMessage([error.message]) : null;
     await store.updateSite(job.siteId, {
       status: "needs_attention",
-      statusMessage: ATTENTION_MESSAGE,
+      statusMessage: fix ?? ATTENTION_MESSAGE,
     });
     await store.addEvent(
       job.siteId,
-      "job_failed",
-      "Algo deu errado do nosso lado. Nossa equipe já foi avisada.",
+      fix ? "client_fix_needed" : "job_failed",
+      fix ?? "Algo deu errado do nosso lado. Nossa equipe já foi avisada.",
     );
     return "failed";
   }

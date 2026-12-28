@@ -68,6 +68,22 @@ describe("pipeline", { timeout: 240_000 }, () => {
     ]);
   });
 
+  // E64: the server asks too, whatever wrote the draft.
+  it("asks the client for a price left blank, before any AI call", async () => {
+    const { store, siteId, deps } = setup((draft) => {
+      const [first] = draft.content?.services ?? [];
+      if (first) first.cost = null;
+    });
+    const draws = vi.spyOn(deps.ai, "generateDirections");
+    store.enqueue(siteId, "directions");
+    expect(await runNext(deps, store)).toBe("failed");
+    const site = await store.loadSite(siteId);
+    expect(site.status).toBe("needs_attention");
+    expect(isClientFix(site.statusMessage)).toBe(true);
+    expect(site.statusMessage).toContain("Sob consulta");
+    expect(draws).not.toHaveBeenCalled();
+  });
+
   // E57 PR 1: the chosen colors stay exact and the build records where each one is used.
   it("records brand.colorUsage when the approved palette holds the chosen colors", async () => {
     const { store, siteId, deps } = setup((draft) => {

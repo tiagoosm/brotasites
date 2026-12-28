@@ -167,6 +167,30 @@ async function serveSite(
   return serveFile(request, env, subdomain, record.version, pathname);
 }
 
+/**
+ * E64: "Preços" is now Produtos, or part of Serviços. A site built since then sends the old
+ * address to the page that took its items, or home when they are a section there. A site that
+ * still has the page never gets here.
+ */
+async function movedPrices(env: Env, files: string, url: URL): Promise<Response | null> {
+  if (!/\/precos\/?$/.test(url.pathname)) return null;
+  const root = url.pathname.replace(/precos\/?$/, "");
+  let target = "";
+  for (const page of ["produtos", "servicos"]) {
+    if (await env.SITES.get(`${files}/${page}/index.html`)) {
+      target = `${page}/`;
+      break;
+    }
+  }
+  return new Response(null, {
+    status: 301,
+    headers: {
+      location: `${url.origin}${root}${target}${url.search}`,
+      "cache-control": "no-store",
+    },
+  });
+}
+
 /** A permanent redirect to the same path and query on another host. */
 function moved(url: URL, host: string): Response {
   return new Response(null, {
@@ -202,7 +226,10 @@ async function serveHost(
   if (via === "domain" && record.canonicalHost !== host) {
     return moved(url, `${subdomain}.${env.BASE_DOMAIN}`);
   }
-  return serveFile(request, env, subdomain, record.version, url.pathname);
+  return (
+    (await serveFile(request, env, subdomain, record.version, url.pathname)) ??
+    movedPrices(env, `sites/${subdomain}/${record.version}`, url)
+  );
 }
 
 /** A client domain's KV record: the subdomain it serves, or the www host its root goes to. */

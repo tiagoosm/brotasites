@@ -3,7 +3,8 @@ import { categoryInfo, type Family, familyInfo, type SectionId } from "./taxonom
 
 // E59: which pages step 3 offers. The family says what it recommends (taxonomy.ts) and what
 // else can make sense; a category may differ (an emporium sells products, it has no menu).
-// Whatever is in neither list is not offered. Reviewed by the owner in the PR of E59 PR 3.
+// Whatever is in neither list is not offered. E64: no trade has "Preços"; prices go on each item
+// of Produtos or Serviços (price.ts says where they may not show). Reviewed by the owner in the PR of E59 PR 3.
 
 export type PageChoiceId =
   | Extract<SectionId, "sobre" | "servicos" | "galeria" | "depoimentos" | "faq">
@@ -20,13 +21,13 @@ const familyMore: Record<Family, readonly FormPageId[]> = {
   beauty: ["pacotes", "promocoes", "portfolio", "areas-atendidas"],
   // Prices and offers are restricted by the health councils: only the exceptions below.
   health: ["areas-atendidas"],
-  automotive: ["precos", "pacotes", "promocoes", "marcas", "equipe", "areas-atendidas"],
-  "home-services": ["precos", "pacotes", "promocoes", "marcas", "equipe"],
+  automotive: ["pacotes", "promocoes", "marcas", "equipe", "areas-atendidas"],
+  "home-services": ["pacotes", "promocoes", "marcas", "equipe"],
   retail: ["equipe", "areas-atendidas"],
   education: ["pacotes", "promocoes"],
-  professionals: ["precos", "pacotes", "equipe", "areas-atendidas"],
-  "events-creative": ["precos", "promocoes", "equipe", "areas-atendidas"],
-  "pet-agro-institutions": ["precos", "pacotes", "promocoes", "equipe", "areas-atendidas"],
+  professionals: ["pacotes", "equipe", "areas-atendidas"],
+  "events-creative": ["promocoes", "equipe", "areas-atendidas"],
+  "pet-agro-institutions": ["pacotes", "promocoes", "equipe", "areas-atendidas"],
 };
 
 export interface PageException {
@@ -63,21 +64,21 @@ export const pageExceptions: readonly PageException[] = [
     categories: ids(
       "maquiadora noivas estudio-maquiagem tatuagem-piercing trancas mega-hair design-unhas sobrancelha-cilios camuflagem-capilar",
     ),
-    recommended: ["servicos", "portfolio", "precos", "galeria"],
+    recommended: ["servicos", "portfolio", "galeria"],
   },
   {
     categories: ids("perfumes-artesanais cosmeticos-loja"),
     recommended: ["produtos", "marcas", "promocoes", "sobre"],
-    hide: ["precos", "pacotes", "portfolio", "equipe"],
+    hide: ["pacotes", "portfolio", "equipe"],
   },
   {
     categories: ids("maquiagem-cursos"),
-    recommended: ["cursos-turmas", "precos", "portfolio", "galeria"],
+    recommended: ["cursos-turmas", "portfolio", "galeria"],
     hide: ["areas-atendidas"],
   },
   {
     categories: ids("barbearia-delivery maquiagem-domicilio"),
-    recommended: ["servicos", "precos", "areas-atendidas", "galeria"],
+    recommended: ["servicos", "areas-atendidas", "galeria"],
   },
   {
     categories: ids(
@@ -92,11 +93,10 @@ export const pageExceptions: readonly PageException[] = [
   // Health
   {
     categories: ids("pilates-personal educador-fisico"),
-    recommended: ["servicos", "precos", "sobre", "faq"],
+    recommended: ["servicos", "sobre", "faq"],
     add: ["pacotes", "cursos-turmas"],
   },
-  { categories: ids("terapias-integrativas psicopedagogia"), add: ["precos"] },
-  { categories: ids("veterinario clinica-veterinaria-24h"), add: ["precos", "produtos"] },
+  { categories: ids("veterinario clinica-veterinaria-24h"), add: ["produtos"] },
   {
     categories: ids("enfermagem-domiciliar fisioterapia-domiciliar"),
     recommended: ["servicos", "areas-atendidas", "sobre", "faq"],
@@ -105,7 +105,7 @@ export const pageExceptions: readonly PageException[] = [
   {
     categories: ids("autopecas acessorios-moto acessorios-automotivos"),
     recommended: ["produtos", "marcas", "promocoes", "sobre"],
-    hide: ["antes-depois", "precos", "pacotes"],
+    hide: ["antes-depois", "pacotes"],
   },
   {
     categories: ids("bicicletaria"),
@@ -115,16 +115,16 @@ export const pageExceptions: readonly PageException[] = [
   {
     categories: ids("loja-carros"),
     recommended: ["produtos", "sobre", "galeria"],
-    hide: ["antes-depois", "precos", "pacotes", "areas-atendidas"],
+    hide: ["antes-depois", "pacotes", "areas-atendidas"],
   },
   {
     categories: ids("aluguel-carros"),
-    recommended: ["servicos", "precos", "galeria", "faq"],
+    recommended: ["servicos", "galeria", "faq"],
     hide: ["antes-depois", "marcas"],
   },
   {
     categories: ids("autoescola"),
-    recommended: ["cursos-turmas", "precos", "equipe", "faq"],
+    recommended: ["cursos-turmas", "equipe", "faq"],
     hide: ["antes-depois", "marcas", "areas-atendidas"],
   },
   {
@@ -134,7 +134,7 @@ export const pageExceptions: readonly PageException[] = [
   },
   {
     categories: ids("estacionamento despachante-veicular vistoria-veicular rastreamento"),
-    recommended: ["servicos", "precos", "faq"],
+    recommended: ["servicos", "sobre", "faq"],
     hide: ["antes-depois", "marcas"],
   },
   { categories: ids("borracharia som-insulfilme"), add: ["produtos"] },
@@ -148,12 +148,12 @@ export const pageExceptions: readonly PageException[] = [
   },
   {
     categories: ids("lavanderia celular-reparo informatica-reparo conserto-relogios afiacao"),
-    recommended: ["servicos", "precos", "galeria"],
+    recommended: ["servicos", "sobre", "galeria"],
     hide: ["antes-depois"],
   },
   {
     categories: ids("sapateiro costureira"),
-    recommended: ["servicos", "precos", "antes-depois", "galeria"],
+    recommended: ["servicos", "antes-depois", "galeria"],
   },
   {
     categories: ids(
@@ -203,7 +203,7 @@ export const pageExceptions: readonly PageException[] = [
   {
     categories: ids("advogado advocacia-trabalhista advocacia-familia advocacia-previdenciaria"),
     recommended: ["servicos", "sobre", "equipe", "faq"],
-    hide: ["precos", "pacotes"],
+    hide: ["pacotes"],
   },
   {
     categories: ids("agencia-viagens"),
@@ -261,7 +261,7 @@ export const pageExceptions: readonly PageException[] = [
     ),
     recommended: ["sobre", "servicos", "equipe", "galeria"],
     add: ["cursos-turmas"],
-    hide: ["produtos", "precos", "pacotes", "promocoes"],
+    hide: ["produtos", "pacotes", "promocoes"],
   },
   {
     categories: ids("casa-repouso"),
@@ -273,7 +273,6 @@ export const pageExceptions: readonly PageException[] = [
       "produtor-rural feiras viveiro-mudas horta-organica apicultura ovos-caipiras leite-derivados cafe-produtor cachaca-alambique vinicola piscicultura floricultura-produtor petiscos-pet roupas-pet",
     ),
     recommended: ["produtos", "sobre", "galeria"],
-    hide: ["precos"],
   },
   {
     categories: ids("pet-shop racao-delivery aquarismo agropecuaria maquinas-agricolas"),
@@ -281,12 +280,12 @@ export const pageExceptions: readonly PageException[] = [
   },
   {
     categories: ids("hotel-creche-pet cuidador-pet taxi-dog ferrador veterinario-rural"),
-    recommended: ["servicos", "precos", "galeria"],
+    recommended: ["servicos", "sobre", "galeria"],
     hide: ["produtos"],
   },
   {
     categories: ids("adestrador-passeador adestramento-gatos cao-esporte"),
-    recommended: ["servicos", "precos", "galeria"],
+    recommended: ["servicos", "sobre", "galeria"],
     add: ["cursos-turmas"],
     hide: ["produtos"],
   },

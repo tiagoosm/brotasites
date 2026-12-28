@@ -169,7 +169,7 @@ describe("page recipes", () => {
     const catalogItems = Array.from({ length: 48 }, (_, i) => ({
       name: `Item ${i} ${word(50)}`.slice(0, 60),
       description: word(200),
-      price: word(30),
+      price: word(40),
       category: `Categoria ${i}`,
       image,
     }));
@@ -210,7 +210,7 @@ describe("page recipes", () => {
             name: `Curso ${i}`,
             schedule: word(60),
             description: word(130),
-            price: word(30),
+            price: word(40),
           })),
         },
       },

@@ -8,6 +8,7 @@ export * from "./json-schema.js";
 export * from "./page-matrix.js";
 export * from "./photo-places.js";
 export * from "./photo-tips.js";
+export * from "./price.js";
 export * from "./primitives.js";
 export * from "./redo.js";
 export * from "./reserved.js";

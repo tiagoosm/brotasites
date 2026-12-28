@@ -103,6 +103,33 @@ function serviceCards(
   };
 }
 
+/** The list cut into parts a block can hold. */
+export function chunks<T>(list: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/**
+ * E64: a trade that sells only services lists up to 60 of them, more than one block holds
+ * (`blocks.ts` in the schema). A longer list goes on in the next block of the same kind.
+ */
+function inBlocks(block: Block): Block[] {
+  switch (block.type) {
+    case "cartoes":
+      return chunks(block.items, 12).map((items) => ({ ...block, items }));
+    case "tabela-precos":
+      // Only the first block keeps the featured rows.
+      return chunks(block.items, 24).map((items, at) =>
+        at === 0 ? { ...block, items } : { type: "tabela-precos", items },
+      );
+    case "lista":
+      return chunks(block.items, 12).map((items) => ({ ...block, items }));
+    default:
+      return [block];
+  }
+}
+
 /** The block tree of a section, or null when the section has no block recipe or nothing to show. */
 export function recipeFor(section: Section, ctx: RecipeContext): Recipe | null {
   const tree = (id: string, frame: RecipeFrame, blocks: Block[]): Recipe => ({
@@ -131,7 +158,7 @@ export function recipeFor(section: Section, ctx: RecipeContext): Recipe | null {
       const { title, items } = section.content;
       if (items.length === 0) return tree("servicos", { title, label: "O que fazemos" }, []);
       return tree("servicos", { title, label: "O que fazemos", pattern: true }, [
-        serviceCards(items, { columns: columnsFor(items.length), look: "card" }, ctx),
+        ...inBlocks(serviceCards(items, { columns: columnsFor(items.length), look: "card" }, ctx)),
       ]);
     }
     case "como-funciona": {
@@ -270,19 +297,19 @@ export function layoutRecipe(
         ...(ctx.order ? { order: true } : {}),
       }));
       if (layout.arrangement === "tabela" && !photos) {
-        return swap([{ type: "tabela-precos", items: rows }]);
+        return swap(inBlocks({ type: "tabela-precos", items: rows }));
       }
       // E63: the order is the client's; no label says "favorite" or "best seller".
       if (layout.arrangement.startsWith("quadro-") && !photos && items.length >= 3) {
-        return swap([
-          {
+        return swap(
+          inBlocks({
             type: "tabela-precos",
             board: layout.arrangement === "quadro-lado" ? "side" : "top",
             lead: layout.arrangement === "quadro-dupla" ? 2 : 1,
             columns: Math.min(2, layout.columns),
             items: rows,
-          },
-        ]);
+          }),
+        );
       }
       const doors = ["portas", "porta-grande", "portas-faixas"].includes(layout.arrangement);
       if (doors && ctx.whatsapp && !photos && items.length >= 2 && items.length <= 6) {
@@ -301,11 +328,13 @@ export function layoutRecipe(
         ]);
       }
       if (layout.arrangement === "lista" && !photos) {
-        return swap([{ type: "lista", marker: "check", items: items.map((item) => item.name) }]);
+        return swap(
+          inBlocks({ type: "lista", marker: "check", items: items.map((item) => item.name) }),
+        );
       }
-      return swap([
-        serviceCards(items, { columns: columns(items.length), look: layout.look }, ctx),
-      ]);
+      return swap(
+        inBlocks(serviceCards(items, { columns: columns(items.length), look: layout.look }, ctx)),
+      );
     }
     case "como-funciona": {
       const { steps } = section.content;

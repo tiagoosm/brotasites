@@ -48,8 +48,10 @@ const parse = (draft: FormDraft) => {
 };
 
 describe("pages in the form (E56 PR 5b)", () => {
-  it("lists the own page kinds the form can turn on", () => {
-    expect([...formPageIds].sort()).toEqual(ownPageIds.filter((id) => id !== "sobre").sort());
+  it("lists the own page kinds the form can turn on (E64: Preços is Produtos)", () => {
+    expect([...formPageIds].sort()).toEqual(
+      ownPageIds.filter((id) => id !== "sobre" && id !== "precos").sort(),
+    );
   });
 
   it("turns the family's recommended pages on until the client chooses", () => {

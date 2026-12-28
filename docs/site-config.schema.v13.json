@@ -1777,7 +1777,7 @@
                     "maxLength": 60
                   },
                   "items": {
-                    "maxItems": 9,
+                    "maxItems": 60,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -1785,7 +1785,7 @@
                         "name": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 50
+                          "maxLength": 60
                         },
                         "description": {
                           "type": "string",
@@ -1793,7 +1793,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "icon": {
                           "type": "string",
@@ -2637,7 +2637,7 @@
                     "maxLength": 300
                   },
                   "items": {
-                    "maxItems": 48,
+                    "maxItems": 96,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2653,7 +2653,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "category": {
                           "type": "string",
@@ -2731,7 +2731,7 @@
                     "maxLength": 300
                   },
                   "items": {
-                    "maxItems": 48,
+                    "maxItems": 96,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2747,7 +2747,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "category": {
                           "type": "string",
@@ -2825,7 +2825,7 @@
                     "maxLength": 300
                   },
                   "items": {
-                    "maxItems": 48,
+                    "maxItems": 96,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2841,7 +2841,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "category": {
                           "type": "string",
@@ -2919,7 +2919,7 @@
                     "maxLength": 300
                   },
                   "items": {
-                    "maxItems": 48,
+                    "maxItems": 96,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2935,7 +2935,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "category": {
                           "type": "string",
@@ -3013,7 +3013,7 @@
                     "maxLength": 300
                   },
                   "items": {
-                    "maxItems": 48,
+                    "maxItems": 96,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -3029,7 +3029,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "category": {
                           "type": "string",
@@ -3302,7 +3302,7 @@
                         },
                         "price": {
                           "type": "string",
-                          "maxLength": 30
+                          "maxLength": 40
                         },
                         "image": {
                           "type": "object",

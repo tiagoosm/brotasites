@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { iconPaths } from "../icons.js";
+import { PRICE_TEXT_MAX } from "./price.js";
 import { imageSchema } from "./primitives.js";
 import { type SectionId, sectionIds } from "./taxonomy.js";
 
@@ -38,19 +39,22 @@ export const aboutContentSchema = z.strictObject({
   image: imageSchema.nullable(),
 });
 
+/** E64: 9 services and a full price list of before (48) fit together. */
+export const SERVICES_MAX = 60;
+
 export const servicesContentSchema = z.strictObject({
   title,
   items: z
     .array(
       z.strictObject({
-        name: z.string().trim().min(1).max(50),
+        name: z.string().trim().min(1).max(60),
         description: z.string().trim().max(200).optional(),
-        price: z.string().trim().max(30).optional(),
+        price: z.string().trim().max(PRICE_TEXT_MAX).optional(),
         icon: iconSchema.optional(),
         image: imageSchema.optional(),
       }),
     )
-    .max(9),
+    .max(SERVICES_MAX),
 });
 
 export const howItWorksContentSchema = z.strictObject({

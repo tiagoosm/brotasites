@@ -90,11 +90,11 @@ describe("drafts and the matrix (E59)", () => {
   const menu = { catalog: { cardapio: [{ name: "Suco" }] } };
 
   it("keeps a hidden page that has content, and drops an empty one", () => {
-    const kept = draft("academia", { pages: ["cardapio", "precos"], content: menu });
-    expect(pagesOf(kept)).toEqual(["cardapio", "precos"]);
+    const kept = draft("academia", { pages: ["cardapio", "equipe"], content: menu });
+    expect(pagesOf(kept)).toEqual(["cardapio", "equipe"]);
     expect(pageChoicesOf(kept).more).toContain("cardapio");
-    const empty = draft("academia", { pages: ["cardapio", "precos"] });
-    expect(pagesOf(empty)).toEqual(["precos"]);
+    const empty = draft("academia", { pages: ["cardapio", "equipe"] });
+    expect(pagesOf(empty)).toEqual(["equipe"]);
     expect(pageChoicesOf(empty).more).not.toContain("cardapio");
   });
 
@@ -174,7 +174,7 @@ describe("choosing the category (E59)", () => {
 
   it("keeps on a page with content, also in a draft from before", () => {
     const old = withCategory(draft("padaria", { content: menu }), "academia");
-    expect(pagesOf(old)).toEqual(["cursos-turmas", "precos", "equipe", "cardapio"]);
+    expect(pagesOf(old)).toEqual(["cursos-turmas", "equipe", "cardapio"]);
     const current = { ...withCategory({}, "padaria"), content: menu };
     expect(pagesOf(withCategory(current, "academia"))).toContain("cardapio");
   });

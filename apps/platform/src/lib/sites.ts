@@ -1,8 +1,4 @@
-import {
-  type FormDraft,
-  type RedoFeedback,
-  reclassifyLegacyCategory,
-} from "@brotasites/schema/v1.2";
+import { type FormDraft, type RedoFeedback, readDraft } from "@brotasites/schema/v1.2";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isPlanId, type PlanId, pricing } from "@/config/pricing";
@@ -107,10 +103,10 @@ export async function loadSite(
       | null;
   };
   const config = Array.isArray(site_configs) ? site_configs[0] : site_configs;
-  // E56: a draft with the former "outro" is reclassified on read.
+  // E56: a draft from an older version is brought up to date on read.
   return {
     ...site,
-    draft: reclassifyLegacyCategory(config?.draft ?? {}),
+    draft: readDraft(config?.draft ?? {}),
     completed: config?.completed ?? [],
   };
 }

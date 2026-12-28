@@ -65,7 +65,7 @@ export const familyInfo: Record<Family, FamilyInfo> = {
     label: "Beleza e bem-estar",
     defaultCta: "Marcar horário",
     defaultSections: ["hero", "servicos", "galeria", "sobre", "contato"],
-    recommendedPages: ["servicos", "precos", "equipe", "galeria", "contato"],
+    recommendedPages: ["servicos", "equipe", "galeria", "contato"],
     requiresRegistration: false,
   },
   health: {
@@ -100,7 +100,7 @@ export const familyInfo: Record<Family, FamilyInfo> = {
     label: "Educação e aulas",
     defaultCta: "Aula experimental",
     defaultSections: ["hero", "servicos", "sobre", "contato"],
-    recommendedPages: ["cursos-turmas", "precos", "equipe", "faq", "contato"],
+    recommendedPages: ["cursos-turmas", "equipe", "faq", "contato"],
     requiresRegistration: false,
   },
   professionals: {

@@ -4,6 +4,14 @@ import { type OpeningHours, openingHoursSchema } from "./hours.js";
 import { type PageChoices, pageChoicesFor } from "./page-matrix.js";
 import { PHOTO_LIMITS, type PhotoPlaces, placePhotos } from "./photo-places.js";
 import {
+  allowsPrices,
+  costAnswered,
+  costSchema,
+  PRICE_TEXT_MAX,
+  type Priced,
+  priceText,
+} from "./price.js";
+import {
   assetIdSchema,
   cleanText,
   emailSchema,
@@ -16,7 +24,7 @@ import {
   whatsappSchema,
   zipSchema,
 } from "./primitives.js";
-import { type Cta, iconNames } from "./sections.js";
+import { type Cta, iconNames, SERVICES_MAX } from "./sections.js";
 import { feelings, type Identity, type SiteConfigInput } from "./site-config.js";
 import {
   categories,
@@ -128,7 +136,6 @@ const itemPhotoSchema = photoAnswerSchema.omit({ use: true, pair: true });
 export const formPageIds = [
   "produtos",
   "cardapio",
-  "precos",
   "pacotes",
   "promocoes",
   "portfolio",
@@ -139,8 +146,10 @@ export const formPageIds = [
   "marcas",
 ] as const;
 export type FormPageId = (typeof formPageIds)[number];
-export const catalogPageIds = ["produtos", "cardapio", "precos", "pacotes", "promocoes"] as const;
+export const catalogPageIds = ["produtos", "cardapio", "pacotes", "promocoes"] as const;
 export type CatalogPageId = (typeof catalogPageIds)[number];
+/** Lists a draft may hold: "precos" is only what `readDraft` could not join (E64), never shown. */
+const catalogListIds = [...catalogPageIds, "precos"] as const;
 /** Before-and-after only shows real jobs, never in beauty or health (schema 1.3). */
 export const beforeAfterFormFamilies: readonly Family[] = [
   "home-services",
@@ -148,15 +157,19 @@ export const beforeAfterFormFamilies: readonly Family[] = [
   "events-creative",
 ];
 
+/** Two full lists of before E64 (48 each) fit in Produtos. */
+const CATALOG_LIST_MAX = 96;
+
 const named = (max: number, message: string) =>
   z.string().trim().min(1, message).max(max, `Use até ${max} caracteres.`);
 
 export const catalogAnswerSchema = z.object({
   name: named(60, "Dê um nome ao item."),
   description: text(200).optional(),
-  price: text(30).optional(),
+  /** The free text of before E64; `cost` replaces it once answered. */
+  price: text(PRICE_TEXT_MAX).optional(),
+  cost: costSchema.nullable().optional(),
   category: text(40).optional(),
-  // E59: never shown in Preços, a table.
   photo: itemPhotoSchema.optional(),
 });
 
@@ -208,13 +221,14 @@ export const contentAnswersSchema = z
             .string()
             .trim()
             .min(1, "Dê um nome ao serviço.")
-            .max(50, "Use até 50 caracteres."),
+            .max(60, "Use até 60 caracteres."),
           description: text(200).optional(),
-          price: text(30).optional(),
+          price: text(PRICE_TEXT_MAX).optional(),
+          cost: costSchema.nullable().optional(),
           photo: itemPhotoSchema.optional(),
         }),
       )
-      .max(9, "Use até 9 serviços."),
+      .max(SERVICES_MAX, `Use até ${SERVICES_MAX} serviços.`),
     highlights: z
       .array(
         z.object({
@@ -269,8 +283,10 @@ export const contentAnswersSchema = z
     // E56: what the pages need. Optional so drafts from before pages still pass.
     catalog: z
       .partialRecord(
-        z.enum(catalogPageIds),
-        z.array(catalogAnswerSchema).max(48, "Use até 48 itens por página."),
+        z.enum(catalogListIds),
+        z
+          .array(catalogAnswerSchema)
+          .max(CATALOG_LIST_MAX, `Use até ${CATALOG_LIST_MAX} itens por página.`),
       )
       .optional(),
     team: z
@@ -290,7 +306,8 @@ export const contentAnswersSchema = z
           name: named(60, "Dê um nome ao curso ou à turma."),
           description: text(130).optional(),
           schedule: text(60).optional(),
-          price: text(30).optional(),
+          price: text(PRICE_TEXT_MAX).optional(),
+          cost: costSchema.nullable().optional(),
           photo: itemPhotoSchema.optional(),
         }),
       )
@@ -633,6 +650,91 @@ export function reclassifyLegacyCategory(draft: FormDraft): FormDraft {
   return { ...draft, business: found ? { ...rest, category: found.id } : rest };
 }
 
+const itemKey = (name: string | undefined) => name?.trim().toLocaleLowerCase("pt-BR") ?? "";
+
+type OldItem = z.input<typeof catalogAnswerSchema>;
+
+/** One list and the old prices, the same item once: a price the first one lacked comes along. */
+function joinItems(own: OldItem[], prices: OldItem[]): OldItem[] {
+  const out = [...own];
+  for (const item of prices) {
+    const at = out.findIndex((row) => itemKey(row?.name) === itemKey(item?.name));
+    const same = at < 0 ? undefined : out[at];
+    const clash = (key: "price" | "description" | "category") =>
+      Boolean(same?.[key]?.trim() && item[key]?.trim() && same[key]?.trim() !== item[key]?.trim());
+    if (!same || clash("price") || clash("description") || clash("category")) out.push(item);
+    else out[at] = { ...item, ...same, ...(same.price?.trim() ? {} : { price: item.price }) };
+  }
+  return out;
+}
+
+/**
+ * E64: "Preços" is gone. Its items join Produtos, or Serviços in a trade that is not offered
+ * Produtos. A list the client had turned off never goes live because of it: it stays in
+ * `catalog.precos`, stored and not shown. A draft with nothing to move comes back the same object.
+ */
+function moveOldPrices(draft: FormDraft): FormDraft {
+  const category = draft.business?.category;
+  const family = familyOf(category);
+  if (!family) return draft;
+  const { content = {} } = draft;
+  const catalog = content.catalog ?? {};
+  const prices = (catalog.precos ?? []) as OldItem[];
+  const stored = draft.pages as string[] | undefined;
+  // Before E59 a draft had no list of its own: these families started with Preços on.
+  const pricesOn = stored ? stored.includes("precos") : ["beauty", "education"].includes(family);
+  if (prices.length === 0 && !stored?.includes("precos")) return draft;
+
+  const { recommended, more } = pageChoicesFor(category);
+  const toProducts = [...recommended, ...more].includes("produtos");
+  const own = (toProducts ? catalog.produtos : content.services) as OldItem[] | undefined;
+  const mine = own ?? [];
+  const mineOn = toProducts
+    ? pagesOf(draft).includes("produtos")
+    : sectionsOf(draft).includes("servicos");
+  // Prices off: they only join a list the client also turned off, or they would go live.
+  if (!pricesOn && (mineOn || !(toProducts ? stored : draft.sections))) return draft;
+  const apart = prices.length > 0 && mine.length > 0 && pricesOn !== mineOn;
+
+  const items = apart ? prices : joinItems(mine, prices);
+  const { precos: _old, ...others } = catalog;
+  const kept = apart ? { precos: mine } : {};
+  const on = pricesOn || mineOn;
+  const pages = [
+    ...new Set(
+      (stored ?? pagesOf(draft)).flatMap((id) =>
+        id !== "precos" ? [id] : toProducts ? ["produtos"] : [],
+      ),
+    ),
+  ] as FormPageId[];
+  if (!stored && toProducts && on && !pages.includes("produtos")) pages.push("produtos");
+  const sections = draft.sections;
+  return {
+    ...draft,
+    ...(stored || toProducts ? { pages } : {}),
+    ...(!toProducts && pricesOn && prices.length > 0 && sections && !sections.includes("servicos")
+      ? { sections: [...sections, "servicos" as const] }
+      : {}),
+    content: {
+      ...content,
+      ...(toProducts || items.length === 0 ? {} : { services: items }),
+      ...(content.catalog
+        ? {
+            catalog: {
+              ...others,
+              ...(toProducts && items.length > 0 ? { produtos: items } : {}),
+              ...kept,
+            },
+          }
+        : {}),
+    },
+  };
+}
+
+/** A stored draft as this version reads it. Nothing is written back until the client saves. */
+export const readDraft = (draft: FormDraft): FormDraft =>
+  moveOldPrices(reclassifyLegacyCategory(draft));
+
 /** Sections that are also page kinds (schema 1.3): the pages step shows them as pages. */
 const pageSections: readonly SectionId[] = [
   "sobre",
@@ -803,6 +905,34 @@ export function offerMissing(draft: FormDraft): boolean {
   );
 }
 
+/** The items the site shows with a price: services, catalog pages and courses that are on. */
+function pricedItems(draft: FormDraft): ({ name?: string } & Priced)[] {
+  const { content } = draft;
+  const pages = new Set(pagesOf(draft));
+  return [
+    ...(sectionsOf(draft).includes("servicos") ? (content?.services ?? []) : []),
+    ...catalogPageIds.filter((id) => pages.has(id)).flatMap((id) => content?.catalog?.[id] ?? []),
+    ...(pages.has("cursos-turmas") ? (content?.courses ?? []) : []),
+  ];
+}
+
+/**
+ * E64: the names of the items whose price was asked and not answered. An item from before the
+ * structured price has no `cost` at all and is only asked when the client changes it.
+ */
+export function pricesMissing(draft: FormDraft): string[] {
+  if (!allowsPrices(draft.business?.category)) return [];
+  return pricedItems(draft)
+    .filter((item) => item?.name?.trim() && item.cost !== undefined && !costAnswered(item.cost))
+    .map((item) => item.name?.trim() as string);
+}
+
+/** What to tell the client about `pricesMissing`, pt-BR, or null. */
+export function priceProblem(draft: FormDraft): string | null {
+  const [name] = pricesMissing(draft);
+  return name ? `Informe o preço de “${name}” ou marque “Sob consulta”.` : null;
+}
+
 /** What is still missing before the answers can be sent (docs/form-flow.md, minimum). */
 export function missingToGenerate(draft: FormDraft): string[] {
   const missing: string[] = [];
@@ -821,6 +951,7 @@ export function missingToGenerate(draft: FormDraft): string[] {
   if (consentMissing(draft)) {
     missing.push("a autorização das pessoas que aparecem nas fotos (passo 4)");
   }
+  if (pricesMissing(draft).length > 0) missing.push("o preço de um item (passo 4)");
   const blocked = blockedTopic(business.name, business.description, business.categoryLabel);
   if (blocked) missing.push(`um tipo de negócio que a gente atende (${blocked} não é aceito)`);
   return missing;
@@ -836,7 +967,7 @@ function consentMissing(draft: FormDraft): boolean {
   const { content } = draft;
   const pages = new Set<string>(pagesOf(draft));
   const catalog = Object.entries(content?.catalog ?? {})
-    .filter(([id]) => id !== "precos" && pages.has(id))
+    .filter(([id]) => pages.has(id))
     .flatMap(([, items]) => items ?? []);
   const items = [
     ...(sectionsOf(draft).includes("servicos") ? (content?.services ?? []) : []),
@@ -972,7 +1103,11 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
   )
     .slice(0, 800)
     .trim();
-  const services = (content.services ?? []).filter((item) => item?.name?.trim()).slice(0, 9);
+  const services = (content.services ?? [])
+    .filter((item) => item?.name?.trim())
+    .slice(0, SERVICES_MAX);
+  // E64: health and law show no prices, services included.
+  const priced = allowsPrices(business.category);
   const highlights = (content.highlights ?? []).filter((item) => item?.title?.trim()).slice(0, 8);
   const faq = (content.faq ?? [])
     .filter((item) => item?.question?.trim() && item?.answer?.trim())
@@ -1021,7 +1156,7 @@ export function formToSiteConfig(draft: FormDraft, options: ToConfigOptions = {}
     items: services.map((item, index) => ({
       name: item.name?.trim() ?? "",
       description: item.description?.trim() || undefined,
-      price: item.price?.trim() || undefined,
+      price: priced ? priceText(item) : undefined,
       icon: icons[index % icons.length],
       ...withImage(itemImage(item, options)),
     })),

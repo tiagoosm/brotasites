@@ -1,4 +1,10 @@
-import { blockedTopic, redoFeedbackSchema } from "@brotasites/schema/v1.2";
+import {
+  blockedTopic,
+  type FormDraft,
+  priceProblem,
+  readDraft,
+  redoFeedbackSchema,
+} from "@brotasites/schema/v1.2";
 import { z } from "zod";
 import { extraRoundWaitSeconds, limits } from "@/config/limits";
 import { nextRoundAt } from "@/lib/limits-copy";
@@ -49,6 +55,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if ((await readPause(admin))?.paused) {
     return json({ error: generationPaused.text, code: generationPaused.code }, 503);
   }
+  // E64: a price left blank is asked for here, before the round is counted.
+  const { data: answers } = await admin
+    .from("site_configs")
+    .select("draft")
+    .eq("site_id", id)
+    .maybeSingle();
+  const problem = priceProblem(readDraft((answers?.draft ?? {}) as FormDraft));
+  if (problem) return refuse(400, problem);
   const { data, error } = await admin.rpc("server_request_directions", {
     p_site_id: id,
     p_user_id: owned.user.id,
