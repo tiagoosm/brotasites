@@ -41,7 +41,6 @@ import {
   loadEvents,
   loadLatestJob,
   loadSite,
-  loadTeam,
   loadWithdrawal,
   manageSite,
   previewUrl,
@@ -54,6 +53,7 @@ import {
 } from "@/lib/sites";
 import { isStuck, type JobState } from "@/lib/stuck-job";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useTeam } from "@/lib/use-team";
 
 // One site of the account (E59 PR 5): where it is and the one main action on top, then the areas
 // (edit, domain, plan, history), then what is final, folded. It refreshes on its own while the
@@ -72,8 +72,8 @@ interface View {
   job: JobState | null;
   /** E43: the publication payment and the withdrawal, once published. */
   withdrawal: WithdrawalInfo | null;
-  /** E67: the team's own site, or a courtesy: no payment, no plan and no deadline. */
-  free: boolean;
+  /** E67: published by the team's courtesy. */
+  courtesy: boolean;
   /** The chosen look's picture. */
   thumb?: string;
   /** The last build, for the words the site shows now. */
@@ -100,6 +100,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   const account = useRequiredAccount();
   // Back from paying a renewal: the area that says how it went.
   const returned = useSearchParams().get("volta") !== null;
+  const team = useTeam();
   const [view, setView] = useState<View | null | "missing" | "failed">(null);
   const [acting, setActing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +125,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       }
       const choosing = site.status === "awaiting_direction_choice";
       const chosen = site.approved_direction;
-      const [events, directions, renders, quota, job, withdrawal, look, config, team, courtesy] =
+      const [events, directions, renders, quota, job, withdrawal, look, config, courtesy] =
         await Promise.all([
           loadEvents(supabase, siteId),
           choosing ? loadDirections(supabase, siteId, site.round) : Promise.resolve([]),
@@ -137,7 +138,6 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           // The picture and the site's own words help; the page works without them.
           chosen ? loadDirection(supabase, chosen).catch(() => null) : Promise.resolve(null),
           chosen ? loadBuiltConfig(supabase, siteId).catch(() => null) : Promise.resolve(null),
-          loadTeam(supabase),
           wasPublished(site) ? loadCourtesy(supabase, siteId) : Promise.resolve(false),
         ]);
       if (mine !== reading.current) return;
@@ -152,7 +152,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           job,
           withdrawal,
           config,
-          free: team || courtesy,
+          courtesy,
           // An address already signed stays, so the image does not flash on each refresh.
           thumb:
             before?.site.approved_direction === chosen && before?.thumb
@@ -231,7 +231,9 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   if (view === "failed")
     return <Notice title="Não foi possível abrir agora" text="Tente de novo em instantes." />;
 
-  const { site, directions, events, renders, quota, job, withdrawal, config, thumb, free } = view;
+  const { site, directions, events, renders, quota, job, withdrawal, config, thumb } = view;
+  // E67: the team's own site, or a courtesy: no payment, no plan and no deadline.
+  const free = team || view.courtesy;
   // Nothing was paid here: no plan, no renewal, no domain of a plan and nothing to withdraw.
   const unpaid = free && !withdrawal?.paidAt;
   const supabase = getBrowserSupabase();
