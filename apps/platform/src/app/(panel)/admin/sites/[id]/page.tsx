@@ -93,16 +93,18 @@ interface Detail {
     created_at: string;
   }[];
   payments: { purpose: string; status: string; amount_cents: number; plan?: string }[];
+  /** E67: published by the team's courtesy, without a payment. */
+  courtesy?: boolean;
   /** E39: the recent jobs, newest first, errors masked. */
   jobs?: AdminJob[];
   /** E39: "Tentar de novo" for a site in needs_attention. */
   retry?:
-    | { available: true; step: string; used: number; limit: number }
+    | { available: true; step: string; used: number; limit: number | null }
     | {
         available: false;
         reason: Exclude<RetryPlan, { ok: true }>["reason"];
         used: number;
-        limit: number;
+        limit: number | null;
       };
   /** E46: "Liberar para o cliente" for a site the review held. */
   release?:
@@ -385,6 +387,7 @@ export default function AdminSitePage() {
                   )
                   .join(" · ") || "nenhum"}
               </Row>
+              {detail.courtesy && <Row label="Cortesia">Publicado pela equipe, sem pagamento</Row>}
             </dl>
           </section>
         </div>
@@ -704,7 +707,9 @@ function RetryStep({
             jobs”).
           </p>
           <p className="text-sm text-ink-soft">
-            {retry.used} de {retry.limit} tentativas usadas nas últimas 24 horas.
+            {retry.limit === null
+              ? "Site da equipe: sem limite de tentativas."
+              : `${retry.used} de ${retry.limit} tentativas usadas nas últimas 24 horas.`}
           </p>
           {confirming ? (
             <span className="flex flex-wrap items-center gap-3">

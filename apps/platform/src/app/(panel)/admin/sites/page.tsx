@@ -80,7 +80,11 @@ function columnsFor(unreadable: string[]): DataColumn<AllSitesRow>[] {
       cell: (row) =>
         row.plan
           ? `${pricing.plans[row.plan].name}${row.refunded ? " (devolvido)" : ""}`
-          : "Ainda não pagou",
+          : row.courtesy
+            ? "Cortesia da equipe"
+            : unreadable.includes("cortesias")
+              ? NO_DATA
+              : "Ainda não pagou",
     },
     {
       key: "address",

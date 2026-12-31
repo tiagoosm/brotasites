@@ -793,7 +793,7 @@ export async function runPublish(deps: PipelineDeps, job: Job): Promise<void> {
     throw new FinalJobError("O site ainda não foi montado ou não tem endereço.");
   if (!deps.publisher) {
     await store.updateSite(site.id, {
-      statusMessage: "Pagamento confirmado. O site entra no ar assim que a hospedagem for ligada.",
+      statusMessage: "O site entra no ar assim que a hospedagem for ligada.",
     });
     return;
   }

@@ -75,7 +75,12 @@ export default function AccountPage() {
         <Stat label="E-mail" value={account.confirmed ? "Confirmado" : "Não confirmado"} />
         <Stat
           label="Sites em andamento"
-          value={`${account.openSites} de ${account.allowedOpenSites}`}
+          value={
+            // The team's own account has no limit (E67, private.allowed_open_sites).
+            account.allowedOpenSites >= 1_000_000
+              ? `${account.openSites}, sem limite`
+              : `${account.openSites} de ${account.allowedOpenSites}`
+          }
           note={account.slotGrant ? `Exceção: ${account.slotGrant.reason}` : undefined}
         />
       </dl>

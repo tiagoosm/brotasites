@@ -110,6 +110,12 @@ export function infoFor(status: string): StatusInfo {
   return statusInfo[status as SiteStatus] ?? statusInfo.draft;
 }
 
+/** The status in words. On a site without a payment (E67) nothing speaks of one. */
+export function statusText(status: string, free = false): string {
+  if (free && status === "publishing") return "Estamos colocando o site no ar.";
+  return infoFor(status).text;
+}
+
 /** Statuses where the client may still change answers that shape the design. */
 export const designOpen: readonly string[] = [
   "draft",

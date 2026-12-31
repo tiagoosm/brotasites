@@ -12,14 +12,17 @@ import type { WithdrawalInfo } from "@/lib/sites";
  */
 export function Ownership({
   withdrawal,
+  free = false,
   disabled,
   onDownload,
 }: {
   withdrawal: WithdrawalInfo;
+  /** E67: the team's own site, or a courtesy: the copy is open. */
+  free?: boolean;
   disabled: boolean;
   onDownload: () => void;
 }) {
-  const state = ownership(withdrawal.plan, withdrawal.paidAt);
+  const state = ownership(withdrawal.plan, withdrawal.paidAt, undefined, free);
   if (state.kind === "not-paid") return null;
   const day = brazilDate(state.ownedFrom);
   if (state.kind === "no-copy") {

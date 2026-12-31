@@ -42,6 +42,8 @@ export interface AccountBalance {
   open: boolean;
   /** When the ceiling opens again; null while it is open. */
   opensAt: Date | null;
+  /** The team's own account (E67): no ceiling and no rounds counted. Its cost is still recorded. */
+  unlimited?: boolean;
 }
 
 export interface UsageStore {
@@ -61,6 +63,8 @@ export class MemoryUsageStore implements UsageStore {
   private readonly spent = new Map<string, number>();
   /** Sites already paid for, set by tests. */
   readonly paidSites = new Set<string>();
+  /** Accounts on the team, set by tests. */
+  readonly teamAccounts = new Set<string>();
   /** The cost log, kept for tests. */
   readonly calls: ModelCall[] = [];
 
@@ -82,6 +86,9 @@ export class MemoryUsageStore implements UsageStore {
     return next;
   }
   async accountBalance(caller: Caller, limitUsd: number): Promise<AccountBalance> {
+    if (this.teamAccounts.has(caller.accountId)) {
+      return { open: true, opensAt: null, unlimited: true };
+    }
     const spent = this.calls
       .filter((call) => call.accountId === caller.accountId)
       .reduce((sum, call) => sum + call.costUsd, 0);
@@ -108,7 +115,7 @@ export function dayOf(date: Date): string {
 
 export class SpendingGuard {
   /** Sites let in by the ceiling, so a job under way is never cut short. */
-  private readonly letIn = new Map<string, number>();
+  private readonly letIn = new Map<string, { at: number; unlimited: boolean }>();
 
   constructor(
     private readonly store: UsageStore,
@@ -133,8 +140,9 @@ export class SpendingGuard {
   /** Whether the account may still spend, and when it may again. */
   async balance(caller: Caller): Promise<AccountBalance> {
     const now = this.now().getTime();
-    if (now - (this.letIn.get(caller.siteId) ?? Number.NEGATIVE_INFINITY) < ADMITTED_MS) {
-      return { open: true, opensAt: null };
+    const before = this.letIn.get(caller.siteId);
+    if (before && now - before.at < ADMITTED_MS) {
+      return { open: true, opensAt: null, unlimited: before.unlimited };
     }
     let balance: AccountBalance;
     try {
@@ -143,16 +151,20 @@ export class SpendingGuard {
       this.onLogError(error);
       return { open: true, opensAt: null };
     }
-    if (balance.open) this.letIn.set(caller.siteId, now);
+    if (balance.open) {
+      this.letIn.set(caller.siteId, { at: now, unlimited: balance.unlimited === true });
+    }
     return balance;
   }
 
   /** Throws LimitReached when this call would pass a limit; otherwise counts the round. */
   async admit(task: AiTask, caller: Caller): Promise<void> {
     const { site, account } = this.keys(task, caller);
-    if (!(await this.balance(caller)).open) {
+    const balance = await this.balance(caller);
+    if (!balance.open) {
       throw new LimitReached("O teto de IA da conta acabou; o motor trabalhou sozinho.");
     }
+    if (balance.unlimited) return;
     if ((await this.store.rounds(site)) >= this.limits.roundsPerSitePerDay) {
       throw new LimitReached("Este site chegou ao limite de rodadas de IA de hoje.");
     }

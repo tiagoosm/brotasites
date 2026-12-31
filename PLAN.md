@@ -43,6 +43,10 @@ This plan comes from the owner's master file (2026-10-27) and is adapted to the 
 
 ## Steps in detail
 
+### E67 Team accounts without limits and publishing by courtesy (owner's request of 2026-12-30)
+
+The accounts in `public.admins` create, redo, edit and publish their own sites with no limit, no plan and no payment (`docs/product.md`, "Team accounts"). Migration `20270102000000_team_courtesy.sql`, applied before the code is merged. A former member's courtesies are left for later.
+
 ### E66 Movement on the sites the AI draws (owner's request of 2026-12-28)
 
 One PR (`step-66-freeform-motion`): movements for scroll, hover and text that the AI directs by name or writes itself, an entrance for what it leaves unnamed, and a measured check that none of them leaves content hidden. Rules in `docs/freeform.md`, "Motion".

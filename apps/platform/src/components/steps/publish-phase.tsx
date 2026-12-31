@@ -19,10 +19,12 @@ import {
   tidySubdomain,
 } from "@/lib/publication";
 import { pendingLabel } from "@/lib/site-edits";
-import { infoFor } from "@/lib/site-status";
+import { infoFor, statusText } from "@/lib/site-status";
+import { COURTESY_LABEL } from "@/lib/site-top";
 import { SITES_DOMAIN } from "@/lib/site-url";
 import { approveSite, loadBuiltConfig, previewUrl, SiteActionError } from "@/lib/sites";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useTeam } from "@/lib/use-team";
 import { cn } from "@/lib/utils";
 import { AnswersSummary } from "./answers-summary";
 import { SectionCard } from "./fields";
@@ -30,7 +32,7 @@ import { SectionCard } from "./fields";
 // "Publicar" (E25): after the 5 steps and the choice of a direction, not a numbered step. The
 // address, a last look at the answers, the finished site and the approval, on the site's own
 // page (/meus-sites/<site>/publicar). Approving leads to the one-time payment; the site goes
-// live once it is paid.
+// live once it is paid. E67: the team publishes its own sites here, with no payment after.
 
 const CHECK_DELAY_MS = 400;
 const LOCKED_ADDRESS = ["publishing", "live", "grace", "suspended"];
@@ -49,6 +51,9 @@ export function PublishPhase() {
   // E59 PR 5: what was built does not have these changes yet; approving would publish without them.
   const pending = draft.edits?.pending?.length ?? 0;
   const preview = site ? previewUrl(site) : null;
+  const team = useTeam();
+  // A new version of a site already online is not another courtesy.
+  const teamLabel = site?.published_at ? "Publicar as mudanças" : COURTESY_LABEL;
   const [accepted, setAccepted] = useState(false);
   const before = useBeforePaying(siteId, status);
   const needsYes = before.newLook && !accepted;
@@ -108,16 +113,16 @@ export function PublishPhase() {
         type="submit"
         size="lg"
         disabled={!saved || approving || needsYes}
-        className="group ml-auto flex-1 sm:flex-none"
+        className="group ml-auto h-auto min-h-12 min-w-0 flex-1 py-2.5 whitespace-normal sm:flex-none"
       >
         {approving ? (
           <>
             <LoaderCircle aria-hidden="true" className="animate-spin" />
-            Aprovando…
+            {team ? "Publicando…" : "Aprovando…"}
           </>
         ) : (
           <>
-            Aprovar e publicar
+            {team ? teamLabel : "Aprovar e publicar"}
             <ArrowRight
               aria-hidden="true"
               className="transition-transform duration-200 group-hover:translate-x-0.5"
@@ -182,7 +187,7 @@ export function PublishPhase() {
 
         <SectionCard name="Site pronto">
           <p className="text-[0.9375rem]">
-            <strong>{infoFor(status).label}.</strong> {infoFor(status).text}
+            <strong>{infoFor(status).label}.</strong> {statusText(status, team)}
           </p>
           {preview && ["awaiting_approval", "publishing", "live"].includes(status) && (
             <a
@@ -216,19 +221,22 @@ export function PublishPhase() {
         </SectionCard>
 
         {status === "awaiting_approval" && before.later.length > 0 && (
-          <SectionCard name="O que vem depois do pagamento">
+          <SectionCard name={team ? "O que vem depois" : "O que vem depois do pagamento"}>
             <p className="text-[0.9375rem]">
               Você já viu a página inicial inteira.{" "}
               {before.later.length === 1
                 ? `A página ${listed(before.later)} é criada`
                 : `As páginas ${listed(before.later)} são criadas`}{" "}
-              no mesmo estilo, com o conteúdo que você preencheu, assim que o pagamento é
-              confirmado. O site entra no ar completo, em geral no mesmo dia.
+              no mesmo estilo, com o conteúdo que você preencheu, assim que{" "}
+              {team ? "você publicar" : "o pagamento é confirmado"}. O site entra no ar completo, em
+              geral no mesmo dia.
             </p>
-            <p className="text-sm text-ink-soft">
-              Não gostou de alguma? Você pode mudar textos e fotos no período do plano ou desistir
-              em até 7 dias, com o valor de volta.
-            </p>
+            {!team && (
+              <p className="text-sm text-ink-soft">
+                Não gostou de alguma? Você pode mudar textos e fotos no período do plano ou desistir
+                em até 7 dias, com o valor de volta.
+              </p>
+            )}
           </SectionCard>
         )}
 

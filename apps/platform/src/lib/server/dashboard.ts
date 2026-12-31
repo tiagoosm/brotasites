@@ -43,7 +43,7 @@ function paidPlan(payments: SiteRow["payments"]): PlanId | null {
   return paid && isPlanId(paid.plan) ? paid.plan : null;
 }
 
-function toSite(row: SiteRow): DashboardSite {
+function toSite(row: SiteRow, free: boolean): DashboardSite {
   const config = Array.isArray(row.site_configs) ? row.site_configs[0] : row.site_configs;
   const first = (kind: string) =>
     (row.site_events ?? [])
@@ -71,6 +71,7 @@ function toSite(row: SiteRow): DashboardSite {
       (row.payments ?? []).find(
         (payment) => payment.purpose === "publish" && payment.status === "paid",
       )?.paid_at ?? null,
+    free,
   };
 }
 
@@ -82,7 +83,7 @@ export async function loadDashboard(): Promise<DashboardData | null> {
   const user = auth.user;
   if (!user) return null;
 
-  const [profile, sites, notices, unread, slots] = await Promise.all([
+  const [profile, sites, notices, unread, slots, member, given] = await Promise.all([
     supabase.from("profiles").select("full_name").maybeSingle(),
     supabase
       .from("sites")
@@ -99,15 +100,24 @@ export async function loadDashboard(): Promise<DashboardData | null> {
       .limit(15),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.rpc("my_site_slots"),
+    // E67: the team's own sites have no payment and no deadline; one that cannot be read, has.
+    supabase.rpc("is_admin_member"),
+    supabase.from("site_courtesies").select("site_id"),
   ]);
   if (sites.error) throw sites.error;
+  const team = member.data === true;
+  const courtesies = new Set(
+    ((given.data ?? []) as { site_id: string }[]).map((row) => row.site_id),
+  );
 
   return {
     userId: user.id,
     email: user.email ?? "",
     emailConfirmed: Boolean(user.email_confirmed_at),
     fullName: (profile.data as { full_name?: string } | null)?.full_name ?? "",
-    sites: ((sites.data ?? []) as unknown as SiteRow[]).map(toSite),
+    sites: ((sites.data ?? []) as unknown as SiteRow[]).map((row) =>
+      toSite(row, team || courtesies.has(row.id)),
+    ),
     notices: (
       (notices.data ?? []) as {
         id: string;

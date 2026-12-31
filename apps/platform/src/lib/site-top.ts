@@ -1,6 +1,6 @@
 import { clientFixText, isAiCeilingMessage, isClientFix } from "@brotasites/schema/job-error";
 import { isFinishing, resumeStep } from "./dashboard";
-import { infoFor } from "./site-status";
+import { infoFor, statusText } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
 import type { SiteRow } from "./sites";
 
@@ -11,6 +11,9 @@ export type TopAction =
   | { kind: "link"; label: string; href: string }
   /** Buttons that ask the server for something. */
   | { kind: "approve" | "rebuild" | "online"; label: string };
+
+/** The team's button (E67). */
+export const COURTESY_LABEL = "Publicar (cortesia da equipe)";
 
 export interface TopInput {
   site: Pick<
@@ -29,6 +32,8 @@ export interface TopInput {
   pending: number;
   /** The publication was paid and not given back: this is not the first version. */
   paid: boolean;
+  /** E67: the team's own site, or a courtesy: no payment. */
+  free?: boolean;
   /** The yearly renewal is open. */
   canRenew: boolean;
 }
@@ -42,7 +47,7 @@ export interface Top {
   action: TopAction | null;
 }
 
-function actionOf({ site, completed, pending, paid, canRenew }: TopInput): TopAction | null {
+function actionOf({ site, completed, pending, paid, free, canRenew }: TopInput): TopAction | null {
   const link = (label: string, href: string): TopAction => ({ kind: "link", label, href });
   switch (site.status) {
     case "draft":
@@ -58,7 +63,8 @@ function actionOf({ site, completed, pending, paid, canRenew }: TopInput): TopAc
       // Publishing now would leave the waiting changes out: "Atualizar meu site" comes first.
       if (pending > 0) return null;
       if (!site.subdomain) return link("Publicar", `/meus-sites/${site.id}/publicar`);
-      return { kind: "approve", label: paid ? "Publicar as mudanças" : "Aprovar e publicar" };
+      if (paid) return { kind: "approve", label: "Publicar as mudanças" };
+      return { kind: "approve", label: free ? COURTESY_LABEL : "Aprovar e publicar" };
     case "live":
     case "grace":
       return canRenew ? link("Renovar", "#renovacao") : null;
@@ -100,7 +106,7 @@ export function topOf(input: TopInput): Top {
       ? "Você mudou algo depois desta versão. Atualize o site antes de publicar."
       : newVersion
         ? "Confira e publique. Até lá, o site no ar continua como está."
-        : clientFix || site.status_message || info.text,
+        : clientFix || site.status_message || statusText(site.status, input.free),
     busy: info.busy && !queued,
     address: online && site.subdomain ? `https://${site.subdomain}.${SITES_DOMAIN}` : null,
     action: actionOf(input),

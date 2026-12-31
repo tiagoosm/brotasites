@@ -118,7 +118,7 @@ export async function loadAllSites(
 
   const ids = rows.map((row) => row.id as string);
   const none = Promise.resolve({ data: [], error: null });
-  const [owners, connected, orders] = await Promise.all([
+  const [owners, connected, orders, given] = await Promise.all([
     ownerEmails(
       db,
       rows.map((row) => row.owner_id as string),
@@ -133,16 +133,22 @@ export async function loadAllSites(
     ids.length
       ? db.from("domain_orders").select("site_id, domain, state, created_at").in("site_id", ids)
       : none,
+    ids.length ? db.from("site_courtesies").select("site_id").in("site_id", ids) : none,
   ]);
   const unreadable: string[] = [];
   if (owners.failed) unreadable.push("e-mails dos clientes");
   const domainsFailed = Boolean(connected.error || orders.error);
   if (domainsFailed) unreadable.push("domínios próprios");
+  if (given.error) unreadable.push("cortesias");
   if (unreadable.length > 0)
     console.error(`[admin/sites/all] could not read: ${unreadable.join(", ")}`);
   const domains = domainsFailed
     ? null
     : domainBySite((connected.data ?? []) as never, (orders.data ?? []) as never);
+
+  const courtesies = new Set(
+    ((given.data ?? []) as { site_id: string }[]).map((row) => row.site_id),
+  );
 
   return {
     ...base,
@@ -172,6 +178,7 @@ export async function loadAllSites(
         sinceEstimated: since.estimated,
         plan: paid?.plan ?? null,
         refunded: paid?.refunded ?? false,
+        ...(courtesies.has(id) && { courtesy: true as const }),
         subdomain: (row.subdomain as string | null) ?? null,
         domain: domains?.get(id) ?? null,
         updatedAt,

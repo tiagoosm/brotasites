@@ -86,10 +86,13 @@ export function ManageSite({
   onDownload,
   onChanged,
   withdrawal = null,
+  free = false,
 }: {
   site: SiteRow;
   /** E43: the payment and the withdrawal, if the publication was paid. */
   withdrawal?: WithdrawalInfo | null;
+  /** E67: the team's own site, or a courtesy: the copy is open. */
+  free?: boolean;
   /** The site's address on the sites' domain, as the client sees it (no https://). */
   address: string;
   /** Another action is running on the page. */
@@ -149,10 +152,13 @@ export function ManageSite({
 
   const withdrawable = canWithdraw(withdrawal);
   const amount = withdrawal?.amountCents ? money(withdrawal.amountCents) : null;
+  // E67: nothing was paid here, so nothing speaks of a payment or of a plan's domain.
+  const unpaid = free && !withdrawal?.paidAt;
   // E50: the copy only once the site is the client's (after the guarantee days, in a plan with
   // a copy), and never after a withdrawal.
   const copyReady =
-    !withdrawal?.request && ownership(withdrawal?.plan, withdrawal?.paidAt).kind === "ready";
+    !withdrawal?.request &&
+    ownership(withdrawal?.plan, withdrawal?.paidAt, undefined, free).kind === "ready";
 
   // E43: the withdrawal already made (what was received and when), or the offer to withdraw.
   const withdrawalBlock =
@@ -263,8 +269,9 @@ export function ManageSite({
     body = (
       <div className="grid gap-3">
         <p className="text-[0.9375rem]">
-          Tirar <strong>{address}</strong> do ar? Quem visitar verá a página “Site fora do ar”,
-          também no domínio do plano, se tiver. Nada é apagado e você recoloca quando quiser.
+          Tirar <strong>{address}</strong> do ar? Quem visitar verá a página “Site fora do ar”
+          {unpaid ? "." : ","} {unpaid ? "" : "também no domínio do plano, se tiver. "}Nada é
+          apagado e você recoloca quando quiser.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button
@@ -291,21 +298,24 @@ export function ManageSite({
             <h3 className="text-[0.9375rem] font-semibold">O que é apagado</h3>
             <ul className="grid list-disc gap-1 pl-5 text-[0.9375rem] text-ink-soft">
               <li>O site, os textos, as fotos e as direções</li>
-              <li>O endereço {address} e a ligação com o domínio do plano</li>
+              <li>
+                O endereço {address}
+                {!unpaid && " e a ligação com o domínio do plano"}
+              </li>
               <li>O histórico deste site em Meus sites</li>
             </ul>
           </div>
           <div className="grid content-start gap-1.5">
             <h3 className="text-[0.9375rem] font-semibold">O que fica</h3>
             <ul className="grid list-disc gap-1 pl-5 text-[0.9375rem] text-ink-soft">
-              <li>Os registros de pagamento</li>
+              {!unpaid && <li>Os registros de pagamento</li>}
               <li>A sua conta e os seus outros sites</li>
             </ul>
           </div>
         </div>
         <p className="text-[0.9375rem] text-ink-soft">
           O endereço fica reservado para você por {limits.subdomainHoldDays} dias.{" "}
-          {paymentNote(withdrawal)}
+          {!unpaid && paymentNote(withdrawal)}
         </p>
         {copyReady && <DownloadLine onDownload={onDownload} disabled={disabled} />}
         <div className="flex flex-wrap gap-3">

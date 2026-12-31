@@ -136,7 +136,7 @@ export interface PipelineStore {
   /** E59 PR 5: true when the last finished build ended in an incident for the team. */
   lastBuildHeld(siteId: string): Promise<boolean>;
   saveReport(siteId: string, status: string, report: unknown): Promise<void>;
-  /** True when the site has a confirmed payment to publish. */
+  /** True when the site has a confirmed payment to publish, or the team's courtesy (E67). */
   hasPaidPublish(siteId: string): Promise<boolean>;
   /** The admin's recommended and retired compositions and variants (E11). */
   catalogWeights(): Promise<CatalogWeights>;
