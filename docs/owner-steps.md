@@ -444,6 +444,16 @@ Moving services to `admin@` (wait until a test message to it reaches both partne
 - **Stays:** the team's button to take a site offline (E42) and the suspension. The optional sampling list ("Fila de revisão" > "Amostragem") shows sites released with a low reviewer score; looking at it never holds a site.
 - **Incidents:** when the cascade cannot finish a site, it shows in "Hoje", goes into the daily alert email, and the client reads "Estamos finalizando o seu site".
 
+## Team accounts and publishing by courtesy (E67)
+
+In this order:
+
+1. Apply `supabase/migrations/20270102000000_team_courtesy.sql`. The code already online keeps working with it.
+2. Merge the pull request. Vercel publishes the platform; the jobs go out after the CI of `main`.
+3. Wait for the deploy of the jobs to end before the first "Publicar (cortesia da equipe)": the old jobs do not know a courtesy and would stop the site in "needs attention" (then: "Tentar de novo" on the site's page in the panel).
+
+Recommended: turn the team's second factor back on. A team account now spends AI and publishes without a limit.
+
 ## Panel of 2026-12-28: spending and "Análises"
 
 1. **Type the monthly cost of the services without an API** in Serviços > Custos ("Preencher custo por mês"): Supabase, Cloudflare, Trigger.dev, Resend and Vercel. Until then they read "sem dados" and stay out of the total.

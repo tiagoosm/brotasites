@@ -52,6 +52,8 @@ export function PublishPhase() {
   const pending = draft.edits?.pending?.length ?? 0;
   const preview = site ? previewUrl(site) : null;
   const team = useTeam();
+  // A new version of a site already online is not another courtesy.
+  const teamLabel = site?.published_at ? "Publicar as mudanças" : COURTESY_LABEL;
   const [accepted, setAccepted] = useState(false);
   const before = useBeforePaying(siteId, status);
   const needsYes = before.newLook && !accepted;
@@ -120,7 +122,7 @@ export function PublishPhase() {
           </>
         ) : (
           <>
-            {team ? COURTESY_LABEL : "Aprovar e publicar"}
+            {team ? teamLabel : "Aprovar e publicar"}
             <ArrowRight
               aria-hidden="true"
               className="transition-transform duration-200 group-hover:translate-x-0.5"

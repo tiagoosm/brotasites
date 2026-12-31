@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   dropped: false,
   provider: { id: "stripe" } as { id: string } | null,
   courtesyError: null as string | null,
+  first: true,
   rpc: [] as { fn: string; args: Record<string, unknown> }[],
   audit: [] as Record<string, unknown>[],
   triggered: [] as string[],
@@ -66,7 +67,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       if (fn === "server_publish_courtesy") {
         return state.courtesyError
           ? { data: null, error: { message: state.courtesyError } }
-          : { data: { jobId: "job-1" }, error: null };
+          : { data: { jobId: "job-1", courtesy: state.first }, error: null };
       }
       return { data: { paymentId: "payment-1" }, error: null };
     },
@@ -89,6 +90,7 @@ beforeEach(() => {
     dropped: false,
     provider: { id: "stripe" },
     courtesyError: null,
+    first: true,
     rpc: [],
     audit: [],
     triggered: [],
@@ -115,6 +117,14 @@ describe("approving a site", () => {
     expect(state.audit).toMatchObject([
       { admin_id: "user-1", action: "site_courtesy", target_kind: "site", target_id: SITE },
     ]);
+  });
+
+  it("does not log a courtesy for a new version or a site already paid for", async () => {
+    state.team = true;
+    state.first = false;
+    expect((await send({})).body).toEqual({ published: true });
+    expect(state.triggered).toEqual(["job-1"]);
+    expect(state.audit).toEqual([]);
   });
 
   it("refuses a password-reset session of the team", async () => {

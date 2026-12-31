@@ -69,18 +69,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (team) {
     // A password-reset session, or one without the second factor when it is on, is not enough.
     const { data: strong } = await owned.supabase.rpc("is_admin");
-    if (strong !== true) return fail(403, "Saia e entre de novo com a sua senha para publicar.");
+    if (strong !== true)
+      return fail(
+        403,
+        "Entre de novo com a sua senha. Se a equipe usa a verificação em duas etapas, ative a sua em Conta.",
+      );
     const { data, error } = await admin.rpc("server_publish_courtesy", {
       p_site_id: id,
       p_user_id: owned.user.id,
     });
     if (error) return refusal(error.message);
-    await recordAdminAction(admin, owned.user.id, {
-      action: "site_courtesy",
-      targetKind: "site",
-      targetId: id,
-    });
-    await triggerJob((data as { jobId: string }).jobId);
+    const result = data as { jobId: string; courtesy?: boolean };
+    // Only the first time: a new version, or a site already paid for, gives nothing.
+    if (result.courtesy) {
+      await recordAdminAction(admin, owned.user.id, {
+        action: "site_courtesy",
+        targetKind: "site",
+        targetId: id,
+      });
+    }
+    await triggerJob(result.jobId);
     // A Checkout left open from before must not take money for a site already released.
     if (provider?.id === "stripe") after(() => expireOldPlan(id, NO_PAYMENT));
     return NextResponse.json({ published: true });

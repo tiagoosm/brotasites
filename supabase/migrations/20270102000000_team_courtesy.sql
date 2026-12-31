@@ -451,6 +451,7 @@ as $$
 declare
   site public.sites%rowtype;
   job_id uuid;
+  given boolean := false;
 begin
   select * into site from public.sites where id = p_site_id and owner_id = p_user_id for update;
   if not found then raise exception 'site_not_found'; end if;
@@ -463,14 +464,211 @@ begin
 
   if not private.site_released(site.id) then
     insert into public.site_courtesies (site_id, granted_by) values (site.id, p_user_id);
+    given := true;
   end if;
   update public.sites
     set approved_at = coalesce(approved_at, now()), status = 'publishing', status_message = null
     where id = site.id;
   insert into public.jobs (site_id, kind) values (site.id, 'publish') returning id into job_id;
   perform private.add_event(site.id, 'approved', 'Site aprovado. Estamos colocando no ar.');
-  return jsonb_build_object('jobId', job_id);
+  -- Whether this call is the one that gave it: a site already paid for, or published before, is not.
+  return jsonb_build_object('jobId', job_id, 'courtesy', given);
 end;
 $$;
 revoke execute on function public.server_publish_courtesy(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.server_publish_courtesy(uuid, uuid) to service_role;
+
+-- The panel: a courtesy is neither open nor abandoned, and the team reaches no limit of rounds.
+create or replace function private.admin_overview()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  result jsonb := '{}'::jsonb;
+  period text;
+  since timestamptz;
+  funnel jsonb;
+  cost numeric;
+  created integer;
+  paid integer;
+begin
+  perform private.require_admin();
+  foreach period in array array['7', '30', 'all'] loop
+    since := case when period = 'all' then '-infinity'::timestamptz
+                  else now() - make_interval(days => period::integer) end;
+    with all_sites as (
+      select private.site_stage(s) as stage from public.sites s where s.created_at >= since
+      union all
+      select r.stage from public.site_removals r where r.site_created_at >= since
+    )
+    select jsonb_build_object(
+      'created', count(*),
+      'directions', count(*) filter (where stage >= 1),
+      'chosen', count(*) filter (where stage >= 2),
+      'built', count(*) filter (where stage >= 3),
+      'approved', count(*) filter (where stage >= 4),
+      'paid', count(*) filter (where stage >= 5),
+      'live', count(*) filter (where stage >= 6)
+    ) into funnel from all_sites;
+    created := (funnel ->> 'created')::integer;
+    select coalesce(sum(cost_usd), 0) into cost from public.ai_calls where created_at >= since;
+    select count(*) into paid from public.payments
+      where purpose = 'publish' and status = 'paid' and paid_at >= since;
+    result := result || jsonb_build_object(period, jsonb_build_object(
+      'accounts', (select count(*) from auth.users where created_at >= since),
+      'confirmed', (select count(*) from auth.users where created_at >= since and email_confirmed_at is not null),
+      'funnel', funnel,
+      'costUsd', cost,
+      'aiCalls', (select count(*) from public.ai_calls where created_at >= since),
+      'paidSites', paid,
+      'costPerSite', case when created > 0 then round(cost / created, 6) end,
+      'costPerPaidSite', case when paid > 0 then round(cost / paid, 6) end
+    ));
+  end loop;
+  return result || jsonb_build_object(
+    'abandoned', (
+      select coalesce(jsonb_object_agg(stage::text, n), '{}'::jsonb) from (
+        select private.site_stage(s) as stage, count(*) as n from public.sites s
+        where s.status = any(private.open_statuses()) and not private.site_released(s.id)
+          and s.last_activity_at < now() - interval '7 days'
+        group by 1
+      ) a
+    ),
+    'today', jsonb_build_object(
+      'day', private.br_day(now()),
+      'spentUsd', coalesce((select usd from public.ai_spend where day = private.br_day(now())), 0)
+    )
+  );
+end;
+$$;
+
+create or replace function private.admin_accounts(
+  p_query text,
+  p_filter text,
+  p_sort text,
+  p_limit integer,
+  p_offset integer
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  pattern text;
+  page_rows jsonb;
+  total integer;
+begin
+  perform private.require_admin();
+  if p_limit not between 1 and 50 or p_offset not between 0 and 100000
+     or coalesce(p_filter, '') not in ('', 'confirmed', 'open', 'paid', 'limit')
+     or coalesce(p_sort, '') not in ('', 'recent', 'oldest', 'cost', 'email')
+     or char_length(coalesce(p_query, '')) > 120 then
+    raise exception 'bad_request';
+  end if;
+  -- The search is literal: % and _ typed by the team are not wildcards.
+  pattern := '%' || replace(replace(replace(coalesce(p_query, ''), '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  with accounts as (
+    select u.id, u.email, u.created_at, u.email_confirmed_at, p.full_name,
+      (select count(*) from public.sites s where s.owner_id = u.id
+         and s.status = any(private.open_statuses()) and not private.site_released(s.id)) as open_sites,
+      (select count(*) from public.sites s where s.owner_id = u.id and private.site_paid(s.id)) as paid_sites,
+      not private.is_team_account(u.id)
+        and exists (select 1 from public.sites s, private.platform_limits l
+              where s.owner_id = u.id
+                and s.direction_rounds >= l.free_direction_rounds + s.extra_direction_rounds) as at_limit,
+      (select coalesce(sum(a.cost_usd), 0) from public.ai_calls a where a.account_id = u.id) as cost_usd
+    from auth.users u
+    left join public.profiles p on p.id = u.id
+    where coalesce(p_query, '') = ''
+       or u.email ilike pattern escape '\'
+       or p.full_name ilike pattern escape '\'
+  ),
+  filtered as (
+    select * from accounts
+    where case coalesce(p_filter, '')
+      when 'confirmed' then email_confirmed_at is not null
+      when 'open' then open_sites > 0
+      when 'paid' then paid_sites > 0
+      when 'limit' then at_limit
+      else true end
+  )
+  select (select count(*) from filtered),
+    coalesce(jsonb_agg(jsonb_build_object(
+      'userId', id, 'email', email, 'name', full_name, 'createdAt', created_at,
+      'confirmed', email_confirmed_at is not null, 'openSites', open_sites,
+      'paidSites', paid_sites, 'atLimit', at_limit, 'costUsd', cost_usd)), '[]'::jsonb)
+    into total, page_rows
+  from (
+    select * from filtered
+    order by
+      case when coalesce(p_sort, '') in ('', 'recent') then created_at end desc,
+      case when p_sort = 'oldest' then created_at end asc,
+      case when p_sort = 'cost' then cost_usd end desc,
+      case when p_sort = 'email' then email end asc,
+      id
+    limit p_limit offset p_offset
+  ) page;
+  return jsonb_build_object('total', total, 'rows', page_rows);
+end;
+$$;
+
+create or replace function private.admin_account(p_user_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  account jsonb;
+  lim private.platform_limits%rowtype;
+begin
+  perform private.require_admin();
+  select jsonb_build_object('userId', u.id, 'email', u.email, 'name', p.full_name,
+    'createdAt', u.created_at, 'lastSignInAt', u.last_sign_in_at,
+    'confirmed', u.email_confirmed_at is not null)
+    into account
+    from auth.users u left join public.profiles p on p.id = u.id
+    where u.id = p_user_id;
+  if account is null then raise exception 'not_found'; end if;
+  select * into lim from private.platform_limits;
+  insert into public.admin_decisions (admin_id, action, target_user_id)
+    values ((select auth.uid()), 'view_account', p_user_id);
+  return account || jsonb_build_object(
+    'slotGrant', (select jsonb_build_object('extra', extra, 'reason', reason, 'grantedAt', granted_at)
+                  from public.account_site_slots where user_id = p_user_id),
+    'openSites', private.open_sites(p_user_id),
+    'allowedOpenSites', private.allowed_open_sites(p_user_id),
+    'sites', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'siteId', s.id, 'name', sc.draft #>> '{business,name}', 'status', s.status,
+        'subdomain', s.subdomain, 'paid', private.site_paid(s.id),
+        'costUsd', (select coalesce(sum(cost_usd), 0) from public.ai_calls a where a.site_id = s.id),
+        'rounds', s.direction_rounds,
+        'freeRounds', lim.free_direction_rounds + s.extra_direction_rounds,
+        'nextRoundAt', case
+          when not private.is_team_account(p_user_id)
+               and s.direction_rounds >= lim.free_direction_rounds + s.extra_direction_rounds
+               and s.last_directions_at + make_interval(secs => lim.extra_round_wait_seconds) > now()
+          then s.last_directions_at + make_interval(secs => lim.extra_round_wait_seconds) end,
+        'lastActivityAt', s.last_activity_at,
+        'deletesAt', case when private.idle_candidate(s) then private.idle_deadline(s, lim.idle_days) end,
+        'createdAt', s.created_at) order by s.created_at desc), '[]'::jsonb)
+      from public.sites s left join public.site_configs sc on sc.site_id = s.id
+      where s.owner_id = p_user_id
+    ),
+    'events', (
+      select coalesce(jsonb_agg(jsonb_build_object('siteId', e.site_id, 'kind', e.kind,
+        'message', e.message, 'at', e.created_at) order by e.created_at desc), '[]'::jsonb)
+      from (
+        select e.* from public.site_events e join public.sites s on s.id = e.site_id
+        where s.owner_id = p_user_id order by e.created_at desc limit 20
+      ) e
+    )
+  );
+end;
+$$;

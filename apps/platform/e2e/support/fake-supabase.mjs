@@ -328,6 +328,9 @@ const server = createServer(async (req, res) => {
     const user = bearerUser(req);
     return send(res, 200, Boolean(user && team.has(user.id)));
   }
+  if (path === "/rest/v1/rpc/server_is_team_account") {
+    return send(res, 200, team.has((await readJson(req)).p_user_id));
+  }
   if (path === "/rest/v1/rpc/is_admin") {
     const user = bearerUser(req);
     return send(res, 200, Boolean(user && team.has(user.id) && !secondFactor));

@@ -202,6 +202,25 @@ begin
   perform set_config('request.jwt.claims', service, true);
   answer := public.server_publish_courtesy(site, boss);
   if answer ->> 'jobId' is null then raise exception 'FAIL: no publish job: %', answer; end if;
+  if (answer ->> 'courtesy')::boolean is not true then raise exception 'FAIL: the courtesy is not told'; end if;
+  -- A new version of it: published again, and not a second courtesy.
+  update public.jobs set status = 'done' where id = (answer ->> 'jobId')::uuid;
+  update public.sites set status = 'awaiting_approval', direction_rounds = 50,
+    last_activity_at = now() - interval '8 days' where id = site;
+  -- In the panel it is neither open nor abandoned, and the team reaches no limit.
+  perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  select r into answer from jsonb_array_elements(public.admin_accounts('', '', '', 50, 0) -> 'rows') r
+    where (r ->> 'userId')::uuid = boss;
+  if (answer ->> 'atLimit')::boolean then raise exception 'FAIL: the team at the limit'; end if;
+  if (answer ->> 'openSites')::integer <> (public.admin_account(boss) ->> 'openSites')::integer then
+    raise exception 'FAIL: the list and the account disagree: %', answer;
+  end if;
+  perform set_config('role', 'service_role', true);
+  perform set_config('request.jwt.claims', service, true);
+  answer := public.server_publish_courtesy(site, boss);
+  if (answer ->> 'courtesy')::boolean then raise exception 'FAIL: a second courtesy'; end if;
+  delete from public.jobs where site_id = site and kind = 'publish' and id <> (answer ->> 'jobId')::uuid;
   begin
     perform public.server_publish_courtesy(site, boss);
     raise exception 'FAIL: published twice';
