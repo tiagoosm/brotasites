@@ -86,10 +86,13 @@ export function ManageSite({
   onDownload,
   onChanged,
   withdrawal = null,
+  free = false,
 }: {
   site: SiteRow;
   /** E43: the payment and the withdrawal, if the publication was paid. */
   withdrawal?: WithdrawalInfo | null;
+  /** E67: the team's own site, or a courtesy: the copy is open. */
+  free?: boolean;
   /** The site's address on the sites' domain, as the client sees it (no https://). */
   address: string;
   /** Another action is running on the page. */
@@ -152,7 +155,8 @@ export function ManageSite({
   // E50: the copy only once the site is the client's (after the guarantee days, in a plan with
   // a copy), and never after a withdrawal.
   const copyReady =
-    !withdrawal?.request && ownership(withdrawal?.plan, withdrawal?.paidAt).kind === "ready";
+    !withdrawal?.request &&
+    ownership(withdrawal?.plan, withdrawal?.paidAt, undefined, free).kind === "ready";
 
   // E43: the withdrawal already made (what was received and when), or the offer to withdraw.
   const withdrawalBlock =

@@ -127,8 +127,12 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           p_limit: limitUsd,
         }),
         "AI balance",
-      ) as { open: boolean; opensAt: string | null };
-      return { open: balance.open, opensAt: balance.opensAt ? new Date(balance.opensAt) : null };
+      ) as { open: boolean; opensAt: string | null; unlimited?: boolean };
+      return {
+        open: balance.open,
+        opensAt: balance.opensAt ? new Date(balance.opensAt) : null,
+        unlimited: balance.unlimited === true,
+      };
     },
     // The cost log (E24): tokens and cost, never the prompt or the answer.
     async logCall(call) {
@@ -520,7 +524,11 @@ export function supabaseStore(db: SupabaseClient): PipelineStore {
           .eq("status", "paid"),
         "payments",
       ) as unknown[];
-      return rows.length > 0;
+      if (rows.length > 0) return true;
+      // E67: the team's courtesy releases the site as a payment does. Without the table yet: none.
+      const courtesy = await db.from("site_courtesies").select("site_id").eq("site_id", siteId);
+      if (courtesy.error && ["42P01", "PGRST205"].includes(courtesy.error.code)) return false;
+      return (check(courtesy, "courtesies") as unknown[]).length > 0;
     },
   };
 }

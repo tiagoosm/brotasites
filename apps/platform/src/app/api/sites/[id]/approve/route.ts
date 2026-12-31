@@ -1,10 +1,12 @@
 import { after, NextResponse } from "next/server";
 import { isPlanId } from "@/config/pricing";
 import { stripeEnv } from "@/lib/payments/stripe-env";
+import { recordAdminAction } from "@/lib/server/audit";
 import { triggerJob } from "@/lib/server/jobs";
 import { paymentProvider, publishAmountCents } from "@/lib/server/payments";
 import { accountErrors, errors, fail, ownSite } from "@/lib/server/session";
 import { checkoutDeps, expireOtherCheckouts, stripeClient } from "@/lib/server/stripe";
+import { isTeamAccount } from "@/lib/server/team";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
 const planError = "Escolha um plano: Essencial, Completo ou Premium.";
@@ -15,10 +17,23 @@ const approveErrors: Record<string, [number, string]> = {
   site_not_found: [404, errors.notFound],
   email_not_confirmed: [403, accountErrors.emailNotConfirmed],
   invalid_plan: [400, planError],
+  not_team: [403, "Só a equipe publica por cortesia."],
 };
+
+/** No payment to keep: every open Checkout of the site is closed. */
+const NO_PAYMENT = "00000000-0000-0000-0000-000000000000";
+
+function refusal(reason: string | undefined) {
+  const code = Object.keys(approveErrors).find((key) => reason?.includes(key));
+  const [status, message] = code
+    ? (approveErrors[code] as [number, string])
+    : [500, errors.unavailable];
+  return fail(status, message);
+}
 
 // The client approves the finished site with a plan (E50): a payment to make, or (already
 // paid) publishing. The amount comes from the plan, computed here, never from the browser.
+// E67: the team publishes its own sites by courtesy, with no plan and no payment.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owned = await ownSite(id);
@@ -29,11 +44,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     plan?: unknown;
     newLook?: unknown;
   } | null;
-  const plan = body?.plan;
-  if (!isPlanId(plan)) return fail(400, planError);
-  const provider = paymentProvider();
   const admin = getAdminSupabase();
-  if (!provider || !admin)
+  const team = await isTeamAccount(admin, owned.user.id);
+  const plan = body?.plan;
+  if (!team && !isPlanId(plan)) return fail(400, planError);
+  const provider = paymentProvider();
+  if (!admin || (!team && !provider))
     return fail(503, "Os pagamentos ainda não estão ligados. Tente de novo mais tarde.");
 
   // E64: a look that is not the one they chose is only paid for after a yes.
@@ -50,19 +66,34 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
   }
 
+  if (team) {
+    // A password-reset session, or one without the second factor when it is on, is not enough.
+    const { data: strong } = await owned.supabase.rpc("is_admin");
+    if (strong !== true) return fail(403, "Saia e entre de novo com a sua senha para publicar.");
+    const { data, error } = await admin.rpc("server_publish_courtesy", {
+      p_site_id: id,
+      p_user_id: owned.user.id,
+    });
+    if (error) return refusal(error.message);
+    await recordAdminAction(admin, owned.user.id, {
+      action: "site_courtesy",
+      targetKind: "site",
+      targetId: id,
+    });
+    await triggerJob((data as { jobId: string }).jobId);
+    // A Checkout left open from before must not take money for a site already released.
+    if (provider?.id === "stripe") after(() => expireOldPlan(id, NO_PAYMENT));
+    return NextResponse.json({ published: true });
+  }
+  if (!provider || !isPlanId(plan)) return fail(400, planError);
+
   const { data, error } = await admin.rpc("server_approve", {
     p_site_id: id,
     p_plan: plan,
     p_amount_cents: publishAmountCents(plan),
     p_provider: provider.id,
   });
-  if (error) {
-    const code = Object.keys(approveErrors).find((key) => error.message?.includes(key));
-    const [status, message] = code
-      ? (approveErrors[code] as [number, string])
-      : [500, errors.unavailable];
-    return fail(status, message);
-  }
+  if (error) return refusal(error.message);
   const result = data as { paymentId?: string; jobId?: string };
   if (result.jobId) {
     await triggerJob(result.jobId);

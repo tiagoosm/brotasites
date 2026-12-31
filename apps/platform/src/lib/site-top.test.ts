@@ -100,3 +100,22 @@ describe("topOf: one main action per status", () => {
     });
   });
 });
+
+describe("the team's own site (E67): no payment in it", () => {
+  const free = (status: string, extra: Partial<TopInput> = {}) => ({
+    ...site(status),
+    free: true,
+    ...extra,
+  });
+  it("publishes by courtesy, and the wait does not speak of a payment", () => {
+    expect(action(free("awaiting_approval"))).toEqual({
+      kind: "approve",
+      label: "Publicar (cortesia da equipe)",
+    });
+    expect(topOf(free("publishing")).text).not.toMatch(/pagamento/i);
+    expect(topOf(site("publishing")).text).toMatch(/Pagamento recebido/);
+  });
+  it("a change to a site already online is a new version, as for everyone", () => {
+    expect(action(free("awaiting_approval", { paid: true }))?.label).toBe("Publicar as mudanças");
+  });
+});

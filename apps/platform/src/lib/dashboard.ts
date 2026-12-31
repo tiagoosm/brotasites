@@ -7,7 +7,7 @@ import { formSteps12, knownSteps } from "@brotasites/schema/v1.2";
 import { limits } from "@/config/limits";
 import { type PlanId, planOf, pricing } from "@/config/pricing";
 import { ownership } from "@/lib/ownership";
-import { infoFor } from "./site-status";
+import { infoFor, statusText } from "./site-status";
 import { SITES_DOMAIN } from "./site-url";
 
 // "Meus sites" (/meus-sites; the dashboard of E16, renamed in E26): the person's sites, each
@@ -37,6 +37,8 @@ export interface DashboardSite {
   plan?: PlanId | null;
   /** E50: when the publication was paid (the site is the client's 7 days later). */
   paidAt?: string | null;
+  /** E67: the team's own site, or a courtesy: no payment, no deadline and no deletion. */
+  free?: boolean;
 }
 
 const ZONE = "America/Sao_Paulo";
@@ -156,7 +158,7 @@ export function siteAction(site: DashboardSite): { label: string; href: string }
       return { label: "Renovar", href: `${siteHref(site.id)}#renovacao` };
     case "live":
       // E50: the copy only once the site is the client's, in a plan with a copy.
-      return ownership(site.plan, site.paidAt).kind === "ready"
+      return ownership(site.plan, site.paidAt, undefined, site.free).kind === "ready"
         ? { label: "Baixar o site", href: `${siteHref(site.id)}#baixar` }
         : { label: "Abrir", href: siteHref(site.id) };
     default:
@@ -184,9 +186,10 @@ export const IDLE_STATUSES = [
  * The database applies the same rule (private.idle_deadline, private.idle_candidate).
  */
 export function idleDeadline(
-  site: Pick<DashboardSite, "status" | "lastActivityAt" | "keepUntil">,
+  site: Pick<DashboardSite, "status" | "lastActivityAt" | "keepUntil" | "free">,
   idleDays: number = limits.idleDaysBeforeDeletion,
 ): Date | null {
+  if (site.free) return null;
   if (!(IDLE_STATUSES as readonly string[]).includes(site.status) || !site.lastActivityAt) {
     return null;
   }
@@ -288,7 +291,7 @@ export function siteCard(site: DashboardSite): SiteCard {
               isAiCeilingMessage(site.statusMessage)) &&
             site.statusMessage
           ? site.statusMessage
-          : info.text;
+          : statusText(site.status, site.free);
   const action =
     site.status === "needs_attention" || site.status === "failed"
       ? { label: "Abrir", href: siteHref(site.id) }

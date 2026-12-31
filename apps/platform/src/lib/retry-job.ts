@@ -39,13 +39,14 @@ export type RetryPlan =
       nextStatus: SiteStatus;
       payload: Record<string, unknown>;
       used: number;
-      limit: number;
+      /** Null on a site of the team (E67): no daily limit. */
+      limit: number | null;
     }
   | {
       ok: false;
       reason: "wrong_status" | "nothing_failed" | "in_progress" | "limit";
       used: number;
-      limit: number;
+      limit: number | null;
     };
 
 /** Retries made in the last 24 hours: the jobs this action created (payload.retryOf). */
@@ -67,7 +68,7 @@ export function retryPlan(
   jobs: RetryJobRow[],
   adminId: string,
   now = new Date(),
-  limit: number = limits.adminRetriesPerDay,
+  limit: number | null = limits.adminRetriesPerDay,
 ): RetryPlan {
   const used = retriesUsed(jobs, now);
   if (siteStatus !== "needs_attention") return { ok: false, reason: "wrong_status", used, limit };
@@ -78,7 +79,7 @@ export function retryPlan(
   if (newest?.status !== "failed" || !(newest.kind in retryStatus)) {
     return { ok: false, reason: "nothing_failed", used, limit };
   }
-  if (used >= limit) return { ok: false, reason: "limit", used, limit };
+  if (limit !== null && used >= limit) return { ok: false, reason: "limit", used, limit };
   const kind = newest.kind as JobKind;
   // The same work as before; a retry never carries a retry's or a run's own marks forward.
   const { retryOf: _, retriedBy: __, triggerRunId: ___, ...payload } = newest.payload ?? {};

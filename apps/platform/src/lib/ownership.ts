@@ -25,7 +25,10 @@ export function ownership(
   plan: PlanId | null | undefined,
   paidAt: string | null | undefined,
   now: Date = new Date(),
+  /** E67: the team's own site or a courtesy, with no purchase to undo: the copy is open. */
+  free = false,
 ): Ownership {
+  if (free) return { kind: "ready", ownedFrom: now };
   if (!paidAt || Number.isNaN(new Date(paidAt).getTime())) return { kind: "not-paid" };
   const from = ownedFrom(paidAt);
   const owned = now.getTime() >= from.getTime();

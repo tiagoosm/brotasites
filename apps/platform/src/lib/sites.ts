@@ -272,6 +272,8 @@ export interface DirectionsQuota {
   used: number;
   free: number;
   availableAt: string | null;
+  /** E67: the team's own site, with no limit of rounds. */
+  unlimited?: boolean;
 }
 
 export async function loadDirectionsQuota(
@@ -344,6 +346,24 @@ export async function manageSite(
     throw new SiteActionError(body.error ?? "Não foi possível fazer isso agora. Tente de novo.");
   }
   return { status: body.status ?? "", deleteAfter: body.deleteAfter ?? null };
+}
+
+/**
+ * E67: whether the signed-in person is on the team, so the pages show no payment and no limit on
+ * their own sites. Only for the words: the server and the database decide on their own.
+ */
+export async function loadTeam(supabase: SupabaseClient): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_admin_member");
+  return !error && data === true;
+}
+
+/** E67: whether the site was published by the team's courtesy (RLS: the owner's own). */
+export async function loadCourtesy(supabase: SupabaseClient, siteId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("site_courtesies")
+    .select("site_id")
+    .eq("site_id", siteId);
+  return !error && (data ?? []).length > 0;
 }
 
 /**

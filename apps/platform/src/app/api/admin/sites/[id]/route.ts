@@ -5,6 +5,7 @@ import { releasePlan } from "@/lib/release-review";
 import { jobStepLabels, retryPlan } from "@/lib/retry-job";
 import { isUuid, requireAdmin } from "@/lib/server/admin";
 import { errors, fail } from "@/lib/server/session";
+import { hasCourtesy, isTeamAccount } from "@/lib/server/team";
 
 const SIGNED_SECONDS = 3600;
 
@@ -79,7 +80,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         .order("requested_at", { ascending: false }),
     ]);
   // E39: whether "Tentar de novo" can run now, and which step it would run.
-  const plan = retryPlan(site.status as string, jobs.data ?? [], admin.userId);
+  const [free, courtesy] = await Promise.all([
+    isTeamAccount(db, site.owner_id as string),
+    hasCourtesy(db, id),
+  ]);
+  const plan = free
+    ? retryPlan(site.status as string, jobs.data ?? [], admin.userId, undefined, null)
+    : retryPlan(site.status as string, jobs.data ?? [], admin.userId);
   const retry = plan.ok
     ? { available: true, step: jobStepLabels[plan.kind], used: plan.used, limit: plan.limit }
     : { available: false, reason: plan.reason, used: plan.used, limit: plan.limit };
@@ -111,6 +118,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       events: events.data ?? [],
       decisions: decisions.data ?? [],
       payments: payments.data ?? [],
+      courtesy,
       takedowns: takedowns.data ?? [],
       refunds: (refunds.data ?? []).map(({ payments: paid, ...refund }) => {
         // E53 PR 4: whether "Reembolsar na Stripe" applies (the server checks again on click). A

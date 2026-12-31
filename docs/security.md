@@ -61,6 +61,10 @@ Header (E17, as built):
 - One header everywhere. Who is signed in comes from the server: the signed-in pages read the session, name and team flag in their layout; the prerendered public pages ask `/api/account/me` (the person's own name, email and team flag, `no-store`) only when the profile menu opens. Names and emails are rendered as text (escaped), never as HTML, and never put in a URL. "Área da equipe" is only a link: `/admin` is still checked on the server and needs the second step (aal2).
 - With the `/exemplo` page gone (it framed the example site), the platform's CSP no longer allows framing: `frame-ancestors 'none'` (was `'self'`) and `frame-src` only for Turnstile (was also `'self'` and the previews).
 
+### Team accounts without limits (E67)
+
+A team account spends AI without a ceiling and publishes without paying, so taking one over costs money. What still holds it: the hourly route limits, the abnormal day alert and the credits at the AI provider. The team's second factor is the main protection, and it is off by the owner's choice (`team_settings`). `admins` and `site_courtesies` cannot be written from the browser; `server_publish_courtesy` runs only with the secret key and checks the owner and the list again. Tests: `supabase/tests/team_courtesy.sql`.
+
 ### Cost limits and team access (E24)
 
 - Limits are enforced in the database, not only in the interface: round limit with a row lock, one open site with an advisory lock in a trigger, values sent by the server routes and validated (out of range is refused, `bad_limits`).

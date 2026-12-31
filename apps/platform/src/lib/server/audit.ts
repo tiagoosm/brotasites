@@ -10,6 +10,7 @@ export const AUDIT_LABELS = {
   site_decide: "Decisão sobre site",
   site_retry: "Nova tentativa de geração",
   site_release: "Site liberado da revisão",
+  site_courtesy: "Site publicado por cortesia",
   site_takedown: "Retirada de site",
   refund_done: "Reembolso registrado",
   catalog_mark: "Catálogo: marcação",

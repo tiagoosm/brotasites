@@ -37,6 +37,8 @@ export interface AllSitesRow {
   /** The plan paid for, from the publishing payment; null while nothing was paid. */
   plan: PlanId | null;
   refunded: boolean;
+  /** E67: published by the team's courtesy. */
+  courtesy?: true;
   subdomain: string | null;
   domain: SiteDomainState | null;
   updatedAt: string;

@@ -4,6 +4,7 @@ import { adminErrors, isUuid, requireAdmin } from "@/lib/server/admin";
 import { recordAdminAction } from "@/lib/server/audit";
 import { triggerJob } from "@/lib/server/jobs";
 import { errors, fail } from "@/lib/server/session";
+import { isTeamAccount } from "@/lib/server/team";
 
 // "Tentar de novo" (E39): runs the failed step of a site in needs_attention again, as a new job
 // with the same payload, without creating another site. Team only, after a confirmation in the
@@ -17,7 +18,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (body?.confirm !== true) return fail(400, adminErrors.badRequest);
   const { db } = admin;
 
-  const { data: site } = await db.from("sites").select("id, status").eq("id", id).maybeSingle();
+  const { data: site } = await db
+    .from("sites")
+    .select("id, status, owner_id")
+    .eq("id", id)
+    .maybeSingle();
   if (!site) return fail(404, errors.notFound);
   const { data: jobs, error: jobsError } = await db
     .from("jobs")
@@ -26,7 +31,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .order("created_at", { ascending: false })
     .limit(50);
   if (jobsError) return fail(503, errors.unavailable);
-  const plan = retryPlan(site.status as string, jobs ?? [], admin.userId);
+  // E67: by the site's owner, so a client's site keeps the limit whoever asks.
+  const free = await isTeamAccount(db, site.owner_id as string);
+  const plan = free
+    ? retryPlan(site.status as string, jobs ?? [], admin.userId, undefined, null)
+    : retryPlan(site.status as string, jobs ?? [], admin.userId);
   if (!plan.ok) {
     const [status, message] = retryRefusals[plan.reason];
     return fail(status, message);

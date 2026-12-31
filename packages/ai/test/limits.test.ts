@@ -28,6 +28,28 @@ describe("SpendingGuard", () => {
     await expect(guard.admit("copy", { siteId: "d", accountId: "acc" })).rejects.toThrow(/conta/);
   });
 
+  it("does not count the rounds of a team account, however many", async () => {
+    const store = new MemoryUsageStore();
+    store.teamAccounts.add("acc-1");
+    const guard = new SpendingGuard(store);
+    for (let i = 0; i < 45; i++) await guard.admit("copy", caller);
+    // Another account keeps the normal limit.
+    const other = { siteId: "site-2", accountId: "acc-2" };
+    for (let i = 0; i < 20; i++) await guard.admit("copy", other);
+    await expect(guard.admit("copy", other)).rejects.toThrow(LimitReached);
+  });
+
+  it("applies the normal limits when the account cannot be read", async () => {
+    const store = new MemoryUsageStore();
+    store.teamAccounts.add("acc-1");
+    store.accountBalance = async () => {
+      throw new Error("down");
+    };
+    const guard = new SpendingGuard(store, defaultLimits, undefined, () => {});
+    for (let i = 0; i < 20; i++) await guard.admit("copy", caller);
+    await expect(guard.admit("copy", caller)).rejects.toThrow(LimitReached);
+  });
+
   it("uses the day in Brazil", () => {
     expect(dayOf(new Date("2026-10-28T02:00:00Z"))).toBe("2026-10-27");
   });
@@ -57,6 +79,15 @@ describe("the ceiling per account", () => {
       costUsd,
       ...who,
     });
+
+  it("never holds a team account, and still records what it spends", async () => {
+    const store = new MemoryUsageStore();
+    store.teamAccounts.add("acc-1");
+    const guard = new SpendingGuard(store);
+    await spend(guard, 50);
+    expect(await guard.balance(caller)).toMatchObject({ open: true, opensAt: null });
+    expect(store.calls).toHaveLength(1);
+  });
 
   it("defaults to US$ 10 per account", () => {
     expect(defaultLimits.maxPerAccountUsd).toBe(10);

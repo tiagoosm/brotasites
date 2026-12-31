@@ -3,7 +3,7 @@
 import { AI_CEILING_ERROR, isAiCeilingMessage } from "@brotasites/schema/job-error";
 import type { AnySiteConfig } from "@brotasites/schema/v1.3";
 import { type EditArea, editAreas, fewFacts } from "@brotasites/schema/v1.3";
-import { CreditCard, Globe, History, Pencil } from "lucide-react";
+import { CreditCard, Download, Globe, History, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -34,12 +34,14 @@ import {
   type DirectionsQuota,
   type EventRow,
   loadBuiltConfig,
+  loadCourtesy,
   loadDirection,
   loadDirections,
   loadDirectionsQuota,
   loadEvents,
   loadLatestJob,
   loadSite,
+  loadTeam,
   loadWithdrawal,
   manageSite,
   previewUrl,
@@ -70,6 +72,8 @@ interface View {
   job: JobState | null;
   /** E43: the publication payment and the withdrawal, once published. */
   withdrawal: WithdrawalInfo | null;
+  /** E67: the team's own site, or a courtesy: no payment, no plan and no deadline. */
+  free: boolean;
   /** The chosen look's picture. */
   thumb?: string;
   /** The last build, for the words the site shows now. */
@@ -120,8 +124,8 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       }
       const choosing = site.status === "awaiting_direction_choice";
       const chosen = site.approved_direction;
-      const [events, directions, renders, quota, job, withdrawal, look, config] = await Promise.all(
-        [
+      const [events, directions, renders, quota, job, withdrawal, look, config, team, courtesy] =
+        await Promise.all([
           loadEvents(supabase, siteId),
           choosing ? loadDirections(supabase, siteId, site.round) : Promise.resolve([]),
           choosing || chosen ? renderUrls(siteId) : Promise.resolve({}),
@@ -133,8 +137,9 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           // The picture and the site's own words help; the page works without them.
           chosen ? loadDirection(supabase, chosen).catch(() => null) : Promise.resolve(null),
           chosen ? loadBuiltConfig(supabase, siteId).catch(() => null) : Promise.resolve(null),
-        ],
-      );
+          loadTeam(supabase),
+          wasPublished(site) ? loadCourtesy(supabase, siteId) : Promise.resolve(false),
+        ]);
       if (mine !== reading.current) return;
       const shot = look?.screenshots.find((path) => path.endsWith("-1280.png"));
       setView((current) => {
@@ -147,6 +152,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           job,
           withdrawal,
           config,
+          free: team || courtesy,
           // An address already signed stays, so the image does not flash on each refresh.
           thumb:
             before?.site.approved_direction === chosen && before?.thumb
@@ -225,7 +231,9 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
   if (view === "failed")
     return <Notice title="Não foi possível abrir agora" text="Tente de novo em instantes." />;
 
-  const { site, directions, events, renders, quota, job, withdrawal, config, thumb } = view;
+  const { site, directions, events, renders, quota, job, withdrawal, config, thumb, free } = view;
+  // Nothing was paid here: no plan, no renewal, no domain of a plan and nothing to withdraw.
+  const unpaid = free && !withdrawal?.paidAt;
   const supabase = getBrowserSupabase();
   const name = site.draft.business?.name || "Site sem nome";
   const published = wasPublished(site);
@@ -243,7 +251,8 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
     completed: site.completed,
     pending: pending.length,
     paid: published && !withdrawal?.request,
-    canRenew,
+    canRenew: canRenew && !unpaid,
+    free,
   });
   const address = top.address?.replace("https://", "") ?? null;
 
@@ -302,7 +311,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
               site={site}
               plan={withdrawal?.plan}
               paidAt={withdrawal?.paidAt}
-              published={published}
+              published={published && !free}
               onOpen={setEditing}
             />
           )}
@@ -332,22 +341,36 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
       name: "Domínio",
       icon: Globe,
       content: published ? (
-        <DomainSection siteId={site.id} siteAddress={address} />
+        unpaid ? (
+          <p className="text-[0.9375rem]">
+            {address ? (
+              <>
+                O site fica em <strong className="break-all">{address}</strong>.
+              </>
+            ) : (
+              "O endereço aparece aqui quando o site estiver no ar."
+            )}
+          </p>
+        ) : (
+          <DomainSection siteId={site.id} siteAddress={address} />
+        )
       ) : (
-        <Later siteId={site.id} status={site.status}>
-          {site.subdomain
+        <Later siteId={site.id} status={site.status} free={unpaid}>
+          {site.subdomain && !unpaid
             ? "O endereço já está escolhido. O domínio do plano aparece aqui depois de publicar."
-            : "Você escolhe o endereço ao publicar."}
+            : site.subdomain
+              ? "O endereço já está escolhido."
+              : "Você escolhe o endereço ao publicar."}
         </Later>
       ),
     },
     {
       id: "plano",
-      name: "Plano e renovação",
-      icon: CreditCard,
+      name: unpaid ? "Cópia do site" : "Plano e renovação",
+      icon: unpaid ? Download : CreditCard,
       content: published ? (
         <div className="grid gap-5">
-          {withdrawal && !withdrawal.request && (
+          {withdrawal && !withdrawal.request && !unpaid && (
             // E54: the yearly renewal; in grace it comes before the copy, which is the way out.
             // Offline by the owner or the team, or suspended, only withdrawing from the last
             // renewal stays (E55): the right does not depend on the site being online.
@@ -365,15 +388,22 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             </Suspense>
           )}
           {withdrawal && !withdrawal.request && site.status !== "suspended" && (
-            <Ownership withdrawal={withdrawal} disabled={acting !== null} onDownload={download} />
+            <Ownership
+              withdrawal={withdrawal}
+              free={free}
+              disabled={acting !== null}
+              onDownload={download}
+            />
           )}
           {(!withdrawal || withdrawal.request) && (
             <p className="text-[0.9375rem] text-ink-soft">Nenhum plano ativo neste site.</p>
           )}
         </div>
       ) : (
-        <Later siteId={site.id} status={site.status}>
-          Você escolhe o plano e paga uma vez só, ao publicar.
+        <Later siteId={site.id} status={site.status} free={unpaid}>
+          {unpaid
+            ? "A cópia do site aparece aqui depois de publicar."
+            : "Você escolhe o plano e paga uma vez só, ao publicar."}
         </Later>
       ),
     },
@@ -465,7 +495,9 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             title={
               site.status === "suspended"
                 ? "Desistir da compra"
-                : "Tirar do ar, desistir ou excluir"
+                : unpaid
+                  ? "Tirar do ar ou excluir"
+                  : "Tirar do ar, desistir ou excluir"
             }
             open={Boolean(
               site.delete_after ||
@@ -476,6 +508,7 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
             <ManageSite
               site={site}
               withdrawal={withdrawal}
+              free={free}
               address={address ?? site.subdomain}
               busy={acting !== null}
               onDownload={download}
@@ -487,10 +520,12 @@ export function SiteDashboard({ siteId }: { siteId: string }) {
           </Fold>
         )}
       {published && !PUBLISHED.includes(site.status) && (
-        <Fold title="Tirar do ar, desistir ou excluir">
+        <Fold title={unpaid ? "Tirar do ar ou excluir" : "Tirar do ar, desistir ou excluir"}>
           <p className="text-[0.9375rem] text-ink-soft">
             Isso volta a aparecer aqui quando você publicar a nova versão.
-            {CONTACT_EMAIL && ` Se quiser desistir da compra antes, escreva para ${CONTACT_EMAIL}.`}
+            {!unpaid &&
+              CONTACT_EMAIL &&
+              ` Se quiser desistir da compra antes, escreva para ${CONTACT_EMAIL}.`}
           </p>
         </Fold>
       )}
@@ -587,10 +622,12 @@ function EditNotes({
 function Later({
   siteId,
   status,
+  free,
   children,
 }: {
   siteId: string;
   status: string;
+  free: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -601,7 +638,7 @@ function Later({
           href={`/meus-sites/${siteId}/publicar`}
           className="touch-target font-semibold text-leaf-deep underline underline-offset-4"
         >
-          Ver endereço e planos
+          {free ? "Ver endereço" : "Ver endereço e planos"}
         </Link>
       )}
     </div>

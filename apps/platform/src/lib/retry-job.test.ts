@@ -15,6 +15,17 @@ function job(extra: Partial<RetryJobRow> & Pick<RetryJobRow, "id">): RetryJobRow
 }
 
 describe("retryPlan (E39)", () => {
+  it("has no daily limit on a site of the team (E67)", () => {
+    const many = Array.from({ length: 12 }, (_, index) =>
+      job({ id: `r${index}`, payload: { retryOf: "x" } }),
+    );
+    expect(retryPlan("needs_attention", many, ADMIN, NOW)).toMatchObject({ reason: "limit" });
+    expect(retryPlan("needs_attention", many, ADMIN, NOW, null)).toMatchObject({
+      ok: true,
+      limit: null,
+    });
+  });
+
   it("runs the newest failed step again with the same payload, marked as a retry", () => {
     const plan = retryPlan(
       "needs_attention",

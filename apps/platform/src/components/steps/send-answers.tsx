@@ -13,6 +13,7 @@ import { announceNavigation } from "@/lib/navigation";
 import { infoFor } from "@/lib/site-status";
 import { requestDirections, SiteActionError, saveDraft } from "@/lib/sites";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useTeam } from "@/lib/use-team";
 import { AnswersSummary } from "./answers-summary";
 import { SectionCard } from "./fields";
 import { LockedNote } from "./step-form";
@@ -105,6 +106,7 @@ export function SendButton({ sender }: { sender: Sender }) {
 
 /** "Confira antes de enviar": the answers of the 4 steps before, what is missing, what comes next. */
 export function SendReview({ sender }: { sender: Sender }) {
+  const team = useTeam();
   return (
     <div id="conferir" className="grid scroll-mt-40 gap-6">
       <SectionCard
@@ -143,7 +145,7 @@ export function SendReview({ sender }: { sender: Sender }) {
         <p className="text-[0.9375rem]">
           Depois do envio vêm 3 visuais: <strong>Do seu jeito</strong>,{" "}
           <strong>Um passo além</strong> e <strong>Outro caminho</strong>. Escolha um ou peça outros
-          3: são {redos} refazeres grátis. Leva alguns minutos.
+          3: {team ? "quantas vezes quiser" : `são ${redos} refazeres grátis`}. Leva alguns minutos.
         </p>
       )}
       <ActionError text={sender.error} className="text-[0.9375rem] font-semibold" />

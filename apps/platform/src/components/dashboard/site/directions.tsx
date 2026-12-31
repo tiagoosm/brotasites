@@ -116,7 +116,9 @@ export function Directions({
           <p id="refazer-info" className="text-sm text-ink-soft">
             {waitUntil
               ? `${nextRoundAt(waitUntil)} ${extraRoundRule}`
-              : redoUsage(quota.used, quota.free)}
+              : quota.unlimited
+                ? "Conta da equipe: peça quantas quiser."
+                : redoUsage(quota.used, quota.free)}
           </p>
         )}
       </div>

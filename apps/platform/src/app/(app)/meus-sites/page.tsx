@@ -307,14 +307,19 @@ function SiteItem({ site }: { site: DashboardSite }) {
             )}
             <div>
               <dt className="text-[0.8125rem] text-ink-soft">Hospedagem incluída até</dt>
-              <dd className="font-semibold">{included.hostingUntil}</dd>
+              <dd className="font-semibold">
+                {/* E67: a courtesy has no end; a site paid for keeps its own. */}
+                {site.free && !site.paidAt ? "Sem vencimento" : included.hostingUntil}
+              </dd>
             </div>
             <div>
               <dt className="text-[0.8125rem] text-ink-soft">Alterações incluídas</dt>
               <dd className="font-semibold">
-                {included.adjustmentDaysLeft > 0
-                  ? `${included.adjustmentDaysLeft} ${included.adjustmentDaysLeft === 1 ? "dia restante" : "dias restantes"}`
-                  : "Período encerrado"}
+                {site.free
+                  ? "Sem prazo"
+                  : included.adjustmentDaysLeft > 0
+                    ? `${included.adjustmentDaysLeft} ${included.adjustmentDaysLeft === 1 ? "dia restante" : "dias restantes"}`
+                    : "Período encerrado"}
               </dd>
             </div>
           </dl>

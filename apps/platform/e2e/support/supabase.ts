@@ -193,7 +193,9 @@ export interface FakeState {
   /** Bodies posted to the admin route handlers, by path. */
   adminPosts: { path: string; body: Record<string, unknown> }[];
   /** Rounds of directions used on the site, the free ones and when the next one opens (E24). */
-  quota: { used: number; free: number; availableAt: string | null };
+  quota: { used: number; free: number; availableAt: string | null; unlimited?: boolean };
+  /** E67: the site was published by the team's courtesy. */
+  courtesy?: boolean;
   /** The account already has another unpaid site in progress (E24): creating answers 409. */
   openSiteId?: string | null;
   /** E42: the team's "Retirada do ar" log, newest first, as the admin API returns it. */
@@ -485,6 +487,9 @@ export async function fakeSupabase(
       return answer(state.payments ?? []);
     }
     if (table === "refund_requests" && method === "GET") return answer(state.refunds ?? []);
+    if (table === "site_courtesies" && method === "GET") {
+      return answer(state.courtesy ? [{ site_id: SITE }] : []);
+    }
     if (table === "site_events" && method === "GET") return answer(state.events);
     if (table === "jobs" && method === "GET") return answer(state.job ? [state.job] : []);
     if (table === "site_directions" && method === "GET") {
@@ -690,6 +695,12 @@ export async function fakeSupabase(
       return route.fulfill(json(urls));
     }
     if (url.pathname.endsWith("/approve")) {
+      // E67: the team publishes at once, as the server does for its own sites.
+      if (state.admin) {
+        state.courtesy = true;
+        setStatus("publishing", { subdomain: state.site?.subdomain ?? null });
+        return route.fulfill(json({ published: true }));
+      }
       // E50: one pending payment per plan, its amount computed from the plan (as the server).
       const plan = ((route.request().postDataJSON() ?? {}) as { plan?: string }).plan;
       if (!isPlanId(plan)) return route.fulfill(json({ error: "Escolha um plano." }, 400));

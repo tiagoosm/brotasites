@@ -6,6 +6,7 @@ import {
   addMonths,
   brazilDay,
   type DashboardSite,
+  idleDeadline,
   includedWindow,
   milestones,
   noticeHref,
@@ -290,5 +291,20 @@ describe("renewal notices (E54)", () => {
     ] as const) {
       expect(noticeHref({ kind, siteId: "s1" })).toBe("/meus-sites/s1#renovacao");
     }
+  });
+});
+
+describe("the team's own sites and courtesies (E67)", () => {
+  const idle = { status: "draft", lastActivityAt: "2026-10-01T12:00:00Z" };
+  it("are never deleted for being idle; a client's still is", () => {
+    expect(idleDeadline(site({ ...idle, free: true }))).toBeNull();
+    expect(idleDeadline(site(idle))).not.toBeNull();
+  });
+  it("offer the copy at once, without a payment", () => {
+    expect(siteAction(site({ status: "live", free: true })).label).toBe("Baixar o site");
+    expect(siteAction(site({ status: "live" })).label).toBe("Abrir");
+  });
+  it("say nothing of a payment while publishing", () => {
+    expect(siteCard(site({ status: "publishing", free: true })).sentence).not.toMatch(/pagamento/i);
   });
 });
